@@ -7304,8 +7304,21 @@ the view and was caught by that test.
 
 ### 11.16 Circular cut lines (Jake, 2026-11-28)
 
-Jake, from Figure 6 of the starfish / ivy-leaf / hexagon paper — its fourth
-panel, *"used representation … with circular cut lines"*: *"Adding this option
+The source is Ulrich Reitebuch, **"Linked Penrose Tilings"**, *Bridges 2025
+Conference Proceedings*, pp. 263–270 —
+<https://archive.bridgesmathart.org/2025/bridges2025-263.pdf>. The reduced
+tiling is the **starfish / ivy leaf / hexagon tiling**, named by E. A. Lord
+(*Current Science* **61**:5, 1991), and the paper reaches it exactly as this
+project's outline fold does: *"removing all vertices with index sums 1 and 4
+from the rhombus tiling, keeping only edges between vertices with index sums 2
+and 3."* The cut lines are physical — he builds five linked tilings out of paper
+and cuts a hole in each tile so the other four can pass through, the holes cut
+*"along circular arcs"* — which is why the green is a **frame**: it is the
+material left behind, and the arcs are where the scissors went. README has the
+full note.
+
+Jake, from Figure 6 of that paper — its fourth panel, *"used representation …
+with circular cut lines"*: *"Adding this option
 to the 2 3 outline fold. An alternative outline 'edge'. An edge will actually be
 a shape consisting of two opposing arcs, each centered on a respective circle of
 a radius of the obvious decagon."*

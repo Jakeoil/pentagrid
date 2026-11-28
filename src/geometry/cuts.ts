@@ -1,9 +1,20 @@
 // Circular cut lines — PLAN §11.16.
 //
-// An alternative way of drawing the outline fold's edges, from Figure 6 of the
-// starfish / ivy-leaf / hexagon paper. Jake, 2026-11-28: *"An edge will
-// actually be a shape consisting of two opposing arcs, each centered on a
-// respective circle of a radius of the obvious decagon."*
+// An alternative way of drawing the outline fold's edges, from Figure 6 of
+// Ulrich Reitebuch, "Linked Penrose Tilings", Bridges 2025, pp. 263–270:
+// https://archive.bridgesmathart.org/2025/bridges2025-263.pdf
+//
+// The reduced tiling there — the starfish / ivy leaf / hexagon tiling, named by
+// E. A. Lord — is this project's outline fold at 2 and 3, reached the same way:
+// "removing all vertices with index sums 1 and 4 from the rhombus tiling,
+// keeping only edges between vertices with index sums 2 and 3". The cut lines
+// are physical: five linked tilings made of paper, a hole cut in each tile so
+// the other four can pass through it, the holes cut "along circular arcs". The
+// band this module computes is the material left behind.
+//
+// Jake, 2026-11-28: *"An edge will actually be a shape consisting of two
+// opposing arcs, each centered on a respective circle of a radius of the
+// obvious decagon."*
 //
 // THE CIRCLES ARE THE TILING'S, NOT THE EDGE'S. Every selected edge is a unit
 // chord, and a unit chord is a side of a decagon of edge 1 — so it lies on two

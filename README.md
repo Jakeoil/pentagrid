@@ -467,3 +467,28 @@ each page loads its own entry point.
 
 N. G. de Bruijn, "Algebraic theory of Penrose's non-periodic tilings of the plane,"
 *Kon. Nederl. Akad. Wetensch. Proc.* **84** (1981).
+
+Ulrich Reitebuch, "Linked Penrose Tilings," *Bridges 2025 Conference
+Proceedings*, pp. 263–270.
+<https://archive.bridgesmathart.org/2025/bridges2025-263.pdf>
+
+> Where the **circular cut lines** come from — the `outlines` fold's second
+> edge style. Its Figure 6 is the outline fold at indexes 2 and 3: the paper
+> reaches the same graph by *"removing all vertices with index sums 1 and 4
+> from the rhombus tiling, keeping only edges between vertices with index sums
+> 2 and 3,"* and notes that those edges also join the centers of neighboring
+> pentagons in the corresponding P1 tiling.
+>
+> The reduced tiling is the **starfish / ivy leaf / hexagon tiling**, named by
+> E. A. Lord ("Quasicrystals and Penrose patterns," *Current Science* **61**:5,
+> 1991, pp. 313–319), after the three shapes its faces take: five thick rhombi
+> — a P1 star — make a *starfish*, three thick with one thin — a P1 boat — an
+> *ivy leaf*, and two thin with one thick — a P1 diamond — a *hexagon*.
+>
+> The cut lines themselves are a physical construction, which is worth knowing
+> because it explains what the green is. Reitebuch builds five linked Penrose
+> tilings out of paper and cuts a hole in each tile so the edges of the other
+> four can pass through it; the holes are cut *"along circular arcs"* for a
+> visually pleasing appearance. So the band is the material left behind, and
+> the arcs are where the scissors went. PLAN §11.16 has the geometry: every
+> edge is a unit chord of two decagon circles, and only their radius is free.
