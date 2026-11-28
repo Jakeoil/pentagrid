@@ -145,31 +145,89 @@ test("a chord claims a 36 degree sector, and ten of them close a circle", () => 
               `an arc spans ${(longest * 180 / Math.PI).toFixed(1)} degrees`);
 });
 
-test("past the apothem the band is a lens, with tips where its own circles cross", () => {
-    // The positive regime is its own case: the two circles of one edge overlap
-    // and the band is the overlap, strictly inside its own edge, so no
-    // neighbor trims it. The tips are at ±sqrt(R² − a²) from the middle --
-    // exactly ±0.5, the vertices, at R = phi, which is what makes the
-    // circumscribed circle the maximum.
+test("past the apothem the arcs cross rather than being replaced", () => {
+    // The first version swapped to the lens alone there, which put a
+    // discontinuity at 0: the band vanished and a smaller shape appeared in
+    // its place. Jake: "going positive from negative we don't need that
+    // discontinuity, full curves should overlap and filled in. There are the
+    // two negative portions and the lens."
+    //
+    // So the arcs are the same arcs either side of the pinch. What changes is
+    // that they CROSS, at ±sqrt(R² − a²) along the edge -- exactly ±0.5, the
+    // vertices, at R = phi, which is what makes the circumscribed circle the
+    // maximum.
     for (const [w, want] of [[0.05, 0.279], [0.1, 0.395], [CUT_WIDTH_MAX, 0.5]]) {
         const r = cutRadius(w);
         const half = Math.sqrt(r * r - CUT_APOTHEM * CUT_APOTHEM);
-        assert.ok(near(half, want, 1e-3), `tips at ${half}, not ${want}`);
-        assert.ok(half <= 0.5 + 1e-9, "the lens is longer than its own edge");
+        assert.ok(near(half, want, 1e-3), `crossings at ${half}, not ${want}`);
+        assert.ok(half <= 0.5 + 1e-9, "the crossings are past the edge's own ends");
     }
-    // Drawn, the arcs then span the lens rather than the whole chord.
+
+    // Below the pinch there are no crossings at all, and the band is one piece.
+    for (const b of buildCuts(patch([2, 3], 5).raw, -0.12).bands) {
+        assert.equal(b.tips, undefined, "a negative band reports a crossing");
+    }
+
+    // Above it every band has them, they lie inside both arcs, and the two
+    // circles agree about where they are -- which is what lets the three
+    // pieces close without a gap.
     const cuts = buildCuts(patch([2, 3], 5).raw, 0.1);
     const r = cuts.r;
-    const span = 2 * Math.sqrt(r * r - CUT_APOTHEM * CUT_APOTHEM);
-    for (const b of cuts.bands.slice(0, 40)) {
-        for (const arc of [b.left, b.right]) {
+    const span = (a) => [Math.min(a.a0, a.a1), Math.max(a.a0, a.a1)];
+    for (const b of cuts.bands) {
+        assert.ok(b.tips, "a positive band reports no crossing");
+        const { lA, lB, rA, rB } = b.tips;
+        for (const [arc, t] of [[b.left, lA], [b.left, lB], [b.right, rA], [b.right, rB]]) {
+            const [lo, hi] = span(arc);
+            assert.ok(t >= lo - 1e-9 && t <= hi + 1e-9,
+                      "a crossing is outside the arc that should contain it");
+        }
+        // The same point, reached from either circle.
+        const pt = (arc, t) => {
             const c = cuts.circles[arc.ci];
-            const p0 = [c[0] + r * Math.cos(arc.a0), c[1] + r * Math.sin(arc.a0)];
-            const p1 = [c[0] + r * Math.cos(arc.a1), c[1] + r * Math.sin(arc.a1)];
-            assert.ok(near(Math.hypot(p1[0] - p0[0], p1[1] - p0[1]), span, 1e-9),
-                      "a lens arc does not span tip to tip");
+            return [c[0] + r * Math.cos(t), c[1] + r * Math.sin(t)];
+        };
+        for (const [p, q] of [[pt(b.left, lA), pt(b.right, rA)],
+                              [pt(b.left, lB), pt(b.right, rB)]]) {
+            assert.ok(near(Math.hypot(p[0] - q[0], p[1] - q[1]), 0, 1e-9),
+                      "the two circles disagree about where they cross");
         }
     }
+});
+
+test("every joint is filled, by the k-gon between the bands that meet there", () => {
+    // The blank triangles and pentagons Jake saw at the junctions. Each gap
+    // between two edges at a vertex yields ONE point, shared by the bands
+    // either side of it -- so k edges give a k-gon, and the bands' own end
+    // lines are its sides. The degrees on a Penrose patch are 1, 2, 3 and 5:
+    // a 2 needs no polygon, since its two end lines already coincide.
+    const { raw, rhombs } = patch();
+    const cuts = buildCuts(raw, -0.12);
+    const deg = new Map();
+    const key = (p) => `${p[0].toFixed(5)},${p[1].toFixed(5)}`;
+    for (const c of cuts.chords) for (const p of [c.a, c.b]) {
+        deg.set(key(p), (deg.get(key(p)) ?? 0) + 1);
+    }
+    const counts = {};
+    for (const d of deg.values()) counts[d] = (counts[d] ?? 0) + 1;
+    assert.deepEqual(counts, { 1: 12, 2: 256, 3: 149, 5: 55 }, "the patch moved");
+
+    // One polygon per vertex of degree 3 or more, with as many corners.
+    assert.equal(cuts.joints.length, 149 + 55,
+                 `${cuts.joints.length} joints, not ${149 + 55}`);
+    const sizes = {};
+    for (const poly of cuts.joints) sizes[poly.length] = (sizes[poly.length] ?? 0) + 1;
+    assert.deepEqual(sizes, { 3: 149, 5: 55 },
+                     "the joint polygons do not match the vertex degrees");
+    // Every corner is on a circle, which is what makes them meet the arcs.
+    for (const poly of cuts.joints) {
+        for (const p of poly) {
+            const d = Math.min(...cuts.circles.map(
+                (c) => Math.abs(Math.hypot(c[0] - p[0], c[1] - p[1]) - cuts.r)));
+            assert.ok(d < 1e-9, "a joint corner is not on any circle");
+        }
+    }
+    assert.ok(rhombs.length > 0);
 });
 
 test("off the Penrose class it still works, which is the point of generalizing", () => {
@@ -247,15 +305,31 @@ test("with no index switched on the cut style draws nothing", () => {
 test("the fold carries the switch and the width, and they travel in a link", () => {
     const panel = host("cut-panel");
     const h = createPentagrid({ container: host("cut-s"), panel });
-    const labels = [];
+    // The checkbox IS the label: no separate name span, and no redundant "on"
+    // beside it. Jake: "circular-cut checkbox should be right before the
+    // circular-cut text, on is redundant."
+    let line = null;
     const walk = (el) => {
         for (const c of el.children ?? []) {
-            if (String(c.className).includes("cut-name")) labels.push(c.textContent);
+            if (String(c.className).includes("cut-line")) line = c;
             walk(c);
         }
     };
     walk(panel);
-    assert.deepEqual(labels, ["circular cut"], "the outlines fold has no cut line");
+    assert.ok(line, "the outlines fold has no cut line");
+    // Deep: `checkbox` puts the label in a text NODE inside its <label>, so
+    // the line's own children carry none of it.
+    const texts = [];
+    const gather = (el) => {
+        for (const c of el.children ?? []) {
+            if (c.textContent) texts.push(String(c.textContent));
+            gather(c);
+        }
+    };
+    gather(line);
+    assert.ok(texts.some((t) => String(t).includes("circular cut")),
+              `the line reads ${JSON.stringify(texts)}`);
+    assert.ok(!texts.some((t) => String(t).trim() === "on"), 'the redundant "on" is back');
 
     h.markBaseline();
     h.setTileStyle({ outline2: true, outline3: true, outlineCut: true, cutWidth: -0.2 });

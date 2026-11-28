@@ -60,7 +60,21 @@ export interface CutArc {
     a1: number;
 }
 /** One edge's shape: the two arcs that bound it, left and right of A→B. */
-export interface CutBand { left: CutArc; right: CutArc }
+export interface CutBand {
+    left: CutArc;
+    right: CutArc;
+    /**
+     * Where the two arcs cross, when they do — past the apothem.
+     *
+     * The angles of the two crossing points on each circle, in the arcs' own
+     * direction. The band is then THREE pieces, not one: a lobe at each end
+     * where the arcs are still the way round they were, and the lens between
+     * where they have swapped. Jake, 2026-11-28: *"going positive from negative
+     * we don't need that discontinuity, full curves should overlap and filled
+     * in. There are the two negative portions and the lens."*
+     */
+    tips?: { lA: number; lB: number; rA: number; rB: number };
+}
 
 export interface CutGeometry {
     /** The radius every circle is drawn at. */
@@ -71,6 +85,20 @@ export interface CutGeometry {
     chords: CutChord[];
     /** One band per chord, in the same order. */
     bands: CutBand[];
+    /**
+     * The polygon that closes each joint, in order around its vertex.
+     *
+     * Every gap between two edges meeting at a vertex yields ONE point, shared
+     * by the two bands either side of it — so k edges give a k-gon, and the
+     * bands' own end lines are its sides. Left out, that k-gon is a hole: the
+     * blank triangles and pentagons at the junctions. Jake: *"Intersections
+     * should be filled… preferably by a logical rule on their interactions."*
+     * This is the rule, and it is exact: nothing is estimated or overdrawn.
+     *
+     * Two edges at a vertex give two points and no area, which is correct —
+     * their end lines coincide and the bands already abut.
+     */
+    joints: CutPoint[][];
 }
 
 const TAU = 2 * Math.PI;
@@ -174,6 +202,7 @@ export function buildCuts(
     const ends = new Map<string, number>();           // "chord|side|vertex" → angle
     const endKey = (ci: number, side: "l" | "r", v: number) => `${ci}|${side}|${v}`;
     const angleAt = (c: CutPoint, p: CutPoint) => Math.atan2(p[1] - c[1], p[0] - c[0]);
+    const joints: CutPoint[][] = [];
 
     /** Incident (chord, which end) at every vertex. */
     const around = new Map<number, { ci: number; at: number; dir: number }[]>();
@@ -189,6 +218,7 @@ export function buildCuts(
     for (const [v, list] of around) {
         const V = verts.pts[v];
         list.sort((x, y) => norm(x.dir) - norm(y.dir));
+        const poly: CutPoint[] = [];
         for (let i = 0; i < list.length; i++) {
             const e = list[i], f = list[(i + 1) % list.length];
             if (list.length === 1) {
@@ -208,9 +238,11 @@ export function buildCuts(
             const fC = fSide === "l" ? meta[f.ci].left : meta[f.ci].right;
             if (eC === fC) {
                 // The same circle: adjacent sectors, one continuous arc.
-                const t = angleAt(centers.pts[eC], V);
+                const C = centers.pts[eC];
+                const t = angleAt(C, V);
                 ends.set(endKey(e.ci, eSide, v), t);
                 ends.set(endKey(f.ci, fSide, v), t);
+                poly.push([C[0] + r * Math.cos(t), C[1] + r * Math.sin(t)]);
                 continue;
             }
             const P = meetNearest(centers.pts[eC], centers.pts[fC], r, V);
@@ -218,40 +250,37 @@ export function buildCuts(
                      P ? angleAt(centers.pts[eC], P) : angleAt(centers.pts[eC], V));
             ends.set(endKey(f.ci, fSide, v),
                      P ? angleAt(centers.pts[fC], P) : angleAt(centers.pts[fC], V));
+            // The gap's own point, which the two bands either side of it both
+            // stop at — so it is a corner of the polygon that closes the joint.
+            if (P) poly.push(P);
+            else {
+                const C = centers.pts[eC];
+                const t = angleAt(C, V);
+                poly.push([C[0] + r * Math.cos(t), C[1] + r * Math.sin(t)]);
+            }
         }
+        if (poly.length >= 3) joints.push(poly);
     }
 
-    // ── the positive lens is its own case ─────────────────────────────
+    // ── past the apothem the two arcs CROSS ───────────────────────────
     //
-    // Past the apothem an edge's own two circles overlap, and the band is the
-    // overlap: a lens whose tips are where they cross, at ±√(R² − a²) along
-    // the edge from its middle. That is 0.358 at R = 1.58 and exactly 0.5 — the
-    // vertices themselves — at R = φ, which is what makes the circumscribed
-    // circle the maximum. The lens is strictly inside its own edge, so nothing
-    // trims it: no neighbor is reached. Jake: "circumscribed circle. This is
-    // the maximum size R. Edge shape is a positive lens. Maximum overlap."
-    const lens = r > CUT_APOTHEM;
-    const half = lens ? Math.sqrt(Math.max(0, r * r - CUT_APOTHEM * CUT_APOTHEM)) : 0;
+    // An edge's own two circles overlap once R > a, and they meet on the edge
+    // line at ±√(R² − a²) from its middle — 0.279 at w = 0.05 and exactly ±0.5,
+    // the vertices themselves, at R = φ, which is what makes the circumscribed
+    // circle the maximum.
+    //
+    // The first version swapped to the lens alone there, which put a
+    // discontinuity at 0: the band vanished and a smaller shape appeared.
+    // Jake: "going positive from negative we don't need that discontinuity,
+    // full curves should overlap and filled in. There are the two negative
+    // portions and the lens." So the arcs are the same arcs on both sides of
+    // the pinch — they simply cross — and the band becomes three pieces: a
+    // lobe at each end, still the way round it was, and the lens between.
+    const crossing = r > CUT_APOTHEM;
+    const half = crossing ? Math.sqrt(Math.max(0, r * r - CUT_APOTHEM * CUT_APOTHEM)) : 0;
 
     const bands: CutBand[] = chords.map((_, ci) => {
         const { va, vb, left, right } = meta[ci];
-        if (lens) {
-            const A = verts.pts[va], B = verts.pts[vb];
-            const mx = (A[0] + B[0]) / 2, my = (A[1] + B[1]) / 2;
-            const dx = B[0] - A[0], dy = B[1] - A[1];
-            const len = Math.hypot(dx, dy) || 1;
-            const tipA: CutPoint = [mx - half * dx / len, my - half * dy / len];
-            const tipB: CutPoint = [mx + half * dx / len, my + half * dy / len];
-            const tipArc = (c: number): CutArc => {
-                const C = centers.pts[c];
-                const t0 = Math.atan2(tipA[1] - C[1], tipA[0] - C[0]);
-                const t1 = Math.atan2(tipB[1] - C[1], tipB[0] - C[0]);
-                let d = norm(t1 - t0);
-                if (d > Math.PI) d -= TAU;
-                return { ci: c, a0: t0, a1: t0 + d };
-            };
-            return { left: tipArc(left), right: tipArc(right) };
-        }
         const arc = (c: number, side: "l" | "r"): CutArc => {
             const t0 = ends.get(endKey(ci, side, va))
                 ?? angleAt(centers.pts[c], verts.pts[va]);
@@ -262,10 +291,31 @@ export function buildCuts(
             if (d > Math.PI) d -= TAU;
             return { ci: c, a0: t0, a1: t0 + d };
         };
-        return { left: arc(left, "l"), right: arc(right, "r") };
+        const band: CutBand = { left: arc(left, "l"), right: arc(right, "r") };
+        if (crossing && half > 0) {
+            const A = verts.pts[va], B = verts.pts[vb];
+            const mx = (A[0] + B[0]) / 2, my = (A[1] + B[1]) / 2;
+            const dx = B[0] - A[0], dy = B[1] - A[1];
+            const len = Math.hypot(dx, dy) || 1;
+            const tipA: CutPoint = [mx - half * dx / len, my - half * dy / len];
+            const tipB: CutPoint = [mx + half * dx / len, my + half * dy / len];
+            /** A crossing's angle on one circle, in that arc's own direction. */
+            const on = (a: CutArc, p: CutPoint) => {
+                const C = centers.pts[a.ci];
+                const t = Math.atan2(p[1] - C[1], p[0] - C[0]);
+                let d = norm(t - a.a0);
+                if (a.a1 < a.a0) d -= TAU;            // the arc runs the other way
+                return a.a0 + d;
+            };
+            band.tips = {
+                lA: on(band.left, tipA), lB: on(band.left, tipB),
+                rA: on(band.right, tipA), rB: on(band.right, tipB),
+            };
+        }
+        return band;
     });
 
-    return { r, circles: centers.pts, chords, bands };
+    return { r, circles: centers.pts, chords, bands, joints };
 }
 
 /**

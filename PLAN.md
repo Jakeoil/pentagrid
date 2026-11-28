@@ -7359,6 +7359,10 @@ overlap."*
 
 #### The control is a signed width, not the radius
 
+The checkbox is the label — `circular cut`, with the box immediately before the
+words and no redundant `on` beside it — and the number box is wide enough for
+the whole number, sign and all.
+
 R is a bad thing to scroll. The entire positive-lens range is 1.5388 … 1.6180 —
 the top 4.8% of the travel — so 95% of the box would be negative lenses and the
 interesting sign change would be a sliver at one end. The control is therefore
@@ -7403,13 +7407,32 @@ So what it actually does, per band, is two arcs with worked-out ends:
   point, so the bands abut exactly instead of leaving a notch. Measured, those
   arcs run a little past their 36° sector — up to about 40° — which is the
   overlap at a 72° joint made visible.
-- **Past the apothem** the band is the lens where an edge's own two circles
-  cross, with tips at ±√(R² − a²) along the edge: 0.279 at w = 0.05, and
-  exactly ±0.5 — the vertices — at R = φ. The lens is strictly inside its own
-  edge, so in that regime nothing trims anything.
+- **Past the apothem the two arcs CROSS**, at ±√(R² − a²) along the edge:
+  0.279 at w = 0.05, and exactly ±0.5 — the vertices — at R = φ. The first
+  version swapped to the lens alone there, which put a discontinuity at 0: the
+  band vanished and a smaller shape appeared in its place. Jake, 2026-11-28:
+  *"going positive from negative we don't need that discontinuity, full curves
+  should overlap and filled in. There are the two negative portions and the
+  lens."* So the arcs are the **same arcs** either side of the pinch and the
+  band becomes three pieces — a lobe at each end, still the way round it was,
+  and the lens between where they have swapped. Measured in the export: 512
+  bands give 670 subpaths below the pinch and 1694 above, which is 512 × 3 plus
+  the joints.
 
-Two passes on the layer's own canvas: fill every band path (nonzero, so joints
-merge rather than showing a seam), then stroke the arcs at a literal 1.4.
+**And the joints are filled, by a rule rather than by brute force.** Every gap
+between two edges meeting at a vertex yields ONE point — the two bands either
+side of it both stop there — so k edges give a **k-gon**, and the bands' own end
+lines are its sides. Left out, that k-gon is a hole: Jake, 2026-11-28, *"Those
+blank squares and pentagons should not be there. Fill brute force, or
+preferably by a logical rule on their interactions."* This is the rule, and it
+is exact — nothing is estimated and nothing is overdrawn. Measured on the
+patch, the degrees are 1, 2, 3 and 5, and the joints come out **149 triangles
+and 55 pentagons**, one per vertex of degree three or more. A degree-2 vertex
+needs none: its two end lines already coincide.
+
+Two passes on the layer's own canvas: fill every band piece and every joint
+polygon into one path (nonzero, so they merge rather than seaming), then stroke
+the two arcs of each band at a literal 1.4 — whole arcs, crossings included.
 Measured green on a ±9 patch: **17.6%** at the default width, 33% at −0.30,
 13.1% at the maximum lens. Exported, the layer is two paths and about two
 thousand `A` commands.

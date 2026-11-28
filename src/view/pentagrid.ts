@@ -4009,35 +4009,66 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
             const c = cuts.circles[a.ci];
             return mathToScreen(c[0], c[1], cx, cy);
         };
-        /** A point on an arc, at a math angle. */
+        /** A point on an arc's circle, at a math angle. */
         const at = (a: CutArc, t: number): [number, number] => {
             const c = cuts.circles[a.ci];
             return mathToScreen(c[0] + cuts.r * Math.cos(t),
                                 c[1] + cuts.r * Math.sin(t), cx, cy);
         };
         /**
-         * Append one arc, a0 → a1.
+         * Append part of an arc, t0 → t1.
          *
          * Screen y is flipped, so a math angle θ is screen angle −θ and a
          * math-increasing sweep runs the other way round the dial.
          */
-        const run = (a: CutArc, back = false) => {
+        const seg = (a: CutArc, t0: number, t1: number) => {
             const [sx, sy] = seat(a);
-            const t0 = back ? a.a1 : a.a0, t1 = back ? a.a0 : a.a1;
             tc.arc(sx, sy, R, -t0, -t1, t1 > t0);
+        };
+        /**
+         * One closed piece: along the left arc, across, back along the right.
+         *
+         * The crossing points are on both circles, so where a piece ends at one
+         * the two arcs already meet and the closing line has zero length.
+         */
+        const piece = (
+            l: CutArc, l0: number, l1: number,
+            r2: CutArc, r0: number, r1: number,
+        ) => {
+            const [x0, y0] = at(l, l0);
+            tc.moveTo(x0, y0);
+            seg(l, l0, l1);
+            const [x1, y1] = at(r2, r0);
+            tc.lineTo(x1, y1);
+            seg(r2, r0, r1);
+            tc.closePath();
         };
 
         tc.save();
-        // The bands, filled. Nonzero over the lot, so the joints merge rather
-        // than showing a seam where two bands meet.
         tc.beginPath();
         for (const b of cuts.bands) {
-            const [x0, y0] = at(b.left, b.left.a0);
-            tc.moveTo(x0, y0);
-            run(b.left);
-            const [x1, y1] = at(b.right, b.right.a1);
-            tc.lineTo(x1, y1);
-            run(b.right, true);
+            const t = b.tips;
+            if (!t) {
+                // One piece: the arcs do not meet, so the band is the strip
+                // between them with a straight end at each vertex.
+                piece(b.left, b.left.a0, b.left.a1,
+                      b.right, b.right.a1, b.right.a0);
+                continue;
+            }
+            // Three: a lobe at each end, where the arcs are still the way round
+            // they were, and the lens between where they have swapped.
+            piece(b.left, b.left.a0, t.lA, b.right, t.rA, b.right.a0);
+            piece(b.left, t.lA, t.lB, b.right, t.rB, t.rA);
+            piece(b.left, t.lB, b.left.a1, b.right, b.right.a1, t.rB);
+        }
+        // And the polygon that closes each joint — the blank triangles and
+        // pentagons at the junctions, which are exactly the k-gon between the
+        // k bands meeting at a vertex. Same path, nonzero, so they merge with
+        // the bands rather than seaming against them.
+        for (const poly of cuts.joints) {
+            const q = poly.map((p) => mathToScreen(p[0], p[1], cx, cy));
+            tc.moveTo(q[0][0], q[0][1]);
+            for (let i = 1; i < q.length; i++) tc.lineTo(q[i][0], q[i][1]);
             tc.closePath();
         }
         tc.fillStyle = CUT_FILL;
@@ -4057,7 +4088,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
             for (const a of [b.left, b.right]) {
                 const [x, y] = at(a, a.a0);
                 tc.moveTo(x, y);
-                run(a);
+                seg(a, a.a0, a.a1);
             }
         }
         tc.stroke();
@@ -5512,18 +5543,19 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                 // How those edges are drawn — PLAN §11.16. On its own line
                 // under the index switches, because it is about the treatment
                 // and they are about which edges get it.
-                // Its own classes, not the systems fold's: `system-line` and
-                // `system-name` are what a SYSTEM row is, and a test enumerates
-                // them to check the fold offers thick/thin, rhomb groups and
-                // Kowalewski and nothing else. Borrowing the look would have
-                // made this line a fourth system.
+                // Its own class, not the systems fold's: `system-line` is what
+                // a SYSTEM row is, and a test enumerates those to check the
+                // fold offers thick/thin, rhomb groups and Kowalewski and
+                // nothing else. Borrowing the look would have made this line a
+                // fourth system.
+                //
+                // The box sits immediately before its name and the name is the
+                // label — a separate "on" beside it said nothing the checkbox
+                // did not. Jake: "circular-cut checkbox should be right before
+                // the circular-cut text, on is redundant."
                 const cutLine = document.createElement("div");
                 cutLine.className = "cut-line";
-                const cutName = document.createElement("span");
-                cutName.className = "cut-name";
-                cutName.textContent = "circular cut";
-                cutLine.appendChild(cutName);
-                const cutBox = checkbox(cutLine, "on", tileStyle.outlineCut, (v) => {
+                const cutBox = checkbox(cutLine, "circular cut", tileStyle.outlineCut, (v) => {
                     tileStyle.outlineCut = v;
                     syncPanel();
                     draw();
