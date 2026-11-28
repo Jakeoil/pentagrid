@@ -8825,12 +8825,34 @@ friend index**. Nothing else about γ matters.
 
 ### 17.2 The five singular representatives, and the cartwheel problem
 
-The uniform γ = (c,c,c,c,c) at c = k/5 are the symmetric members of each friend.
-By this project's own preset names they are **decagon** (c = 0), **sun** (1/5)
-and **star** (2/5); 3/5 and 4/5 have no preset, and measured they are the point
-reflections of 2/5 and 1/5 — Jake's *"upside down SUN"* and *"upside down
-STAR"*. (His sun and star are the other way round from the presets; the c
-values are what to go by.)
+The uniform γ = (c,c,c,c,c) at c = k/5 are the symmetric members of each
+friend, and **§4.3 already names them**. Its table is the authority:
+
+```
+sun    c = 1/5, 4/5      Pe5 at the origin
+star   c = 2/5, 3/5      origin in an St5 gap
+5-fold c = 0             singular; resolves to the deca under a mirror nudge
+```
+
+**The capitals are the convention**, and §4.3 writes it down: *"Alan Schoen
+names the tilings the other way round — our sun is his STAR, our star his SUN,
+our deca his CARTWHEEL."* CAPITALS are Schoen's names, lower case ours. Jake's
+list — *"the singular CARTWHEEL, STAR, SUN, upside down SUN, and upside down
+STAR"* — is in Schoen's, and it agrees with §4.3 exactly:
+
+| c | Schoen | ours |
+| --- | --- | --- |
+| 0 | CARTWHEEL | deca / 5-fold, singular |
+| 1/5 | STAR | sun |
+| 2/5 | SUN | star |
+| 3/5 | SUN upside down | star, reflected |
+| 4/5 | STAR upside down | sun, reflected |
+
+Measured, 3/5 and 4/5 are the point reflections of 2/5 and 1/5 — the mirror
+`c ↔ 1−c` of §4.3, confirmed on a patch (97% of vertices agree, the rest being
+the rim). *An earlier draft of this section said Jake's sun and star were the
+other way round from the presets. They are not: he was writing Schoen's, in
+capitals, as the convention says.*
 
 **And then the cartwheel, which is the open problem.** Jake: *"My problem is
 with the cartwheel. It's a singularity and there are 10 different
@@ -8862,6 +8884,79 @@ inflation sequence — independent of the sun ↔ star alternation under s ↦ �
 is the thing to settle first, because it decides whether "the five friends"
 is five tilings or four plus a family.
 
+### 17.2a The pentagon centers are the vertices the construction throws away — MEASURED
+
+The paper's second characterization, paraphrased into house spelling: the edges
+of the starfish / ivy leaf / hexagon tiling can also be had by joining the
+centers of adjacent pentagons in the corresponding P1 tiling. Jake, 2026-11-28:
+*"Do the pentagon centers characterization, see if it's cheaper."*
+
+**It is not cheaper, and at our scale it is not even the same points.** Measured
+on a ±8 Penrose patch, 498 rhombs, against `p1Pentagons`:
+
+| | |
+| --- | --- |
+| 2–3 vertices | 405 |
+| 2–3 edges | 519 |
+| P1 pentagons | 115 |
+| pentagon centers that are 2–3 vertices | **0 of 115** |
+| what index the centers sit at | **1 (60) and 4 (55)** |
+| pentagon-center distances | φ (138 pairs) and 2 sin 72° = 1.9021 (111) |
+
+So the P1 pentagons sit **exactly on the vertices the construction removes** —
+index sums 1 and 4, never 2 or 3. That is a real structural fact and it is what
+Figure 6's third panel is showing: the heavy black edges run *between* the
+pentagons, each face of the reduced tiling enclosing them. It is the
+complement of the vertex set, not the vertex set.
+
+Two further readings were tested and fail at this scale: neighboring centers are
+φ apart, not 1, so connecting them does not give unit edges; and the dual
+reading fails too — **0 of 138** φ-pairs have their midpoint on a 2–3 edge's
+midpoint, so the edges are not those pairs' bisectors either.
+
+The sentence must therefore be about a P1 tiling **one generation finer** than
+the one this project draws: ours has pentagons of circumradius 1 (the rhomb
+edge) with centers φ apart, and centers 1 apart need circumradius 1/φ.
+Confirming that means building the deflated tiling and is not worth the chase
+now.
+
+**And on cost, which was the question.** The index filter is two integer sums
+per rhomb edge — the whole of `outlineChords`. The pentagon route needs
+`findClusters` over the patch (a cluster recognizer that gives up off a Penrose
+patch, so it cannot generalize to the other LI classes at all), then
+`p1Pentagons`, then a neighbor search over 115 centers, and then a scaling step
+to get back to unit edges. Keep the filter.
+
+### 17.2b Their algorithm for choosing the five, plainly
+
+Jake: *"I don't understand their algorithm for choosing the five yet."* It is
+three sentences once the de Bruijn setup is in place, and §17.1's measurement
+says it is the same thing as adding 1/5 to every γ.
+
+**De Bruijn's test.** A point of ℤ⁵ is a vertex of the tiling when two things
+hold: its index sum s = Σkⱼ is one of 1, 2, 3, 4, and its image in the
+perpendicular plane, v = p − ξ, lands inside the pentagon **V_s** — one of five
+nested pentagon windows, which one chosen by s. Index sum picks the window;
+the window decides membership.
+
+**Reitebuch's five.** For tiling Tₙ he keeps the same five windows but slides
+the index range: s runs over {1+n, 2+n, 3+n, 4+n}, and the window tested is
+**V_{s−n}** rather than V_s. Same lattice, same ξ, same five pentagons — only
+the pairing between index sum and window is rotated by n. That is all "choosing
+the five" is.
+
+**Why it reads as translating.** He then notes the same result comes from
+ξ → ξ + n followed by translating the tiling back by −n along the real axis,
+and that is the form Jake could not follow. The two are the same operation
+written in different places: shifting ξ by an integer shifts every index sum by
+n, and the translation puts the picture back where it was.
+
+**And why ours is one line.** Adding 1/5 to every γⱼ adds exactly 1 to Σγ, and
+the index window is (Σγ, Σγ+5) — so the index range slides by one and nothing
+else moves. Same family, no translation to undo, and §17.1 measured that it
+lands on the same five: T₅ = T₀ to the last vertex, neighbors sharing exactly
+the middle three levels.
+
 ### 17.3 What a sub-project would build
 
 Nothing is built. In the order the questions want answering:
@@ -8892,9 +8987,10 @@ Nothing is built. In the order the questions want answering:
 - Are the cartwheel's configurations ten, and is ten a count of tilings or of
   something coarser (orientations of one tiling)?
 - Does the friend index survive deflation, and how?
-- The paper notes the starfish / ivy leaf / hexagon edges also join **the
-  centers of neighboring pentagons in the corresponding P1 tiling** — a second
-  characterization we have not used, and possibly a cheaper way to draw them.
+- The pentagon-center characterization is settled in §17.2a: not cheaper, and
+  the centers sit on the removed levels. What is left open is the scale — it
+  should be the P1 tiling one generation finer, and that would be worth
+  confirming if the P1 side ever gets built out.
 - Is the five-fold family visible on the reticulum? γ + 1/5 everywhere is a
   uniform step, which the Σγ strip already makes; the question is whether the
   friends want a control of their own or are just five stops on it.
