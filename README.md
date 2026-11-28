@@ -468,6 +468,19 @@ each page loads its own entry point.
 N. G. de Bruijn, "Algebraic theory of Penrose's non-periodic tilings of the plane,"
 *Kon. Nederl. Akad. Wetensch. Proc.* **84** (1981).
 
+Eric A. Lord, "Quasicrystals and Penrose patterns," *Current Science* **61**:5
+(10 September 1991), pp. 313–319.
+<https://ericlord.neocities.org/ericsfiles/pdfs/49.pdf>
+
+> Where **starfish, ivy leaf and hex** are named, and where the reduced tiling
+> is defined: *"If all the edges carrying double arrowheads are deleted from a
+> rhomb pattern, what remains is an aperiodic tiling pattern formed from a set
+> of three different tiles … a starfish consisting of five fat rhombs, an ivy
+> leaf consisting of three fat rhombs and a thin rhomb, and a hex consisting of
+> a fat rhomb and two thin rhombs."* Those three are this project's rhomb
+> groups — star, boat and diamond — and his deletion rule is measured to be
+> exactly the `outlines` fold at 2 and 3. PLAN §17.2c.
+
 Ulrich Reitebuch, "Linked Penrose Tilings," *Bridges 2025 Conference
 Proceedings*, pp. 263–270.
 <https://archive.bridgesmathart.org/2025/bridges2025-263.pdf>
@@ -480,8 +493,7 @@ Proceedings*, pp. 263–270.
 > pentagons in the corresponding P1 tiling.
 >
 > The reduced tiling is the **starfish / ivy leaf / hexagon tiling**, named by
-> E. A. Lord ("Quasicrystals and Penrose patterns," *Current Science* **61**:5,
-> 1991, pp. 313–319), after the three shapes its faces take: five thick rhombi
+> E. A. Lord (above), after the three shapes its faces take: five thick rhombi
 > — a P1 star — make a *starfish*, three thick with one thin — a P1 boat — an
 > *ivy leaf*, and two thin with one thick — a P1 diamond — a *hexagon*.
 >

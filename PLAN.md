@@ -7324,9 +7324,10 @@ a shape consisting of two opposing arcs, each centered on a respective circle of
 a radius of the obvious decagon."*
 
 The second panel of that same figure — *"rhombus tiling with labels 1 and 4
-removed"* — **is** §11.13's outline fold at 2, 3. That is why this belongs here
-and not in a section of its own: the graph is already on screen, and this is a
-way of drawing its edges.
+removed"* — **is** §11.13's outline fold at 2, 3, and so is Lord's own rule of
+deleting the double-arrowed edges (§17.2c, measured: 1056 of 1056 edges agree).
+That is why this belongs here and not in a section of its own: the graph is
+already on screen, and this is a way of drawing its edges.
 
 #### The construction, and why it is the tiling's own and not a free parameter
 
@@ -8917,8 +8918,8 @@ midpoint, so the edges are not those pairs' bisectors either.
 The sentence must therefore be about a P1 tiling **one generation finer** than
 the one this project draws: ours has pentagons of circumradius 1 (the rhomb
 edge) with centers φ apart, and centers 1 apart need circumradius 1/φ.
-Confirming that means building the deflated tiling and is not worth the chase
-now.
+**§17.2c confirms it from Lord's own text** — his pentagons are the ones his
+markings draw inside each rhomb, which are smaller by exactly that factor.
 
 **And on cost, which was the question.** The index filter is two integer sums
 per rhomb edge — the whole of `outlineChords`. The pentagon route needs
@@ -8926,6 +8927,48 @@ per rhomb edge — the whole of `outlineChords`. The pentagon route needs
 patch, so it cannot generalize to the other LI classes at all), then
 `p1Pentagons`, then a neighbor search over 115 centers, and then a scaling step
 to get back to unit edges. Keep the filter.
+
+### 17.2c Lord's own rule is the 2–3 filter — MEASURED
+
+Jake supplied the source: Eric A. Lord, **"Quasicrystals and Penrose
+patterns"**, *Current Science* **61**:5, 10 September 1991, pp. 313–319 —
+<https://ericlord.neocities.org/ericsfiles/pdfs/49.pdf>. It is where the three
+names come from, and it defines the tiling a **third** way, neither by index
+sums nor by pentagons:
+
+> *"If all the edges carrying double arrowheads are deleted from a rhomb
+> pattern, what remains is an aperiodic tiling pattern formed from a set of
+> three different tiles … a starfish consisting of five fat rhombs, an ivy leaf
+> consisting of three fat rhombs and a thin rhomb, and a hex consisting of a
+> fat rhomb and two thin rhombs."*
+
+This project already draws those arrows, so the claim is directly testable, and
+it holds exactly. Measured on a ±8 patch, every rhomb edge classified both ways:
+
+| edge | count | arrow |
+| --- | --- | --- |
+| 1–2 | 272 | **double** |
+| 2–3 | 520 | **single** |
+| 3–4 | 264 | **double** |
+
+**1056 of 1056 agree, 0 disagree.** Lord's *"delete the double arrowheads"* and
+Reitebuch's *"keep edges between index sums 2 and 3"* and this project's
+`outlines` fold at 2, 3 are one operation in three vocabularies. `decor.ts`
+already said so in prose — *"the doubles are the 1-2 and 3-4 edges"* — and this
+is that sentence measured rather than read.
+
+There is a check anyone can do on the page: switch on the arrows and the
+outlines at 2 and 3 together, and the outlines fall exactly on the
+single-arrowed edges.
+
+**And it closes §17.2a's open question.** Lord also gives the pentagon version —
+*"join the mid-points of every pair of adjacent pentagons; we get a pattern of
+starfish, ivy leaves and hexes"* — but his pentagons are the ones his own
+markings draw INSIDE the rhombs, by *"golden section of two of the edges of
+each rhomb and perpendicular bisection of the other two"*. Those are smaller
+than the P1 pentagons this project computes from rhomb groups, by exactly the
+factor §17.2a inferred from the measurement. The sentence was never about our
+pentagons.
 
 ### 17.2b Their algorithm for choosing the five, plainly
 
@@ -8987,10 +9030,9 @@ Nothing is built. In the order the questions want answering:
 - Are the cartwheel's configurations ten, and is ten a count of tilings or of
   something coarser (orientations of one tiling)?
 - Does the friend index survive deflation, and how?
-- The pentagon-center characterization is settled in §17.2a: not cheaper, and
-  the centers sit on the removed levels. What is left open is the scale — it
-  should be the P1 tiling one generation finer, and that would be worth
-  confirming if the P1 side ever gets built out.
+- The pentagon-center characterization is settled: §17.2a measured that it is
+  not cheaper and that our pentagons sit on the removed levels, and §17.2c
+  closed the scale question from Lord's own construction. Nothing open.
 - Is the five-fold family visible on the reticulum? γ + 1/5 everywhere is a
   uniform step, which the Σγ strip already makes; the question is whether the
   friends want a control of their own or are just five stops on it.
