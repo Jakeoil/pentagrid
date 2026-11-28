@@ -7361,7 +7361,12 @@ overlap."*
 
 The checkbox is the label — `circular cut`, with the box immediately before the
 words and no redundant `on` beside it — and the number box is wide enough for
-the whole number, sign and all.
+the whole number, sign and all. Two things conspired to keep it narrow on the
+first try, and both are the kind that look like nothing: `.cut-box` is written
+BEFORE `.pct-box` in the stylesheet and the element carries both, so at equal
+specificity the 46px won and the widening did nothing; and a number input
+spends about 17px of whatever it has on spinner arrows, which a box driven by
+scrolling has no use for. `.cut-line .cut-box`, 84px, spinners off.
 
 R is a bad thing to scroll. The entire positive-lens range is 1.5388 … 1.6180 —
 the top 4.8% of the travel — so 95% of the box would be negative lenses and the
@@ -7369,7 +7374,23 @@ interesting sign change would be a sliver at one end. The control is therefore
 **w = 2(R − a)**, signed: negative for the concave band, 0 at tangency, positive
 for the convex lens, with R derived. Scrolling runs smoothly from fat filigree
 through the pinch to a thin lens, and the number on the box is the thing on
-screen. Range −3.0777 … +0.1584; default **−0.12**, which is Jake's fourth panel.
+screen. Default **−0.12**, which is Jake's fourth panel.
+
+**The range is ±2a, symmetric about the pinch** — not −2a … +0.158. φ is where
+the construction's own story ends, since past it the crossings run outside the
+edge, but nothing breaks there: the band is one piece again, the same two arcs
+simply swapped, and it goes on fattening until the green closes over. Jake,
+2026-11-28: *"Is it possible to gracefully go higher than that? and take the
+number to the bitter end."* It can, and the switch needs no special case — the
+three-piece split is used exactly when the crossings lie **on** the arcs, which
+tests the angles rather than R and so accounts for the overshoot an arc gets at
+a 72° joint. At the circumscribed circle itself the two end lobes have zero
+area, so one piece and three draw the same picture and the knife edge does not
+matter.
+
+The wheel step is 0.01 within 0.25 of the pinch and 0.05 outside it: the whole
+lens regime is 0.158 wide, and at one step per hundredth the far end would be
+six hundred notches away.
 
 #### How it draws — and the wrong turn, which is worth keeping
 

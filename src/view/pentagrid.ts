@@ -27,7 +27,7 @@ import type { SvgExportOptions, SvgFile } from "../svg/export.js";
 import { addSetupButtons } from "./controls.js";
 import type { SetupButton } from "./controls.js";
 import { createStage, wantsShow, SHOW_PARAM } from "./present.js";
-import { buildCuts, outlineChords, CUT_WIDTH_MIN, CUT_WIDTH_MAX }
+import { buildCuts, outlineChords, CUT_WIDTH_MIN, CUT_WIDTH_MAX, CUT_WIDTH_LENS }
     from "../geometry/cuts.js";
 import type { CutArc } from "../geometry/cuts.js";
 import type { Stage } from "./present.js";
@@ -5583,9 +5583,11 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                 wBox.title = "The band's width at its middle, in tiling units. "
                     + "Negative is the concave band, 0 the pinch where an edge's "
                     + "two circles are tangent at the inscribed circle, positive "
-                    + "the convex lens — at most "
-                    + `${CUT_WIDTH_MAX.toFixed(3)}, where the arc tips reach the `
-                    + "two vertices. Scroll it.";
+                    + "the lens between them. At "
+                    + `${CUT_WIDTH_LENS.toFixed(3)} the lens's tips reach the two `
+                    + "vertices, which is the circumscribed circle; past that the "
+                    + "crossings run outside the edge and the band is one piece "
+                    + "again, fattening until the green closes over. Scroll it.";
                 const showW = () => CUT_WIDTH_MIN > tileStyle.cutWidth
                     ? CUT_WIDTH_MIN.toFixed(2) : tileStyle.cutWidth.toFixed(2);
                 wBox.value = showW();
@@ -5600,7 +5602,13 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                 wBox.addEventListener("wheel", (e) => {
                     const ev = e as WheelEvent;
                     ev.preventDefault();
-                    setW(tileStyle.cutWidth + (ev.deltaY < 0 ? 0.01 : -0.01));
+                    // Finer near the pinch, because that is where the picture
+                    // changes fastest: the whole lens regime is 0.158 wide,
+                    // and at one step per hundredth the far end would be six
+                    // hundred notches away.
+                    const w = tileStyle.cutWidth;
+                    const step = Math.abs(w) < 0.25 ? 0.01 : 0.05;
+                    setW(w + (ev.deltaY < 0 ? step : -step));
                 }, { passive: false });
                 cutLine.appendChild(wBox);
                 oRow.appendChild(cutLine);

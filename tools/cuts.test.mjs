@@ -12,7 +12,7 @@ import { makeDirections, collectRhombs } from "../dist/geometry/pentagrid.js";
 import { vertexIndex } from "../dist/geometry/roof.js";
 import {
     buildCuts, cutRadius, outlineChords, CUT_SECTOR,
-    CUT_APOTHEM, CUT_RMAX, CUT_WIDTH_MIN, CUT_WIDTH_MAX,
+    CUT_APOTHEM, CUT_RMAX, CUT_WIDTH_MIN, CUT_WIDTH_MAX, CUT_WIDTH_LENS,
 } from "../dist/geometry/cuts.js";
 
 const PHI = (1 + Math.sqrt(5)) / 2;
@@ -52,10 +52,17 @@ test("the width is signed through the pinch, and the radius follows", () => {
     // Jake, 2026-11-28: "if the R is the inscribed circle it is tangent to its
     // other circle... circumscribed circle. This is the maximum size R."
     assert.ok(near(cutRadius(0), CUT_APOTHEM), "0 is not the tangent point");
-    assert.ok(near(cutRadius(CUT_WIDTH_MAX), CUT_RMAX),
-              "the top of the range is not the circumscribed circle");
-    assert.ok(near(CUT_WIDTH_MAX, 2 * (PHI - CUT_APOTHEM)));
-    assert.ok(near(CUT_WIDTH_MAX, 0.158384, 1e-6));
+    assert.ok(near(cutRadius(CUT_WIDTH_LENS), CUT_RMAX),
+              "the lens width is not the circumscribed circle");
+    assert.ok(near(CUT_WIDTH_LENS, 2 * (PHI - CUT_APOTHEM)));
+    assert.ok(near(CUT_WIDTH_LENS, 0.158384, 1e-6));
+    // The control runs past it, symmetric about the pinch: R = 0 at one end
+    // and R = 2a at the other. Jake: "Is it possible to gracefully go higher
+    // than that? and take the number to the bitter end."
+    assert.ok(near(CUT_WIDTH_MAX, -CUT_WIDTH_MIN), "the control is lopsided");
+    assert.ok(near(cutRadius(CUT_WIDTH_MAX), 2 * CUT_APOTHEM));
+    assert.ok(CUT_WIDTH_MAX > CUT_WIDTH_LENS * 19,
+              "the control stops at the lens instead of carrying on");
     // Negative is the concave band: the two circles of one edge are 2a apart,
     // so they are disjoint below the apothem and overlap above it. The sign
     // change is the same number from both directions.
@@ -64,7 +71,7 @@ test("the width is signed through the pinch, and the radius follows", () => {
               "a width of -0.12 does not give a band 0.12 wide");
     assert.ok(cutRadius(+0.1) > CUT_APOTHEM);
     // Clamped at both ends, and never negative.
-    assert.ok(near(cutRadius(99), CUT_RMAX), "the radius ran past phi");
+    assert.ok(near(cutRadius(99), 2 * CUT_APOTHEM), "the radius ran past the top");
     assert.equal(cutRadius(CUT_WIDTH_MIN - 5), 0);
     assert.ok(near(CUT_WIDTH_MIN, -2 * CUT_APOTHEM));
 });
@@ -156,7 +163,7 @@ test("past the apothem the arcs cross rather than being replaced", () => {
     // that they CROSS, at ±sqrt(R² − a²) along the edge -- exactly ±0.5, the
     // vertices, at R = phi, which is what makes the circumscribed circle the
     // maximum.
-    for (const [w, want] of [[0.05, 0.279], [0.1, 0.395], [CUT_WIDTH_MAX, 0.5]]) {
+    for (const [w, want] of [[0.05, 0.279], [0.1, 0.395], [CUT_WIDTH_LENS, 0.5]]) {
         const r = cutRadius(w);
         const half = Math.sqrt(r * r - CUT_APOTHEM * CUT_APOTHEM);
         assert.ok(near(half, want, 1e-3), `crossings at ${half}, not ${want}`);
@@ -336,4 +343,41 @@ test("the fold carries the switch and the width, and they travel in a link", () 
     const url = h.link();
     assert.ok(url.includes("outline-cut"), `the style is not in the link: ${url}`);
     assert.ok(url.includes("cut-width=-0.2"), `the width is not in the link: ${url}`);
+});
+
+test("past the circumscribed circle it carries on, one piece again", () => {
+    // Jake: "Is it possible to gracefully go higher than that? and take the
+    // number to the bitter end." It is, and nothing special has to happen at
+    // the boundary: the crossings simply run outside the edge's own ends, so
+    // they are no longer on the arcs, and the band is one piece -- the same
+    // two arcs, swapped over. The test is on the angles rather than on R, so
+    // the slight overshoot an arc gets at a 72 degree joint is accounted for.
+    const raw = patch([2, 3], 6).raw;
+    const pieces = (w) => {
+        const cuts = buildCuts(raw, w);
+        return cuts.bands.filter((b) => b.tips).length;
+    };
+    const n = buildCuts(raw, 0.05).bands.length;
+    assert.equal(pieces(-0.12), 0, "a negative band crosses");
+    assert.equal(pieces(0.05), n, "a lens band does not cross");
+    // Just under the circumscribed circle every band still crosses; just over
+    // it, none does. The exact value is a knife edge -- the crossings land ON
+    // the vertices, so whether a given band comes out as one piece or three is
+    // decided by the last bit of a float. It does not matter: the two end
+    // lobes have zero area there, so both answers draw the same picture.
+    assert.equal(pieces(CUT_WIDTH_LENS - 1e-4), n, "the widest lens does not cross");
+    assert.equal(pieces(CUT_WIDTH_LENS + 1e-5), 0, "past phi a band still crosses");
+    for (const w of [0.2, 0.5, 1, 2, CUT_WIDTH_MAX]) {
+        assert.equal(pieces(w), 0, `at ${w} the band still reports a crossing`);
+    }
+    // And the shape is continuous through it: at the circumscribed circle the
+    // two end lobes have shrunk to nothing, because the tips ARE the vertices.
+    const r = cutRadius(CUT_WIDTH_LENS);
+    assert.ok(near(Math.sqrt(r * r - CUT_APOTHEM * CUT_APOTHEM), 0.5, 1e-9));
+
+    // The band keeps widening all the way out -- 2|R − a| by construction.
+    for (const w of [0.5, 1, 2, CUT_WIDTH_MAX]) {
+        assert.ok(near(2 * Math.abs(cutRadius(w) - CUT_APOTHEM), w, 1e-9),
+                  `the width is not ${w} at the far end`);
+    }
 });

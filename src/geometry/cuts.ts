@@ -33,9 +33,23 @@ import type { Rhomb } from "./types.js";
 export const CUT_APOTHEM = 0.5 / Math.tan(Math.PI / 10);      // 1.538842
 /** Its circumradius, which is the largest useful radius. */
 export const CUT_RMAX = (1 + Math.sqrt(5)) / 2;               // φ
-/** The widest positive lens: the arc tips land exactly on the two vertices. */
-export const CUT_WIDTH_MAX = 2 * (CUT_RMAX - CUT_APOTHEM);    // 0.158384
-/** The other end, where the radius reaches zero. */
+/**
+ * Where the lens's tips land exactly on the two vertices — the circumscribed
+ * circle, and the end of the three-piece regime rather than of the control.
+ */
+export const CUT_WIDTH_LENS = 2 * (CUT_RMAX - CUT_APOTHEM);   // 0.158384
+/**
+ * The ends of the control, symmetric about the pinch.
+ *
+ * φ is where the construction's own story ends — past it the crossings run
+ * outside the edge and the band is one piece again, the two arcs simply
+ * swapped — but nothing breaks, so the box keeps going. Jake, 2026-11-28: *"Is
+ * it possible to gracefully go higher than that? and take the number to the
+ * bitter end."* It is: the arcs flatten, the bands fatten, and somewhere around
+ * a width of 1 the green closes over and the picture goes solid. The ends are
+ * ±2a, which is R = 0 at one and R = 2a at the other.
+ */
+export const CUT_WIDTH_MAX = 2 * CUT_APOTHEM;                 // 3.077684
 export const CUT_WIDTH_MIN = -2 * CUT_APOTHEM;                // −3.077684
 
 /**
@@ -292,7 +306,7 @@ export function buildCuts(
             return { ci: c, a0: t0, a1: t0 + d };
         };
         const band: CutBand = { left: arc(left, "l"), right: arc(right, "r") };
-        if (crossing && half > 0) {
+        if (crossing && half > 0 && half < 1) {
             const A = verts.pts[va], B = verts.pts[vb];
             const mx = (A[0] + B[0]) / 2, my = (A[1] + B[1]) / 2;
             const dx = B[0] - A[0], dy = B[1] - A[1];
@@ -307,10 +321,23 @@ export function buildCuts(
                 if (a.a1 < a.a0) d -= TAU;            // the arc runs the other way
                 return a.a0 + d;
             };
-            band.tips = {
+            const tips = {
                 lA: on(band.left, tipA), lB: on(band.left, tipB),
                 rA: on(band.right, tipA), rB: on(band.right, tipB),
             };
+            // Only if the crossings are actually ON the arcs. Past the
+            // circumscribed circle they run outside the edge's own ends, and
+            // the band is one piece again — the same two arcs, swapped — which
+            // is what lets the control carry on past φ without a seam. The
+            // test is on the angles rather than on R, so the slight overshoot
+            // an arc gets at a 72° joint is accounted for rather than guessed.
+            const inside = (a: CutArc, t: number) =>
+                t >= Math.min(a.a0, a.a1) - 1e-12
+                && t <= Math.max(a.a0, a.a1) + 1e-12;
+            if (inside(band.left, tips.lA) && inside(band.left, tips.lB)
+                && inside(band.right, tips.rA) && inside(band.right, tips.rB)) {
+                band.tips = tips;
+            }
         }
         return band;
     });

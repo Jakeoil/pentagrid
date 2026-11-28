@@ -287,10 +287,28 @@ button.preset.not-penrose::after { content: " *"; color: #e0894f; }
    system row but deliberately not one: those classes say "this is a system",
    and a test reads them to check which systems the fold offers. */
 .cut-line { display: flex; align-items: center; gap: 8px; margin: 3px 0; }
-/* Wide enough for the whole number, sign and all: it runs -3.08 to 0.16, and
-   a box that shows "-0.1" of "-0.12" is a readout you cannot read. Jake:
-   "value in textbox should be wider to cover significant portion of number." */
-.cut-box { width: 72px; text-align: right; }
+/* Wide enough for the whole number, sign and all. Two things made the first
+   try too narrow anyway, and both are worth naming:
+
+   - `.cut-box` sits BEFORE `.pct-box` here and the element carries both, so at
+     equal specificity `.pct-box { width: 46px }` won and the widening did
+     nothing. Hence `.cut-line .cut-box`, which wins wherever it is written.
+   - a number input spends about 17px of that on spinner arrows, which this box
+     has no use for: it is driven by scrolling and typing.
+
+   Jake: "the box is still too narrow for the number, I had to copy paste to
+   read the number." */
+.cut-line .cut-box {
+    width: 84px;
+    text-align: right;
+    appearance: textfield;
+    -moz-appearance: textfield;
+}
+.cut-line .cut-box::-webkit-outer-spin-button,
+.cut-line .cut-box::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
 
 .system-line { display: flex; align-items: center; gap: 6px; }
 .system-name { min-width: 84px; color: #444; }
