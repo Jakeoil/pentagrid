@@ -9047,6 +9047,35 @@ keeps. Jake's one line for it:
 
 > **"If one fits, any of them fit."**
 
+#### And so the five together have only order-two symmetry
+
+Jake's corollary, 2026-11-29: *"And it means that the five linked tiling
+together have only two fold symmetry."* It does, and the two facts are the same
+fact seen from either side.
+
+Each friend is distinguishable from the others — its index window says which it
+is — so a symmetry of the **assembly** has to carry every member onto itself,
+not merely permute them. The symmetry of the whole is therefore the
+intersection of the five. Measured, operation by operation, on the same disk:
+
+| | id | 72° | 144° | 180° | 216° | 288° | mirror | mirror+72° |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| sun, c = 1/5 | 100 | **100** | **100** | 37 | **100** | **100** | **100** | **100** |
+| star, c = 2/5 | 100 | **100** | **100** | 61 | **100** | **100** | **100** | **100** |
+| deca | 100 | 78 | 88 | 74 | 88 | 78 | **100** | 78 |
+
+The four carry the full **D₅**, ten elements. The deca carries exactly two:
+the identity and the mirror. The intersection is **{identity, mirror}** — order
+two, and it is a *reflection*, not a half-turn. A half-turn was never on offer:
+D₅ contains no 180° rotation, which is why the sun and star fail it too (37%
+and 61%).
+
+So a five-fold assembly is impossible, and the obstruction is the one member
+that had to be chosen. The 72° turn is still there — it is what makes every
+deca equivalent — but it maps an assembly to a **different** congruent
+assembly rather than to itself. One sentence covers both: the turn is a
+symmetry of the *family* of assemblies and not of any assembly.
+
 A footnote on the count. The deca is already mirror-symmetric (100% above), so
 its orbit under D₅ has **five** members, not ten — the mirror is in its
 stabilizer. Jake's ten would then have to include resolutions outside that
