@@ -7454,6 +7454,42 @@ So what it actually does, per band, is two arcs with worked-out ends:
   bands give 670 subpaths below the pinch and 1694 above, which is 512 × 3 plus
   the joints.
 
+#### What the roundabouts actually are — MEASURED
+
+Jake, 2026-11-29: *"We have 5 independent roads between all those 2 nodes and 3
+nodes with triangle and pentagon roundabouts. Did I really see equilateral
+triangles during our circle cutting earlier?"* Nearly. Measured on the ±9
+patch, at the default width:
+
+| polygon | count | sides |
+| --- | --- | --- |
+| pentagon | 55 | 0.2076 × 5 — **exactly regular** |
+| triangle | 141 | 0.2564, 0.2564, 0.2648 — isosceles, 3.3% off equilateral |
+| triangle | 8 | 0.2076, 0.3358, 0.3358 |
+
+So the **pentagons really are regular** and the common triangle only looks
+equilateral: two sides equal and the third longer by a thirty-third. At a wider
+band the gap narrows (0.4275, 0.4275, 0.4359 at w = −0.30, under 2%), which is
+presumably why it read as equilateral.
+
+And the reason is exact. A side of a joint polygon spans **one band's end**, so
+its length depends on the pair of gap angles flanking that band — and the gaps
+only ever take the four values §11.16 measured:
+
+```
+flanking gaps      side
+  72°, 72°        0.2076      a pentagon is five of these: all five gaps are 72°
+  72°, 144°       0.2564
+ 144°, 144°       0.2648
+  72°, 216°       0.3358
+```
+
+A degree-5 vertex has five 72° gaps, so every side is the same one — **regular
+by construction**. A degree-3 vertex has gaps 72+144+144, giving sides from
+(72,144), (144,144), (144,72): two equal and one not. The eight odd triangles
+are the other degree-3 pattern, 72+72+216, and their short side being 0.2076 is
+not a coincidence — it is a (72°,72°) side, the pentagon's own.
+
 **And the joints are filled, by a rule rather than by brute force.** Every gap
 between two edges meeting at a vertex yields ONE point — the two bands either
 side of it both stop there — so k edges give a **k-gon**, and the bands' own end
