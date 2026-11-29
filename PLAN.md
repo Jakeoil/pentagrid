@@ -9189,36 +9189,93 @@ already clear, but the rhomb *interiors* still intersect, and cutting the
 centers out is what lets the other four tilings' edges pass through. That is the
 physical model, and §11.16's cut lines are its drawing.
 
+### 17.2f Deflation permutes the friends by n ↦ −2n (mod 5) — MEASURED
+
+§17.3's second item, and Jake had the shape of it on 2026-11-28: *"They have
+their own inflation sequence independent of star and sun alternating."* They do.
+
+Deflation sends γⱼ ↦ −(γ_{j+2} + γ_{j+3}), and every row of that matrix sums to
+−2 — so it takes Σγ to −2Σγ. On the LI class, where Σγ is read mod 1, that is
+§12's doubling map. On the **friend index**, where Σγ is an integer read mod 5,
+it is the same map at a different modulus:
+
+```
+ n   Σγ    window      deflates to   Σγ'    window'        n'
+ 0    0    {1,2,3,4}        →         0     {1,2,3,4}      0
+ 1    1    {2,3,4,5}        →        −2     {−1,0,1,2}     3
+ 2    2    {3,4,5,6}        →        −4     {−3,−2,−1,0}   1
+ 3    3    {4,5,6,7}        →        −6     {−5,−4,−3,−2}  4
+ 4    4    {5,6,7,8}        →        −8     {−7,−6,−5,−4}  2
+```
+
+**n′ = −2n mod 5.** And it reproduces the paper's own table exactly — p. 267:
+*"The tiling C₁ is the child of friend tiling T₂, C₂ is the child of friend
+tiling T₄, C₃ is the child of friend tiling T₁ and C₄ is the child of friend
+tiling T₃"* — which is 2→1, 4→2, 1→3, 3→4. The same permutation, arrived at
+from the phase vector rather than from his pentagon windows.
+
+**One map, two moduli.** s ↦ −2s mod 1 is the LI class, the whole subject of the
+moiré page; s ↦ −2s mod 5 is the friend index. §12 and §17 are the same
+arithmetic read at two scales, which is worth knowing before either page gets
+built.
+
+**And the cycle structure is Jake's remark, exactly:**
+
+```
+0 → 0                       the cartwheel is a FIXED POINT
+1 → 3 → 4 → 2 → 1           the other four, a 4-cycle
+```
+
+Reading the 4-cycle through §4.3's names: sun (1) → star′ (3) → sun′ (4) →
+star (2) → sun. **Alternating sun and star**, four long — while the deca's slot
+maps to itself and never joins in. *"Their own inflation sequence independent of
+star and sun alternating"*, measured.
+
 ### 17.3 What a sub-project would build
 
-Nothing is built. In the order the questions want answering:
+Jake, 2026-11-29: *"I want to see this leaky roof in 3d. It's like there are 5
+worlds intertwined. Center alone would make a great game board. And the
+inflation rules!"*
 
-1. **The cartwheel's resolutions are counted**: ten, the D₁₀ orbit of a
-   stabilizer-two figure, in two cosets of five, and all ten fit (§17.2d).
-   What is still open is whether the ten are *all* of them — whether every
-   resolution of Γ = 0 is in this orbit. Sampling has to be designed rather
-   than guessed: forty directions in one two-parameter family all gave the
-   same tiling.
-2. **The inflation sequence.** Deflation is s ↦ −2s on the class and fixes 0,
-   so all five friends stay Penrose; what it does to the *friend index* is a
-   separate question, and Jake's point is that the cartwheel's answer differs
-   from the sun/star alternation.
-3. **A `friends` control**, which is cheap once 1 and 2 are understood: one
-   button that steps γ by 1/5 in every component, and a readout of which friend
-   you are on. Moiré already shows two tilings in register; five is the same
-   machinery with a different relay.
-4. **The interlock** — measured in §17.2e, and it holds exactly. What is left
-   is the drawing: the five in the five colors of the paper's Figure 7, which
-   is a picture rather than a question.
-5. **Five Wieringa roofs.** The paper's actual subject, and the reason it
-   matters to wieringa-roof: the heights come from the same index sums, so the
-   friend index is what decides which tiling is on top at a shared vertex.
+That is the page, and most of the arithmetic behind it is now measured rather
+than planned. In the order the work wants doing:
+
+1. **The five roofs in 3D — the page.** three.js is already vendored here
+   (`vendor/three.module.js`, `OrbitControls.js`) and §8.5 settled it as the
+   renderer; `geometry/roof.ts` already lifts a tiling by `RISE · vertexIndex`.
+   What is new is five of them at once, each lifted by **s − n** so they share
+   one band (§17.2e), each reduced to its window's middle two levels, each cut
+   with §11.16's circular holes so the others' edges can pass. Five colors, the
+   paper's Figure 7. The leaky roof is five worlds intertwined because the
+   height stagger is exactly one level between neighbors and nothing between
+   non-neighbors — that is the whole of why it works, and it is the thing a 3D
+   view shows and a flat one cannot.
+2. **The center alone.** Jake: *"Center alone would make a great game board."*
+   The symmetric assembly around the origin is a bounded, five-colored,
+   five-fold-ish figure with a mirror (§17.2d: order two, a reflection) — and
+   the deca slot has ten legal pieces that all fit, which is a game's worth of
+   structure sitting there already. Worth cutting out as its own small page
+   before the infinite version.
+3. **A `friends` control**, cheap now: one button stepping γ by 1/5 in every
+   component, a readout of n, and the s ↦ −2s mod 5 permutation shown as you
+   deflate (§17.2f). Moiré already drives two tilings in register; five is the
+   same machinery with a wider relay.
+4. **The inflation rules on the page.** §17.2f is the arithmetic; what it wants
+   is to be *seen* — deflate and watch the cartwheel sit still while the four
+   suns and stars rotate around it in their 4-cycle. That is a better
+   demonstration of s ↦ −2s than the moiré page can give, because here the
+   orbit is finite and closes.
+5. **Five Wieringa roofs, for wieringa-roof.** The heights come from the same
+   index sums, so the friend index decides which tiling is on top at a shared
+   vertex — and §17.2e measured that the winner is always the same one within a
+   neighboring pair. That is the fact a physical model needs.
 
 ### 17.4 Open
 
 - Are the cartwheel's configurations ten, and is ten a count of tilings or of
   something coarser (orientations of one tiling)?
-- Does the friend index survive deflation, and how?
+- ~~Does the friend index survive deflation, and how?~~ §17.2f: n ↦ −2n mod 5,
+  the cartwheel fixed and the other four in a 4-cycle.
 - The pentagon-center characterization is settled: §17.2a measured that it is
   not cheaper and that our pentagons sit on the removed levels, and §17.2c
   closed the scale question from Lord's own construction. Nothing open.
