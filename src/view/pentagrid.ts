@@ -484,6 +484,19 @@ export interface TileStyle {
      * of its travel.
      */
     cutWidth: number;
+    /**
+     * Which of Figure 7's five friend colors the band is painted.
+     *
+     * Reitebuch draws his five linked tilings in these, one per friend, and
+     * they are sampled from that figure rather than guessed. PLAN §17 is where
+     * the five come from; until a page draws all five at once this is a
+     * palette, and the names are the colors' own.
+     */
+    cutColor: "green" | "indigo" | "blue" | "mint" | "yellow";
+    /** Paint the band. Off leaves the two arcs alone, which is the skeleton. */
+    cutFill: boolean;
+    /** Stroke the two arcs. Off with the fill on is Figure 7's flat look. */
+    cutOutline: boolean;
     /** Strength of the ramp, 0..1. wieringa-roof's `shade` slider. */
     ramp: number;
     /** Tile edges as real lines rather than a hairline, as grow.html's setting. */
@@ -3975,8 +3988,23 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         tc.restore();
     }
 
-    /** The green of the figure's fourth panel. */
-    const CUT_FILL = "#3f7d5f";
+    /**
+     * Figure 7's five, sampled from the paper rather than guessed.
+     *
+     * Reitebuch draws his five linked starfish / ivy leaf / hexagon tilings in
+     * these, one per friend — so when a page comes to draw all five at once
+     * (PLAN §17.3) the colors are already the right ones and in his order.
+     * Taken as the modal ink of each disk, with gray, white and the tinted
+     * paper filtered out: a straight average came out muddy on the two light
+     * ones, which is the usual anti-aliasing trap.
+     */
+    const CUT_COLORS: Record<TileStyle["cutColor"], string> = {
+        green: "#246c54",
+        indigo: "#1e1e7e",
+        blue: "#2472cc",
+        mint: "#84dec0",
+        yellow: "#fcf084",
+    };
 
     /**
      * The same edges as circular cut lines — PLAN §11.16.
@@ -4071,27 +4099,31 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
             for (let i = 1; i < q.length; i++) tc.lineTo(q[i][0], q[i][1]);
             tc.closePath();
         }
-        tc.fillStyle = CUT_FILL;
-        tc.globalAlpha = tileStyle.opacity;
-        tc.fill();
-        tc.globalAlpha = 1;
+        if (tileStyle.cutFill) {
+            tc.fillStyle = CUT_COLORS[tileStyle.cutColor] ?? CUT_COLORS.green;
+            tc.globalAlpha = tileStyle.opacity;
+            tc.fill();
+            tc.globalAlpha = 1;
+        }
 
         // And the two arcs that bound each one. A LITERAL width, like every
         // other stroke here — §5.99 route B applies one export scale in the
         // recording context, and a call site that scales itself breaks that.
-        tc.strokeStyle = "#141414";
-        tc.lineWidth = 1.4;
-        tc.lineCap = "round";
-        tc.lineJoin = "round";
-        tc.beginPath();
-        for (const b of cuts.bands) {
-            for (const a of [b.left, b.right]) {
-                const [x, y] = at(a, a.a0);
-                tc.moveTo(x, y);
-                seg(a, a.a0, a.a1);
+        if (tileStyle.cutOutline) {
+            tc.strokeStyle = "#141414";
+            tc.lineWidth = 1.4;
+            tc.lineCap = "round";
+            tc.lineJoin = "round";
+            tc.beginPath();
+            for (const b of cuts.bands) {
+                for (const a of [b.left, b.right]) {
+                    const [x, y] = at(a, a.a0);
+                    tc.moveTo(x, y);
+                    seg(a, a.a0, a.a1);
+                }
             }
+            tc.stroke();
         }
-        tc.stroke();
         tc.restore();
     }
 
@@ -5611,10 +5643,50 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                     setW(w + (ev.deltaY < 0 ? step : -step));
                 }, { passive: false });
                 cutLine.appendChild(wBox);
+
+                // How it is painted. Jake, 2026-11-29: "dropdown for color and
+                // checkboxes for fill and outline." The five are Figure 7's,
+                // one per friend, sampled from the paper — so a page that
+                // eventually draws all five has them already (§17.3).
+                const cPick = document.createElement("select");
+                cPick.className = "line-pick cut-pick";
+                cPick.title = "Which of Figure 7's five colors the band is "
+                    + "painted. Reitebuch draws his five linked tilings in "
+                    + "these, one per friend.";
+                for (const name of ["green", "indigo", "blue", "mint", "yellow"] as const) {
+                    const o = document.createElement("option");
+                    o.value = name;
+                    o.textContent = name;
+                    cPick.appendChild(o);
+                }
+                cPick.value = tileStyle.cutColor;
+                cPick.addEventListener("change", () => {
+                    tileStyle.cutColor = cPick.value as TileStyle["cutColor"];
+                    draw();
+                });
+                cutLine.appendChild(cPick);
+
+                const fillBox = checkbox(cutLine, "fill", tileStyle.cutFill, (v) => {
+                    tileStyle.cutFill = v;
+                    draw();
+                });
+                fillBox.title = "Paint the band. On by itself — the arcs off — is "
+                    + "Figure 7's flat look, five colors and no outline.";
+                const edgeBox = checkbox(cutLine, "outline", tileStyle.cutOutline, (v) => {
+                    tileStyle.cutOutline = v;
+                    draw();
+                });
+                edgeBox.title = "Stroke the two arcs that bound each band. On with "
+                    + "the fill is Figure 6's fourth panel; on by itself is the "
+                    + "skeleton, the cut lines with nothing between them.";
+
                 oRow.appendChild(cutLine);
                 panelSyncs.push(() => {
                     cutBox.checked = tileStyle.outlineCut;
                     if (wBox.value !== showW()) wBox.value = showW();
+                    if (cPick.value !== tileStyle.cutColor) cPick.value = tileStyle.cutColor;
+                    fillBox.checked = tileStyle.cutFill;
+                    edgeBox.checked = tileStyle.cutOutline;
                 });
 
                 const mRow = dressFold("misc",

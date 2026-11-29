@@ -7373,6 +7373,42 @@ overlap."*
 
 #### The control is a signed width, not the radius
 
+#### The five colors, and fill and outline apart
+
+Jake, 2026-11-29, with Figure 7 in hand: *"Use these five examples for the
+respective configurations. dropdown for color and checkboxes for fill and
+outline."*
+
+The five are **sampled from that figure**, not guessed — the modal ink of each
+disk with gray, white and the tinted paper filtered out. A straight average came
+out muddy on the two light ones, which is the usual anti-aliasing trap:
+
+```
+green  #246c54      indigo #1e1e7e      blue #2472cc
+mint   #84dec0      yellow #fcf084
+```
+
+They are in Reitebuch's order, one per friend, so when §17.3's page comes to
+draw all five at once the colors are already right and already paired. Until
+then it is a palette, and the names are the colors' own.
+
+The two switches are independent, and each of the four combinations is a
+picture the paper actually shows:
+
+| fill | outline | |
+| --- | --- | --- |
+| on | on | Figure 6's fourth panel — the colored band with its dark arcs |
+| on | off | **Figure 7** — five flat colors, no outline |
+| off | on | the cut lines alone, the skeleton with nothing between them |
+| off | off | nothing |
+
+A note for whoever reads the figures side by side: **the paper's are mirrored
+about the horizontal and ours about the vertical.** Jake spotted it — *"Our
+outputs are always made with vertical axis symmetry. These have horizontal."*
+It is §4.3's direction convention: family 0 points at 90°, so the grid's mirror
+is the vertical axis (§17.2d measured both at 100%). Nothing is wrong in either
+picture; they are the same tilings a quarter turn apart.
+
 The checkbox is the label — `circular cut`, with the box immediately before the
 words and no redundant `on` beside it — and the number box is wide enough for
 the whole number, sign and all. Two things conspired to keep it narrow on the

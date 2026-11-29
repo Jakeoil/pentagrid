@@ -68,6 +68,10 @@ export const TILE_DEFAULTS: TileStyle = {
     // The width is SIGNED and in tiling units — negative is the concave band,
     // 0 is the pinch at the inscribed circle, positive is the convex lens.
     outlineCut: false, cutWidth: -0.12,
+    // And how the band is painted: one of Figure 7's five friend colors, with
+    // the fill and the arcs on their own switches. Fill alone is that figure's
+    // look; both is Figure 6's fourth panel.
+    cutColor: "green", cutFill: true, cutOutline: true,
 };
 
 /**

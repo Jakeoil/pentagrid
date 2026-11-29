@@ -288,7 +288,7 @@ test("the layer draws cut lines instead of heavy ones, and exports them", () => 
     h.redraw();
     const body = layerOf(h.svg()[0].svg);
     assert.ok(/A[\d.-]/.test(body), "the cut style drew no arcs");
-    assert.ok(body.includes("#3f7d5f"), "no green fill");
+    assert.ok(body.includes("#246c54"), "no green fill");
     assert.ok(body.includes('stroke-width="1.4"'), "the arcs are not stroked at 1.4");
     // Two passes, and no clipping: the first version clipped to the complement
     // of every disk, which is wrong -- the centers are dense enough that
@@ -306,7 +306,7 @@ test("with no index switched on the cut style draws nothing", () => {
     const svg = h.svg()[0].svg;
     const at = svg.indexOf('id="penrose-outlines"');
     const body = at < 0 ? "" : svg.slice(at, svg.indexOf("</g>", at));
-    assert.ok(!body.includes("#3f7d5f"), "green with nothing switched on");
+    assert.ok(!body.includes("#246c54"), "green with nothing switched on");
 });
 
 test("the fold carries the switch and the width, and they travel in a link", () => {
@@ -380,4 +380,82 @@ test("past the circumscribed circle it carries on, one piece again", () => {
         assert.ok(near(2 * Math.abs(cutRadius(w) - CUT_APOTHEM), w, 1e-9),
                   `the width is not ${w} at the far end`);
     }
+});
+
+test("the band takes one of Figure 7's five colors, with fill and outline apart", () => {
+    // Jake, 2026-11-29: "dropdown for color and checkboxes for fill and
+    // outline." The five are the paper's own, sampled from Figure 7 rather
+    // than guessed -- one per friend, so a page that draws all five at once
+    // (PLAN section 17.3) already has them in his order.
+    const h = createPentagrid({ container: host("cut-k"), panel: host("cut-kp") });
+    h.setTileStyle({ outline2: true, outline3: true, outlineCut: true });
+    const layerOf = () => {
+        const svg = h.svg()[0].svg;
+        const at = svg.indexOf('id="penrose-outlines"');
+        return at < 0 ? "" : svg.slice(at, svg.indexOf("</g>", at));
+    };
+    const SAMPLED = {
+        green: "#246c54", indigo: "#1e1e7e", blue: "#2472cc",
+        mint: "#84dec0", yellow: "#fcf084",
+    };
+    for (const [name, hex] of Object.entries(SAMPLED)) {
+        h.setTileStyle({ cutColor: name });
+        h.redraw();
+        assert.ok(layerOf().includes(hex), `${name} did not paint ${hex}`);
+    }
+
+    // The two switches are independent, and each combination is a picture the
+    // paper actually shows: both is Figure 6's fourth panel, fill alone is
+    // Figure 7, outline alone is the cut lines with nothing between them.
+    h.setTileStyle({ cutColor: "green" });
+    const look = (fill, outline) => {
+        h.setTileStyle({ cutFill: fill, cutOutline: outline });
+        h.redraw();
+        const b = layerOf();
+        return [b.includes("#246c54"), b.includes('stroke-width="1.4"')];
+    };
+    assert.deepEqual(look(true, true), [true, true], "both on drew less than both");
+    assert.deepEqual(look(true, false), [true, false], "the outline survived being off");
+    assert.deepEqual(look(false, true), [false, true], "the fill survived being off");
+    assert.deepEqual(look(false, false), [false, false], "something drew with both off");
+
+    // And it travels, like every other field. The baseline has to be taken
+    // with the switches ON -- `look` left them both off, and a field equal to
+    // its baseline is not written, which is the whole point of `embedAttrs`.
+    h.setTileStyle({ cutFill: true, cutOutline: true });
+    h.markBaseline();
+    h.setTileStyle({ cutColor: "mint", cutOutline: false });
+    const url = h.link();
+    assert.ok(url.includes("cut-color=mint"), `no color in the link: ${url}`);
+    assert.ok(url.includes("cut-outline=false"), `no outline switch: ${url}`);
+});
+
+test("the cut line carries the dropdown and both switches", () => {
+    const panel = host("cut-ui");
+    createPentagrid({ container: host("cut-uic"), panel });
+    let line = null;
+    const walk = (el) => {
+        for (const c of el.children ?? []) {
+            if (String(c.className).includes("cut-line")) line = c;
+            walk(c);
+        }
+    };
+    walk(panel);
+    assert.ok(line, "no cut line");
+    const texts = [];
+    const gather = (el) => {
+        for (const c of el.children ?? []) {
+            if (c.textContent) texts.push(String(c.textContent));
+            gather(c);
+        }
+    };
+    gather(line);
+    for (const want of ["circular cut", "fill", "outline"]) {
+        assert.ok(texts.some((t) => t.includes(want)), `no "${want}": ${texts.join(" | ")}`);
+    }
+    const pick = (line.children ?? []).find((c) => c.tagName === "select");
+    assert.ok(pick, "no color dropdown");
+    const opts = (pick.children ?? []).map((o) => o.textContent);
+    assert.deepEqual(opts, ["green", "indigo", "blue", "mint", "yellow"],
+                     `the dropdown offers ${opts.join(", ")}`);
 });
