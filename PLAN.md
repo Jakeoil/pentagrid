@@ -9111,6 +9111,34 @@ No exceptions either way, which is the same clean +1 the generic friends give
 (§17.2e). One from each coset is enough, because within a coset the five are
 related by 72° turns and those fix the crowd — so all ten fit.
 
+#### Two decas do not link — MEASURED, and it is why five is five
+
+Jake, 2026-11-29: *"Now forget the other 4. Does a deca and it's upside down
+partner link. If they do, the paper is wrong."* They do not, and the way they
+fail is the cleanest statement of the whole structure.
+
+Both decas are **T₀**, so both lift with heights s − 0. Measured on the disk:
+
+```
+deca vs deca upside down    100 shared positions of 136   height gap  0 × 100
+deca vs deca turned 72°     106 shared positions of 136   height gap  0 × 106
+```
+
+**Zero, every time.** Not one shared vertex is at a different height. Two roofs
+built this way do not thread through each other — they *touch*, at a hundred
+points. That is an intersection, not a link.
+
+And the reason is structural rather than incidental. A shared 2D position comes
+from the same lattice point, so it carries the same index sum; and two tilings
+of the same friend lift by the same offset, so the same index sum is the same
+height. **The stagger that makes linking possible IS the friend index.** Two
+members of one friend have no stagger at all.
+
+So the paper is right, and more than right: this is why the family is exactly
+five and not more. You cannot smuggle in a sixth tiling by choosing a different
+resolution of a friend you have already used — it will land on the one you have
+got. The ten decas are ten choices for **one** slot, not ten tilings.
+
 **What the ten do not do is give ten congruent assemblies.** The crowd is D₅
 and has no half-turn (the table above: 37% and 61% at 180°), so nothing carries
 one coset onto the other. The ten resolutions therefore make **two congruence
