@@ -9231,6 +9231,62 @@ star (2) → sun. **Alternating sun and star**, four long — while the deca's s
 maps to itself and never joins in. *"Their own inflation sequence independent of
 star and sun alternating"*, measured.
 
+#### The assembly is its own inflation, with period four
+
+Jake, 2026-11-29: *"I just realized that the inflation of this thing is itself.
+Decas the only one that doesn't turn upside down. The other 4 turn into each
+other."* The first and third are right; the middle one is the other way round,
+and the correction is the interesting part.
+
+**Self-similar as a set.** n ↦ −2n is a *bijection* on {0,1,2,3,4}, so deflation
+permutes the five friends among themselves and the assembly maps onto an
+assembly. No member is fixed except the deca's slot, and yet the whole is
+inflation-stable — a stronger property than any single member has.
+
+**Everything turns over, every step.** Deflation is γⱼ ↦ **−**(γ_{j+2} +
+γ_{j+3}); that minus is what makes the class map s ↦ −2s rather than 2s, and
+geometrically it is a half-turn. So the deca turns upside down too — it is just
+the only one you can *see* do it, because it is the only one that stays in its
+own slot. For the other four the flip is folded into the change of slot and
+hides there. Measured:
+
+```
+deflated deca vs deca turned 0/72/144/216/288    73.5  94.1  82.4  82.4  94.1 %
+deflated deca vs FLIPPED deca                         100.0 %
+```
+
+**The orbit, and the period.** Deflating repeatedly:
+
+```
+0×  γ = 0,1,−1,−1,1      deca
+1×      2,0,−1,−1,0      FLIPPED deca
+2×      2,1,−2,−2,1      deca
+3×      4,1,−3,−3,1      FLIPPED deca
+4×      6,2,−5,−5,2      deca          ← and the numerators are Fibonacci
+```
+
+The deca blinks with **period 2**. The four run their 4-cycle:
+
+```
+0×   0.2  0.4  0.6  0.8
+1×   0.6  0.2  0.8  0.4
+2×   0.8  0.6  0.4  0.2     each has become its own upside-down partner
+3×   0.4  0.8  0.2  0.6
+4×   0.2  0.4  0.6  0.8     home
+```
+
+So the **assembly's period is four**, lcm(2, 4), and the halfway house at two
+steps is its own object: the deca right side up and all four swapped with their
+partners. Jake: *"Yes it does. and fits of course. Make for an interesting
+transition."* It does fit — §17.2d measured that the flipped deca interlocks
+with the sun at a clean +1 × 77 — so every step of the orbit is a legal
+assembly, and the transition runs through four of them before closing.
+
+That is the demonstration §17.3 item 4 wants: deflate and watch the deca flip
+on every beat while the four turn into each other, the whole figure coming home
+on the fourth. A finite orbit that closes, which is something the moiré page
+can never show.
+
 ### 17.3 What a sub-project would build
 
 Jake, 2026-11-29: *"I want to see this leaky roof in 3d. It's like there are 5
@@ -9256,10 +9312,12 @@ than planned. In the order the work wants doing:
    the deca slot has ten legal pieces that all fit, which is a game's worth of
    structure sitting there already. Worth cutting out as its own small page
    before the infinite version.
-3. **A `friends` control**, cheap now: one button stepping γ by 1/5 in every
-   component, a readout of n, and the s ↦ −2s mod 5 permutation shown as you
-   deflate (§17.2f). Moiré already drives two tilings in register; five is the
-   same machinery with a wider relay.
+3. **One reticulum, not five.** Jake: *"We have to juggle 5 reticulums."* We do
+   not — the five friends are γ + k/5 in every component, so **one phase vector
+   determines all five** and the friend index is an offset rather than a free
+   parameter. The only extra freedom in the whole assembly is which of the ten
+   decas fills slot 0: one discrete pick, not a sixth reticulum. So the control
+   is one reticulum, a readout of n, and a ten-way chooser for the deca.
 4. **The inflation rules on the page.** §17.2f is the arithmetic; what it wants
    is to be *seen* — deflate and watch the cartwheel sit still while the four
    suns and stars rotate around it in their 4-cycle. That is a better
