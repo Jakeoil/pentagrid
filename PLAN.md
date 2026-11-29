@@ -9000,15 +9000,115 @@ else moves. Same family, no translation to undo, and §17.1 measured that it
 lands on the same five: T₅ = T₀ to the last vertex, neighbors sharing exactly
 the middle three levels.
 
+### 17.2d If one fits, any of them fit — MEASURED
+
+Jake, 2026-11-29: *"The four must be suns and stars. And in that crowd you can
+place any of the deca rotations. Of course! I just saw why. The crowd has five
+fold symmetry, so all the decas are equivalent!"*
+
+That is the cartwheel problem answered for this construction, and all three
+premises measure exactly.
+
+**The four are suns and stars**, by §4.3's own table: c = 1/5 and 4/5 are suns,
+c = 2/5 and 3/5 are stars, and the mirror c ↔ 1−c pairs them. Only the fifth
+slot, c = 0, is the singular one.
+
+**The crowd has the full dihedral symmetry D₅.** On a *disk* of radius 6 — the
+patch has to be rotation-invariant or its own rim spoils the test — every
+vertex is carried onto a vertex:
+
+| | 72° turn | mirror in the vertical |
+| --- | --- | --- |
+| sun, c = 1/5 | **142/142 = 100%** | **100%** |
+| star, c = 2/5 | **152/152 = 100%** | **100%** |
+| star′, c = 3/5 | **152/152 = 100%** | **100%** |
+| sun′, c = 4/5 | **141/141 = 100%** | **100%** |
+| deca | 106/136 = 78% | 100% |
+
+So the four are fixed by the turn and the deca is not — which is the asymmetry
+the argument needs.
+
+**And the deca's resolutions are its rotations.** Cyclically shifting its phase
+vector by k is exactly turning it by k·72°:
+
+```
+γ shifted by 1  ==  deca turned 72°    100.0%   (against the untouched deca: 78%)
+γ shifted by 2  ==  deca turned 144°   100.0%   (88%)
+γ shifted by 3  ==  deca turned 216°   100.0%   (88%)
+γ shifted by 4  ==  deca turned 288°   100.0%   (78%)
+```
+
+Which completes it. Turn the whole assembly by 72°: the four are carried onto
+themselves, and the deca is carried onto a different resolution. The assemblies
+before and after are congruent, so the choice of resolution is not a choice —
+every deca sits in the crowd the same way. The degeneracy that looked like it
+would need enumerating is quotiented out by the symmetry of the company it
+keeps. Jake's one line for it:
+
+> **"If one fits, any of them fit."**
+
+A footnote on the count. The deca is already mirror-symmetric (100% above), so
+its orbit under D₅ has **five** members, not ten — the mirror is in its
+stabilizer. Jake's ten would then have to include resolutions outside that
+orbit, and this measurement does not settle whether there are any: forty nudge
+directions in one two-parameter family all gave the **same** tiling, which says
+the sampling is too narrow rather than that the answer is one. §17.3's first
+item stands, but it is now a question about completeness rather than about
+whether the construction works.
+
+### 17.2e The interlock, measured
+
+§17.3 listed this as item 4. It is done, on a generic Penrose γ, ±7 patch.
+
+**Every friend lifts into the same band.** With the paper's heights, s − n:
+
+```
+T0 {1,2,3,4}   T1 {1,2,3,4}   T2 {1,2,3,4}   T3 {1,2,3,4}   T4 {1,2,3,4}
+```
+
+**At every shared 2D position, neighbors differ by exactly one level, always
+the same way round** — which is the whole of why five roofs can occupy one
+space:
+
+```
+T0 & T1   271 shared   gap +1 × 271
+T1 & T2   279 shared   gap +1 × 279
+T2 & T3   273 shared   gap +1 × 273
+T3 & T4   281 shared   gap +1 × 281
+```
+
+Not one exception, which is the paper's *"the heights are always different, and
+in each pair always the same tiling has the top vertex."* Non-neighbors have
+mixed gaps — T0 & T2 are −3 and +2, T0 & T3 are −2 and +3 — so there is no
+consistent top and bottom and no interlock.
+
+**Reduced to each window's middle two levels**, which is the starfish / ivy leaf
+/ hexagon tiling, the non-neighbors separate completely:
+
+```
+neighbors        T0&T1 142   T1&T2 155   T2&T3 145   T3&T4 154   T0&T4 143
+not neighbors    T0&T2   0   T0&T3   0   T1&T3   0   T1&T4   0   T2&T4   0
+```
+
+Exactly zero, five times — the paper's Figure 8. And T0 & T4 sharing 143 says
+the family is a **cycle**, which it must be, since T₅ = T₀.
+
+What the circular holes do is the part heights cannot: vertices and edges are
+already clear, but the rhomb *interiors* still intersect, and cutting the
+centers out is what lets the other four tilings' edges pass through. That is the
+physical model, and §11.16's cut lines are its drawing.
+
 ### 17.3 What a sub-project would build
 
 Nothing is built. In the order the questions want answering:
 
-1. **Enumerate the cartwheel's resolutions.** Approach γ ≡ 0 from many
-   directions and collect the distinct tilings. Is it ten? What are their
-   index-sum windows? The ten jiggles tried above all gave one tiling, so the
-   sampling has to be designed rather than guessed — the directions that matter
-   are the ones that break the five couples differently.
+1. **Enumerate the cartwheel's resolutions** — now a question of completeness,
+   not of whether the construction works: §17.2d showed the five-fold symmetry
+   of the other four makes every rotation of the deca equivalent. What is left
+   is whether there are resolutions outside that orbit. The deca is itself
+   mirror-symmetric, so its orbit has five members; Jake's ten would need
+   others. Sampling has to be designed rather than guessed — forty directions
+   in one two-parameter family all gave the same tiling.
 2. **The inflation sequence.** Deflation is s ↦ −2s on the class and fixes 0,
    so all five friends stay Penrose; what it does to the *friend index* is a
    separate question, and Jake's point is that the cartwheel's answer differs
@@ -9017,10 +9117,9 @@ Nothing is built. In the order the questions want answering:
    button that steps γ by 1/5 in every component, and a readout of which friend
    you are on. Moiré already shows two tilings in register; five is the same
    machinery with a different relay.
-4. **The interlock.** Reduce each friend to its window's middle two levels, draw
-   them in the five colors of the paper's Figure 7, and check that neighbors
-   share vertices and non-neighbors do not — which this project can now test
-   rather than take on trust.
+4. **The interlock** — measured in §17.2e, and it holds exactly. What is left
+   is the drawing: the five in the five colors of the paper's Figure 7, which
+   is a picture rather than a question.
 5. **Five Wieringa roofs.** The paper's actual subject, and the reason it
    matters to wieringa-roof: the heights come from the same index sums, so the
    friend index is what decides which tiling is on top at a shared vertex.
