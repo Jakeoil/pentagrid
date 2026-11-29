@@ -9076,14 +9076,48 @@ deca equivalent — but it maps an assembly to a **different** congruent
 assembly rather than to itself. One sentence covers both: the turn is a
 symmetry of the *family* of assemblies and not of any assembly.
 
-A footnote on the count. The deca is already mirror-symmetric (100% above), so
-its orbit under D₅ has **five** members, not ten — the mirror is in its
-stabilizer. Jake's ten would then have to include resolutions outside that
-orbit, and this measurement does not settle whether there are any: forty nudge
-directions in one two-parameter family all gave the **same** tiling, which says
-the sampling is too narrow rather than that the answer is one. §17.3's first
-item stands, but it is now a question about completeness rather than about
-whether the construction works.
+#### The count is ten: five up, five upside down — MEASURED
+
+Jake, 2026-11-29: *"I think the decas count out to 5 rotated right side up and
+5 upside down. Each one would fit."* Both halves hold.
+
+The orbit is bigger than D₅ because **the singular arrangement is**. At Γ = 0
+the grid is five families of lines through the origin, and a family of lines is
+unchanged by negating its normal — so the **180° turn is a symmetry of the
+arrangement** even though it is not in D₅ (D₅ has no half-turn). Together 72°
+and 180° generate 36° steps, so the rotation group is C₁₀ and the whole group
+is **D₁₀, order 20**. The deca's stabilizer is order two — the identity and its
+mirror — so its orbit is 20/2 = **ten**. Exactly Jake's count, and the two
+halves are the two cosets of C₅ in C₁₀: five turned, and those five turned over.
+
+Measured:
+
+```
+γ ↦ −γ IS the half-turn                                     100.0%
+the turned deca against the five rotations   73.5  94.1  82.4  82.4  94.1 %
+```
+
+Never 100 — so the upside-down deca is a genuinely different resolution, not
+one of the five in disguise. Five plus five.
+
+**And each one fits.** The interlock against T₁, the sun:
+
+```
+deca               shares 76 vertices with the sun   gap +1 × 76
+deca upside down   shares 77 vertices with the sun   gap +1 × 77
+```
+
+No exceptions either way, which is the same clean +1 the generic friends give
+(§17.2e). One from each coset is enough, because within a coset the five are
+related by 72° turns and those fix the crowd — so all ten fit.
+
+**What the ten do not do is give ten congruent assemblies.** The crowd is D₅
+and has no half-turn (the table above: 37% and 61% at 180°), so nothing carries
+one coset onto the other. The ten resolutions therefore make **two congruence
+classes of five**: inside a class the assemblies are the same object seen
+turned, between classes they are two different objects. Jake's *"if one fits,
+any of them fit"* is exactly right about fitting, and the refinement is that
+fitting and being-the-same part company at the half-turn.
 
 ### 17.2e The interlock, measured
 
@@ -9131,13 +9165,12 @@ physical model, and §11.16's cut lines are its drawing.
 
 Nothing is built. In the order the questions want answering:
 
-1. **Enumerate the cartwheel's resolutions** — now a question of completeness,
-   not of whether the construction works: §17.2d showed the five-fold symmetry
-   of the other four makes every rotation of the deca equivalent. What is left
-   is whether there are resolutions outside that orbit. The deca is itself
-   mirror-symmetric, so its orbit has five members; Jake's ten would need
-   others. Sampling has to be designed rather than guessed — forty directions
-   in one two-parameter family all gave the same tiling.
+1. **The cartwheel's resolutions are counted**: ten, the D₁₀ orbit of a
+   stabilizer-two figure, in two cosets of five, and all ten fit (§17.2d).
+   What is still open is whether the ten are *all* of them — whether every
+   resolution of Γ = 0 is in this orbit. Sampling has to be designed rather
+   than guessed: forty directions in one two-parameter family all gave the
+   same tiling.
 2. **The inflation sequence.** Deflation is s ↦ −2s on the class and fixes 0,
    so all five friends stay Penrose; what it does to the *friend index* is a
    separate question, and Jake's point is that the cartwheel's answer differs
