@@ -7558,7 +7558,7 @@ the outline fold's switches like the line style does, and an LI class other than
 Not in this piece: filling the **starfish and ivy-leaf holes** as faces, which is
 face extraction from an arc arrangement and a real job of its own.
 
-### 11.17 The pentaplex group fold, and three readings of the origin (Jake, 2026-11-30) — PLANNED
+### 11.17 The pentaplex group fold, and three readings of the origin (Jake, 2026-11-30) — BUILT
 
 Jake: *"Plan to implement pentaplex group fold for method/split/moire
 controls… P1 group type pentaplex with matching rhombs. I would like to see
@@ -7646,25 +7646,75 @@ at the generation above: two shapes, thick and thin, each drawn inside one
 rhomb of its own tiling. The group structure comes out of the registration for
 free.
 
-#### What to build
+#### What was built
 
-Not a new renderer, and not the P1 controls. A **`big-penta` layer beside
-`big-rhombs`**, with the same registration and the existing inlay:
+Jake, 2026-11-30: *"In short, replace the 202 with the 101. continue to
+distinguish it as group. Organize the for-groups into two folds: pentaplex and
+big-rhombs."* Done, and the 202 is gone rather than kept beside it — his
+judgment on it: *"The current pentaplex for groups, the 202, is pointless. It
+was just a nice accident that I was trying to keep."*
 
-1. `big-rhombs` already collects the inflated tiling in register and draws its
-   faces and outlines. `big-penta` collects the same tiling and draws the
-   **pentaplex inlay** into it — `decor.ts`'s `rhombPentagons`, which is what
-   `pentaFace`/`pentaShape` already use one generation down.
-2. Its own fold on method, split and moiré, per §11.12's single-source rule:
-   an entry in `SECTIONS` and a line in each page's `ROWS`, not a per-page
-   edit. Face and edge switches, and the same penta/innie/outie shape dropdown
-   the base inlay has.
-3. `for groups` keeps `big-face` and `big-grid`; the P1 group controls stay
-   where they are. Nothing moves.
+**`groupPentas()`**, the mirror of `nextPentas()` one generation the other way.
+That one takes the deflation γ″ⱼ = −(γⱼ₊₂+γⱼ₊₃) at 1/φ; this takes the
+inflation γ′ⱼ = γⱼ₋₁ + γⱼ₊₁ at φ, the same grid `big-rhombs` draws — so the
+two folds are now two readings of ONE generation, which they were not before.
+Raw inflation, no shift and no `reduce()`; §11.17's trap above.
 
-The point of doing it as a layer rather than leaving it to moiré is that moiré
-is the only page that can show it today, and it costs two canvases and a merge
-to do what one layer can. On method and split it would just be a switch.
+It reads its **own** index range off the laid tiles, which matters more than it
+looks: a Penrose patch and its inflation share 1..4, but the sun's 2..5 becomes
+3..6 and class 1/2's **five** levels become **four**. Borrowing this tiling's
+range would be wrong on two of those three.
+
+Measured, against the base inlay on a sun patch:
+
+```
+group pentaplex   582 pentagons   median area 3269
+base  pentaplex   812 pentagons   median area 1249
+area ratio 2.618  =  φ² exactly
+```
+
+φ² to three places is the check that it really is one inflation up and not a
+figure scaled to look like it.
+
+**And it draws where the base inlay cannot.** Jake had the hunch before it was
+built: *"I have since learned that class 1/2 inflates to penrose… that means
+that the pentaplex may look pretty nice under class 1/2. Can't wait to try
+it."* It does, and the reason is the index range again — the inlay needs four
+levels, and class 1/2 has five, but its **inflation has four**:
+
+```
+                 group pentaplex   base inlay
+Penrose (sun)          582             812
+class 1/2              625               0     ← the group draws, the base cannot
+class 1/4                0               0
+```
+
+So at class 1/2 the group pentaplex is placeable with `off Penrose` untouched,
+because the figure it draws lives one generation up where the class is Penrose.
+Class 1/4 draws neither: its inflation is 1/2, still five levels.
+
+**The fold, in two.** `for groups` now holds two `<details>` of its own —
+`pentaplex` (face, edge) and `big-rhombs` (face, edge) — on the edge/face
+convention Jake asked for, replacing the old `face` / `grid` / `big-face` /
+`big-grid` spread across one line. `big-rhombs` keeps its warning: not
+penrose-mosaic's big rhombs, which are two inflations up.
+
+**What went:** `p1Shape`, `p1Face`, `p1Grid`, and with them `p1Outline` and
+`drawP1Pass`. `geometry/clusters.ts`'s `p1Pentagons` stays — `view/growth.ts`
+draws it on the roof pages and that is a different question. One enum fewer, the
+same two booleans, 88 fields where there were 89. An old link carrying
+`?p1-face` now names nothing and is ignored, which is §9.5's rule for an
+attribute the view does not understand.
+
+#### Still open
+
+The naming. Three readings answer "what sits at the origin" differently and
+§4.3's `ours` row was read off the **inlay**, which Jake now thinks was the
+wrong authority: *"It was imperfect. And maybe wrong."* What makes one
+canonical is not settled — he sees merits on both sides, the 000 having the
+physical tiles he can cut and assemble by hand, the 101 having Reitebuch's
+paper behind it and a star in the middle of every rhomb group. Recorded, not
+decided.
 
 ## 12. Moiré — what deflation does off the Penrose class (Jake, 2026-10-27)
 

@@ -1086,110 +1086,56 @@ test("rhomb groups color tiles as sun-star does, and leave the rest bare", () =>
               "a non-Penrose patch should be all bare");
 });
 
-test("the group P1 has a shape, a face and a grid, and is drawn once over the patch", () => {
-    // Jake: under "for groups", a rhomb-group P1 — a dropdown with pentaplex,
-    // in 18, out 18 — and its own face and grid, the way penta has them for the
-    // big-rhomb one. The blue ground is the tile, so it stays per tile; the
-    // pentagons are one pass after every tile, because an outward bend leaves
-    // its tile and an outline cut at a tile edge draws the tile edge.
+test("the group pentaplex is the inlay of the generation above, face and edge", () => {
+    // PLAN section 11.17. This replaced the group P1 on 2026-11-30 -- the same
+    // figure two inflations up, which wanted three color schemes spanning whole
+    // rhomb groups where this wants two, thick and thin. Jake: "replace the 202
+    // with the 101. continue to distinguish it as group."
     const h = createPentagrid({
         container: sizedHost(800, 800),
         features: { penroseTiles: true },
-        tileStyle: { p1Face: true },
     });
     h.gamma.setLocked(-1);
     h.gamma.setValues([0.2, 0.2, 0.2, 0.2, 0.2]);      // the sun
 
     const layer = h.stack.get("penrose-tiles");
     let log = [];
-    layer.ctx.clip = () => { log.push({ t: "clip" }); };
     layer.ctx.moveTo = (x, y) => { log.push({ t: "moveTo", x, y }); };
     layer.ctx.lineTo = (x, y) => { log.push({ t: "lineTo", x, y }); };
     layer.ctx.fill = function () { log.push({ t: "fill", style: String(this.fillStyle) }); };
-    layer.ctx.stroke = () => { log.push({ t: "stroke" }); };
+    layer.ctx.stroke = function () { log.push({ t: "stroke", style: String(this.strokeStyle) }); };
     const run = (style) => {
-        h.setTileStyle({ p1Shape: "pentaplex", p1Face: false, p1Grid: false, ...style });
+        h.setTileStyle({ groupPentaFace: false, groupPentaEdge: false,
+                         pentaFace: false, pentaEdge: false, ...style });
         log = [];
         h.redraw();
-        const last = log.map((e) => e.t).lastIndexOf("clip");
-        const parts = [];
-        for (const e of log.slice(last + 1)) {
-            if (e.t === "moveTo") parts.push([[e.x, e.y]]);
-            else if (e.t === "lineTo" && parts.length) parts[parts.length - 1].push([e.x, e.y]);
-        }
         return {
-            fills: log.filter((e) => e.t === "fill"),
-            strokes: log.filter((e) => e.t === "stroke").length,
-            tiles: log.filter((e) => e.t === "clip").length,
-            parts,
+            pents: log.filter((e) => e.t === "fill"
+                && ["#ffff00", "#e46c0a"].includes(e.style)).length,
+            strokes: log.filter((e) => e.t === "stroke" && e.style === "#555").length,
         };
     };
 
-    const flat = run({ p1Face: true });
-    const blue = flat.fills.filter((e) => e.style === "#0000ff").length;
-    const yellow = flat.fills.filter((e) => e.style === "#ffff00").length;
-    const orange = flat.fills.filter((e) => e.style === "#e46c0a").length;
-    assert.ok(blue >= flat.tiles, `every tile is painted blue first (${blue} of ${flat.tiles})`);
-    assert.ok(yellow > 20 && orange > 20, `pentagons: ${yellow} yellow, ${orange} orange`);
-    assert.equal(flat.strokes, 0, "face alone draws no line");
+    // Off, it draws nothing of its own.
+    assert.equal(run({}).pents, 0, "the group pentaplex drew with both switches off");
+    assert.equal(run({}).strokes, 0);
 
-    // Each pentagon ONCE, whole, and no two at the same center. Clipped to
-    // tiles it used to be drawn in as many pieces as tiles it touched.
-    const whole = flat.parts.filter((q) => q.length === 5);
-    assert.ok(whole.length > 20, `only ${whole.length} whole pentagons`);
-    const centers = new Set(whole.map((q) => {
-        const cx = q.reduce((a, pt) => a + pt[0], 0) / 5;
-        const cy = q.reduce((a, pt) => a + pt[1], 0) / 5;
-        return `${cx.toFixed(2)},${cy.toFixed(2)}`;
-    }));
-    assert.equal(centers.size, whole.length, "a pentagon was drawn twice");
+    // Face fills the pentagons; edge strokes them; they are independent.
+    const face = run({ groupPentaFace: true });
+    assert.ok(face.pents > 20, `only ${face.pents} group pentagons`);
+    assert.equal(face.strokes, 0, "face alone drew outlines");
+    const edge = run({ groupPentaEdge: true });
+    assert.ok(edge.strokes > 20, `only ${edge.strokes} group outlines`);
+    const both = run({ groupPentaFace: true, groupPentaEdge: true });
+    assert.ok(both.pents > 20 && both.strokes > 20, "both together drew less than each");
 
-    // grid is the outlines alone: one stroke a pentagon, and nothing filled.
-    const grid = run({ p1Grid: true });
-    assert.equal(grid.strokes, whole.length, `${grid.strokes} strokes for ${whole.length}`);
-    // The system still paints each tile; what grid adds is lines only.
-    const P1_COLORS = ["#0000ff", "#ffff00", "#e46c0a"];
-    assert.equal(grid.fills.filter((e) => P1_COLORS.includes(e.style)).length, 0,
-                 "grid paints no P1 color — that is the point");
-
-    // The bends break every boundary in two: ten corners where there were five,
-    // the same pentagons, and the legs 18 degrees off the chord.
-    for (const shape of ["in18", "out18"]) {
-        const bent = run({ p1Shape: shape, p1Grid: true });
-        const tens = bent.parts.filter((q) => q.length === 10);
-        assert.equal(tens.length, whole.length, `${shape}: ${tens.length} bent pentagons`);
-        assert.equal(bent.strokes, whole.length);
-        let inward = 0;
-        for (const q of tens) {
-            let cx = 0, cy = 0;
-            for (let i = 0; i < 10; i += 2) { cx += q[i][0] / 5; cy += q[i][1] / 5; }
-            for (let i = 0; i < 10; i += 2) {
-                const a = q[i], apex = q[i + 1], b = q[(i + 2) % 10];
-                const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
-                const half = Math.hypot(b[0] - a[0], b[1] - a[1]) / 2;
-                const rise = Math.hypot(apex[0] - mx, apex[1] - my);
-                assert.ok(Math.abs(rise - half * Math.tan(Math.PI / 10)) < 1e-6 * half + 1e-6,
-                          `${shape}: a rise of ${rise.toFixed(3)} on a half of ${half.toFixed(3)}`);
-                if ((apex[0] - mx) * (mx - cx) + (apex[1] - my) * (my - cy) < 0) inward++;
-            }
-        }
-        assert.ok(inward > 0 && inward < tens.length * 5,
-                  `${shape}: ${inward} of ${tens.length * 5} legs bend inward`);
-    }
-
-    // in 18 and out 18 are opposites: the same corners, every apex the other way.
-    const inn = run({ p1Shape: "in18", p1Grid: true }).parts.filter((q) => q.length === 10);
-    const out = run({ p1Shape: "out18", p1Grid: true }).parts.filter((q) => q.length === 10);
-    assert.equal(inn.length, out.length);
-    let apexMoved = 0, cornerMoved = 0;
-    for (let k = 0; k < inn.length; k++) for (let i = 0; i < 10; i++) {
-        const d = Math.hypot(inn[k][i][0] - out[k][i][0], inn[k][i][1] - out[k][i][1]);
-        if (d > 1e-9) { if (i % 2) apexMoved++; else cornerMoved++; }
-    }
-    assert.equal(cornerMoved, 0, "the corners are the pentagon's and do not move");
-    assert.equal(apexMoved, inn.length * 5, "every apex should flip");
+    // And it is the generation ABOVE: the same inlay one scale down is `penta`,
+    // and there are more of those than of these, by about phi squared.
+    const small = run({ pentaFace: true });
+    assert.ok(small.pents > face.pents,
+              `the base inlay has ${small.pents} pentagons and the group one `
+              + `${face.pents}; the group figure must be the coarser`);
 });
-
 test("a fresh view opens on the sun, not the singular point", () => {
     // Jake: "the default preset is decagon. Not a good one, make it sun."
     const h = createPentagrid({ container: sizedHost(600, 600) });
@@ -3157,7 +3103,7 @@ test("every outline is drawn over every face, the passes included", () => {
     const h = createPentagrid({
         container: sizedHost(800, 800),
         features: { penroseTiles: false },
-        tileStyle: { p1Face: true, nextgenEdge: true, kitesEdge: true },
+        tileStyle: { groupPentaFace: true, nextgenEdge: true, kitesEdge: true },
     });
     h.gamma.setLocked(-1);
     h.gamma.setValues([0.2, 0.2, 0.2, 0.2, 0.2]);          // the sun
@@ -3178,8 +3124,8 @@ test("every outline is drawn over every face, the passes included", () => {
         };
     };
 
-    for (const shape of ["pentaplex", "in18", "out18"]) {
-        const r = run({ p1Shape: shape });
+    for (const shape of ["penta", "innie", "outie"]) {
+        const r = run({ pentaShape: shape, groupPentaFace: true });
         assert.ok(r.faces.length > 100, `${shape}: only ${r.faces.length} group faces`);
         assert.ok(r.gen.length > 100, `${shape}: only ${r.gen.length} next-gen strokes`);
         assert.ok(r.p2.length > 100, `${shape}: only ${r.p2.length} kites strokes`);
@@ -3192,7 +3138,7 @@ test("every outline is drawn over every face, the passes included", () => {
 
     // And penta's own outline stays above those, which is what Jake asked for
     // when next-penta went in: the generation below read THROUGH the pentagons.
-    const over = run({ p1Shape: "pentaplex", pentaEdge: true });
+    const over = run({ pentaShape: "penta", pentaEdge: true });
     const pentaEdges = log.map((e, i) => [e, i])
         .filter(([e]) => e.t === "stroke" && e.style.startsWith("rgba(38"))
         .map(([, i]) => i);
@@ -3552,7 +3498,7 @@ test("the bands are drawn after every face and before every edge", () => {
     });
     h.gamma.setLocked(-1);
     h.gamma.setValues([0.0817, 0.3391, -0.2234, 0.1109, -0.3083]);
-    h.setTileStyle({ kitesFace: true, band: 0.4, nextgenEdge: true, p1Grid: true });
+    h.setTileStyle({ kitesFace: true, band: 0.4, nextgenEdge: true, groupPentaEdge: true });
 
     const layer = h.stack.get("penrose-tiles");
     const log = [];
@@ -3609,7 +3555,7 @@ test("the ammann switch sits before curves, and draws red bars over the faces", 
     layer.ctx.lineTo = () => { log.push({ t: "line" }); };
     const run = (style) => {
         h.setTileStyle({ ammann: false, kitesEdge: false, nextgenEdge: false,
-                         p1Face: false, kitesFace: false, ...style });
+                         groupPentaFace: false, kitesFace: false, ...style });
         log.length = 0;
         h.redraw();
         const at = (p) => log.map((e, i) => [e, i]).filter(([e]) => p(e)).map(([, i]) => i);

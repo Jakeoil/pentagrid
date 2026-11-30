@@ -31,11 +31,11 @@ test("the state is the size PLAN 9.2 says it is", () => {
     }
     const say = (c) => `${c.bool} bool, ${c.enum} enum, ${c.number} number`;
     assert.equal(say(by.features), "19 bool, 0 enum, 0 number");
-    assert.equal(say(by.tileStyle), "29 bool, 7 enum, 8 number");
+    assert.equal(say(by.tileStyle), "29 bool, 6 enum, 8 number");
     assert.equal(say(by.grid), "0 bool, 0 enum, 2 number");
     assert.equal(say(by.growth), "13 bool, 3 enum, 8 number");
 
-    // 61 booleans, eleven base64url characters, and 89 fields in all.
+    // 61 booleans, eleven base64url characters, and 88 fields in all.
     // `coloredArrows` became the `arrowStyle` enum when the edge style turned
     // into a dropdown, and `afterimage` the `p1Palette` enum when the flag
     // joined it; `shading` went away entirely when the ramp became its
@@ -50,13 +50,16 @@ test("the state is the size PLAN 9.2 says it is", () => {
     // signed width of the band between each edge's two circles. `cutColor`,
     // `cutFill` and `cutOutline` followed on 2026-11-29 -- which of Figure 7's
     // five friend colors the band takes, and the fill and the arcs on their
-    // own switches.
+    // own switches. On 2026-11-30 the group P1 went -- `p1Shape`, `p1Face`,
+    // `p1Grid` -- and the group PENTAPLEX took its place with `groupPentaFace`
+    // and `groupPentaEdge`: the same two switches, one enum fewer, and the
+    // figure one inflation down from the one it replaced (PLAN section 11.17).
     const bits = FIELDS.filter((f) => f.kind === "bool").length;
     assert.equal(bits, 61, `${bits} booleans, not 61`);
     assert.equal(Math.ceil(bits / 6), 11);
-    assert.equal(FIELDS.filter((f) => f.kind === "enum").length, 10, "ten enums");
+    assert.equal(FIELDS.filter((f) => f.kind === "enum").length, 9, "nine enums");
     assert.equal(FIELDS.filter((f) => f.kind === "number").length, 18, "eighteen numbers");
-    assert.equal(FIELDS.length, 89, `${FIELDS.length} fields, not 89`);
+    assert.equal(FIELDS.length, 88, `${FIELDS.length} fields, not 88`);
 });
 
 test("the read side PLAN 9.1 asks for is on the handle, paired with every setter", () => {

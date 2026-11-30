@@ -334,9 +334,14 @@ export interface TileStyle {
      * `p1Face` fills them, `p1Grid` outlines them; the two are independent the
      * way penta's halves are.
      */
-    p1Shape: "pentaplex" | "in18" | "out18";
-    p1Face: boolean;
-    p1Grid: boolean;
+    /**
+     * The GROUP pentaplex: the inlay of the generation above, in register —
+     * PLAN §11.17. Replaced the group P1 on 2026-11-30, which was the same
+     * figure two inflations up and wanted three color schemes spanning whole
+     * rhomb groups where this wants two, thick and thin.
+     */
+    groupPentaFace: boolean;
+    groupPentaEdge: boolean;
     /**
      * The generation ABOVE this one — the inflation, γ′ⱼ = γⱼ₋₁ + γⱼ₊₁ at λ·φ
      * — laid over the patch, which is next-gen read the other way. Placed by
@@ -1158,7 +1163,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
     const dressed = () => tileStyle.pentaFace || tileStyle.pentaEdge
         || tileStyle.nextgenFace || tileStyle.nextgenEdge
         || tileStyle.kitesFace || tileStyle.kitesEdge || tileStyle.ammann
-        || tileStyle.curves || tileStyle.p1Face || tileStyle.p1Grid
+        || tileStyle.curves || tileStyle.groupPentaFace || tileStyle.groupPentaEdge
         || tileStyle.nextPenta;
 
     /** A signed integer as a superscript, for λ = φᵐ. */
@@ -1515,6 +1520,94 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         return nextPentaCache;
     }
 
+    /**
+     * The GROUP pentaplex: `penta` applied to the generation ABOVE — PLAN §11.17.
+     *
+     * The mirror of `nextPentas`, one generation the other way. That one takes
+     * the deflation γ″ⱼ = −(γⱼ₊₂ + γⱼ₊₃) at 1/φ; this takes the inflation
+     * γ′ⱼ = γⱼ₋₁ + γⱼ₊₁ at φ, which is the same grid `big-rhombs` draws. The
+     * inflation is RAW — no preimage shift and no `reduce()`, which is what
+     * `GammaSet.inflate` would add — because reducing a phase by a whole turn
+     * translates the tiling and the two generations stop registering. §11.17
+     * has that trap written down; it cost three tries.
+     *
+     * **Why this figure and not the P1 one it replaces.** Jake, 2026-11-30:
+     * *"Every rhomb group has a matching pentaplex st* in its center."*
+     * Measured: a rhomb group's center IS a vertex of the generation above —
+     * 43 of 43, 41 of 41, 40 of 40 across three γ — and the inlay puts its star
+     * gaps at that tiling's vertices, so a star lands in the middle of every
+     * group by construction. And it costs two shapes, thick and thin, where the
+     * group P1 wanted three schemes spanning whole groups.
+     */
+    const GROUP_CELL = NEXT_CELL * PHI;
+    let groupPentaCache: NextPentaSet | null = null;
+    let groupPentaKey = "";
+    function groupPentas(): NextPentaSet {
+        const cacheKey = `${tileStyle.offPenrose}|${tileStyle.p1Palette}`;
+        if (groupPentaCache && cacheKey === groupPentaKey) return groupPentaCache;
+        groupPentaKey = cacheKey;
+        const n = model.n;
+        const gu = model.gamma.map((_, j) =>
+            model.gamma[(j - 1 + n) % n] + model.gamma[(j + 1) % n]);
+        const base = computeRect();
+        const up = geoCollectRhombs(
+            { n, directions: model.directions, gamma: gu, edges: model.edges },
+            { xMin: base.xMin / PHI, xMax: base.xMax / PHI,
+              yMin: base.yMin / PHI, yMax: base.yMax / PHI },
+            { gain: gridGain() },
+        );
+        // Its own index range, read off the laid tiles — the inflation is a
+        // grid in its own right and its levels need not be this one's. Measured:
+        // a Penrose patch and its inflation share 1..4, but the sun's 2..5 goes
+        // to 3..6, and class 1/2's five levels become four, because 1/2 inflates
+        // INTO Penrose. Taking this tiling's range would be wrong on all three.
+        const crowd = new Map<string, number>();
+        for (const r of up) {
+            const k = `${r.x0.toFixed(6)},${r.y0.toFixed(6)}`;
+            crowd.set(k, (crowd.get(k) ?? 0) + 1);
+        }
+        const stacked = (r: Rhomb) => (crowd.get(`${r.x0.toFixed(6)},${r.y0.toFixed(6)}`) ?? 0) > 1;
+        let lo = Infinity, hi = -Infinity;
+        for (const r of up) {
+            if (stacked(r)) continue;
+            for (const K of r.kTuples) {
+                const m = vertexIndex(K);
+                if (m < lo) lo = m;
+                if (m > hi) hi = m;
+            }
+        }
+        const levels = hi - lo + 1;
+        const out: NextPenta[] = [];
+        const placeable = levels === 4 || (levels === 5 && tileStyle.offPenrose);
+        if (placeable) {
+            for (const r of up) {
+                if (stacked(r)) continue;
+                for (const { extAt, alpha } of dressings(r, lo, levels)) {
+                    const parts = rhombPentagons(r, lo, levels, extAt);
+                    const add = (pts: Vec2[], style: string) => {
+                        let mx = 0, my = 0;
+                        for (const [x, y] of pts) { mx += x; my += y; }
+                        out.push({
+                            x: mx / pts.length * PHI, y: my / pts.length * PHI,
+                            pts: pts.map(([x, y]) => [x * PHI, y * PHI] as Vec2),
+                            style, alpha,
+                        });
+                    };
+                    for (const o of parts.orange) add(o, p1Fill("Pe1"));
+                    if (parts.yellow) add(parts.yellow, p1Fill("Pe3"));
+                }
+            }
+        }
+        const cells = new Map<string, NextPenta[]>();
+        for (const q of out) {
+            const k = `${Math.floor(q.x / GROUP_CELL)},${Math.floor(q.y / GROUP_CELL)}`;
+            const at = cells.get(k);
+            if (at) at.push(q); else cells.set(k, [q]);
+        }
+        groupPentaCache = { list: out, cells };
+        return groupPentaCache;
+    }
+
     /** wieringa-roof's `t`: -1 at the patch's lowest vertex, +1 at its highest. */
     function rampT(index: number): number {
         const { lo, hi } = indexRange();
@@ -1547,6 +1640,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         p1Cache = null;
         p1KindCache = null;
         nextPentaCache = null;
+        groupPentaCache = null;
         pentaKindCache = null;
         rhombCacheKey = key;
         return rhombCache;
@@ -2841,7 +2935,8 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         if (tileStyle.pentaFace || tileStyle.pentaEdge
             || tileStyle.nextgenFace || tileStyle.nextgenEdge
             || tileStyle.kitesFace || tileStyle.kitesEdge
-            || tileStyle.p1Face || tileStyle.p1Grid || tileStyle.nextPenta) {
+            || tileStyle.groupPentaFace || tileStyle.groupPentaEdge
+            || tileStyle.nextPenta) {
             return NO_GROUP;
         }
         return r.families.length === 3 ? SINGULAR_HEX : SINGULAR_BIG;
@@ -3019,40 +3114,6 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         return p1KindCache;
     }
     /**
-     * One group-P1 pentagon as it should be drawn: straight, or with each
-     * boundary broken at its middle into two legs 18° off the chord.
-     *
-     * The same construction penta's bends use, and the same way of reading the
-     * side: the mirror of the center across an edge is where the neighboring
-     * pentagon sits — |(a − C) + (b − C)| = 2cos36 = φ, which is exactly how
-     * far apart two P1 pentagons sharing an edge are — so looking that center
-     * up says what the edge borders, and blue if nothing.
-     */
-    function p1Outline(pent: P1Pentagon): Vec2[] {
-        const shape = tileStyle.p1Shape;
-        if (shape === "pentaplex") return pent.verts;
-        const kinds = p1Kinds();
-        const mine = p1Class(pent.kind);
-        const into = p1PushesInto(mine);
-        const C: Vec2 = [pent.x, pent.y];
-        const out: Vec2[] = [];
-        const v = pent.verts;
-        for (let i = 0; i < v.length; i++) {
-            const a = v[i], b = v[(i + 1) % v.length];
-            const M: Vec2 = [a[0] + b[0] - C[0], a[1] + b[1] - C[1]];
-            const across = p1Class(kinds.get(centerKey(M[0], M[1])) ?? null);
-            const outward = (across === into) === (shape === "in18");
-            const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
-            const ex = b[0] - a[0], ey = b[1] - a[1];
-            const len = Math.hypot(ex, ey) || 1;
-            const nx = -ey / len, ny = ex / len;
-            const away = nx * (mx - C[0]) + ny * (my - C[1]) >= 0 ? 1 : -1;
-            const rise = (len / 2) * Math.tan(Math.PI / 10) * (outward ? away : -away);
-            out.push(a, [mx + nx * rise, my + ny * rise]);
-        }
-        return out;
-    }
-    /**
      * Where a bend's apex sits, in the math plane — `bendEdge`'s twin, which
      * does the same in screen space because that is where it draws.
      */
@@ -3221,61 +3282,6 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         tc.restore();
     }
 
-    /**
-     * The group P1's pentagons, ONCE over the whole patch.
-     *
-     * They used to be cut to each tile with clipToConvex, which is right for
-     * fills of straight pentagons and wrong for everything else: an outward
-     * bend leaves the tile, and an outline cut at a tile boundary draws the
-     * boundary. So the ground stays per tile — it IS the tile — and the
-     * pentagons come after every tile, whole. The height ramp then wants a
-     * tile to read, and takes the nearest one, which is what the ramp is a
-     * smooth function of anyway.
-     */
-    function drawP1Pass(
-        tc: CanvasRenderingContext2D, rhombs: Rhomb[], cx: number, cy: number,
-        part: "face" | "edge",
-    ) {
-        if (!rhombs.length) return;
-        const near = new Map<string, Rhomb>();
-        const cell = (x: number, y: number) => `${Math.round(x)},${Math.round(y)}`;
-        for (const r of rhombs) {
-            const v0 = r.vertices[0], v2 = r.vertices[2];
-            near.set(cell((v0[0] + v2[0]) / 2, (v0[1] + v2[1]) / 2), r);
-        }
-        const host = (x: number, y: number): Rhomb => {
-            for (let d = 0; d < 4; d++)
-                for (let dx = -d; dx <= d; dx++) for (let dy = -d; dy <= d; dy++) {
-                    const r = near.get(cell(x + dx, y + dy));
-                    if (r) return r;
-                }
-            return rhombs[0];
-        };
-        tc.save();
-        tc.lineJoin = "round";
-        for (const pent of p1Pentagons()) {
-            const poly = p1Outline(pent);
-            const r = host(pent.x, pent.y);
-            const sv = r.vertices.map(([vx, vy]) =>
-                mathToScreen(vx, vy, cx, cy)) as [number, number][];
-            tc.beginPath();
-            poly.forEach(([x, y], i) => {
-                const [px, py] = mathToScreen(x, y, cx, cy);
-                if (i === 0) tc.moveTo(px, py); else tc.lineTo(px, py);
-            });
-            tc.closePath();
-            if (part === "face" && tileStyle.p1Face) {
-                tc.fillStyle = ramped(tc, r, sv, p1Fill(pent.kind));
-                tc.fill();
-            }
-            if (part === "edge" && tileStyle.p1Grid) {
-                tc.strokeStyle = P1_EDGE;
-                tc.lineWidth = tileStyle.boldEdges ? PENTA_EDGE_BOLD : PENTA_EDGE_W;
-                tc.stroke();
-            }
-        }
-        tc.restore();
-    }
 
     /**
      * The matching curves as filled regions — Wikipedia's "Rhombus Penrose
@@ -3743,6 +3749,41 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
     }
 
     /**
+     * The group pentaplex, as a pass over the whole patch — PLAN §11.17.
+     *
+     * A pass rather than a per-tile inlay, because these pentagons are φ times
+     * the tiles and straddle them freely: clipping each to the tile under it
+     * would cut every one into pieces and draw the cuts. `next-penta` can be an
+     * inlay because its figure is SMALLER than a tile; this one cannot.
+     */
+    function drawGroupPenta(
+        tc: CanvasRenderingContext2D, cx: number, cy: number, part: "face" | "edge",
+    ) {
+        const { list } = groupPentas();
+        if (!list.length) return;
+        tc.save();
+        if (part === "edge") {
+            // A LITERAL width, like every other stroke here — §5.99 route B.
+            tc.strokeStyle = "#555";
+            tc.lineWidth = 1.2;
+            tc.lineJoin = "round";
+        }
+        for (const q of list) {
+            tc.globalAlpha = tileStyle.opacity * q.alpha;
+            tc.beginPath();
+            q.pts.forEach(([x, y], i) => {
+                const [px, py] = mathToScreen(x, y, cx, cy);
+                if (i === 0) tc.moveTo(px, py); else tc.lineTo(px, py);
+            });
+            tc.closePath();
+            if (part === "face") { tc.fillStyle = q.style; tc.fill(); }
+            else tc.stroke();
+        }
+        tc.globalAlpha = tileStyle.opacity;
+        tc.restore();
+    }
+
+    /**
      * The next generation: the tile filled gold (thick') and its thin' pieces
      * laid over in gray. Geometry in rhombDeflation. With the edges off, what
      * shows is the deflated tiling — the halves on every edge meet their other
@@ -4205,13 +4246,6 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                 if (tileStyle.nextgenFace) { retrace(); drawNextGenFace(tc, rhomb, sv, cx, cy); }
                 if (tileStyle.nextPenta) { retrace(); drawNextPenta(tc, rhomb, sv, cx, cy); }
                 if (tileStyle.kitesFace) { retrace(); drawKitesFace(tc, rhomb, sv, cx, cy); }
-                // The group P1's blue ground is the TILE, so it stays here,
-                // last of the faces. Its pentagons are a pass — see drawP1Pass.
-                if (tileStyle.p1Face) {
-                    retrace();
-                    tc.fillStyle = ramped(tc, rhomb, sv, p1Ground());
-                    tc.fill();
-                }
                 // No EDGE set is drawn here. They all come after the passes,
                 // below — Jake: next-gen edge should write over any face,
                 // namely the group faces, and those are passes.
@@ -4236,7 +4270,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         // whatever is coloring the tiles — and it could not do it from inside
         // the loop, where the passes came after it.
         if (fill) {
-            if (tileStyle.p1Face) drawP1Pass(tc, rhombs, cx, cy, "face");
+            if (tileStyle.groupPentaFace) drawGroupPenta(tc, cx, cy, "face");
             if (tileStyle.pentaFace || tileStyle.pentaEdge) {
                 const pieces = pentaPieces(rhombs, cx, cy);
                 if (tileStyle.pentaFace) drawPentaPass(tc, pieces, cx, cy, "face");
@@ -4285,7 +4319,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                     if (tileStyle.ammann) drawAmmann(tc, rhomb, cx, cy);
                 }
             }
-            if (tileStyle.p1Grid) drawP1Pass(tc, rhombs, cx, cy, "edge");
+            if (tileStyle.groupPentaEdge) drawGroupPenta(tc, cx, cy, "edge");
             if (tileStyle.nextgenEdge || tileStyle.kitesEdge) {
                 for (const rhomb of rhombs) {
                     if (tileStyle.kitesEdge) drawKitesEdge(tc, rhomb, cx, cy);
@@ -5731,63 +5765,78 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                 // figure over it whatever the tiles underneath are doing. Shut
                 // it is one word, so showing it always costs nothing.
                 const gRow = dressFold("for groups",
-                    () => onOf(["p1Face", "face"], ["p1Grid", "grid"],
-                               ["bigRhombsFace", "big-face"], ["bigRhombsGrid", "big-grid"]));
-                // The rhomb-group P1, with the same face/edge halves penta
-                // has for the big-rhomb one, and the bends one scale up.
-                const p1s = document.createElement("select");
-                p1s.className = "line-pick";
-                p1s.style.width = "82px";
-                p1s.title = "The P1 tiling at the rhomb-GROUP scale: a pentagon on every "
-                    + "group, blue between — the small rhombs. pentaplex leaves the "
-                    + "pentagons straight. in 18 and out 18 break every boundary into two "
-                    + "legs 18° off the chord, in or out as the cycle says — yellow into "
-                    + "blue, blue into orange, orange into yellow, and backwards for out. "
-                    + "At this scale those legs are 1/φ exactly: the generation above.";
-                for (const [value, text] of [["pentaplex", "pentaplex"],
-                                             ["in18", "in 18"],
-                                             ["out18", "out 18"]] as const) {
-                    const o = document.createElement("option");
-                    o.value = value;
-                    o.textContent = text;
-                    p1s.appendChild(o);
-                }
-                p1s.value = tileStyle.p1Shape;
-                p1s.addEventListener("change", () => {
-                    tileStyle.p1Shape = p1s.value as TileStyle["p1Shape"];
-                    draw();
-                });
-                gRow.appendChild(p1s);
-                const p1f = checkbox(gRow, "face", tileStyle.p1Face, (v) => {
-                    tileStyle.p1Face = v;
+                    () => onOf(["groupPentaFace", "penta face"],
+                               ["groupPentaEdge", "penta edge"],
+                               ["bigRhombsFace", "big face"],
+                               ["bigRhombsGrid", "big edge"]));
+
+                /**
+                 * Two sub-folds, both about the SAME generation — PLAN §11.17.
+                 *
+                 * Jake, 2026-11-30: *"Organize the for-groups into two folds:
+                 * pentaplex and big-rhombs."* They belong together because they
+                 * are two readings of one thing: `big-rhombs` draws the
+                 * inflation's tiles and `pentaplex` draws the inlay inside
+                 * them. Before this the row held the group P1 — the same figure
+                 * two inflations up — which agreed with neither.
+                 */
+                const subFold = (name: string, title: string) => {
+                    const det = document.createElement("details");
+                    det.className = "row-fold group-fold";
+                    const sum = document.createElement("summary");
+                    sum.textContent = name;
+                    sum.title = title;
+                    det.appendChild(sum);
+                    const body = document.createElement("div");
+                    body.className = "panel-row";
+                    det.appendChild(body);
+                    gRow.appendChild(det);
+                    return body;
+                };
+
+                const gpRow = subFold("pentaplex",
+                    "The pentaplex of the generation ABOVE, in register — every "
+                    + "rhomb group of this tiling holds one of its stars, because a "
+                    + "group's center is a vertex up there.");
+                const gpF = checkbox(gpRow, "face", tileStyle.groupPentaFace, (v) => {
+                    tileStyle.groupPentaFace = v;
                     syncPanel();
                     draw();
                 });
-                p1f.title = "Fill the group P1: blue ground, yellow Pe3, orange Pe1, and the "
-                    + "Pe5 pentagons the same blue as the gaps.";
-                const p1g = checkbox(gRow, "grid", tileStyle.p1Grid, (v) => {
-                    tileStyle.p1Grid = v;
+                gpF.title = "Fill the group pentaplex: yellow Pe3 and orange Pe1 at the "
+                    + "inflated scale, laid over whatever is coloring the tiles.";
+                const gpE = checkbox(gpRow, "edge", tileStyle.groupPentaEdge, (v) => {
+                    tileStyle.groupPentaEdge = v;
                     syncPanel();
                     draw();
                 });
-                p1g.title = "The group P1's boundaries as lines and nothing else, so the "
-                    + "pentagons can be read over whatever is coloring the tiles.";
-                // And the generation above, in the same two halves.
-                const bigF = checkbox(gRow, "big-face", tileStyle.bigRhombsFace, (v) => {
+                gpE.title = "The group pentaplex as outlines and nothing else, so it can "
+                    + "be read over a colored patch.";
+
+                const bRow = subFold("big-rhombs",
+                    "The generation ABOVE as tiles: the inflation "
+                    + "gamma' = gamma(j-1) + gamma(j+1) at lambda times phi. Not "
+                    + "penrose-mosaic's big rhombs, which are two inflations up.");
+                const bigF = checkbox(bRow, "face", tileStyle.bigRhombsFace, (v) => {
                     tileStyle.bigRhombsFace = v;
                     syncPanel();
                     draw();
                 });
-                bigF.title = "The generation ABOVE this one, washed in: the inflation, "
-                    + "gamma' = gamma(j-1) + gamma(j+1) at lambda times phi, thick and thin "
-                    + "at a sixth strength. next-gen read the other way.";
-                const bigG = checkbox(gRow, "big-grid", tileStyle.bigRhombsGrid, (v) => {
+                bigF.title = "The generation above, washed in: thick and thin at a sixth "
+                    + "strength. next-gen read the other way.";
+                const bigG = checkbox(bRow, "edge", tileStyle.bigRhombsGrid, (v) => {
                     tileStyle.bigRhombsGrid = v;
                     syncPanel();
                     draw();
                 });
-                bigG.title = "The same generation above as OUTLINES — the inflated tiling's "
-                    + "edges over the patch, and nothing else.";
+                bigG.title = "The same generation above as OUTLINES — the inflated "
+                    + "tiling's edges over the patch, and nothing else.";
+                panelSyncs.push(() => {
+                    gpF.checked = tileStyle.groupPentaFace;
+                    gpE.checked = tileStyle.groupPentaEdge;
+                    bigF.checked = tileStyle.bigRhombsFace;
+                    bigG.checked = tileStyle.bigRhombsGrid;
+                });
             }
 
             // The edge dressings — P, not G.

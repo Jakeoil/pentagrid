@@ -286,6 +286,11 @@ button.preset.not-penrose::after { content: " *"; color: #e0894f; }
 /* The outlines fold's `circular cut` line — PLAN §11.16. Laid out like a
    system row but deliberately not one: those classes say "this is a system",
    and a test reads them to check which systems the fold offers. */
+/* The two sub-folds inside `for groups` — PLAN §11.17: pentaplex and
+   big-rhombs, two readings of the same generation above. */
+.group-fold { margin-left: 4px; }
+.group-fold > summary { font-size: 12px; }
+
 .cut-line { display: flex; align-items: center; gap: 8px; margin: 3px 0; flex-wrap: wrap; }
 .cut-pick { width: 72px; }
 /* Wide enough for the whole number, sign and all. Two things made the first

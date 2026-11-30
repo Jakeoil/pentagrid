@@ -54,7 +54,7 @@ export const TILE_DEFAULTS: TileStyle = {
     pentaBoundary: "circle",
     nextgenFace: false, nextgenEdge: false,
     kitesFace: false, kitesEdge: false, ammann: false, nextPenta: false,
-    p1Shape: "pentaplex", p1Face: false, p1Grid: false,
+    groupPentaFace: false, groupPentaEdge: false,
     bigRhombsFace: false, bigRhombsGrid: false,
     faceEdges: false, p1Palette: "classic",
     boldEdges: false, arrowStyle: "plain", vertexMark: "dot", offPenrose: false,
