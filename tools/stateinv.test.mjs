@@ -31,11 +31,11 @@ test("the state is the size PLAN 9.2 says it is", () => {
     }
     const say = (c) => `${c.bool} bool, ${c.enum} enum, ${c.number} number`;
     assert.equal(say(by.features), "19 bool, 0 enum, 0 number");
-    assert.equal(say(by.tileStyle), "31 bool, 6 enum, 8 number");
+    assert.equal(say(by.tileStyle), "32 bool, 6 enum, 8 number");
     assert.equal(say(by.grid), "0 bool, 0 enum, 2 number");
     assert.equal(say(by.growth), "13 bool, 3 enum, 8 number");
 
-    // 63 booleans, eleven base64url characters, and 90 fields in all.
+    // 64 booleans, eleven base64url characters, and 91 fields in all.
     // `coloredArrows` became the `arrowStyle` enum when the edge style turned
     // into a dropdown, and `afterimage` the `p1Palette` enum when the flag
     // joined it; `shading` went away entirely when the ramp became its
@@ -56,13 +56,15 @@ test("the state is the size PLAN 9.2 says it is", () => {
     // figure one inflation down from the one it replaced (PLAN section 11.17).
     // `groupInlayFace` and `groupInlayEdge` followed the same day: one
     // pentaplex figure per rhomb GROUP, under the rhomb-groups system, clipped
-    // to the group rather than to each tile (section 11.18).
+    // to the group rather than to each tile (section 11.18). And `friends`,
+    // all five friend tilings' outlines at once -- Reitebuch's Figure 9,
+    // section 17.7.
     const bits = FIELDS.filter((f) => f.kind === "bool").length;
-    assert.equal(bits, 63, `${bits} booleans, not 63`);
+    assert.equal(bits, 64, `${bits} booleans, not 64`);
     assert.equal(Math.ceil(bits / 6), 11);
     assert.equal(FIELDS.filter((f) => f.kind === "enum").length, 9, "nine enums");
     assert.equal(FIELDS.filter((f) => f.kind === "number").length, 18, "eighteen numbers");
-    assert.equal(FIELDS.length, 90, `${FIELDS.length} fields, not 90`);
+    assert.equal(FIELDS.length, 91, `${FIELDS.length} fields, not 91`);
 });
 
 test("the read side PLAN 9.1 asks for is on the handle, paired with every setter", () => {

@@ -312,9 +312,10 @@ Front to back. z decides the order; the group is where the switch lives.
 | z | id | label | group | switched by |
 |---|---|---|---|---|
 | 70 | `axes` | Axes | Axes | `axes` |
-| 36 | `penrose-vertices` | Vertices | Penrose | `penroseVertices` |
-| 35 | `penrose-decor` | Arcs | Penrose | `penroseDecor` |
-| 34 | `penrose-pseudo` | Pseudo edges | Penrose | `pseudoEdges` |
+| 37 | `penrose-vertices` | Vertices | Penrose | `penroseVertices` |
+| 36 | `penrose-decor` | Arcs | Penrose | `penroseDecor` |
+| 35 | `penrose-pseudo` | Pseudo edges | Penrose | `pseudoEdges` |
+| 34 | `penrose-friends` | Friends | Penrose |  |
 | 33 | `penrose-outlines` | Outlines | Penrose |  |
 | 32 | `penrose-edges` | Edges | Penrose | `penroseEdges` |
 | 31 | `big-rhombs` | Big rhombs | Penrose |  |
@@ -379,7 +380,7 @@ field takes its default — so an older embed meets a newer page without
 rotting. An attribute that is absent is a default too, which is why
 `copy setup` emits only what differs from the page's own baseline.
 
-**90 fields** in all: 63 booleans, 9 enums, 18 numbers.
+**91 fields** in all: 64 booleans, 9 enums, 18 numbers.
 
 ### Features — which layers exist
 
@@ -440,6 +441,7 @@ The Penrose side's dressings: colors, the decorations, the shading.
 | `data-group-penta-edge` | present / `false` | `false` |
 | `data-group-inlay-face` | present / `false` | `false` |
 | `data-group-inlay-edge` | present / `false` | `false` |
+| `data-friends` | present / `false` | `false` |
 | `data-big-rhombs-face` | present / `false` | `false` |
 | `data-big-rhombs-grid` | present / `false` | `false` |
 | `data-face-edges` | present / `false` | `false` |

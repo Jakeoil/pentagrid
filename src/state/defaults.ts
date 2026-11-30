@@ -59,6 +59,8 @@ export const TILE_DEFAULTS: TileStyle = {
     // per group rather than one per tile, so the three kinds read as three
     // shapes. §11.18.
     groupInlayFace: false, groupInlayEdge: false,
+    // All five friends' outlines at once — Reitebuch's Figure 9. §17.7.
+    friends: false,
     bigRhombsFace: false, bigRhombsGrid: false,
     faceEdges: false, p1Palette: "classic",
     boldEdges: false, arrowStyle: "plain", vertexMark: "dot", offPenrose: false,

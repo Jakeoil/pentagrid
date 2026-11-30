@@ -291,6 +291,9 @@ button.preset.not-penrose::after { content: " *"; color: #e0894f; }
 .group-fold { margin-left: 4px; }
 .group-fold > summary { font-size: 12px; }
 
+/* Figure 9's switch, under the cut controls it borrows — PLAN §17.7. */
+.friends-line { display: flex; align-items: center; gap: 8px; margin: 3px 0; }
+
 .cut-line { display: flex; align-items: center; gap: 8px; margin: 3px 0; flex-wrap: wrap; }
 .cut-pick { width: 72px; }
 /* Wide enough for the whole number, sign and all. Two things made the first

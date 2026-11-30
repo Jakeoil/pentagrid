@@ -9818,11 +9818,24 @@ more than one at a time, and the weave.
 
 #### The staging
 
-1. **Figure 9 first, not Figure 8.** *"All cut lines for all five friend
-   tilings"* is the five band-sets superimposed with **no** over/under at all —
-   outlines only, no fill, so nothing can hide anything. It needs only "draw
-   five friends in one view", which is the `friends` loop of §17.3 item 3 and
-   no weave. It is the cheapest thing on this list and it is a real picture.
+1. ~~**Figure 9 first, not Figure 8.**~~ **BUILT 2026-11-30.** The `outlines`
+   fold carries `all five friends`: a `penrose-friends` layer that collects
+   γ + k/5 for k = 0…4, reduces each by **its own** index window, and strokes
+   every one's cut lines in its own color. No over/under — outlines alone, so
+   nothing can hide anything, which is what Figure 9 is.
+
+   Three things it settled in passing. The friends are in register **by
+   construction** — same directions, same coordinates, only the phases moved —
+   so unlike the generation-above figures there is no scaling or translation to
+   get wrong. Each friend needs its own index range, because the window slides
+   with Σγ and taking this tiling's would draw one tiling five times; the test
+   checks the five arc counts differ for exactly that reason. And the switch
+   reuses the fold it sits in: the same index checkboxes decide what each
+   friend keeps, and the same width shapes every band, so `2, 3, cut` gives the
+   paper's figure and any other pair gives the generalization §17.5 is about.
+
+   Measured on a generic Penrose γ: five colors, 5002 arcs, one `<path>` per
+   friend.
 2. **The crossing machinery**, which is where the work is: for each pair of
    friends, find the crossings of their band center lines, split each band
    there, and give each piece the height its ends interpolate to. Figure 8's

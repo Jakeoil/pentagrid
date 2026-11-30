@@ -459,3 +459,50 @@ test("the cut line carries the dropdown and both switches", () => {
     assert.deepEqual(opts, ["green", "indigo", "blue", "mint", "yellow"],
                      `the dropdown offers ${opts.join(", ")}`);
 });
+
+test("all five friends draw at once, each in its own color — Figure 9", () => {
+    // PLAN section 17.7. Reitebuch's Figure 9, "all cut lines for all five
+    // friend tilings". The friends are gamma + k/5 in every component, so one
+    // phase vector gives the five and the one on screen is k = 0.
+    const h = createPentagrid({ container: host("f5"), panel: host("f5p") });
+    h.gamma.setLocked(-1);
+    h.gamma.setValues([0.0817, 0.3391, -0.2234, 0.1109, -0.3083]);
+    const layerOf = () => {
+        const svg = h.svg()[0].svg;
+        const at = svg.indexOf('id="penrose-friends"');
+        return at < 0 ? "" : svg.slice(at, svg.indexOf("</g>", at));
+    };
+    const FIVE = ["#246c54", "#1e1e7e", "#2472cc", "#84dec0", "#fcf084"];
+
+    // Off, and with no index switched on, it draws nothing.
+    h.setTileStyle({ outline2: true, outline3: true, outlineCut: true, friends: false });
+    h.redraw();
+    assert.equal(layerOf(), "", "the friends layer drew with the switch off");
+    h.setTileStyle({ friends: true, outline2: false, outline3: false });
+    h.redraw();
+    assert.equal(layerOf(), "", "it drew with no index switched on");
+
+    // On, all five colors are there -- five tilings, not one repeated.
+    h.setTileStyle({ outline2: true, outline3: true });
+    h.redraw();
+    const body = layerOf();
+    for (const c of FIVE) assert.ok(body.includes(c), `friend color ${c} is missing`);
+    assert.ok(/A[\d.-]/.test(body), "the friends drew no arcs");
+    assert.ok(body.includes('stroke-width="1.4"'), "not at the literal width");
+
+    // The five are DIFFERENT tilings. Each is reduced by its own index window,
+    // which slides with the sum -- so taking this tiling's range for all five
+    // would give the same curves five times. Compare the arc counts per color.
+    // One <path> per friend: the d comes before the stroke, so count per path
+    // rather than searching forward from the color.
+    const byColor = new Map();
+    for (const m of body.matchAll(/<path d="([^"]*)"[^>]*stroke="(#[0-9a-f]{6})"/g)) {
+        const arcs = (m[1].match(/A[\d.-]/g) || []).length;
+        byColor.set(m[2], (byColor.get(m[2]) ?? 0) + arcs);
+    }
+    const per = FIVE.map((c) => byColor.get(c) ?? 0);
+    assert.ok(per.every((n) => n > 0), `some friend drew nothing: ${per.join(",")}`);
+    assert.ok(new Set(per).size > 1,
+              `all five drew the same number of arcs (${per[0]}), so they are `
+              + "probably one tiling five times");
+});

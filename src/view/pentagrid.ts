@@ -352,6 +352,14 @@ export interface TileStyle {
     groupInlayFace: boolean;
     groupInlayEdge: boolean;
     /**
+     * All five friend tilings' outlines at once — Reitebuch's Figure 9.
+     *
+     * The friends are γ + k/5 in every component (PLAN §17.1), so one phase
+     * vector gives all five; each is reduced by the same index switches this
+     * fold carries, and each drawn in its own color. §17.7.
+     */
+    friends: boolean;
+    /**
      * The generation ABOVE this one — the inflation, γ′ⱼ = γⱼ₋₁ + γⱼ₊₁ at λ·φ
      * — laid over the patch, which is next-gen read the other way. Placed by
      * the groups as well, and split into a face and a grid like the rest:
@@ -1664,6 +1672,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         p1KindCache = null;
         nextPentaCache = null;
         groupPentaCache = null;
+        friendCache = null;
         pentaKindCache = null;
         rhombCacheKey = key;
         return rhombCache;
@@ -1844,6 +1853,18 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
             if (tileStyle.outlineCut) drawCuts(c.ctx, laid, c.cx, c.cy);
             else drawOutlines(c.ctx, laid, c.cx, c.cy);
         },
+    });
+    stack.add({
+        /**
+         * All five friends' outlines — Reitebuch's Figure 9, PLAN §17.7.
+         *
+         * Above the outlines layer because it includes that tiling's own, in
+         * its own color: with this on, the black outlines underneath are the
+         * same curves and can be left off.
+         */
+        id: "penrose-friends", label: "Friends", z: PENROSE_Z_FRONT + 2, group: "Penrose",
+        visible: () => tileStyle.friends && anyOutline() && model.n === 5,
+        draw: (c) => drawFriends(c.ctx, c.cx, c.cy),
     });
     stack.add({
         // The superposed tiles' edges, dotted, on their own switch. See Features.
@@ -4163,6 +4184,9 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
      * paper filtered out: a straight average came out muddy on the two light
      * ones, which is the usual anti-aliasing trap.
      */
+    /** Figure 7's order: friend k takes the k-th color. §17.3's table. */
+    const FRIEND_COLORS: TileStyle["cutColor"][] =
+        ["green", "indigo", "blue", "mint", "yellow"];
     const CUT_COLORS: Record<TileStyle["cutColor"], string> = {
         green: "#246c54",
         indigo: "#1e1e7e",
@@ -4170,6 +4194,98 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         mint: "#84dec0",
         yellow: "#fcf084",
     };
+
+    /**
+     * All five friends' outlines, each in its own color — PLAN §17.7.
+     *
+     * Reitebuch's Figure 9, *"all cut lines for all five friend tilings"*. The
+     * friends are γ + k/5 in every component: one phase vector gives the five,
+     * and k = 0 is the tiling on screen. They are in register by construction —
+     * same directions, same coordinates, only the phases moved — so no scaling
+     * or translation is needed, which is what separates this from the
+     * generation-above figures.
+     *
+     * Each friend is reduced by ITS OWN index range, not this one's. §17.5
+     * measured why: a Penrose patch and the sun share nothing of the sort —
+     * the window slides with Σγ, so friend k's levels are k higher, and the
+     * switches in this fold have to mean "the 2nd and 3rd of your own window"
+     * rather than a fixed pair of numbers.
+     *
+     * No over-and-under here. That is Figure 10 and wants the height rule
+     * (§17.7); Figure 9 is outlines alone, where nothing can hide anything.
+     */
+    interface FriendCuts { k: number; cuts: ReturnType<typeof buildCuts> }
+    let friendCache: FriendCuts[] | null = null;
+    let friendKey = "";
+    function friendCuts(): FriendCuts[] {
+        const rect = computeRect();
+        const key = [
+            model.gamma.join(","), tileStyle.cutWidth, tileStyle.outlineCut,
+            [tileStyle.outline1, tileStyle.outline2, tileStyle.outline3,
+             tileStyle.outline4, tileStyle.outline5].map((b) => (b ? 1 : 0)).join(""),
+            rect.xMin.toFixed(2), rect.xMax.toFixed(2),
+            rect.yMin.toFixed(2), rect.yMax.toFixed(2),
+        ].join("|");
+        if (friendCache && key === friendKey) return friendCache;
+        friendKey = key;
+        const n = model.n;
+        const out: FriendCuts[] = [];
+        for (let k = 0; k < 5; k++) {
+            const gk = model.gamma.map((g) => g + k / 5);
+            const rh = geoCollectRhombs(
+                { n, directions: model.directions, gamma: gk, edges: model.edges },
+                rect, { gain: gridGain() },
+            );
+            // Its own range, off the laid tiles — a stacked crossing carries
+            // the 2k-gon's ghost levels and would widen it, the same trap
+            // `indexRange` and `nextPentas` both avoid.
+            const crowd = new Map<string, number>();
+            for (const r of rh) {
+                const kk = `${r.x0.toFixed(6)},${r.y0.toFixed(6)}`;
+                crowd.set(kk, (crowd.get(kk) ?? 0) + 1);
+            }
+            let lo = Infinity;
+            for (const r of rh) {
+                if ((crowd.get(`${r.x0.toFixed(6)},${r.y0.toFixed(6)}`) ?? 0) > 1) continue;
+                for (const K of r.kTuples) lo = Math.min(lo, vertexIndex(K));
+            }
+            if (!Number.isFinite(lo)) continue;
+            const chords = outlineChords(rh, (K) => outlineOn(vertexIndex(K) - lo + 1));
+            if (!chords.length) continue;
+            out.push({ k, cuts: buildCuts(chords, tileStyle.cutWidth) });
+        }
+        friendCache = out;
+        return out;
+    }
+
+    function drawFriends(tc: CanvasRenderingContext2D, cx: number, cy: number) {
+        const all = friendCuts();
+        if (!all.length) return;
+        tc.save();
+        // A LITERAL width, like every other stroke here — §5.99 route B.
+        tc.lineWidth = 1.4;
+        tc.lineCap = "round";
+        tc.lineJoin = "round";
+        for (const { k, cuts } of all) {
+            const R = cuts.r * scale;
+            if (R <= 0) continue;
+            tc.strokeStyle = CUT_COLORS[FRIEND_COLORS[k]];
+            tc.beginPath();
+            for (const b of cuts.bands) {
+                for (const a of [b.left, b.right]) {
+                    const c = cuts.circles[a.ci];
+                    const seat = mathToScreen(c[0], c[1], cx, cy);
+                    const at = (t: number) => mathToScreen(
+                        c[0] + cuts.r * Math.cos(t), c[1] + cuts.r * Math.sin(t), cx, cy);
+                    const [x, y] = at(a.a0);
+                    tc.moveTo(x, y);
+                    tc.arc(seat[0], seat[1], R, -a.a0, -a.a1, a.a1 > a.a0);
+                }
+            }
+            tc.stroke();
+        }
+        tc.restore();
+    }
 
     /**
      * The same edges as circular cut lines — PLAN §11.16.
@@ -5754,7 +5870,8 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                 const oRow = dressFold("outlines",
                     () => [...INDEXES.filter((m) => tileStyle[outlineKey(m)])
                         .map((m) => String(m)),
-                        ...(tileStyle.outlineCut ? ["cut"] : [])]);
+                        ...(tileStyle.outlineCut ? ["cut"] : []),
+                        ...(tileStyle.friends ? ["×5"] : [])]);
                 for (const m of INDEXES) {
                     const box = checkbox(oRow, String(m), tileStyle[outlineKey(m)], (v) => {
                         tileStyle[outlineKey(m)] = v;
@@ -5883,7 +6000,31 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                     + "skeleton, the cut lines with nothing between them.";
 
                 oRow.appendChild(cutLine);
+
+                // All five at once — Figure 9. Its own line under the cut
+                // controls, because it reuses them: the same index switches
+                // decide what each friend keeps, and the same width shapes
+                // every band. PLAN §17.7.
+                const fLine = document.createElement("div");
+                // Its own class, not `cut-line`: two tests walk for that one to
+                // find the circular-cut controls, and a second element wearing
+                // it quietly became the one they found.
+                fLine.className = "friends-line";
+                const fBox = checkbox(fLine, "all five friends", tileStyle.friends, (v) => {
+                    tileStyle.friends = v;
+                    syncPanel();
+                    draw();
+                });
+                fBox.title = "Reitebuch's Figure 9: the same outlines for all five "
+                    + "friend tilings at once, each in its own color. The friends are "
+                    + "gamma + k/5 in every component, so one phase vector gives the "
+                    + "five and the one on screen is k = 0. Each is reduced by its own "
+                    + "index window, since that window slides with the sum. No "
+                    + "over-and-under: that is Figure 10.";
+                oRow.appendChild(fLine);
+
                 panelSyncs.push(() => {
+                    fBox.checked = tileStyle.friends;
                     cutBox.checked = tileStyle.outlineCut;
                     if (wBox.value !== showW()) wBox.value = showW();
                     if (cPick.value !== tileStyle.cutColor) cPick.value = tileStyle.cutColor;
