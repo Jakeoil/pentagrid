@@ -4753,11 +4753,22 @@ test("the group inlay is one pentaplex figure per rhomb group, clipped to the gr
     assert.deepEqual(run({ groupInlayFace: true }), { pents: 0, blue: 0, strokes: 0 },
                      "the group inlay drew off the Penrose class");
 
-    // And it is NOT the same figure as the per-tile inlay: a pentagon that
-    // straddles two groups is drawn once in each, clipped, while one inside a
-    // group is drawn whole. So the counts differ.
+    // It draws the SAME SHAPES as the for-groups overlay -- the 101, the inlay
+    // of the generation above -- and differs from it only in extent. Jake,
+    // 2026-11-30: "They should have the 101 shapes within the group outlines.
+    // The same one as 'for group' pentaplex."
     h.gamma.setValues([0.2, 0.2, 0.2, 0.2, 0.2]);
+    const overlay = run({ groupPentaFace: true });
+    assert.ok(overlay.pents > 100, `only ${overlay.pents} overlay pentagons`);
+    // More draws here than there, because a pentagon straddling two groups is
+    // drawn once in each and clipped to each, while the overlay draws it once
+    // over everything. Same figure, cut up by the groups.
+    assert.ok(face.pents > overlay.pents,
+              `the group inlay drew ${face.pents} and the overlay ${overlay.pents}; `
+              + "the clipped version cannot draw fewer");
+    // And it is NOT this generation's own per-tile inlay, which is what a
+    // first version drew.
     const perTile = run({ pentaFace: true });
     assert.notEqual(perTile.pents, face.pents,
-                    "the group inlay draws exactly what the per-tile inlay does");
+                    "the group inlay is drawing `penta` with the cuts moved");
 });

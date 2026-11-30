@@ -3779,36 +3779,34 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
      * rhombgroups."* Three figures in all, because there are three kinds of
      * group: the star's, the boat's, the diamond's.
      *
-     * The difference from the ordinary `penta` inlay is **where the cuts are**.
-     * That one clips every pentagon to the tile that drew it, so a pentagon
-     * straddling two rhombs comes out in two pieces with the tile edge drawn
-     * between them. This clips to the GROUP, so the pieces inside a group join
-     * up and only the group's own boundary cuts anything — which is what makes
-     * the three figures legible as figures. It is the paper tiles Jake cuts
-     * out, assembled.
+     * **The same shapes §11.17 draws — the 101 — but inside the group
+     * outlines.** Jake, 2026-11-30: *"They should have the 101 shapes within
+     * the group outlines. The same one as 'for group' pentaplex."* So the two
+     * folds differ in their EXTENT, not their figure: the for-groups one lays
+     * the inflated inlay over the whole patch, and this one shows only what
+     * falls inside a rhomb group, each group clipping its own share.
      *
-     * Distinct from §11.17's group pentaplex, which is the inlay of the
-     * generation ABOVE laid over everything: his words, *"in addition to the
-     * forgroups pentaplex overlay"*. That one is an overlay and a generation
-     * up; this one is an inlay at this generation.
+     * A first version computed this generation's own per-rhomb pentagons
+     * instead and clipped those to the group. Wrong figure: that is `penta`
+     * with the cuts moved, and what the groups want to hold is the generation
+     * above. Jake, same message: *"I have plans for 'for group'."*
      */
     function drawGroupInlay(
         tc: CanvasRenderingContext2D, rhombs: readonly Rhomb[],
         cx: number, cy: number, part: "face" | "edge",
     ) {
-        const { lo } = indexRange();
-        const levels = dressingLevels();
-        if (levels === null) return;                // no indices to place it by
         const laid = rhombs.filter((r) => !isStacked(r));
         const found = findClusters(laid);
         if (!found.defined) return;                 // off a Penrose patch there are none
+        const { list, cells } = groupPentas();
+        if (!list.length) return;
         for (const c of found.clusters) {
             if (!c.kind) continue;                  // cut by the patch edge
             const mine = c.rhombs.map((i) => laid[i]).filter(Boolean);
             if (!mine.length) continue;
             tc.save();
             // Clip to the GROUP: every member rhomb into one path, nonzero, so
-            // the union is the group and the internal edges are not cuts.
+            // the union is the group and its internal edges are not cuts.
             tc.beginPath();
             for (const r of mine) {
                 r.vertices.forEach(([vx, vy], i) => {
@@ -3818,45 +3816,38 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                 tc.closePath();
             }
             tc.clip();
-            // The ground: the group itself, blue. The path is still the group's
-            // union, so this is the same shape the clip was made from — the
-            // star family and the Pe5 have no geometry of their own, they are
-            // what the pentagons leave.
+            // The ground: the group itself, blue. The path is still the union
+            // the clip was made from — the star family and the Pe5 have no
+            // geometry of their own, they are what the pentagons leave.
+            tc.globalAlpha = tileStyle.opacity;
             if (part === "face") {
-                tc.globalAlpha = tileStyle.opacity;
                 tc.fillStyle = p1Ground();
                 tc.fill();
-            }
-            // The pentagons of its members, each drawn once: a pentagon shared
-            // inside the group would otherwise be painted twice, and at less
-            // than full opacity that shows as a seam.
-            const seen = new Set<string>();
-            tc.globalAlpha = tileStyle.opacity;
-            if (part === "edge") {
+            } else {
                 tc.strokeStyle = "#555";
                 tc.lineWidth = 1.2;
                 tc.lineJoin = "round";
             }
-            for (const r of mine) {
-                for (const { extAt } of dressings(r, lo, levels)) {
-                    const parts = rhombPentagons(r, lo, levels, extAt);
-                    const one = (pts: Vec2[], style: string) => {
-                        let mx = 0, my = 0;
-                        for (const [x, y] of pts) { mx += x; my += y; }
-                        const at = centerKey(mx / pts.length, my / pts.length);
-                        if (seen.has(at)) return;
-                        seen.add(at);
+            // The 101 pentagons that can reach this group. Nine cells around
+            // its center finds them; the distance test is what keeps the work
+            // down, since the clip would otherwise discard most of them after
+            // they had been drawn. A group reaches about 1.6 from its center
+            // and a pentagon at this scale 1/φ, so 2.3 covers every one that
+            // can touch and little else — measured, it cuts the draws by five.
+            const gx = Math.floor(c.x / GROUP_CELL), gy = Math.floor(c.y / GROUP_CELL);
+            for (let dx = -1; dx <= 1; dx++) {
+                for (let dy = -1; dy <= 1; dy++) {
+                    for (const q of cells.get(`${gx + dx},${gy + dy}`) ?? []) {
+                        if (Math.hypot(q.x - c.x, q.y - c.y) > 2.3) continue;
                         tc.beginPath();
-                        pts.forEach(([x, y], i) => {
+                        q.pts.forEach(([x, y], i) => {
                             const [px, py] = mathToScreen(x, y, cx, cy);
                             if (i === 0) tc.moveTo(px, py); else tc.lineTo(px, py);
                         });
                         tc.closePath();
-                        if (part === "face") { tc.fillStyle = style; tc.fill(); }
+                        if (part === "face") { tc.fillStyle = q.style; tc.fill(); }
                         else tc.stroke();
-                    };
-                    for (const o of parts.orange) one(o, p1Fill("Pe1"));
-                    if (parts.yellow) one(parts.yellow, p1Fill("Pe3"));
+                    }
                 }
             }
             tc.globalAlpha = 1;
