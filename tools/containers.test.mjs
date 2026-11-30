@@ -1112,6 +1112,7 @@ test("the group pentaplex is the inlay of the generation above, face and edge", 
         return {
             pents: log.filter((e) => e.t === "fill"
                 && ["#ffff00", "#e46c0a"].includes(e.style)).length,
+            blue: log.filter((e) => e.t === "fill" && e.style === "#0000ff").length,
             strokes: log.filter((e) => e.t === "stroke" && e.style === "#555").length,
         };
     };
@@ -1119,10 +1120,16 @@ test("the group pentaplex is the inlay of the generation above, face and edge", 
     // Off, it draws nothing of its own.
     assert.equal(run({}).pents, 0, "the group pentaplex drew with both switches off");
     assert.equal(run({}).strokes, 0);
+    assert.equal(run({}).blue, 0, "it painted a ground with both switches off");
 
     // Face fills the pentagons; edge strokes them; they are independent.
     const face = run({ groupPentaFace: true });
     assert.ok(face.pents > 20, `only ${face.pents} group pentagons`);
+    // And the GROUND, which is what the star family is: everything a pentagon
+    // does not cover is blue, painted as the tile underneath rather than as a
+    // shape of its own. Jake, 2026-11-30: "a problem with for-groups. The st*
+    // are not assigned colors." They had none because the tiles were not kept.
+    assert.ok(face.blue > 0, "the star family has no ground under the pentagons");
     assert.equal(face.strokes, 0, "face alone drew outlines");
     const edge = run({ groupPentaEdge: true });
     assert.ok(edge.strokes > 20, `only ${edge.strokes} group outlines`);
@@ -4719,17 +4726,22 @@ test("the group inlay is one pentaplex figure per rhomb group, clipped to the gr
         return {
             pents: log.filter((e) => e.t === "fill"
                 && ["#ffff00", "#e46c0a"].includes(e.style)).length,
+            blue: log.filter((e) => e.t === "fill" && e.style === "#0000ff").length,
             strokes: log.filter((e) => e.t === "stroke" && e.style === "#555").length,
         };
     };
 
-    assert.deepEqual(run({}), { pents: 0, strokes: 0 },
+    assert.deepEqual(run({}), { pents: 0, blue: 0, strokes: 0 },
                      "the group inlay drew with both switches off");
     const face = run({ groupInlayFace: true });
     assert.ok(face.pents > 100, `only ${face.pents} group-inlay pentagons`);
     assert.equal(face.strokes, 0, "face alone drew outlines");
+    // One blue ground per group, since the group IS the ground: the star
+    // family has no geometry of its own, it is what the pentagons leave.
+    assert.ok(face.blue > 20, `only ${face.blue} group grounds`);
     const edge = run({ groupInlayEdge: true });
     assert.equal(edge.pents, 0, "edge alone filled");
+    assert.equal(edge.blue, 0, "edge alone painted a ground");
     assert.equal(edge.strokes, face.pents,
                  "the outlines and the faces are not the same set of figures");
 
@@ -4738,7 +4750,7 @@ test("the group inlay is one pentaplex figure per rhomb group, clipped to the gr
     // meaning there. The ordinary penta inlay has its own answer for that
     // case; this one does not pretend to.
     h.gamma.setValues([0.0817, 0.3391, -0.2234, 0.1109, 0.1917]);   // class 1/2
-    assert.deepEqual(run({ groupInlayFace: true }), { pents: 0, strokes: 0 },
+    assert.deepEqual(run({ groupInlayFace: true }), { pents: 0, blue: 0, strokes: 0 },
                      "the group inlay drew off the Penrose class");
 
     // And it is NOT the same figure as the per-tile inlay: a pentagon that

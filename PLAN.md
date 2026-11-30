@@ -7764,6 +7764,32 @@ Dedupe is per group, by center — a pentagon shared by two rhombs **of the same
 group** would otherwise be painted twice, which shows as a seam at any opacity
 below full.
 
+#### The ground, which both figures were missing
+
+Jake, 2026-11-30: *"The inlay coloring should appear like for-group face and
+edge… but a problem with for-groups. The st\* are not assigned colors."*
+
+He is right, and it was the same omission in both. `rhombPentagons` returns the
+yellow Pe3 and the orange Pe1 **and nothing else** — everything a pentagon does
+not cover, the Pe5 and the whole star family alike, is blue, and the blue is
+painted as the **ground underneath** rather than as a shape of its own. That is
+how the retired group P1 did it: *"the tile is filled blue, clipped, and the
+pentagons laid over it"*. Both new figures dropped the ground and so left the
+star gaps unpainted.
+
+Fixed in both, each taking its ground from what it is clipped to:
+
+- **§11.17's overlay** keeps the inflated tiles alongside the pentagons —
+  `GroupPentaSet` carries them — and fills them blue in one path before the
+  pentagons go over. Face only: an outline of the ground would just be the
+  inflated tiling, and `big-rhombs` draws that already.
+- **§11.18's inlay** has the group's own union as its clip path, so it fills
+  that same path blue and then lays its pentagons on it. One ground per group.
+
+Measured after: the overlay paints one batched ground and 582 pentagons; the
+inlay paints 119 grounds, one per group, under 1129 pentagons. Before, both
+painted none.
+
 ## 12. Moiré — what deflation does off the Penrose class (Jake, 2026-10-27)
 
 > Non zero LI classes do not deflate when gridlines are divided by Phi, but what

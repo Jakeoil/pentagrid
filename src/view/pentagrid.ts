@@ -1550,9 +1550,20 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
      * group P1 wanted three schemes spanning whole groups.
      */
     const GROUP_CELL = NEXT_CELL * PHI;
-    let groupPentaCache: NextPentaSet | null = null;
+    /**
+     * The tiles come back with the pentagons because the BLUE is the ground.
+     *
+     * `rhombPentagons` gives the yellow Pe3 and the orange Pe1 and nothing
+     * else: everything a pentagon does not cover — the Pe5 and the whole star
+     * family — is blue, and blue is painted as the tile underneath rather than
+     * as a shape. Without the tiles there is no ground, and the star gaps come
+     * out unpainted. Jake, 2026-11-30: *"a problem with for-groups. The st* are
+     * not assigned colors."*
+     */
+    interface GroupPentaSet extends NextPentaSet { tiles: Vec2[][] }
+    let groupPentaCache: GroupPentaSet | null = null;
     let groupPentaKey = "";
-    function groupPentas(): NextPentaSet {
+    function groupPentas(): GroupPentaSet {
         const cacheKey = `${tileStyle.offPenrose}|${tileStyle.p1Palette}`;
         if (groupPentaCache && cacheKey === groupPentaKey) return groupPentaCache;
         groupPentaKey = cacheKey;
@@ -1588,10 +1599,12 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         }
         const levels = hi - lo + 1;
         const out: NextPenta[] = [];
+        const tiles: Vec2[][] = [];
         const placeable = levels === 4 || (levels === 5 && tileStyle.offPenrose);
         if (placeable) {
             for (const r of up) {
                 if (stacked(r)) continue;
+                tiles.push(r.vertices.map(([x, y]) => [x * PHI, y * PHI] as Vec2));
                 for (const { extAt, alpha } of dressings(r, lo, levels)) {
                     const parts = rhombPentagons(r, lo, levels, extAt);
                     const add = (pts: Vec2[], style: string) => {
@@ -1614,7 +1627,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
             const at = cells.get(k);
             if (at) at.push(q); else cells.set(k, [q]);
         }
-        groupPentaCache = { list: out, cells };
+        groupPentaCache = { list: out, cells, tiles };
         return groupPentaCache;
     }
 
@@ -3805,6 +3818,15 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                 tc.closePath();
             }
             tc.clip();
+            // The ground: the group itself, blue. The path is still the group's
+            // union, so this is the same shape the clip was made from — the
+            // star family and the Pe5 have no geometry of their own, they are
+            // what the pentagons leave.
+            if (part === "face") {
+                tc.globalAlpha = tileStyle.opacity;
+                tc.fillStyle = p1Ground();
+                tc.fill();
+            }
             // The pentagons of its members, each drawn once: a pentagon shared
             // inside the group would otherwise be painted twice, and at less
             // than full opacity that shows as a seam.
@@ -3853,9 +3875,26 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
     function drawGroupPenta(
         tc: CanvasRenderingContext2D, cx: number, cy: number, part: "face" | "edge",
     ) {
-        const { list } = groupPentas();
+        const { list, tiles } = groupPentas();
         if (!list.length) return;
         tc.save();
+        // The ground first: every inflated tile blue, which is the Pe5 and the
+        // whole star family. The pentagons go over it. Only on the face pass —
+        // an outline of the ground would just be the inflated tiling, and
+        // `big-rhombs` draws that already.
+        if (part === "face") {
+            tc.globalAlpha = tileStyle.opacity;
+            tc.fillStyle = p1Ground();
+            tc.beginPath();
+            for (const q of tiles) {
+                q.forEach(([x, y], i) => {
+                    const [px, py] = mathToScreen(x, y, cx, cy);
+                    if (i === 0) tc.moveTo(px, py); else tc.lineTo(px, py);
+                });
+                tc.closePath();
+            }
+            tc.fill();
+        }
         if (part === "edge") {
             // A LITERAL width, like every other stroke here — §5.99 route B.
             tc.strokeStyle = "#555";
