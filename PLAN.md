@@ -7558,6 +7558,86 @@ the outline fold's switches like the line style does, and an LI class other than
 Not in this piece: filling the **starfish and ivy-leaf holes** as faces, which is
 face extraction from an arc arrangement and a real job of its own.
 
+### 11.17 The pentaplex group fold, and three readings of the origin (Jake, 2026-11-30) — PLANNED
+
+Jake: *"Plan to implement pentaplex group fold for method/split/moire
+controls… P1 group type pentaplex with matching rhombs. I would like to see
+this group realised."*
+
+#### Three different things have been called the same name
+
+This is the knot, and it is a naming knot rather than a drawing one. Three
+readings answer "what sits at the origin" differently for the same tiling:
+
+| n | 0 | 1 | 2 | 3 | 4 |
+| --- | --- | --- | --- | --- | --- |
+| c = n/5 | 0 | 1/5 | 2/5 | 3/5 | 4/5 |
+| ours (§4.3) | deca | sun | star | star′ | sun′ |
+| Schoen | CARTWHEEL | STAR | SUN | SUN↕ | STAR↕ |
+| **P1 inlay** | | penta′ | star | star′ | penta |
+| **rhomb group** | | star | 5-diamond | 5-diamond′ | star |
+| **P1 group** | | star | penta | penta′ | star′ |
+
+Jake's own account of where the trouble came from: *"the P1 inlay is the
+original pentaplex inlays that caused me to use the 'ours' naming. It was
+imperfect. And maybe wrong. I thought the P1 inlay was the definitive P1
+tiling. Now I'm inclined to go with the tiling, based on rhomb groups."*
+
+So the `ours` row — the one §4.3 calls authoritative — was read off the
+**inlay**, which is a decoration drawn inside each rhomb, and the inlay is not
+the P1 tiling. The **group** reading is the one built from rhomb groups, and
+it disagrees: at n = 1 the inlay says penta′ where the group says star.
+
+**This is a decision to make, not a bug to fix.** §4.3's names are used
+everywhere — presets, prose, a dozen plan sections — so changing them is not
+free. What this section records is that there are three columns and which one
+each is, so the next person does not have to rediscover it.
+
+And a way to see it, which Jake supplies: *"It is obtained visually with moiré
+A ret xxx(000) b ret xxx(101)"* — the same γ on both sides, B one inflation up
+with φ = 1, so the generation above is drawn over the generation below at its
+own scale.
+
+#### Most of it is already built, under another name
+
+Worth knowing before any work starts: **the group P1 is already there.** The
+`for groups` fold carries `p1Shape` (pentaplex / in18 / out18), `p1Face` and
+`p1Grid`, all driven by `geometry/clusters.ts`'s `p1Pentagons`, which is
+exactly the rhomb-group construction — its own doc says *"every pentagon is
+centered on a rhomb-group center"*, and §17.2a measured those centers landing
+on the removed index levels, 1 and 4. The tooltip already says *"Fill the group
+P1"*.
+
+So "realise the P1 group" is not a new renderer. What is missing is two things:
+
+1. **A palette for Jake's picture.** His image is one pale blue for every P1
+   cell with the star gaps left white. The current fill is penrose-mosaic's:
+   blue ground, yellow Pe3, orange Pe1, and the Pe5 the same blue as the gaps —
+   so the gaps and the Pe5 are one color and the three kinds are three. His
+   wants the opposite grouping: **all covered cells one color, the gaps the
+   page**. That is a fourth P1 palette beside classic, afterimage and
+   patriotic, and the existing machinery takes it as one more entry.
+2. **The fold.** The P1 group controls sit inside `for groups` next to
+   `big-face` and `big-grid`, which is a different subject — those are the
+   generation above. Jake wants a **pentaplex group fold of its own** on
+   method, split and moiré, holding the group P1's shape, face and grid, and
+   leaving `for groups` to the inflation pair.
+
+#### Order of work
+
+1. The fourth palette: covered cells one color, gaps the page. One entry in the
+   P1 palette table and one dropdown value — the cheapest half, and it is what
+   makes the picture Jake posted.
+2. Lift the three group-P1 controls out of `for groups` into their own
+   `pentaplex group` fold, exposed on method, split and moiré. §11.12's rule
+   applies: the row list is the single source, so this is an entry in `SECTIONS`
+   and a line in each page's `ROWS`, not a per-page edit.
+3. Leave `for groups` holding `big-face` and `big-grid` alone, which is what it
+   was for.
+
+Not in this piece: renaming anything in §4.3. The three columns are recorded;
+which one wins is Jake's call and a separate job.
+
 ## 12. Moiré — what deflation does off the Penrose class (Jake, 2026-10-27)
 
 > Non zero LI classes do not deflate when gridlines are divided by Phi, but what
@@ -9541,6 +9621,106 @@ than planned. In the order the work wants doing:
 - Is the five-fold family visible on the reticulum? γ + 1/5 everywhere is a
   uniform step, which the Σγ strip already makes; the question is whether the
   friends want a control of their own or are just five stops on it.
+
+### 17.6 The three progressions, and what inflation actually does (Jake, 2026-11-30)
+
+Jake: *"I get very mixed up by the actual level's 1/5, 2/5, 3/5, 4/5. There are
+three progressions where they do a 4 cycle. inflation, deflation, translation
+(the T's formula)."*
+
+The mix-up has a cause, and it is not his: **two of the three are 4-cycles and
+the third is a 5-cycle**, and they are easy to conflate because all three walk
+the same four values.
+
+```
+inflation     n ↦  2n mod 5     (0) (1 2 4 3)      deca FIXED
+deflation     n ↦ −2n mod 5     (0) (1 3 4 2)      deca FIXED
+translation   n ↦  n+1 mod 5    (0 1 2 3 4)        deca IN THE CYCLE
+```
+
+Inflation and deflation are **the same 4-cycle walked in opposite directions**
+— composing them gives the identity, since 2·(−2) = −4 ≡ 1 (mod 5) — and both
+leave the deca where it is. Translation is the odd one: a 5-cycle that passes
+*through* the deca. So the deca is special in two of the three progressions and
+ordinary in the third, which is exactly the thing that will not sit still in
+the head.
+
+As the reticulum shows it, in Jake's own notation:
+
+```
+inflation    200 sun → 400 star  → 800 sun′  → 600 star′ → 200 sun
+deflation    200 sun → 600 star′ → 800 sun′  → 400 star  → 200 sun
+translation  200 sun → 400 star  → 600 star′ → 800 sun′  → 000 deca
+```
+
+#### The notation
+
+Jake's, and it is worth keeping because it says everything in six characters:
+
+> *"gamma: Number is c mod 1 * 1000. inflation: ℐ λ φ. f,e,d… = −1, −2, −3.
+> etc. so ℐ=2, λ=−2, φ=0 is '2e0'"*
+
+So `400(1f0)` is the uniform phase c = 0.4 at generation 1, normalization −1,
+total 0 — and `m + q = t` always (§5.9's identity, the three boxes with one
+floated). Letters for the negatives, which keeps the width fixed.
+
+**And the float matters.** Jake: *"Note that inflations uses floating lambda."*
+With λ floating, φ stays 0 and the picture does not change size as you step; the
+tiling steps a generation and λ absorbs the scale. Driven the other way — λ held
+at 0, φ floating — the same walk reads `000, 101, 202, 303, 404` and the
+picture grows by φ each time. Same sequence of tilings, two different ways to
+watch it, and the exponent row is where the choice lives.
+
+#### What inflation actually does — and the plan had it half right
+
+§4.3 and §12 both say *"deflation s ↦ −2s, inflation s ↦ 2s"*. The first is
+exactly right. The second is right **only on the Penrose classes**, and the
+difference is the thing to document.
+
+Measured, both directions, on a generic γ at class 0.37:
+
+```
+start          0.100  0.200  0.300  0.400 −0.630    Σγ  0.3700   class 0.3700
+after inflate −0.615  0.215  0.415 −0.515  0.315    Σγ −0.1850   class 0.8150
+then deflate   0.100  0.200  0.300  0.400 −0.630    Σγ  0.3700   class 0.3700
+```
+
+Σγ went to **−Σγ/2**, not 2Σγ. And the round trip is exact in *both* orders —
+`inflate` then `deflate` and `deflate` then `inflate` each return γ to the last
+digit.
+
+The reason is in `gamma.ts` and worth lifting out of the code comment, because
+nothing in the plan says it:
+
+```ts
+next[j] = q[(j−1) % n] + q[(j+1) % n] − shift
+shift   = penrose ? 0 : round(total / 2)
+```
+
+The bare map γⱼ ↦ γ_{j−1} + γ_{j+1} has row sum 2, so it doubles Σγ. The
+**uniform shift** is what makes it an inverse: deflation is 2-to-1 on the class,
+so an inflation undoing it has two preimages to choose from, and they differ by
+half a turn. Off the Penrose class the shift picks one. On it the shift is
+**zero** — `penrose = total % den === 0` — and inflation really is Σγ ↦ 2Σγ.
+
+Which is why Jake's sequences are right: his are the uniform c = n/5 family,
+every one of them Penrose, where the shift vanishes and the clean doubling
+holds. The plan's one-liner was never wrong about the case it was written for;
+it just never said which case that was.
+
+One more consequence already in the code: at the classes where deflation has a
+fixed point — Σγ ∈ {0, 1/3, 2/3}, the ones with 3Σγ ≡ 0 — the `round(total/2)`
+choice can pick the preimage that *moves* the class, and there is a branch to
+stop it. Jake found that one in October: *"1/3 is a very special class."*
+
+#### Standing up and upside down
+
+Jake: *"Note that right side up star and penta is the stand up version. star′
+and penta′ is the upside down. (not on it's head)."* The prime is the
+**mirror**, `c ↔ 1−c` — §4.3's pairing of 1/5 with 4/5 and 2/5 with 3/5, which
+§17.2's measurement confirmed as a point reflection. Not a rotation about a
+horizontal axis, which is what "on its head" would suggest and what a reader
+coming from the roof pictures might assume.
 
 ### 17.5 The other LI classes: five levels and ambiguous arrows (Jake, 2026-11-29)
 
