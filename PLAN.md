@@ -9359,6 +9359,85 @@ on every beat while the four turn into each other, the whole figure coming home
 on the fourth. A finite orbit that closes, which is something the moiré page
 can never show.
 
+### 17.2g The roads: one grade, and every face a triacontahedron face — MEASURED
+
+Jake, 2026-11-29: *"What's the road grade on these paths. Can they be
+smoothed"* and then *"These edges behave like triacontahedra edges."* They do
+not merely behave like them.
+
+**One grade, everywhere.** Every 2–3 edge rises exactly one level over a run of
+exactly one, so:
+
+```
+grade 0.500000 × 519 edges   =  26.565°   sloped length 1.118034 = √5/2
+```
+
+Not one exception. And it is not a property of the 2–3 selection at all —
+checked across **every** edge of the roof, 1–2 and 3–4 included, all **2360**
+come out at 0.500000. The five lifted generators each carry z = RISE = 0.5, so
+every edge in every direction rises half a level per unit run. The cut paths
+inherit it.
+
+**The network is bipartite by level.** All 519 edges join a 2 to a 3; there is
+no 2–2 or 3–3. So traversing any path you alternate up and down at a constant
+±26.565° — a corrugation, not a landscape. Every level-2 junction has all its
+roads rising away from it; every level-3 junction has all of them falling.
+
+**And the faces are golden rhombi — RT faces:**
+
+```
+the five lifted generators    |g| = 1.118034 = √5/2 each, every one with z = 0.5
+angle between them            |Δ|=1 → 63.4349°      |Δ|=2 → 116.5651°
+the golden rhombus            acute  63.4349°       obtuse 116.5651°
+face diagonals                1.902113 / 1.175571 = 1.618034 = φ, BOTH shapes
+```
+
+So both tile shapes lift to the **same** golden rhombus — the thick presenting
+its acute corner to the plane, the thin its obtuse — and a golden rhombus is
+exactly a face of the rhombic triacontahedron. Every tile up there is an RT
+face, which is why `wieringa_roof_triacontahedra` found face normals meeting at
+RT centers.
+
+The deeper statement is zonohedral. Every edge of the roof is one of **five
+vectors of equal length**, and that is the defining property of a zonohedron's
+edge set. The RT is the zonohedron on **six** equal generators, the icosahedral
+axes; the Wieringa roof is the five-generator member of the same family. Same
+construction, one generator short — which is the honest form of Jake's
+observation.
+
+**Where the analogy stops**, and it is worth knowing before leaning on it: an
+RT's edge graph is bipartite between 3-valent and 5-valent vertices. Ours is
+bipartite by *level*, not by valence — degrees 1, 2, 3 and 5 all occur at both
+heights:
+
+```
+level 2:   deg 2 × 116    deg 3 × 80    deg 5 × 29
+level 3:   deg 2 × 140    deg 3 × 69    deg 5 × 26
+```
+
+So the RT likeness lives in the edges and the faces, not in the cut network's
+vertex figure. §11.16's triangles and pentagons come from the degrees, and
+those mix freely across the two heights.
+
+#### Smoothing, three ways
+
+Jake: *"Can they be smoothed"*. In increasing effort:
+
+1. **Leave it faceted.** It is a polyhedral roof and every fold is a real rhomb
+   edge. The kinks are honest.
+2. **A cubic height profile along each band.** Run the height 2 → 3 with zero
+   slope at both ends instead of linearly: the joint polygons sit horizontal,
+   the bands become S-ramps, every kink goes. One line in the ribbon's height
+   function, no new geometry. The cost is the steepest point — a smoothstep's
+   maximum slope is 1.5× its average, so mid-band reaches 0.75, about 36.9°.
+3. **Dome the junctions.** Keep the straights honest and round only the joints,
+   which is where the kink actually is: a level-2 polygon sits in a bowl, a
+   level-3 one caps a dome. More work, better-looking, and the one to reach for
+   if the cubic comes out too wavy.
+
+Build the faceted version first. It is free, and the corrugation has to be on
+screen before anyone can judge whether it wants softening.
+
 ### 17.3 What a sub-project would build
 
 Jake, 2026-11-29: *"I want to see this leaky roof in 3d. It's like there are 5
@@ -9368,28 +9447,76 @@ inflation rules!"*
 That is the page, and most of the arithmetic behind it is now measured rather
 than planned. In the order the work wants doing:
 
-1. **The five roofs in 3D — the page.** three.js is already vendored here
-   (`vendor/three.module.js`, `OrbitControls.js`) and §8.5 settled it as the
-   renderer; `geometry/roof.ts` already lifts a tiling by `RISE · vertexIndex`.
-   What is new is five of them at once, each lifted by **s − n** so they share
-   one band (§17.2e), each reduced to its window's middle two levels, each cut
-   with §11.16's circular holes so the others' edges can pass. Five colors, the
-   paper's Figure 7. The leaky roof is five worlds intertwined because the
-   height stagger is exactly one level between neighbors and nothing between
-   non-neighbors — that is the whole of why it works, and it is the thing a 3D
-   view shows and a flat one cannot.
+1. **The five roofs in 3D — the page.** three.js is already vendored
+   (`vendor/three.module.js`, `OrbitControls.js`), §8.5 settled it as the
+   renderer, and **`src/view/zono3d.ts` is the working template**: a whole 3D
+   page in 338 lines — Scene, OrbitControls, a hand-built `BufferGeometry`,
+   `MeshStandardMaterial`. Copy that shape. `geometry/roof.ts` already lifts by
+   `RISE · vertexIndex`. What is new is five at once, each lifted by **s − n**
+   so they share one band (§17.2e), each reduced to its window's middle two
+   levels, each cut with §11.16's holes so the others' edges can pass. Five
+   colors, already sampled (§11.16).
+
+   **How the bands get off the plane**, in two stages:
+
+   - **Ruled ribbons, first.** Every band runs from a level-2 vertex to a
+     level-3 one (§17.2g: all 519, no exceptions), so lift *linearly along* the
+     band: the two joint polygons lie flat at their own heights and the strip
+     between is ruled. One quad strip per band, two triangles per flattened arc
+     segment. No clipping, no CSG, no new mathematics. The only error is that
+     the band ignores the rhomb fold across its own **width**, and the band is
+     0.12 wide against an edge of 1.
+   - **Exact, per rhomb, when it is wanted.** The lift is affine on each rhomb
+     and `roof.ts` already has `liftLocal(pg, r, a, b)` and `flatLocal`. So:
+     flatten the arcs to a polygon, clip it to the rhombs it crosses, push each
+     piece through that rhomb's local coordinates, lift. The only new code is
+     polygon clipping.
+
+   **Do not thicken, at least not first.** Render double-sided; the picture
+   reads correctly and the interleaving is what there is to see. A real slab
+   means offsetting along the face normal (`faceNormal` exists) and stitching a
+   rim, which doubles the triangles and adds a seam problem at every joint.
+   §17.2g says what the slab would be made of if it ever gets built: golden
+   rhombi throughout, RT faces.
 2. **The center alone.** Jake: *"Center alone would make a great game board."*
    The symmetric assembly around the origin is a bounded, five-colored,
    five-fold-ish figure with a mirror (§17.2d: order two, a reflection) — and
    the deca slot has ten legal pieces that all fit, which is a game's worth of
    structure sitting there already. Worth cutting out as its own small page
    before the infinite version.
-3. **One reticulum, not five.** Jake: *"We have to juggle 5 reticulums."* We do
-   not — the five friends are γ + k/5 in every component, so **one phase vector
-   determines all five** and the friend index is an offset rather than a free
-   parameter. The only extra freedom in the whole assembly is which of the ten
-   decas fills slot 0: one discrete pick, not a sixth reticulum. So the control
-   is one reticulum, a readout of n, and a ten-way chooser for the deca.
+3. **One reticulum, and one integer.** Jake: *"We have to juggle 5
+   reticulums… How to organize the friends with so many Ts"*. Neither problem
+   is real. The five friends are γ + k/5 in every component, so **one phase
+   vector determines all five** and the friend index is an offset, not a free
+   parameter. The only extra freedom in the assembly is which of the ten decas
+   fills slot 0 — one discrete pick, not a sixth reticulum.
+
+   And everything else hangs off the one integer **n**:
+
+   | n | 0 | 1 | 2 | 3 | 4 |
+   | --- | --- | --- | --- | --- | --- |
+   | c = n/5 | 0 | 1/5 | 2/5 | 3/5 | 4/5 |
+   | window | 1..4 | 2..5 | 3..6 | 4..7 | 5..8 |
+   | lifted | 1..4 — **always**, by s − n |
+   | drawn | s ∈ {n+2, n+3} |
+   | color | green | indigo | blue | mint | yellow |
+   | ours | deca | sun | star | star′ | sun′ |
+   | Schoen | CARTWHEEL | STAR | SUN | SUN↕ | STAR↕ |
+
+   Three things that kill the bookkeeping: one γ rather than five; **no C and
+   P** — the paper needs children and parents as separate families because it
+   builds them separately, while here deflation is n ↦ −2n mod 5 (§17.2f), so
+   the child of friend n is simply friend −2n and a second alphabet buys
+   nothing; and **heights always 1..4**, so "level 2" never needs qualifying by
+   which friend it is in. The whole model is
+
+   ```ts
+   const friends = (gamma) => [0, 1, 2, 3, 4].map((n) => ({
+       n, gamma: gamma.map((g) => g + n / 5), color: CUT_COLORS[n],
+   }));
+   ```
+
+   plus the deca pick.
 4. **The inflation rules on the page.** §17.2f is the arithmetic; what it wants
    is to be *seen* — deflate and watch the cartwheel sit still while the four
    suns and stars rotate around it in their 4-cycle. That is a better
@@ -9402,8 +9529,10 @@ than planned. In the order the work wants doing:
 
 ### 17.4 Open
 
-- Are the cartwheel's configurations ten, and is ten a count of tilings or of
-  something coarser (orientations of one tiling)?
+- ~~Are the cartwheel's configurations ten?~~ §17.2d: ten, the D₁₀ orbit of a
+  stabilizer-two figure, in two cosets of five, and all ten fit. What is still
+  open is whether every resolution of Γ = 0 lies in that orbit.
+- **The other LI classes** — §17.5, the direction after the 3D page.
 - ~~Does the friend index survive deflation, and how?~~ §17.2f: n ↦ −2n mod 5,
   the cartwheel fixed and the other four in a 4-cycle.
 - The pentagon-center characterization is settled: §17.2a measured that it is
@@ -9412,3 +9541,78 @@ than planned. In the order the work wants doing:
 - Is the five-fold family visible on the reticulum? γ + 1/5 everywhere is a
   uniform step, which the Σγ strip already makes; the question is whether the
   friends want a control of their own or are just five stops on it.
+
+### 17.5 The other LI classes: five levels and ambiguous arrows (Jake, 2026-11-29)
+
+Jake: *"And then think about other LI classes, with 1-5 indexes and ambiguous
+arraws."* Nothing built; this is the direction after the 3D page, and the first
+measurements are here so the questions are the right ones.
+
+**The friends survive the move, intact.** γ + 1/5 in every component adds 1 to
+Σγ and so leaves **Σγ mod 1 alone** — the LI class is unchanged. So every class
+has its own five friends, not just Penrose; and γ + 1 in every component is the
+same tiling with every index five higher, so T₅ = T₀ still and the cycle still
+closes. The interlock arithmetic is untouched: neighbors' windows still overlap
+in all but their ends, and the heights still differ by exactly one.
+
+**What does change is the window: five levels, not four.** Σγ = m + f with
+f ∈ (0,1) puts the index sums in (Σγ, Σγ+5), which is five integers rather than
+four. Measured on a ±8 patch:
+
+```
+class 0 (Penrose)   4 levels    1-2: 272   2-3: 519   3-4: 264
+class 1/5           5 levels    1-2: 180   2-3: 509   3-4: 357   4-5:  11
+class 1/2           5 levels    1-2:  58   2-3: 458   3-4: 473   4-5:  64
+```
+
+Two things to notice. The fifth level is **thin near Penrose and fat far from
+it** — class 1/5 has eleven 4–5 edges and class 1/2 has sixty-four, which is a
+measure of how far off the class you are, in the same spirit as §12's "how much
+a tiling resembles its own deflation". And at class 1/2, the self-mirror class,
+2–3 and 3–4 come out nearly equal (458 against 473) while at 1/5 they do not
+(509 against 357) — so the two possible reductions are the *same* figure at 1/2
+and genuinely different figures elsewhere.
+
+**And this is where the arrows give out.** The AR rule reads the doubles off the
+*extreme* corner — index 1 or the top — and a five-level patch has middle tiles
+(2,3,4,3) with no extreme at all. `extremeCorner` already returns null for
+those, and the proportion is not small:
+
+```
+class 0     0 of 498 rhombs ambiguous      996 doubles, 996 singles
+class 1/5   322 of 499 (65%)               354 doubles, 354 singles
+class 1/2   382 of 499 (77%)               234 doubles, 234 singles
+```
+
+So **Lord's definition has no unique answer off the Penrose class.** *"Delete
+all the edges carrying double arrowheads"* presumes every edge knows whether it
+carries one, and at class 1/2 three quarters of the tiles cannot say. §17.2c
+measured the three characterizations agreeing exactly at class 0 — index pair,
+arrow deletion, and the `outlines` fold — and this is where they must part
+company.
+
+#### The questions, in order
+
+1. **Which reduction is the analogue?** With levels 1–5 the middle is 3, and
+   "the middle two" could be 2–3, or 3–4, or both. Keeping one pair leaves
+   about 44% of the edges, as Penrose's 49% does; keeping both leaves about
+   88%, which is a different kind of object. The mirror c ↔ 1−c swaps 2–3 with
+   3–4, so the choice is a handedness — and at class 1/2 it is no choice at all.
+2. **Does the index rule or the arrow rule generalize?** By the Penrose logic
+   the doubles are the edges into the extremes, which at five levels means 1–2
+   and 4–5 — deleting those leaves 2–3 **and** 3–4 together. That is a
+   prediction, not a measurement, and the ambiguous tiles are exactly where it
+   has to be checked.
+3. **Do the faces still have names?** Starfish, ivy leaf and hex are what five,
+   four and three rhombs make when the removed vertices are the extremes. With
+   two middle levels kept, the faces are whatever is bounded by 1–2 and 4–5
+   edges, and nobody has looked.
+4. **Do the circular cuts still work?** They should, and for a cheap reason:
+   §11.16's whole construction needs only that every selected edge is a **unit
+   chord**, and every rhomb edge is one in every class. The decagon circles do
+   not care about the index at all. So the cut lines are already general; it is
+   only the *selection* that is in question.
+5. **Does the roof still lift?** §17.2g's grade is a property of the five
+   generators, not of the class, so yes — every edge still rises half a level
+   per unit run, and every face is still a golden rhombus. What changes is that
+   a five-level roof is taller: four risers instead of three.
