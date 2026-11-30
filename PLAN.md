@@ -9591,6 +9591,71 @@ measured the three characterizations agreeing exactly at class 0 — index pair,
 arrow deletion, and the `outlines` fold — and this is where they must part
 company.
 
+#### 17.5a The taxonomy is five, and the new ones are the ambiguous tiles — MEASURED
+
+Jake, 2026-11-30: *"The penrose class can be tiled with the three rhomb groups.
+Star, boat, diamond. Perhaps there is a taxonomy for other classes. New vertex
+groups. All patches reoccur. Are they finite in combo like star boat diamond"*
+
+They are finite, and the answer to the second question is the answer to the
+first.
+
+**How to ask it.** The groups are not a separate construction: they are the
+faces of the reduced tiling. Glue two rhombs together whenever the edge between
+them is one of the deleted ones — the edges touching an extreme level — and the
+connected components *are* the rhomb groups. On Penrose that reproduces the
+known three exactly, which is the check that the method is right:
+
+```
+class 0,  590 rhombs     1t+2T × 12     3t+1T × 6     5t+0T × 4
+class 0, 1610 rhombs     1t+2T × 81     3t+1T × 49    5t+0T × 18
+```
+
+diamond, boat, star, and **nothing else**, at either size.
+
+**Off the class there are five.** The same three, plus two of size one:
+
+```
+class 1/2,  587 rhombs   0t+1T × 27    1t+0T × 51    1t+2T × 4    3t+1T × 2
+class 1/2, 1610 rhombs   0t+1T × 165   1t+0T × 273   1t+2T × 17   3t+1T × 12   5t+0T × 5
+class 1/5                0t+1T × 24    1t+0T × 43    1t+2T × 4    3t+1T × 2    5t+0T × 2
+class 1/4                0t+1T × 27    1t+0T × 48    1t+2T × 4    3t+1T × 2    5t+0T × 1
+```
+
+A **lone thick** and a **lone thin** join star, boat and diamond. The list is
+the same five for every class tried and does not grow with the patch — the
+larger class-1/2 patch finds no sixth type, only better statistics (it picks up
+the star the small one happened not to contain).
+
+**And the new groups are exactly the ambiguous tiles.** This is the part worth
+keeping:
+
+```
+class 1/2, inner r<6     singleton groups 78    rhombs with no extreme corner 78
+class 1/2, inner r<13    singleton groups 438   rhombs with no extreme corner 438
+class 0,   both sizes    singleton groups  0    rhombs with no extreme corner  0
+```
+
+Exact, both sizes, both ways. The reason is immediate once seen: a rhomb's
+corners are (m, m+1, m+2, m+1), so at five levels the middle tile is (2,3,4,3)
+— **all four of its edges are middle edges**, none is deleted, so it is glued to
+nothing and stands alone. And (2,3,4,3) is precisely the tile with no extreme
+corner, which is why its arrows cannot be read (§17.5). One fact, two faces:
+*the tiles whose arrows are ambiguous are the tiles that are their own group.*
+
+**Which also says what the reduced tiling looks like off the class.** At class
+1/2 the singletons are 438 of 472 groups — **93%** — so the picture is mostly
+loose rhombs with a scattering of the familiar three among them, not a tiling
+by big clusters. Far from Penrose the classic groups are the exception.
+
+Two things this does **not** settle. The types are counted by composition —
+(thick, thin) — and two groups with the same counts could in principle differ in
+arrangement; on Penrose the three are rigid, and off it nobody has checked.
+And finiteness is measured on three classes at two sizes, not proved; the
+repetitivity Jake names (*"All patches reoccur"*) is the reason to expect it,
+since a finite local complexity bounds the groups too, but that is an argument
+and not a measurement.
+
 #### The questions, in order
 
 1. **Which reduction is the analogue?** With levels 1–5 the middle is 3, and
@@ -9603,10 +9668,11 @@ company.
    and 4–5 — deleting those leaves 2–3 **and** 3–4 together. That is a
    prediction, not a measurement, and the ambiguous tiles are exactly where it
    has to be checked.
-3. **Do the faces still have names?** Starfish, ivy leaf and hex are what five,
-   four and three rhombs make when the removed vertices are the extremes. With
-   two middle levels kept, the faces are whatever is bounded by 1–2 and 4–5
-   edges, and nobody has looked.
+3. ~~**Do the faces still have names?**~~ §17.5a: five types, not three — star,
+   boat and diamond survive, joined by a lone thick and a lone thin, and the
+   two new ones are exactly the tiles whose arrows are ambiguous. What is left
+   open there is whether composition determines shape, and whether five is a
+   theorem or only a measurement.
 4. **Do the circular cuts still work?** They should, and for a cheap reason:
    §11.16's whole construction needs only that every selected edge is a **unit
    chord**, and every rhomb edge is one in every class. The decagon circles do
