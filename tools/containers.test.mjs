@@ -4689,3 +4689,63 @@ test("the systems are a fold of faces that stack, not a dropdown of alternatives
     typeBox.on.wheel[0]({ deltaY: -1, preventDefault() {} });
     assert.equal(typeBox.value, "100");
 });
+
+test("the group inlay is one pentaplex figure per rhomb group, clipped to the group", () => {
+    // PLAN section 11.18. Jake, 2026-11-30: "under system rhomb-groups put a
+    // pentaplex fold with face and edge. This will display the correct inlay
+    // in each of the three rhombgroups." Three kinds of group, three figures.
+    //
+    // What makes it different from the ordinary penta inlay is WHERE THE CUTS
+    // ARE: that one clips every pentagon to the tile that drew it, so a
+    // pentagon straddling two rhombs comes out in two pieces. This clips to
+    // the GROUP, so the pieces inside one join up.
+    const h = createPentagrid({
+        container: sizedHost(800, 800),
+        features: { penroseTiles: true },
+    });
+    h.gamma.setLocked(-1);
+    h.gamma.setValues([0.2, 0.2, 0.2, 0.2, 0.2]);        // the sun
+
+    const layer = h.stack.get("penrose-tiles");
+    let log = [];
+    layer.ctx.clip = () => { log.push({ t: "clip" }); };
+    layer.ctx.fill = function () { log.push({ t: "fill", style: String(this.fillStyle) }); };
+    layer.ctx.stroke = function () { log.push({ t: "stroke", style: String(this.strokeStyle) }); };
+    const run = (style) => {
+        h.setTileStyle({ groupInlayFace: false, groupInlayEdge: false,
+                         pentaFace: false, pentaEdge: false, ...style });
+        log = [];
+        h.redraw();
+        return {
+            pents: log.filter((e) => e.t === "fill"
+                && ["#ffff00", "#e46c0a"].includes(e.style)).length,
+            strokes: log.filter((e) => e.t === "stroke" && e.style === "#555").length,
+        };
+    };
+
+    assert.deepEqual(run({}), { pents: 0, strokes: 0 },
+                     "the group inlay drew with both switches off");
+    const face = run({ groupInlayFace: true });
+    assert.ok(face.pents > 100, `only ${face.pents} group-inlay pentagons`);
+    assert.equal(face.strokes, 0, "face alone drew outlines");
+    const edge = run({ groupInlayEdge: true });
+    assert.equal(edge.pents, 0, "edge alone filled");
+    assert.equal(edge.strokes, face.pents,
+                 "the outlines and the faces are not the same set of figures");
+
+    // It is a GROUP figure, so it is silent where the groups are undefined --
+    // off the Penrose class findClusters gives up, and the figure has no
+    // meaning there. The ordinary penta inlay has its own answer for that
+    // case; this one does not pretend to.
+    h.gamma.setValues([0.0817, 0.3391, -0.2234, 0.1109, 0.1917]);   // class 1/2
+    assert.deepEqual(run({ groupInlayFace: true }), { pents: 0, strokes: 0 },
+                     "the group inlay drew off the Penrose class");
+
+    // And it is NOT the same figure as the per-tile inlay: a pentagon that
+    // straddles two groups is drawn once in each, clipped, while one inside a
+    // group is drawn whole. So the counts differ.
+    h.gamma.setValues([0.2, 0.2, 0.2, 0.2, 0.2]);
+    const perTile = run({ pentaFace: true });
+    assert.notEqual(perTile.pents, face.pents,
+                    "the group inlay draws exactly what the per-tile inlay does");
+});

@@ -7716,6 +7716,54 @@ physical tiles he can cut and assemble by hand, the 101 having Reitebuch's
 paper behind it and a star in the middle of every rhomb group. Recorded, not
 decided.
 
+### 11.18 The group inlay: one figure per rhomb group (Jake, 2026-11-30) — BUILT
+
+Jake: *"under system rhomb-groups put a pentaplex fold with face and edge. This
+will display the correct inlay in each of the three rhombgroups. (This is in
+addition to the forgroups pentaplex overlay)"*
+
+Three kinds of group, three figures: the star's, the boat's, the diamond's.
+
+**What makes it a different thing from `penta`, which draws the same pentagons,
+is where the cuts are.** The ordinary inlay clips every pentagon to the tile
+that drew it — deliberately, and §5's note says why: *"each tile draws its own
+share clipped to itself, and the two shares of a shared pentagon are different
+pictures"*. That is right for a per-tile dressing and wrong for a group figure,
+because the tile edges inside a group then cut the figure into pieces. This
+clips to the **group**: the member rhombs go into one path, nonzero, so their
+union is the clip and only the group's own boundary cuts anything. The pieces
+inside join up, and the three figures read as figures. It is Jake's paper
+tiles, assembled.
+
+**And it is distinct from §11.17's group pentaplex**, which is his *"forgroups
+pentaplex overlay"* — that one is the inlay of the generation **above**, laid
+over everything. This one is an inlay at **this** generation, keyed to the
+groups. Overlay and inlay, one generation apart; both can be on at once, and
+the overlay draws over this.
+
+**Where it lives.** Under `system` → `rhomb groups`, not beside it, because it
+*is* that system read as shapes rather than as a fill. Which also settles its
+silence: `findClusters` gives up off a Penrose patch, so the fold draws nothing
+at class 1/2 and says so rather than guessing. Measured:
+
+```
+                   clips (groups)   pentagons   outlines
+off                       0              0          0
+face                    607           1129          0
+edge                    607              0       1129
+per-tile penta          488            812          0
+class 1/2, face         480              0          0
+```
+
+The 1129 against the per-tile 812 is the thing to understand rather than
+explain away: a pentagon that straddles **two groups** is drawn once in each,
+clipped to each, while one inside a single group is drawn whole and once. More
+pentagons, fewer cuts.
+
+Dedupe is per group, by center — a pentagon shared by two rhombs **of the same
+group** would otherwise be painted twice, which shows as a seam at any opacity
+below full.
+
 ## 12. Moiré — what deflation does off the Penrose class (Jake, 2026-10-27)
 
 > Non zero LI classes do not deflate when gridlines are divided by Phi, but what

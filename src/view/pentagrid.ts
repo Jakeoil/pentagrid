@@ -343,6 +343,15 @@ export interface TileStyle {
     groupPentaFace: boolean;
     groupPentaEdge: boolean;
     /**
+     * One pentaplex figure per rhomb group, clipped to the group — §11.18.
+     *
+     * The three kinds carry three figures. Lives under the `rhomb groups`
+     * system because it is that system read as shapes rather than as a fill,
+     * and it is silent wherever the groups are undefined.
+     */
+    groupInlayFace: boolean;
+    groupInlayEdge: boolean;
+    /**
      * The generation ABOVE this one — the inflation, γ′ⱼ = γⱼ₋₁ + γⱼ₊₁ at λ·φ
      * — laid over the patch, which is next-gen read the other way. Placed by
      * the groups as well, and split into a face and a grid like the rest:
@@ -1164,6 +1173,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         || tileStyle.nextgenFace || tileStyle.nextgenEdge
         || tileStyle.kitesFace || tileStyle.kitesEdge || tileStyle.ammann
         || tileStyle.curves || tileStyle.groupPentaFace || tileStyle.groupPentaEdge
+        || tileStyle.groupInlayFace || tileStyle.groupInlayEdge
         || tileStyle.nextPenta;
 
     /** A signed integer as a superscript, for λ = φᵐ. */
@@ -3749,6 +3759,90 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
     }
 
     /**
+     * The GROUP INLAY: one pentaplex figure per rhomb group — PLAN §11.18.
+     *
+     * Jake, 2026-11-30: *"under system rhomb-groups put a pentaplex fold with
+     * face and edge. This will display the correct inlay in each of the three
+     * rhombgroups."* Three figures in all, because there are three kinds of
+     * group: the star's, the boat's, the diamond's.
+     *
+     * The difference from the ordinary `penta` inlay is **where the cuts are**.
+     * That one clips every pentagon to the tile that drew it, so a pentagon
+     * straddling two rhombs comes out in two pieces with the tile edge drawn
+     * between them. This clips to the GROUP, so the pieces inside a group join
+     * up and only the group's own boundary cuts anything — which is what makes
+     * the three figures legible as figures. It is the paper tiles Jake cuts
+     * out, assembled.
+     *
+     * Distinct from §11.17's group pentaplex, which is the inlay of the
+     * generation ABOVE laid over everything: his words, *"in addition to the
+     * forgroups pentaplex overlay"*. That one is an overlay and a generation
+     * up; this one is an inlay at this generation.
+     */
+    function drawGroupInlay(
+        tc: CanvasRenderingContext2D, rhombs: readonly Rhomb[],
+        cx: number, cy: number, part: "face" | "edge",
+    ) {
+        const { lo } = indexRange();
+        const levels = dressingLevels();
+        if (levels === null) return;                // no indices to place it by
+        const laid = rhombs.filter((r) => !isStacked(r));
+        const found = findClusters(laid);
+        if (!found.defined) return;                 // off a Penrose patch there are none
+        for (const c of found.clusters) {
+            if (!c.kind) continue;                  // cut by the patch edge
+            const mine = c.rhombs.map((i) => laid[i]).filter(Boolean);
+            if (!mine.length) continue;
+            tc.save();
+            // Clip to the GROUP: every member rhomb into one path, nonzero, so
+            // the union is the group and the internal edges are not cuts.
+            tc.beginPath();
+            for (const r of mine) {
+                r.vertices.forEach(([vx, vy], i) => {
+                    const [px, py] = mathToScreen(vx, vy, cx, cy);
+                    if (i === 0) tc.moveTo(px, py); else tc.lineTo(px, py);
+                });
+                tc.closePath();
+            }
+            tc.clip();
+            // The pentagons of its members, each drawn once: a pentagon shared
+            // inside the group would otherwise be painted twice, and at less
+            // than full opacity that shows as a seam.
+            const seen = new Set<string>();
+            tc.globalAlpha = tileStyle.opacity;
+            if (part === "edge") {
+                tc.strokeStyle = "#555";
+                tc.lineWidth = 1.2;
+                tc.lineJoin = "round";
+            }
+            for (const r of mine) {
+                for (const { extAt } of dressings(r, lo, levels)) {
+                    const parts = rhombPentagons(r, lo, levels, extAt);
+                    const one = (pts: Vec2[], style: string) => {
+                        let mx = 0, my = 0;
+                        for (const [x, y] of pts) { mx += x; my += y; }
+                        const at = centerKey(mx / pts.length, my / pts.length);
+                        if (seen.has(at)) return;
+                        seen.add(at);
+                        tc.beginPath();
+                        pts.forEach(([x, y], i) => {
+                            const [px, py] = mathToScreen(x, y, cx, cy);
+                            if (i === 0) tc.moveTo(px, py); else tc.lineTo(px, py);
+                        });
+                        tc.closePath();
+                        if (part === "face") { tc.fillStyle = style; tc.fill(); }
+                        else tc.stroke();
+                    };
+                    for (const o of parts.orange) one(o, p1Fill("Pe1"));
+                    if (parts.yellow) one(parts.yellow, p1Fill("Pe3"));
+                }
+            }
+            tc.globalAlpha = 1;
+            tc.restore();
+        }
+    }
+
+    /**
      * The group pentaplex, as a pass over the whole patch — PLAN §11.17.
      *
      * A pass rather than a per-tile inlay, because these pentagons are φ times
@@ -4270,6 +4364,9 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         // whatever is coloring the tiles — and it could not do it from inside
         // the loop, where the passes came after it.
         if (fill) {
+            // The group INLAY first: it is a system reading, so the
+            // dressings and the overlay go over it.
+            if (tileStyle.groupInlayFace) drawGroupInlay(tc, rhombs, cx, cy, "face");
             if (tileStyle.groupPentaFace) drawGroupPenta(tc, cx, cy, "face");
             if (tileStyle.pentaFace || tileStyle.pentaEdge) {
                 const pieces = pentaPieces(rhombs, cx, cy);
@@ -4319,6 +4416,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                     if (tileStyle.ammann) drawAmmann(tc, rhomb, cx, cy);
                 }
             }
+            if (tileStyle.groupInlayEdge) drawGroupInlay(tc, rhombs, cx, cy, "edge");
             if (tileStyle.groupPentaEdge) drawGroupPenta(tc, cx, cy, "edge");
             if (tileStyle.nextgenEdge || tileStyle.kitesEdge) {
                 for (const rhomb of rhombs) {
@@ -5211,6 +5309,46 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                     const want = String(Math.round(tileStyle[opKey] * 100));
                     if (pct.value !== want) pct.value = want;
                 });
+
+                // The rhomb groups carry a figure as well as a color — PLAN
+                // §11.18. Jake, 2026-11-30: "under system rhomb-groups put a
+                // pentaplex fold with face and edge. This will display the
+                // correct inlay in each of the three rhombgroups." It hangs
+                // under this system rather than beside it because it IS this
+                // system, read as shapes instead of as a fill.
+                if (sys.key === "groups") {
+                    const det = document.createElement("details");
+                    det.className = "row-fold group-fold";
+                    const sum = document.createElement("summary");
+                    sum.textContent = "pentaplex";
+                    sum.title = "The pentaplex figure each rhomb group carries — the "
+                        + "star's, the boat's, the diamond's. Clipped to the GROUP, so "
+                        + "the pentagons inside one join up and only its own boundary "
+                        + "cuts them; the ordinary penta inlay cuts at every tile edge "
+                        + "instead. Silent where the groups are undefined.";
+                    det.appendChild(sum);
+                    const body = document.createElement("div");
+                    body.className = "panel-row";
+                    det.appendChild(body);
+                    const giF = checkbox(body, "face", tileStyle.groupInlayFace, (v) => {
+                        tileStyle.groupInlayFace = v;
+                        syncPanel();
+                        draw();
+                    });
+                    giF.title = "Fill each group's figure: yellow Pe3 and orange Pe1, "
+                        + "whole across the tile edges inside the group.";
+                    const giE = checkbox(body, "edge", tileStyle.groupInlayEdge, (v) => {
+                        tileStyle.groupInlayEdge = v;
+                        syncPanel();
+                        draw();
+                    });
+                    giE.title = "The same figures as outlines and nothing else.";
+                    sBody.appendChild(det);
+                    panelSyncs.push(() => {
+                        giF.checked = tileStyle.groupInlayFace;
+                        giE.checked = tileStyle.groupInlayEdge;
+                    });
+                }
             }
 
             const sSync = () => {

@@ -55,6 +55,10 @@ export const TILE_DEFAULTS: TileStyle = {
     nextgenFace: false, nextgenEdge: false,
     kitesFace: false, kitesEdge: false, ammann: false, nextPenta: false,
     groupPentaFace: false, groupPentaEdge: false,
+    // And the per-GROUP inlay, under the rhomb-groups system: one figure
+    // per group rather than one per tile, so the three kinds read as three
+    // shapes. §11.18.
+    groupInlayFace: false, groupInlayEdge: false,
     bigRhombsFace: false, bigRhombsGrid: false,
     faceEdges: false, p1Palette: "classic",
     boldEdges: false, arrowStyle: "plain", vertexMark: "dot", offPenrose: false,
