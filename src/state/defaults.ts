@@ -63,6 +63,8 @@ export const TILE_DEFAULTS: TileStyle = {
     // pairs are two of these at a time. `friend0` is the tiling on screen. §17.7.
     friend0: false, friend1: false, friend2: false,
     friend3: false, friend4: false,
+    // and the weave: fill the bands and settle every crossing by height. §17.7.
+    friendWeave: false,
     bigRhombsFace: false, bigRhombsGrid: false,
     faceEdges: false, p1Palette: "classic",
     boldEdges: false, arrowStyle: "plain", vertexMark: "dot", offPenrose: false,

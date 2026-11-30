@@ -101,6 +101,9 @@ export interface CutBand {
     tips?: { lA: number; lB: number; rA: number; rB: number };
 }
 
+
+/** What `CutGeometry.near` found: indices into `bands` and into `joints`. */
+export interface CutNear { bands: number[]; joints: number[] }
 export interface CutGeometry {
     /** The radius every circle is drawn at. */
     r: number;
@@ -110,6 +113,21 @@ export interface CutGeometry {
     chords: CutChord[];
     /** One band per chord, in the same order. */
     bands: CutBand[];
+    /**
+     * What lies near a point — indices into `bands` and into `joints`.
+     *
+     * For the weave (§17.7), which repaints one friend's figure over a small
+     * disc at a crossing and must not walk the whole patch to find the two or
+     * three pieces that touch it. Both lists, because a band and the joint
+     * that closes it are one filled region: returning the bands alone leaves
+     * the k-gons blank, which is the hole §11.16 already had to fix once.
+     *
+     * Exact, not padded: every piece is tested against its own bounding disc —
+     * a band's is its chord's midpoint out to half a chord plus the arcs'
+     * bulge, half the width each side; a joint's is its centroid out to its
+     * farthest corner.
+     */
+    near: (x: number, y: number, r: number) => CutNear;
     /**
      * The polygon that closes each joint, in order around its vertex.
      *
@@ -353,7 +371,52 @@ export function buildCuts(
         return band;
     });
 
-    return { r, circles: centers.pts, chords, bands, joints };
+    // One bounding disc per piece, and one cell index over both kinds. A unit
+    // cell is the right size: the chords are unit length, so a cell holds a
+    // handful and a 3×3 sweep covers any radius up to 1.
+    interface Disc { x: number; y: number; r: number; i: number; joint: boolean }
+    const discs: Disc[] = [];
+    const bulge = Math.abs(width) / 2;              // how far an arc leaves its chord
+    chords.forEach((c, i) => {
+        discs.push({
+            x: (c.a[0] + c.b[0]) / 2, y: (c.a[1] + c.b[1]) / 2,
+            r: 0.5 + bulge, i, joint: false,
+        });
+    });
+    joints.forEach((poly, i) => {
+        let cx = 0, cy = 0;
+        for (const p of poly) { cx += p[0]; cy += p[1]; }
+        cx /= poly.length; cy /= poly.length;
+        let rad = 0;
+        for (const p of poly) rad = Math.max(rad, Math.hypot(p[0] - cx, p[1] - cy));
+        discs.push({ x: cx, y: cy, r: rad, i, joint: true });
+    });
+    let widest = 0;
+    for (const d of discs) widest = Math.max(widest, d.r);
+    const grid = new Map<string, Disc[]>();
+    for (const d of discs) {
+        const k = `${Math.floor(d.x)},${Math.floor(d.y)}`;
+        const at = grid.get(k);
+        if (at) at.push(d); else grid.set(k, [d]);
+    }
+    const near = (x: number, y: number, r: number) => {
+        // The sweep has to allow for the widest disc's center sitting that far
+        // outside the query; the per-disc test below is what decides.
+        const sweep = r + widest;
+        const out = { bands: [] as number[], joints: [] as number[] };
+        const x0 = Math.floor(x - sweep), x1 = Math.floor(x + sweep);
+        const y0 = Math.floor(y - sweep), y1 = Math.floor(y + sweep);
+        for (let gx = x0; gx <= x1; gx++) {
+            for (let gy = y0; gy <= y1; gy++) {
+                for (const d of grid.get(`${gx},${gy}`) ?? []) {
+                    if (Math.hypot(d.x - x, d.y - y) > r + d.r) continue;
+                    (d.joint ? out.joints : out.bands).push(d.i);
+                }
+            }
+        }
+        return out;
+    };
+    return { r, circles: centers.pts, chords, bands, joints, near };
 }
 
 /**

@@ -9852,28 +9852,109 @@ more than one at a time, and the weave.
    ten pairs, and a pair is two of these switched on. What those still want is
    the over/under — the next item, and the only thing between here and Figure
    10.
-2. **The crossing machinery**, which is where the work is: for each pair of
-   friends, find the crossings of their band center lines, split each band
-   there, and give each piece the height its ends interpolate to. Figure 8's
-   ten pairs are already **selectable** — two switches — so this is what turns
-   them from superpositions into links.
-3. **Figure 10**, which is Figure 8's rule applied to all five at once. With
-   crossings pairwise (above), painting the pieces in increasing height order
-   is enough: at any crossing the higher piece paints last and so lands on top,
-   and no cycle can defeat the sort.
+2. ~~**The crossing machinery**~~ **BUILT 2026-11-30**, and it came out far
+   smaller than this item expected — because measuring it first turned up a
+   theorem. `weave`, at the end of the friends line, fills every band in its
+   friend's color, outlines it dark, and settles the crossings.
+3. ~~**Figure 10**~~ **BUILT 2026-11-30**, in the same stroke: all five on
+   with `weave` is Figure 10, and two on is one of Figure 8's links.
 
-#### Two things to settle before writing it
+#### The five friends are cyclically linked — MEASURED
 
-- **Which lift.** All five are lifted by s − n so they share levels 1..4
-  (§17.2e), and the drawn levels are 2 and 3 for every friend — so all five
-  bands occupy the **same** height band and genuinely interleave rather than
-  stack. That is what makes it a weave and not five sheets.
-- **Pieces or redraws.** Splitting every band at its crossings and sorting is
-  clean and has no draw-order tricks in it; the alternative — paint all bands,
-  then repaint the over-piece at each crossing — needs fewer geometry
-  operations but puts the correctness in the paint order. Given §5.99's SVG
-  recorder has to produce the same picture, the split-and-sort version is the
-  one that exports.
+Written to be implemented, the machinery was going to split every band at its
+crossings. Walking the crossings first instead — all ten pairs, every crossing,
+on the Penrose class and off it at 1/4 — found three facts that made the
+splitting unnecessary and one of this section's own predictions wrong:
+
+```
+pair   crossings   verdict                     heights
+0-1        0       neighbors never cross        —
+1-2        0       neighbors never cross        —
+2-3        0       neighbors never cross        —
+3-4        0       neighbors never cross        —
+0-4        0       neighbors never cross        —
+0-2      212       2 over 0, all 212            2.3820 / 2.6180
+1-3      209       3 over 1, all 209            2.3820 / 2.6180
+2-4      211       4 over 2, all 211            2.3820 / 2.6180
+0-3      214       0 over 3, all 214            2.6180 / 2.3820
+1-4      233       1 over 4, all 233            2.6180 / 2.3820
+```
+
+1. **Neighbors never cross.** The five pairs {k, k+1} — 0-4 included — have no
+   crossing anywhere. Their cut lines run alongside each other, which is the
+   same *"neighbors share gap +1"* the index windows showed (§17.2e).
+2. **Every other pair crosses, and one friend takes every crossing of it.**
+   For {k, k+2} it is k+2, at all 212 or 209 or 233 of them. Not a majority —
+   all of them, so the verdict is a property of the pair and not of the place.
+3. **A crossing always cuts both edges in the golden ratio.** The interpolated
+   heights are 2 + φ⁻² = 2.3820 and 2 + φ⁻¹ = 2.6180 and nothing else, in the
+   whole patch, both classes. That is *why* fact 2 is exact rather than
+   statistical: there is only one crossing to have, repeated.
+
+And the consequence, which is the thing worth having:
+
+> **The over relation is the 5-cycle 0 → 2 → 4 → 1 → 3 → 0.** It has a cycle,
+> so **no painting order can satisfy it.** Some pair always has to be fixed
+> after the fact.
+
+Which corrects item 3 as it was written above — *"no cycle can defeat the
+sort"* was exactly wrong, and it is wrong for a reason: the five are **linked**,
+in the knot-theoretic sense, which is what Reitebuch's title says and what
+Jake's physical paper tiles do. Two friends can be stacked; five cannot.
+
+#### What it actually does
+
+Paint all five in friend order, then lift the pairs the order got wrong. With
+k+2 over k, three of the five crossing pairs come out right for free (2 over 0,
+3 over 1, 4 over 2 — the over friend has the larger index and paints last), and
+exactly two need lifting: **{0,3}**, where 0 goes over 3, and **{1,4}**, where
+1 goes over 4. The cycle closing, twice.
+
+A lift is one clip: clip to the **under** friend's own bands and repaint the
+over friend through it. That region is precisely where the painting order came
+out wrong, so there is no radius to tune and nothing is at risk inside it — a
+point in three bands would be a triple crossing, and §17.7's first measurement
+says there are none. **Two clips in the whole figure**, which the test pins.
+
+The per-crossing path — a disc at each crossing, `cuts.near()` to find the few
+bands that can reach it — is kept for a pair that ever comes back split. The
+measurement says none does; the paper's rule is stated per crossing, so the
+code can answer per crossing.
+
+#### The roundabouts, twice
+
+Jake, 2026-11-30, on the first woven build: *"fix those problems in the
+roundabouts. blank or mismatching space."* Both were the joint k-gons, and
+both were the friends layer forgetting that a band and the joint closing it are
+**one region**, not two:
+
+- **blank** — the fill walked `bands` only, so every junction came out as the
+  empty triangle or pentagon §11.16's joint rule exists to close. `drawCuts`
+  had always put the k-gons in the same nonzero path as the bands; the friends
+  layer never did.
+- **mismatching** — a lift clipped to the under friend's **bands**, so the
+  repaint stopped dead at each of its joints and the under friend's color stood
+  in a wedge inside the over friend's own band. The clip has to be the under
+  friend's whole figure, joints included.
+
+A third, found while fixing those and before it could be seen: the weave is
+**opaque**, not `tileStyle.opacity`. A lift repaints the over friend where it
+has already been painted once, so at any alpha below 1 the overlap would come
+out three layers deep and a shade off the same band elsewhere — and
+transparency defeats a weave anyway, which is the other half of Jake's
+complaint about Figure 8: *"Some parts cover (opaquely or transparently) the
+other colors parts."* The opacity control still governs everything else.
+
+`cuts.near()` returns `{ bands, joints }` for the same reason, each piece
+tested against its own bounding disc rather than a padded radius.
+
+#### Which lift
+
+All five are lifted by s − n so they share levels 1..4 (§17.2e), and the drawn
+levels are 2 and 3 for every friend — so all five bands occupy the **same**
+height band and genuinely interleave rather than stack. That is what makes it
+a weave and not five sheets, and it is what makes two friends' heights
+comparable at a crossing at all.
 
 ### 17.4 Open
 

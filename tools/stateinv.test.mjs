@@ -31,11 +31,11 @@ test("the state is the size PLAN 9.2 says it is", () => {
     }
     const say = (c) => `${c.bool} bool, ${c.enum} enum, ${c.number} number`;
     assert.equal(say(by.features), "19 bool, 0 enum, 0 number");
-    assert.equal(say(by.tileStyle), "36 bool, 6 enum, 8 number");
+    assert.equal(say(by.tileStyle), "37 bool, 6 enum, 8 number");
     assert.equal(say(by.grid), "0 bool, 0 enum, 2 number");
     assert.equal(say(by.growth), "13 bool, 3 enum, 8 number");
 
-    // 68 booleans, twelve base64url characters, and 95 fields in all.
+    // 69 booleans, twelve base64url characters, and 96 fields in all.
     // `coloredArrows` became the `arrowStyle` enum when the edge style turned
     // into a dropdown, and `afterimage` the `p1Palette` enum when the flag
     // joined it; `shading` went away entirely when the ramp became its
@@ -59,13 +59,15 @@ test("the state is the size PLAN 9.2 says it is", () => {
     // to the group rather than to each tile (section 11.18). And `friends`,
     // the five friend tilings, `friend0` to `friend4` -- one switch each,
     // Reitebuch's Figure 9 with all five on and one of his Figure 8 pairs with
-    // two (section 17.7).
+    // two (section 17.7). `friendWeave` closed that section the same day:
+    // the bands filled and every crossing settled by linear interpolation of
+    // the vertex heights, which is Figure 10.
     const bits = FIELDS.filter((f) => f.kind === "bool").length;
-    assert.equal(bits, 68, `${bits} booleans, not 68`);
+    assert.equal(bits, 69, `${bits} booleans, not 69`);
     assert.equal(Math.ceil(bits / 6), 12);
     assert.equal(FIELDS.filter((f) => f.kind === "enum").length, 9, "nine enums");
     assert.equal(FIELDS.filter((f) => f.kind === "number").length, 18, "eighteen numbers");
-    assert.equal(FIELDS.length, 95, `${FIELDS.length} fields, not 95`);
+    assert.equal(FIELDS.length, 96, `${FIELDS.length} fields, not 96`);
 });
 
 test("the read side PLAN 9.1 asks for is on the handle, paired with every setter", () => {

@@ -522,3 +522,276 @@ test("all five friends draw at once, each in its own color — Figure 9", () => 
               `all five drew the same number of arcs (${per[0]}), so they are `
               + "probably one tiling five times");
 });
+
+test("near() returns bands AND joints, and agrees with brute force", () => {
+    // The index the weave's per-crossing path leans on. Both lists, because a
+    // band and the k-gon that closes it are ONE filled region -- returning the
+    // bands alone leaves the joints blank, which is the hole the whole
+    // joint-filling rule exists to close. A cell index that MISSED a piece
+    // would show as a wedge of the wrong friend's color.
+    const W = -0.12;
+    const g = buildCuts(patch().raw, W);
+    const bandDisc = (c) => [(c.a[0] + c.b[0]) / 2, (c.a[1] + c.b[1]) / 2,
+                             0.5 + Math.abs(W) / 2];
+    const jointDisc = (poly) => {
+        let cx = 0, cy = 0;
+        for (const p of poly) { cx += p[0]; cy += p[1]; }
+        cx /= poly.length; cy /= poly.length;
+        let rad = 0;
+        for (const p of poly) rad = Math.max(rad, Math.hypot(p[0] - cx, p[1] - cy));
+        return [cx, cy, rad];
+    };
+    assert.ok(g.joints.length > 0, "the patch has no joints to find");
+    for (const [x, y, r] of [[0, 0, 0.2], [1.37, -2.1, 0.5], [-4, 3.5, 1],
+                             [100, 100, 0.3]]) {
+        const got = g.near(x, y, r);
+        const hit = (list, disc) => list
+            .map((_, i) => i)
+            .filter((i) => {
+                const [dx, dy, dr] = disc(list[i]);
+                return Math.hypot(dx - x, dy - y) <= r + dr;
+            });
+        assert.deepEqual(got.bands.slice().sort((a, b) => a - b),
+                         hit(g.chords, bandDisc), `bands near ${x},${y},${r}`);
+        assert.deepEqual(got.joints.slice().sort((a, b) => a - b),
+                         hit(g.joints, jointDisc), `joints near ${x},${y},${r}`);
+    }
+    // Far away it is empty rather than everything, which is the point.
+    assert.deepEqual(g.near(100, 100, 0.3), { bands: [], joints: [] });
+    // And the whole patch, asked widely enough, is all of it.
+    const all = g.near(0, 0, 40);
+    assert.equal(all.bands.length, g.chords.length);
+    assert.equal(all.joints.length, g.joints.length);
+});
+
+test("the five friends are cyclically linked: k+2 over k at every crossing", () => {
+    // Found 2026-11-30, walking every crossing of all ten pairs. Three facts,
+    // all of them exact rather than statistical, and all of them holding off
+    // the Penrose class as well as on it:
+    //
+    //   1. neighbors {k, k+1} never cross at all -- five pairs, no crossings;
+    //   2. each other pair {k, k+2} crosses, and k+2 is over k at EVERY one;
+    //   3. a crossing always cuts both edges in the golden ratio, so the
+    //      interpolated heights are always 2 + 1/phi^2 and 2 + 1/phi.
+    //
+    // So the over relation is the 5-cycle 0 -> 2 -> 4 -> 1 -> 3 -> 0, and no
+    // painting order can satisfy it. That is the LINK in Reitebuch's title and
+    // the reason the weave has to repaint rather than sort. PLAN section 17.7.
+    const friend = (k, gamma) => {
+        const model = {
+            n: 5, directions: makeDirections(true),
+            gamma: gamma.map((g) => g + k / 5),
+        };
+        const rhombs = collectRhombs(model, { xMin: -6, xMax: 6, yMin: -6, yMax: 6 });
+        // Its own window, off the single-crossing tiles -- the same reduction
+        // the view makes, so the five sets of levels are comparable.
+        const crowd = new Map();
+        for (const r of rhombs) {
+            const kk = `${r.x0.toFixed(6)},${r.y0.toFixed(6)}`;
+            crowd.set(kk, (crowd.get(kk) ?? 0) + 1);
+        }
+        let lo = Infinity;
+        for (const r of rhombs) {
+            if ((crowd.get(`${r.x0.toFixed(6)},${r.y0.toFixed(6)}`) ?? 0) > 1) continue;
+            for (const K of r.kTuples) lo = Math.min(lo, vertexIndex(K));
+        }
+        const level = new Map();
+        for (const r of rhombs) {
+            for (let i = 0; i < 4; i++) {
+                const v = r.vertices[i];
+                level.set(`${v[0].toFixed(5)},${v[1].toFixed(5)}`,
+                          vertexIndex(r.kTuples[i]) - lo + 1);
+            }
+        }
+        const keep = (K) => [2, 3].includes(vertexIndex(K) - lo + 1);
+        return { k, chords: outlineChords(rhombs, keep), level };
+    };
+    const vk = (p) => `${p[0].toFixed(5)},${p[1].toFixed(5)}`;
+
+    for (const gamma of [[0.0817, 0.3391, -0.2234, 0.1109, -0.3083],   // Penrose
+                         [0.0817, 0.3391, -0.2234, 0.1109, -0.0583]]) { // class 1/4
+        const F = [0, 1, 2, 3, 4].map((k) => friend(k, gamma));
+        const heights = new Set();
+        for (let i = 0; i < 5; i++) {
+            for (let j = i + 1; j < 5; j++) {
+                const A = F[i], B = F[j];
+                let aOver = 0, bOver = 0;
+                for (const e of A.chords) {
+                    for (const f of B.chords) {
+                        const [x1, y1] = e.a, [x2, y2] = e.b;
+                        const [x3, y3] = f.a, [x4, y4] = f.b;
+                        const d = (x2 - x1) * (y4 - y3) - (y2 - y1) * (x4 - x3);
+                        if (Math.abs(d) < 1e-12) continue;
+                        const t = ((x3 - x1) * (y4 - y3) - (y3 - y1) * (x4 - x3)) / d;
+                        const u = ((x3 - x1) * (y2 - y1) - (y3 - y1) * (x2 - x1)) / d;
+                        if (t < 1e-9 || t > 1 - 1e-9) continue;
+                        if (u < 1e-9 || u > 1 - 1e-9) continue;
+                        const la = A.level.get(vk(e.a)), lb = A.level.get(vk(e.b));
+                        const lc = B.level.get(vk(f.a)), ld = B.level.get(vk(f.b));
+                        assert.ok([la, lb, lc, ld].every((v) => v !== undefined),
+                                  "a chord endpoint has no level");
+                        // Fact 3's premise: every kept edge ramps 2 to 3.
+                        assert.deepEqual([la, lb].slice().sort(), [2, 3]);
+                        assert.deepEqual([lc, ld].slice().sort(), [2, 3]);
+                        const ha = la + t * (lb - la), hb = lc + u * (ld - lc);
+                        heights.add(ha.toFixed(6)).add(hb.toFixed(6));
+                        if (ha > hb) aOver++; else bOver++;
+                    }
+                }
+                const gap = (j - i + 5) % 5;
+                if (gap === 1 || gap === 4) {
+                    // Fact 1.
+                    assert.equal(aOver + bOver, 0,
+                                 `neighbors ${i}-${j} crossed ${aOver + bOver} times`);
+                    continue;
+                }
+                // Fact 2: one of them takes every crossing, and it is the one
+                // two further along.
+                assert.ok(aOver + bOver > 100, `${i}-${j} barely crossed`);
+                const winner = aOver > bOver ? i : j;
+                const swept = Math.max(aOver, bOver);
+                assert.equal(swept, aOver + bOver,
+                             `${i}-${j} split ${aOver}/${bOver} instead of sweeping`);
+                assert.equal(winner, (Math.min(i, j) + 2) % 5 === Math.max(i, j)
+                             ? Math.max(i, j) : Math.min(i, j),
+                             `${i}-${j}: ${winner} won, which is not k+2`);
+            }
+        }
+        // Fact 3: two heights in the whole patch, both golden.
+        assert.deepEqual([...heights].sort(),
+                         [(2 + 1 / (PHI * PHI)).toFixed(6), (2 + 1 / PHI).toFixed(6)],
+                         `the crossings are not all at the golden section: ${[...heights]}`);
+    }
+
+    // And the cycle itself: k+2 over k has no consistent order.
+    const over = [0, 1, 2, 3, 4].map((k) => (k + 2) % 5);     // over[k] beats k
+    const seen = new Set();
+    let at = 0;
+    for (let i = 0; i < 5; i++) { seen.add(at); at = over[at]; }
+    assert.equal(at, 0, "the over relation is not a single cycle");
+    assert.equal(seen.size, 5, "the over relation does not reach all five");
+});
+
+test("the weave lifts exactly the pairs the painting order got wrong", () => {
+    // Figure 10. Painted in friend order, so k+2 over k is already right
+    // whenever k+2 is the larger index -- which is three of the five crossing
+    // pairs. The other two, {0,3} and {1,4}, are the cycle closing: 0 over 3
+    // and 1 over 4, both painted too early, both needing to be lifted back.
+    // Two clips in the whole figure, no more and no fewer.
+    const h = createPentagrid({ container: host("weave"), panel: host("weavep") });
+    h.gamma.setLocked(-1);
+    h.gamma.setValues([0.0817, 0.3391, -0.2234, 0.1109, -0.3083]);
+    const NONE = { friend0: false, friend1: false, friend2: false,
+                   friend3: false, friend4: false };
+    const FIVE = ["#246c54", "#1e1e7e", "#2472cc", "#84dec0", "#fcf084"];
+    const look = (on, weave) => {
+        h.setTileStyle({ outline2: true, outline3: true, outlineCut: true,
+                         friendWeave: weave, ...NONE, ...on });
+        h.redraw();
+        const svg = h.svg()[0].svg;
+        const at = svg.indexOf('id="penrose-friends"');
+        const body = at < 0 ? "" : svg.slice(at, svg.indexOf("</g>", at));
+        return {
+            body,
+            clipped: [...new Set([...body.matchAll(
+                /fill="(#[0-9a-f]{6})"[^>]*clip-path/g)].map((m) => m[1]))],
+            clips: new Set([...body.matchAll(
+                /clip-path="url\(#([^)]*)\)"/g)].map((m) => m[1])).size,
+        };
+    };
+
+    // Off: outlines in the friend colors, nothing filled, nothing clipped --
+    // Figure 9, where nothing can hide anything.
+    const flat = look({ friend0: true, friend3: true }, false);
+    assert.ok(flat.body.includes('stroke="#246c54"'), "Figure 9 did not stroke in color");
+    assert.equal(flat.clips, 0, "Figure 9 clipped something");
+
+    // On: filled in the friend colors and outlined dark, so one band can cover
+    // another at all.
+    const woven = look({ friend0: true, friend3: true }, true);
+    assert.ok(woven.body.includes('fill="#246c54"'), "the weave did not fill");
+    assert.ok(woven.body.includes("#141414"), "the weave did not outline dark");
+    assert.ok(!woven.body.includes('stroke="#246c54"'),
+              "the weave still strokes in the friend color");
+
+    // {0,3}: the cycle says 0 over 3, and 0 was painted first, so green is
+    // lifted back over mint -- one clip, and it is green that wears it.
+    assert.equal(woven.clips, 1, `{0,3} took ${woven.clips} clips`);
+    assert.deepEqual(woven.clipped, [FIVE[0]], "the wrong friend was lifted");
+
+    // {0,2}: 2 over 0 and 2 is painted later, so there is nothing to do.
+    const ok02 = look({ friend0: true, friend2: true }, true);
+    assert.equal(ok02.clips, 0, "a pair already in order was repainted anyway");
+    // {0,1}: neighbors, no crossings at all.
+    const nb = look({ friend0: true, friend1: true }, true);
+    assert.equal(nb.clips, 0, "neighbors were woven, but they never cross");
+    // {1,4}: the cycle's other early pair -- indigo lifted over yellow.
+    const p14 = look({ friend1: true, friend4: true }, true);
+    assert.equal(p14.clips, 1, `{1,4} took ${p14.clips} clips`);
+    assert.deepEqual(p14.clipped, [FIVE[1]]);
+
+    // All five: those two lifts and no others.
+    const all = look({ friend0: true, friend1: true, friend2: true,
+                       friend3: true, friend4: true }, true);
+    assert.equal(all.clips, 2, `Figure 10 took ${all.clips} clips, not two`);
+    assert.deepEqual(all.clipped.slice().sort(), [FIVE[0], FIVE[1]].sort());
+    for (const c of FIVE) assert.ok(all.body.includes(c), `friend color ${c} is missing`);
+});
+
+test("the weave fills the joints too, and clips through them", () => {
+    // Jake, 2026-11-30: "fix those problems in the roundabouts. blank or
+    // mismatching space." Two holes, both of them the joint k-gons.
+    //
+    // BLANK: the fill walked the bands only, so every junction came out as the
+    // empty triangle or pentagon that section 11.16's joint rule exists to
+    // close. MISMATCHING: a lift clipped to the under friend's BANDS, so the
+    // repaint stopped at each of its joints and the under friend's color stood
+    // in a wedge inside the over friend's band.
+    const h = createPentagrid({ container: host("joint"), panel: host("jointp") });
+    h.gamma.setLocked(-1);
+    h.gamma.setValues([0.0817, 0.3391, -0.2234, 0.1109, -0.3083]);
+    h.setTileStyle({ outline2: true, outline3: true, outlineCut: true,
+                     friendWeave: true, friend0: true, friend3: true });
+    h.redraw();
+    const svg = h.svg()[0].svg;
+    const at = svg.indexOf('id="penrose-friends"');
+    const body = svg.slice(at, svg.indexOf("</g>", at));
+    // A joint is a polygon: a closed subpath with no arc in it. A band always
+    // has arcs. So counting subpaths by that tells the two apart.
+    const shape = (d) => {
+        const subs = d.split("M").filter(Boolean);
+        return { arcs: subs.filter((x) => /A/.test(x)).length,
+                 polys: subs.filter((x) => !/A/.test(x)).length };
+    };
+    const fills = [...body.matchAll(/<path d="([^"]*)" fill="(#[0-9a-f]{6})"/g)]
+        .map((m) => ({ ...shape(m[1]), color: m[2] }));
+    assert.ok(fills.length >= 2, `only ${fills.length} filled paths`);
+    for (const f of fills) {
+        assert.ok(f.arcs > 100, `${f.color} filled ${f.arcs} bands`);
+        assert.ok(f.polys > 50,
+                  `${f.color} filled ${f.polys} joints — the roundabouts are blank`);
+    }
+    // The stroke pass is the band arcs alone: a joint's sides are those arcs'
+    // end lines, so it has no boundary of its own to draw.
+    for (const m of body.matchAll(/<path d="([^"]*)" fill="none"/g)) {
+        assert.equal(shape(m[1]).polys, 0, "the outline pass stroked a joint");
+    }
+    // And the lift's clip carries the under friend's joints with its bands.
+    const cps = [...svg.matchAll(/<clipPath id="[^"]*"><path d="([^"]*)"/g)];
+    assert.equal(cps.length, 1, `${cps.length} clip paths for one lift`);
+    const clip = shape(cps[0][1]);
+    assert.ok(clip.arcs > 100, "the clip has no bands");
+    assert.ok(clip.polys > 50,
+              `the clip has ${clip.polys} joints — the repaint stops at each one`);
+
+    // Opaque, whatever the opacity control says: a lift repaints where the
+    // over friend has already been painted, so any alpha below 1 would make
+    // the overlap three layers deep and a shade off the same band elsewhere.
+    h.setTileStyle({ opacity: 0.4 });
+    h.redraw();
+    const dim = h.svg()[0].svg;
+    const body2 = dim.slice(dim.indexOf('id="penrose-friends"'));
+    const layer = body2.slice(0, body2.indexOf("</g>"));
+    assert.ok(!/fill-opacity/.test(layer),
+              "the weave honored the opacity control and blended at the lifts");
+});
