@@ -9756,6 +9756,95 @@ than planned. In the order the work wants doing:
    vertex — and §17.2e measured that the winner is always the same one within a
    neighboring pair. That is the fact a physical model needs.
 
+### 17.7 Figures 7 to 10: the weave, and what it takes (Jake, 2026-11-30)
+
+Jake: *"Examine Reitebuch's figure 7… figure 8 shows all the combinations of
+two. The main problem with figure 8 is that all the pieces of the paths have
+height. Some parts cover (opaquely or transparently) the other colors parts.
+figure 9 shows all the cuts of all five parts. The amazing thing is that there
+are never more than two pieces to consider for every crossing. Figure 10 is a
+final realization I would like to imitate."*
+
+#### The rule is one sentence, and it is in the paper
+
+Figure 9's text gives the whole over-and-under law:
+
+> *"At all edge crossings for all pairs of tilings, the information about which
+> edge is on top is induced by **linear interpolation of vertex heights along
+> the edges**."*
+
+Every 2–3 edge runs from a level-2 vertex to a level-3 one (§17.2g: 519 of 519,
+no exceptions), so its height is a straight ramp from 2 to 3. At a crossing,
+interpolate each edge's height at the crossing point and the larger wins. That
+is the same ruled-ribbon lift §17.3 proposes for the 3D page — the 2D weave and
+the 3D roof are one computation, read two ways.
+
+#### Never more than two — MEASURED
+
+Jake's *"amazing thing"*, and it is the fact the whole renderer rests on.
+Measured on the five friends of a generic Penrose γ, all pairwise crossings of
+their 2–3 edges inside r < 5:
+
+```
+edges per friend          519  524  533  534  528
+crossings found           319
+friends meeting at one    {2: 319}
+```
+
+**Every crossing is a two-friend crossing. Not one has three.** So the
+over/under relation is decided pairwise everywhere, there is no three-way
+ambiguity, and no A-over-B-over-C-over-A cycle can exist. A five-color weave
+is therefore the pairwise rule applied everywhere rather than a harder problem
+— which is exactly why the paper can build it out of paper.
+
+It also explains Jake's complaint about Figure 8: *"all the pieces of the paths
+have height. Some parts cover… the other colors parts."* Drawn without the
+rule, each band is simply painted over whatever came before; with it, each
+crossing is resolved on its own and the result reads as a weave.
+
+#### What we already have
+
+| | |
+| --- | --- |
+| the five friends | §17.1 — γ + k/5 in every component, one phase vector |
+| each reduced to 2–3 | §11.13's outline fold |
+| the bands | §11.16's circular cut lines, already general in the class |
+| the five colors | §11.16, sampled from Figure 7 itself |
+| the heights | `roof.ts`, `RISE · vertexIndex`, lifted by s − n |
+
+So **Figure 7 is already reachable**: five tilings, one per friend, each with
+its cut lines in its own color. What is missing for 8, 9 and 10 is drawing
+more than one at a time, and the weave.
+
+#### The staging
+
+1. **Figure 9 first, not Figure 8.** *"All cut lines for all five friend
+   tilings"* is the five band-sets superimposed with **no** over/under at all —
+   outlines only, no fill, so nothing can hide anything. It needs only "draw
+   five friends in one view", which is the `friends` loop of §17.3 item 3 and
+   no weave. It is the cheapest thing on this list and it is a real picture.
+2. **The crossing machinery**, which is where the work is: for each pair of
+   friends, find the crossings of their band center lines, split each band
+   there, and give each piece the height its ends interpolate to. Figure 8's
+   ten pairs are then free — it is the same code run on two friends at a time.
+3. **Figure 10**, which is Figure 8's rule applied to all five at once. With
+   crossings pairwise (above), painting the pieces in increasing height order
+   is enough: at any crossing the higher piece paints last and so lands on top,
+   and no cycle can defeat the sort.
+
+#### Two things to settle before writing it
+
+- **Which lift.** All five are lifted by s − n so they share levels 1..4
+  (§17.2e), and the drawn levels are 2 and 3 for every friend — so all five
+  bands occupy the **same** height band and genuinely interleave rather than
+  stack. That is what makes it a weave and not five sheets.
+- **Pieces or redraws.** Splitting every band at its crossings and sorting is
+  clean and has no draw-order tricks in it; the alternative — paint all bands,
+  then repaint the over-piece at each crossing — needs fewer geometry
+  operations but puts the correctness in the paint order. Given §5.99's SVG
+  recorder has to produce the same picture, the split-and-sort version is the
+  one that exports.
+
 ### 17.4 Open
 
 - ~~Are the cartwheel's configurations ten?~~ §17.2d: ten, the D₁₀ orbit of a
