@@ -474,16 +474,32 @@ test("all five friends draw at once, each in its own color — Figure 9", () => 
     };
     const FIVE = ["#246c54", "#1e1e7e", "#2472cc", "#84dec0", "#fcf084"];
 
+    const ALL = { friend0: true, friend1: true, friend2: true,
+                  friend3: true, friend4: true };
+    const NONE = { friend0: false, friend1: false, friend2: false,
+                   friend3: false, friend4: false };
+
     // Off, and with no index switched on, it draws nothing.
-    h.setTileStyle({ outline2: true, outline3: true, outlineCut: true, friends: false });
+    h.setTileStyle({ outline2: true, outline3: true, outlineCut: true, ...NONE });
     h.redraw();
-    assert.equal(layerOf(), "", "the friends layer drew with the switch off");
-    h.setTileStyle({ friends: true, outline2: false, outline3: false });
+    assert.equal(layerOf(), "", "the friends layer drew with every switch off");
+    h.setTileStyle({ ...ALL, outline2: false, outline3: false });
     h.redraw();
     assert.equal(layerOf(), "", "it drew with no index switched on");
 
+    // One switch each: only what is on is drawn. Jake, 2026-11-30: "make the 5
+    // friends into 5 off on buttons with their name."
+    h.setTileStyle({ outline2: true, outline3: true, ...NONE, friend2: true });
+    h.redraw();
+    const one = layerOf();
+    assert.ok(one.includes(FIVE[2]), "friend 2 did not draw when switched on");
+    for (const k of [0, 1, 3, 4]) {
+        assert.ok(!one.includes(FIVE[k]),
+                  `friend ${k} drew while switched off`);
+    }
+
     // On, all five colors are there -- five tilings, not one repeated.
-    h.setTileStyle({ outline2: true, outline3: true });
+    h.setTileStyle({ ...ALL });
     h.redraw();
     const body = layerOf();
     for (const c of FIVE) assert.ok(body.includes(c), `friend color ${c} is missing`);

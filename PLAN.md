@@ -9836,10 +9836,27 @@ more than one at a time, and the weave.
 
    Measured on a generic Penrose γ: five colors, 5002 arcs, one `<path>` per
    friend.
+
+   **Five switches, not one.** Jake, 2026-11-30: *"make the 5 friends into 5
+   off on buttons with their name."* So the line reads
+
+   ```
+   friends  ☐ deca  ☐ sun  ☐ star  ☐ star′  ☐ sun′
+   ```
+
+   with §4.3's names, each box carrying its friend's color as a swatch so a
+   name and a curve on screen can be matched without a legend. The fold's
+   summary lists whichever are on.
+
+   That also **hands over Figure 8**, or most of it: his ten pictures are the
+   ten pairs, and a pair is two of these switched on. What those still want is
+   the over/under — the next item, and the only thing between here and Figure
+   10.
 2. **The crossing machinery**, which is where the work is: for each pair of
    friends, find the crossings of their band center lines, split each band
    there, and give each piece the height its ends interpolate to. Figure 8's
-   ten pairs are then free — it is the same code run on two friends at a time.
+   ten pairs are already **selectable** — two switches — so this is what turns
+   them from superpositions into links.
 3. **Figure 10**, which is Figure 8's rule applied to all five at once. With
    crossings pairwise (above), painting the pieces in increasing height order
    is enough: at any crossing the higher piece paints last and so lands on top,

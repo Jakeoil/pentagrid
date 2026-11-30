@@ -291,8 +291,13 @@ button.preset.not-penrose::after { content: " *"; color: #e0894f; }
 .group-fold { margin-left: 4px; }
 .group-fold > summary { font-size: 12px; }
 
-/* Figure 9's switch, under the cut controls it borrows — PLAN §17.7. */
-.friends-line { display: flex; align-items: center; gap: 8px; margin: 3px 0; }
+/* Figure 9's five switches, under the cut controls they borrow — PLAN §17.7.
+   Each carries its friend's color as a swatch, so the name and the curve on
+   screen can be matched without a legend. */
+.friends-line {
+    display: flex; align-items: center; gap: 6px; margin: 3px 0; flex-wrap: wrap;
+}
+.friends-name { min-width: 46px; font-size: 12px; color: var(--ink-soft); }
 
 .cut-line { display: flex; align-items: center; gap: 8px; margin: 3px 0; flex-wrap: wrap; }
 .cut-pick { width: 72px; }

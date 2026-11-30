@@ -352,13 +352,22 @@ export interface TileStyle {
     groupInlayFace: boolean;
     groupInlayEdge: boolean;
     /**
-     * All five friend tilings' outlines at once — Reitebuch's Figure 9.
+     * The five friend tilings, one switch each — Reitebuch's Figure 9.
      *
      * The friends are γ + k/5 in every component (PLAN §17.1), so one phase
-     * vector gives all five; each is reduced by the same index switches this
-     * fold carries, and each drawn in its own color. §17.7.
+     * vector gives all five; `friend0` is the tiling on screen and the rest
+     * are its friends in order. Each is reduced by the same index switches
+     * this fold carries, and each drawn in its own color. §17.7.
+     *
+     * Five switches rather than one, Jake 2026-11-30: *"make the 5 friends
+     * into 5 off on buttons with their name."* Which is what Figure 8 wants
+     * too — its ten pictures are the ten pairs, and a pair is two of these on.
      */
-    friends: boolean;
+    friend0: boolean;
+    friend1: boolean;
+    friend2: boolean;
+    friend3: boolean;
+    friend4: boolean;
     /**
      * The generation ABOVE this one — the inflation, γ′ⱼ = γⱼ₋₁ + γⱼ₊₁ at λ·φ
      * — laid over the patch, which is next-gen read the other way. Placed by
@@ -1863,7 +1872,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
          * same curves and can be left off.
          */
         id: "penrose-friends", label: "Friends", z: PENROSE_Z_FRONT + 2, group: "Penrose",
-        visible: () => tileStyle.friends && anyOutline() && model.n === 5,
+        visible: () => anyFriend() && anyOutline() && model.n === 5,
         draw: (c) => drawFriends(c.ctx, c.cx, c.cy),
     });
     stack.add({
@@ -4187,6 +4196,12 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
     /** Figure 7's order: friend k takes the k-th color. §17.3's table. */
     const FRIEND_COLORS: TileStyle["cutColor"][] =
         ["green", "indigo", "blue", "mint", "yellow"];
+    /** And §4.3's names for them — ours, not Schoen's. */
+    const FRIEND_NAMES = ["deca", "sun", "star", "star′", "sun′"] as const;
+    const friendKeys = [0, 1, 2, 3, 4].map(
+        (k) => `friend${k}` as "friend0" | "friend1" | "friend2" | "friend3" | "friend4");
+    const friendOn = (k: number) => tileStyle[friendKeys[k]];
+    const anyFriend = () => friendKeys.some((f) => tileStyle[f]);
     const CUT_COLORS: Record<TileStyle["cutColor"], string> = {
         green: "#246c54",
         indigo: "#1e1e7e",
@@ -4223,6 +4238,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
             model.gamma.join(","), tileStyle.cutWidth, tileStyle.outlineCut,
             [tileStyle.outline1, tileStyle.outline2, tileStyle.outline3,
              tileStyle.outline4, tileStyle.outline5].map((b) => (b ? 1 : 0)).join(""),
+            friendKeys.map((f) => (tileStyle[f] ? 1 : 0)).join(""),
             rect.xMin.toFixed(2), rect.xMax.toFixed(2),
             rect.yMin.toFixed(2), rect.yMax.toFixed(2),
         ].join("|");
@@ -4231,6 +4247,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         const n = model.n;
         const out: FriendCuts[] = [];
         for (let k = 0; k < 5; k++) {
+            if (!friendOn(k)) continue;             // only what is switched on
             const gk = model.gamma.map((g) => g + k / 5);
             const rh = geoCollectRhombs(
                 { n, directions: model.directions, gamma: gk, edges: model.edges },
@@ -5871,7 +5888,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                     () => [...INDEXES.filter((m) => tileStyle[outlineKey(m)])
                         .map((m) => String(m)),
                         ...(tileStyle.outlineCut ? ["cut"] : []),
-                        ...(tileStyle.friends ? ["×5"] : [])]);
+                        ...FRIEND_NAMES.filter((_, k) => friendOn(k))]);
                 for (const m of INDEXES) {
                     const box = checkbox(oRow, String(m), tileStyle[outlineKey(m)], (v) => {
                         tileStyle[outlineKey(m)] = v;
@@ -6001,30 +6018,41 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
 
                 oRow.appendChild(cutLine);
 
-                // All five at once — Figure 9. Its own line under the cut
-                // controls, because it reuses them: the same index switches
-                // decide what each friend keeps, and the same width shapes
-                // every band. PLAN §17.7.
+                // The five friends, one switch each — Figure 9, and Figure 8's
+                // ten pictures are two of these at a time. Its own line under
+                // the cut controls, because it reuses them: the same index
+                // switches decide what each friend keeps, and the same width
+                // shapes every band. PLAN §17.7.
                 const fLine = document.createElement("div");
                 // Its own class, not `cut-line`: two tests walk for that one to
                 // find the circular-cut controls, and a second element wearing
                 // it quietly became the one they found.
                 fLine.className = "friends-line";
-                const fBox = checkbox(fLine, "all five friends", tileStyle.friends, (v) => {
-                    tileStyle.friends = v;
-                    syncPanel();
-                    draw();
+                const fName = document.createElement("span");
+                fName.className = "friends-name";
+                fName.textContent = "friends";
+                fLine.appendChild(fName);
+                const fBoxes = friendKeys.map((fk, k) => {
+                    // The color is the swatch, so the name and the curve on
+                    // screen can be matched without a legend.
+                    const b = checkbox(fLine, FRIEND_NAMES[k], tileStyle[fk], (v) => {
+                        tileStyle[fk] = v;
+                        syncPanel();
+                        draw();
+                    }, CUT_COLORS[FRIEND_COLORS[k]]);
+                    b.title = `Draw friend ${k} — γ + ${k}/5 in every component, which `
+                        + (k === 0
+                            ? "is the tiling on screen itself."
+                            : `is ${FRIEND_NAMES[k]} when the phases are uniform.`)
+                        + " Its outlines, in its own color, reduced by the index"
+                        + " switches above. Two of these on is one of Figure 8's"
+                        + " ten pairs; all five is Figure 9.";
+                    return b;
                 });
-                fBox.title = "Reitebuch's Figure 9: the same outlines for all five "
-                    + "friend tilings at once, each in its own color. The friends are "
-                    + "gamma + k/5 in every component, so one phase vector gives the "
-                    + "five and the one on screen is k = 0. Each is reduced by its own "
-                    + "index window, since that window slides with the sum. No "
-                    + "over-and-under: that is Figure 10.";
                 oRow.appendChild(fLine);
 
                 panelSyncs.push(() => {
-                    fBox.checked = tileStyle.friends;
+                    fBoxes.forEach((b, k) => { b.checked = tileStyle[friendKeys[k]]; });
                     cutBox.checked = tileStyle.outlineCut;
                     if (wBox.value !== showW()) wBox.value = showW();
                     if (cPick.value !== tileStyle.cutColor) cPick.value = tileStyle.cutColor;
