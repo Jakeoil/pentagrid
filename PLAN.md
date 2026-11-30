@@ -7598,45 +7598,73 @@ A ret xxx(000) b ret xxx(101)"* — the same γ on both sides, B one inflation u
 with φ = 1, so the generation above is drawn over the generation below at its
 own scale.
 
-#### Most of it is already built, under another name
+#### The target is the 101 pentaplex, not the 202 — CORRECTED
 
-Worth knowing before any work starts: **the group P1 is already there.** The
-`for groups` fold carries `p1Shape` (pentaplex / in18 / out18), `p1Face` and
-`p1Grid`, all driven by `geometry/clusters.ts`'s `p1Pentagons`, which is
-exactly the rhomb-group construction — its own doc says *"every pentagon is
-centered on a rhomb-group center"*, and §17.2a measured those centers landing
-on the removed index levels, 1 and 4. The tooltip already says *"Fill the group
-P1"*.
+A first draft of this section proposed building out the **group P1** —
+`p1Face`, `p1Grid`, `p1Shape` in the `for groups` fold, driven by
+`p1Pentagons`. Jake, 2026-11-30: *"No, pentaplex groups is not the target. It
+is a different configuration. The correct one is moiré 000 rhombs, vs 101
+pentaplex. The one your touting is the 202 pentaplex."*
 
-So "realise the P1 group" is not a new renderer. What is missing is two things:
+So the configuration is **two generations in register**: the rhombs at 000, and
+the **pentaplex inlay of the generation above** at 101 — ℐ = 1, λ = 0, φ = 1,
+one inflation up and drawn at φ× so it lands on the tiling below.
 
-1. **A palette for Jake's picture.** His image is one pale blue for every P1
-   cell with the star gaps left white. The current fill is penrose-mosaic's:
-   blue ground, yellow Pe3, orange Pe1, and the Pe5 the same blue as the gaps —
-   so the gaps and the Pe5 are one color and the three kinds are three. His
-   wants the opposite grouping: **all covered cells one color, the gaps the
-   page**. That is a fourth P1 palette beside classic, afterimage and
-   patriotic, and the existing machinery takes it as one more entry.
-2. **The fold.** The P1 group controls sit inside `for groups` next to
-   `big-face` and `big-grid`, which is a different subject — those are the
-   generation above. Jake wants a **pentaplex group fold of its own** on
-   method, split and moiré, holding the group P1's shape, face and grid, and
-   leaving `for groups` to the inflation pair.
+**Why it is canonical, measured.** Jake: *"Every rhomb group has a matching
+pentaplex st\* in its center. That's why I believe it's the canonical one."* It
+does, exactly:
 
-#### Order of work
+```
+                          complete rhomb groups    centers that are a vertex
+                          in r < 6                 of the inflated tiling
+generic γ, class 0             43                        43 of 43
+sun,  c = 1/5                  41                        41 of 41
+star, c = 2/5                  40                        40 of 40
+```
 
-1. The fourth palette: covered cells one color, gaps the page. One entry in the
-   P1 palette table and one dropdown value — the cheapest half, and it is what
-   makes the picture Jake posted.
-2. Lift the three group-P1 controls out of `for groups` into their own
-   `pentaplex group` fold, exposed on method, split and moiré. §11.12's rule
-   applies: the row list is the single source, so this is an entry in `SECTIONS`
-   and a line in each page's `ROWS`, not a per-page edit.
-3. Leave `for groups` holding `big-face` and `big-grid` alone, which is what it
-   was for.
+Every kind, every γ: Pe1, Pe3 and Pe5 alike, with no exceptions. **A rhomb
+group's center is a vertex of the generation above** — and the pentaplex inlay
+puts its star gaps at that tiling's vertices, so a star lands in the middle of
+every group by construction, not by coincidence.
 
-Not in this piece: renaming anything in §4.3. The three columns are recorded;
-which one wins is Jake's call and a separate job.
+The registration that makes this true is already in the codebase, in the
+`big-rhombs` layer: the inflation is the **raw** map γ′ⱼ = γⱼ₋₁ + γⱼ₊₁ with no
+uniform shift and **no reduction**, collected over the rect divided by φ and
+drawn at φ×. Worth saying because it is a trap: `GammaSet.inflate()` is not the
+same thing — it subtracts the preimage shift (§17.6) and calls `reduce()`, and
+reducing a component by a whole turn *translates* the tiling, so the two
+generations stop registering. That cost three attempts here. The layer's own
+check is the one to copy: every inflated vertex well inside the patch is a
+vertex of the patch, measured again at **225 of 225**.
+
+**And why it is cheaper than what I proposed.** Jake: *"It's disadvantage, that
+it needs to color the whole rhomb-group. Three color schemes over multiple
+rhombs. The one there just needs one scheme for thick rhombs, and another for
+thin."* Exactly so. The group P1 is a per-**group** figure — three kinds, each
+spanning two to five rhombs — while the 101 pentaplex is a per-**tile** inlay
+at the generation above: two shapes, thick and thin, each drawn inside one
+rhomb of its own tiling. The group structure comes out of the registration for
+free.
+
+#### What to build
+
+Not a new renderer, and not the P1 controls. A **`big-penta` layer beside
+`big-rhombs`**, with the same registration and the existing inlay:
+
+1. `big-rhombs` already collects the inflated tiling in register and draws its
+   faces and outlines. `big-penta` collects the same tiling and draws the
+   **pentaplex inlay** into it — `decor.ts`'s `rhombPentagons`, which is what
+   `pentaFace`/`pentaShape` already use one generation down.
+2. Its own fold on method, split and moiré, per §11.12's single-source rule:
+   an entry in `SECTIONS` and a line in each page's `ROWS`, not a per-page
+   edit. Face and edge switches, and the same penta/innie/outie shape dropdown
+   the base inlay has.
+3. `for groups` keeps `big-face` and `big-grid`; the P1 group controls stay
+   where they are. Nothing moves.
+
+The point of doing it as a layer rather than leaving it to moiré is that moiré
+is the only page that can show it today, and it costs two canvases and a merge
+to do what one layer can. On method and split it would just be a switch.
 
 ## 12. Moiré — what deflation does off the Penrose class (Jake, 2026-10-27)
 
