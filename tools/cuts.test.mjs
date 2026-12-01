@@ -934,10 +934,45 @@ test("the deca is resolved, not left as the collapsed singularity", () => {
     assert.ok(flat.stacked > 0, "the singular gamma laid a clean tiling");
     assert.equal(flat.deepest, 10, `the origin is ${flat.deepest} deep, not ten`);
 
-    // The jiggle: the preset's own vector, a thousandth.
-    const J = [0, 1, -1, -1, 1].map((v) => v / 1000);
+    // The jiggle: the preset's vector, a thousandth, cycled by two.
+    const PRESET = [0, 1, -1, -1, 1];
+    const J = [-1, 1, 0, 1, -1].map((v) => v / 1000);
     const fixed = lay(J);
     assert.equal(fixed.stacked, 0, "the jiggle did not resolve the singularity");
+
+    // WHICH of the ten resolutions it picks is set by where the mirror axis
+    // sits, and cycling the vector by m turns the figure m * 72 degrees
+    // counterclockwise -- exactly, every tile. Jake, 2026-12-01: "you should
+    // find a decagon that is 144 degrees counterclockwise to the one you
+    // rendered... move it 36 * 4 steps and they match." So the built vector
+    // is the preset cycled by two, and this is what that means.
+    const tilesNear = (gamma) => {
+        const model = { n: 5, directions: makeDirections(true), gamma };
+        return collectRhombs(model, { xMin: -4, xMax: 4, yMin: -4, yMax: 4 })
+            .filter((r) => Math.hypot(r.x0, r.y0) < 1.3).map((r) => [r.x0, r.y0]);
+    };
+    const cycle = (a, m) => a.map((_, j) => a[((j - m) % 5 + 5) % 5]);
+    const turn = (p, deg) => {
+        const t = deg * Math.PI / 180;
+        return [p[0] * Math.cos(t) - p[1] * Math.sin(t),
+                p[0] * Math.sin(t) + p[1] * Math.cos(t)];
+    };
+    const from = tilesNear(PRESET.map((v) => v / 1000));
+    for (const m of [1, 2, 3, 4]) {
+        const to = tilesNear(cycle(PRESET, m).map((v) => v / 1000));
+        assert.equal(to.length, from.length, `cycle ${m} changed the tile count`);
+        let worst = 0;
+        for (const a of from.map((p) => turn(p, m * 72))) {
+            let best = Infinity;
+            for (const b of to) best = Math.min(best, Math.hypot(a[0] - b[0], a[1] - b[1]));
+            worst = Math.max(worst, best);
+        }
+        assert.ok(worst < 1e-9,
+                  `cycle ${m} is not ${m * 72} degrees: off by ${worst}`);
+    }
+    // And what is built is the preset turned 144 degrees.
+    assert.deepEqual(J.map((v) => v * 1000), cycle(PRESET, 2),
+                     "the built jiggle is not the preset cycled by two");
     // Sums to zero, so the class and -- what matters for section 17.8 -- the
     // index WINDOW do not move. A guard-style nudge offsets every family
     // differently and would slide both.

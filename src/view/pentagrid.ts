@@ -4476,11 +4476,24 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
          * what names the friend (§17.8). A guard-style nudge would not do: it
          * offsets every family differently and shifts the sum.
          *
+         * WHICH of the ten it picks is set by where the mirror axis sits, and
+         * **cycling the vector by m turns the figure m × 72° counterclockwise**
+         * — measured, exactly, every tile. The preset's own vector is mirror-
+         * symmetric about family 0 and comes out pointing up; Figure 7's deca
+         * points right. Jake, 2026-12-01: *"you should find a decagon that is
+         * 144 degrees counterclockwise to the one you rendered… move it 36 * 4
+         * steps and they match."* So the vector is cycled by two.
+         *
+         * Safe to turn: at a uniform γ the other four friends are five-fold
+         * symmetric and a 72° rotation leaves them exactly where they were, so
+         * nothing goes out of register with the weave. And a uniform γ is the
+         * only way a friend is singular in the first place.
+         *
          * Self-detecting rather than predicted: lay it, and lay it again
          * jiggled only if it came out stacked. Nothing pays for this but the
          * one friend that needs it.
          */
-        const JIGGLE = [0, 1, -1, -1, 1];        // Σ = 0, γ1 = γ4, γ2 = γ3
+        const JIGGLE = [-1, 1, 0, 1, -1];        // Σ = 0, mirror about family 2
         const JIGGLE_SIZE = 1 / 1000;            // the preset's thousandth
         const laid = (k: number) => {
             const gk = model.gamma.map((g) => g + k / 5);

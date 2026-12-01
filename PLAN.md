@@ -10114,13 +10114,27 @@ thin, which is exactly what the 5-fold singularity holds. Jake: *"You have to
 jiggle the grid stategically. Look at the reticulum preset."*
 
 ```
-JIGGLE = (0, +1, −1, −1, +1) / 1000      130 tiles, 0 stacked
+preset  (0, +1, −1, −1, +1) / 1000       130 tiles, 0 stacked
+built   (−1, +1, 0, +1, −1) / 1000       the same, turned 144°
 ```
 
 Mirror-symmetric for the figure it picks, and **summing to zero** for a second
 reason that matters here: Σγ does not move, so neither does the index window,
 and §17.8's naming survives the fix. A guard-style nudge would offset every
 family differently and slide both.
+
+**Which of the ten it picks is set by where the mirror axis sits** — and
+cycling the vector by m turns the figure **m × 72° counterclockwise**,
+measured exactly, every tile, for all four m. The preset's vector is mirror-
+symmetric about family 0 and comes out pointing up; Figure 7's deca points
+right. Jake, 2026-12-01: *"you should find a decagon that is 144 degrees
+counterclockwise to the one you rendered… move it 36 * 4 steps and they
+match."* So what is built is the preset **cycled by two**.
+
+Turning it is safe: at a uniform γ the other four friends are five-fold
+symmetric, so a 72° rotation leaves them exactly where they were and nothing
+goes out of register with the weave — and a uniform γ is the only way a friend
+is singular in the first place.
 
 `friendCuts` is self-detecting rather than predictive — lay the friend, and
 lay it again jiggled only if it came out stacked. Nothing pays for it but the
