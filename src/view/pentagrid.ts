@@ -4429,9 +4429,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         const n = model.n;
         const out: FriendCuts[] = [];
 
-        /** One friend's tiles, and the index window they actually occupy. */
-        const laid = (k: number) => {
-            const gk = model.gamma.map((g) => g + k / 5);
+        const lay = (gk: number[]) => {
             const rh = geoCollectRhombs(
                 { n, directions: model.directions, gamma: gk, edges: model.edges },
                 rect, { gain: gridGain() },
@@ -4444,12 +4442,51 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                 const kk = `${r.x0.toFixed(6)},${r.y0.toFixed(6)}`;
                 crowd.set(kk, (crowd.get(kk) ?? 0) + 1);
             }
-            let lo = Infinity;
+            let lo = Infinity, stacked = 0;
             for (const r of rh) {
-                if ((crowd.get(`${r.x0.toFixed(6)},${r.y0.toFixed(6)}`) ?? 0) > 1) continue;
+                if ((crowd.get(`${r.x0.toFixed(6)},${r.y0.toFixed(6)}`) ?? 0) > 1) {
+                    stacked++;
+                    continue;
+                }
                 for (const K of r.kTuples) lo = Math.min(lo, vertexIndex(K));
             }
-            return { rh, lo };
+            return { rh, lo, stacked };
+        };
+
+        /**
+         * One friend's tiles — resolved if its own phases are singular.
+         *
+         * The deca is the catch. At a uniform γ exactly one friend has every
+         * phase on an integer, and that one is not a tiling at all: all five
+         * line families run through the origin and the ten rhombi of the
+         * decagon collapse onto the single point f(K). Measured at γ = 0, the
+         * c = 0 friend: 27 stacked positions, one of them ten deep. Jake:
+         * *"Your deca still doesn't look like a valid tiling."* It wasn't one.
+         *
+         * The resolution is §17.2's, and the `deca` preset already carries it:
+         * *"what Γ = 0 RESOLVES INTO under a mirror-symmetric nudge, γ1 = γ4
+         * and γ2 = γ3 with the total at zero"* — one Pe3 flanked by two Pe1,
+         * 5 thick + 5 thin, which is exactly what the 5-fold singularity
+         * holds. Jake, 2026-12-01: *"You have to jiggle the grid
+         * strategically. Look at the reticulum preset."*
+         *
+         * So the jiggle is the preset's own vector, and it is mirror-symmetric
+         * for a second reason beyond the figure it picks: it sums to **zero**,
+         * so Σγ does not move and neither does the index window — which is
+         * what names the friend (§17.8). A guard-style nudge would not do: it
+         * offsets every family differently and shifts the sum.
+         *
+         * Self-detecting rather than predicted: lay it, and lay it again
+         * jiggled only if it came out stacked. Nothing pays for this but the
+         * one friend that needs it.
+         */
+        const JIGGLE = [0, 1, -1, -1, 1];        // Σ = 0, γ1 = γ4, γ2 = γ3
+        const JIGGLE_SIZE = 1 / 1000;            // the preset's thousandth
+        const laid = (k: number) => {
+            const gk = model.gamma.map((g) => g + k / 5);
+            const flat = lay(gk);
+            if (!flat.stacked || n !== 5) return flat;
+            return lay(gk.map((g, j) => g + JIGGLE[j] * JIGGLE_SIZE));
         };
         /** The figure a window belongs to: window {n+1…n+4} is figure n. */
         const nameOf = (lo: number) => (((lo - 1) % 5) + 5) % 5;

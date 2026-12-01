@@ -899,3 +899,70 @@ test("a friend switch names the FIGURE, and the figure slides with the sum", () 
     assert.ok(deca.includes('stroke="#1e1e7e"'), "the deca is not indigo");
     assert.ok(draw(base, 1).includes('stroke="#2472cc"'), "the sun is not blue");
 });
+
+test("the deca is resolved, not left as the collapsed singularity", () => {
+    // Jake, 2026-12-01: "Your deca still doesn't look like a valid tiling."
+    // It wasn't one. At a uniform gamma exactly ONE friend has every phase on
+    // an integer -- the deca -- and there all five line families run through
+    // the origin, so the decagon's ten rhombi land on the single point f(K)
+    // instead of tiling it. The figure came out with a decagonal hole.
+    //
+    // The resolution is section 17.2's and the `deca` preset's: a
+    // MIRROR-SYMMETRIC nudge, gamma1 = gamma4 and gamma2 = gamma3, summing to
+    // zero. Jake: "You have to jiggle the grid stategically. Look at the
+    // reticulum preset."
+    const lay = (gamma) => {
+        const model = { n: 5, directions: makeDirections(true), gamma };
+        const rhombs = collectRhombs(model, { xMin: -3, xMax: 3, yMin: -3, yMax: 3 });
+        const crowd = new Map();
+        for (const r of rhombs) {
+            const kk = `${r.x0.toFixed(6)},${r.y0.toFixed(6)}`;
+            crowd.set(kk, (crowd.get(kk) ?? 0) + 1);
+        }
+        let lo = Infinity, stacked = 0;
+        for (const r of rhombs) {
+            if ((crowd.get(`${r.x0.toFixed(6)},${r.y0.toFixed(6)}`) ?? 0) > 1) {
+                stacked++;
+                continue;
+            }
+            for (const K of r.kTuples) lo = Math.min(lo, vertexIndex(K));
+        }
+        return { tiles: rhombs.length, stacked, lo,
+                 deepest: Math.max(...crowd.values()) };
+    };
+    const flat = lay([0, 0, 0, 0, 0]);
+    assert.ok(flat.stacked > 0, "the singular gamma laid a clean tiling");
+    assert.equal(flat.deepest, 10, `the origin is ${flat.deepest} deep, not ten`);
+
+    // The jiggle: the preset's own vector, a thousandth.
+    const J = [0, 1, -1, -1, 1].map((v) => v / 1000);
+    const fixed = lay(J);
+    assert.equal(fixed.stacked, 0, "the jiggle did not resolve the singularity");
+    // Sums to zero, so the class and -- what matters for section 17.8 -- the
+    // index WINDOW do not move. A guard-style nudge offsets every family
+    // differently and would slide both.
+    assert.equal(J.reduce((a, b) => a + b, 0), 0, "the jiggle moved the sum");
+    assert.equal(fixed.lo, flat.lo, "the jiggle moved the index window");
+
+    // And the view no longer leaves the decagonal hole. Measured: without the
+    // jiggle the nearest drawn point to the origin is 1.48 units away; with
+    // it, 0.44.
+    const h = createPentagrid({ container: host("hole"), panel: host("holep") });
+    h.gamma.setLocked(-1);
+    h.gamma.setValues([0, 0, 0, 0, 0]);
+    h.setTileStyle({ outline2: true, outline3: true, outlineCut: true,
+                     friendWeave: false, friend0: true, friend1: false,
+                     friend2: false, friend3: false, friend4: false });
+    h.setView({ scale: 60, x: 0, y: 0 });
+    h.redraw();
+    const svg = h.svg()[0].svg;
+    const at = svg.indexOf('id="penrose-friends"');
+    const body = svg.slice(at, svg.indexOf("</g>", at));
+    let closest = Infinity;
+    for (const m of body.matchAll(/[ML](-?[\d.]+) (-?[\d.]+)/g)) {
+        closest = Math.min(closest, Math.hypot(+m[1] - 400, +m[2] - 400) / 60);
+    }
+    assert.ok(closest < 1,
+              `the deca is empty for ${closest.toFixed(2)} units around the `
+              + "origin — the singularity is still collapsed");
+});

@@ -10088,12 +10088,45 @@ a γ whose sum is ≡ 4 (mod 5) relative to ours, his colors pinned to his index
 as ours were to ours. Keying both to the figure is what makes the two agree at
 any γ.
 
-#### Still open
+#### The deca has to be jiggled — BUILT 2026-12-01
 
-The deca's center draws as an empty decagon — the ambiguous-tile hole at the
-singular point. Jake: *"deca orientation is off, but ours is acceptable (when
-we learn to draw it right…)"*. Not an orientation problem and not part of this
-change; it belongs with §17.2's cartwheel.
+Jake, on the relabeled build: *"Your deca still doesn't look like a valid
+tiling."* It wasn't one.
+
+At a **uniform** γ exactly one friend has every phase on an integer, and by
+§17.2 that one is the deca. There all five line families run through the
+origin, and the decagon's ten rhombi land on the single point f(K) rather than
+tiling it. Measured at γ = 0, the c = 0 friend:
+
+```
+130 tiles, 27 stacked positions   {2: 2, 3: 24, 10: 1}
+the ten-deep one is the origin; its levels are 0,1,2,1 — below the window
+```
+
+So the center was drawn as a decagonal hole: the nearest material to the
+origin sat **1.48 units** away. The other four friends are regular, at every
+uniform γ — it is only ever the deca.
+
+The resolution was already in the repo, as the `deca` preset's own note:
+*"what Γ = 0 RESOLVES INTO under a mirror-symmetric nudge, γ1 = γ4 and
+γ2 = γ3 with the total at zero"* — one Pe3 flanked by two Pe1, 5 thick + 5
+thin, which is exactly what the 5-fold singularity holds. Jake: *"You have to
+jiggle the grid stategically. Look at the reticulum preset."*
+
+```
+JIGGLE = (0, +1, −1, −1, +1) / 1000      130 tiles, 0 stacked
+```
+
+Mirror-symmetric for the figure it picks, and **summing to zero** for a second
+reason that matters here: Σγ does not move, so neither does the index window,
+and §17.8's naming survives the fix. A guard-style nudge would offset every
+family differently and slide both.
+
+`friendCuts` is self-detecting rather than predictive — lay the friend, and
+lay it again jiggled only if it came out stacked. Nothing pays for it but the
+one friend that needs it, and the nearest material to the origin is now 0.44
+units. The base tiling is untouched; this is the friends layer's own
+resolution.
 
 ### 17.4 Open
 
