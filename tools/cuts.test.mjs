@@ -979,25 +979,62 @@ test("the deca is resolved, not left as the collapsed singularity", () => {
     assert.equal(J.reduce((a, b) => a + b, 0), 0, "the jiggle moved the sum");
     assert.equal(fixed.lo, flat.lo, "the jiggle moved the index window");
 
-    // And the view no longer leaves the decagonal hole. Measured: without the
-    // jiggle the nearest drawn point to the origin is 1.48 units away; with
-    // it, 0.44.
-    const h = createPentagrid({ container: host("hole"), panel: host("holep") });
-    h.gamma.setLocked(-1);
-    h.gamma.setValues([0, 0, 0, 0, 0]);
-    h.setTileStyle({ outline2: true, outline3: true, outlineCut: true,
-                     friendWeave: false, friend0: true, friend1: false,
-                     friend2: false, friend3: false, friend4: false });
-    h.setView({ scale: 60, x: 0, y: 0 });
-    h.redraw();
-    const svg = h.svg()[0].svg;
-    const at = svg.indexOf('id="penrose-friends"');
-    const body = svg.slice(at, svg.indexOf("</g>", at));
-    let closest = Infinity;
-    for (const m of body.matchAll(/[ML](-?[\d.]+) (-?[\d.]+)/g)) {
-        closest = Math.min(closest, Math.hypot(+m[1] - 400, +m[2] - 400) / 60);
+    // And the view draws it right -- at EVERY uniform gamma, and with the
+    // guard either way. The guard is the case that bit: it nudges the base a
+    // thirty-thousandth off the integers, so nothing stacks and a
+    // stacked-based test never fires, while the deca still comes out with the
+    // guard's own asymmetric resolution -- 1.48 units of nothing around the
+    // origin and the axis back at 90. Jake, 2026-12-01: "the first one is what
+    // I currently see." Detection is off the PHASES for exactly this reason.
+    const drawn = (gamma, guard) => {
+        const tag = `${gamma[0]}-${guard}`;
+        const h = createPentagrid({ container: host("hole" + tag),
+                                    panel: host("holep" + tag) });
+        h.gamma.setGuard(guard);
+        h.gamma.setLocked(-1);
+        h.gamma.setValues(gamma);
+        h.setTileStyle({ outline2: true, outline3: true, outlineCut: true,
+                         friendWeave: false, friend0: true, friend1: false,
+                         friend2: false, friend3: false, friend4: false });
+        h.setView({ scale: 60, x: 0, y: 0 });
+        h.redraw();
+        const svg = h.svg()[0].svg;
+        const at = svg.indexOf('id="penrose-friends"');
+        assert.ok(at > 0, `nothing drawn at ${tag}`);
+        const body = svg.slice(at, svg.indexOf("</g>", at));
+        const P = [];
+        for (const m of body.matchAll(/[ML](-?[\d.]+) (-?[\d.]+)/g)) {
+            const p = [(+m[1] - 400) / 60, -(+m[2] - 400) / 60];
+            if (Math.hypot(p[0], p[1]) < 2) P.push(p);
+        }
+        let closest = Infinity;
+        for (const p of P) closest = Math.min(closest, Math.hypot(p[0], p[1]));
+        // The mirror axis, which is the orientation Jake picked.
+        const mirror = (p, th) => {
+            const c = Math.cos(2 * th), sn = Math.sin(2 * th);
+            return [p[0] * c + p[1] * sn, p[0] * sn - p[1] * c];
+        };
+        let axis = -1, bestErr = Infinity;
+        for (let d = 0; d < 180; d += 9) {
+            const R = P.map((p) => mirror(p, d * Math.PI / 180));
+            let worst = 0;
+            for (const a of R) {
+                let near = Infinity;
+                for (const b of P) near = Math.min(near, Math.hypot(a[0] - b[0], a[1] - b[1]));
+                worst = Math.max(worst, near);
+            }
+            if (worst < bestErr) { bestErr = worst; axis = d; }
+        }
+        return { closest, axis };
+    };
+    for (const g of [0, 0.2, 0.4, 0.6, 0.8]) {
+        for (const guard of [false, true]) {
+            const { closest, axis } = drawn([g, g, g, g, g], guard);
+            const at = `gamma ${g} each, guard ${guard}`;
+            assert.ok(closest < 1,
+                      `${at}: the deca is empty for ${closest.toFixed(2)} units `
+                      + "around the origin — the singularity is unresolved");
+            assert.equal(axis, 54, `${at}: the deca's mirror axis is ${axis}, not 54`);
+        }
     }
-    assert.ok(closest < 1,
-              `the deca is empty for ${closest.toFixed(2)} units around the `
-              + "origin — the singularity is still collapsed");
 });

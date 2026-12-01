@@ -4489,17 +4489,31 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
          * nothing goes out of register with the weave. And a uniform γ is the
          * only way a friend is singular in the first place.
          *
-         * Self-detecting rather than predicted: lay it, and lay it again
-         * jiggled only if it came out stacked. Nothing pays for this but the
-         * one friend that needs it.
+         * Detected by the PHASES, not by what the lay came back with. The
+         * first version asked whether the tiles came out stacked, and that
+         * misses the case Jake was actually looking at: with γ's own guard on,
+         * the base has already been nudged a thirty-thousandth off the
+         * integers, so the grid is technically regular, nothing stacks — and
+         * the deca still comes out wrong, because the guard's nudge is
+         * asymmetric and resolves the decagon into a figure whose center
+         * vertices fall outside the 2–3 window. Measured, γ = 0 with the guard
+         * on: no stacking, axis back at 90°, and 1.48 units of nothing around
+         * the origin. Jake: *"the first one is what I currently see."*
+         *
+         * So: if every phase is within a hundredth of a whole number this is
+         * the deca, and it is snapped to the singularity and resolved from
+         * there — which overrides whatever the guard did and gives the same
+         * figure every time.
          */
         const JIGGLE = [-1, 1, 0, 1, -1];        // Σ = 0, mirror about family 2
         const JIGGLE_SIZE = 1 / 1000;            // the preset's thousandth
+        const NEAR_WHOLE = 1 / 100;              // ≫ the guard's 1/30000
         const laid = (k: number) => {
             const gk = model.gamma.map((g) => g + k / 5);
-            const flat = lay(gk);
-            if (!flat.stacked || n !== 5) return flat;
-            return lay(gk.map((g, j) => g + JIGGLE[j] * JIGGLE_SIZE));
+            const deca = n === 5
+                && gk.every((g) => Math.abs(g - Math.round(g)) < NEAR_WHOLE);
+            if (!deca) return lay(gk);
+            return lay(gk.map((g, j) => Math.round(g) + JIGGLE[j] * JIGGLE_SIZE));
         };
         /** The figure a window belongs to: window {n+1…n+4} is figure n. */
         const nameOf = (lo: number) => (((lo - 1) % 5) + 5) % 5;

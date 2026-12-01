@@ -10136,11 +10136,46 @@ symmetric, so a 72° rotation leaves them exactly where they were and nothing
 goes out of register with the weave — and a uniform γ is the only way a friend
 is singular in the first place.
 
-`friendCuts` is self-detecting rather than predictive — lay the friend, and
-lay it again jiggled only if it came out stacked. Nothing pays for it but the
-one friend that needs it, and the nearest material to the origin is now 0.44
-units. The base tiling is untouched; this is the friends layer's own
-resolution.
+**Detected by the phases, not by the result.** The first version asked whether
+the tiles came back stacked, and that misses the case Jake was actually
+looking at: with γ's own **guard** on, the base has already been nudged a
+thirty-thousandth off the integers, so the grid is technically regular and
+nothing stacks — while the deca still comes out wrong, because the guard's
+nudge is asymmetric and resolves the decagon into a figure whose center
+vertices fall outside the 2–3 window. Measured, γ = 0 with the guard on:
+
+```
+guard off   axis 54°   nearest material 0.59      ← the jiggle fires
+guard on    axis 90°   nearest material 1.48      ← it never fired
+```
+
+Jake, on the build that was supposed to have turned it: *"the first one is
+what I currently see, the third one is what I want to see."* So the test is
+now on the phases — every one within a hundredth of a whole number is the
+deca — and that friend is **snapped to the singularity and resolved from
+there**, which overrides whatever the guard did and gives the same figure
+every time. Checked across γ = 0, 0.2, 0.4, 0.6, 0.8 uniform with the guard
+both ways: axis 54° in all ten, nearest material 0.59.
+
+The base tiling is untouched; this is the friends layer's own resolution.
+
+#### Only five orientations exist
+
+Worth recording because it bounds what can ever be asked for. All ten
+resolutions — both cosets, the five cycles and their negations — have their
+mirror axis at one of **five** angles:
+
+```
+cycle 0   90°      cycle 1  162°      cycle 2   54°      cycle 3  126°      cycle 4   18°
+```
+
+Odd multiples of 18°, and negating the jiggle flips the figure end for end
+without moving its axis. The reason is upstream: `makeDirections` puts the
+five grid directions at 90°, 162°, 234°, 306°, 18°, and the resolved deca's
+mirror axis always lies along a grid direction. **A horizontal axis is not
+reachable by jiggling** — the paper's figures point right because its
+construction starts at 0°, and matching that would mean rotating the whole
+page, not the deca.
 
 ### 17.4 Open
 
