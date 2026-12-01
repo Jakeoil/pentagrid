@@ -9859,7 +9859,88 @@ more than one at a time, and the weave.
 3. ~~**Figure 10**~~ **BUILT 2026-11-30**, in the same stroke: all five on
    with `weave` is Figure 10, and two on is one of Figure 8's links.
 
-#### The five friends are cyclically linked — MEASURED
+#### The crossings were the wrong unit — CORRECTED 2026-12-01
+
+Everything in the next three subsections is true and none of it governs the
+picture. Jake, on the first woven build: *"Looking at combinations with two
+friends. Many do not show weaving. Shouldn't they all. Also yellow combination
+alone looks wrong… In deca sun star above, there a three levels in one spot.
+should that happen?"* All three complaints are one mistake.
+
+**The crossings of the edge graphs are a measure-zero set.** The figure is
+made of **bands** — the paper left between two cut arcs — and bands overlap
+over AREAS. Sampling the material on a patch:
+
+```
+pair    overlap samples    first friend on top
+0-1          4586                87.8%        ← gap 1
+0-2          3678                41.8%        ← gap 2
+0-4          4306                19.0%
+1-2          4816                90.0%
+2-4          3159                29.5%        …all ten alike
+three friends' material overlapping: 2087 samples
+```
+
+**Every one of the ten pairs overlaps, and every one is mixed.** Which is what
+Reitebuch says in the text (p. 268), and what his Figure 8 shows when you
+enlarge it:
+
+<!-- sic -->
+> *"For each pair of tilings with neighbouring shifts n and n+1, where they
+> have common vertices, the heights are always different, and in each pair
+> always the same tiling has the top vertex… **Some of the vertices of the
+> tiling on top, which are not contained in the neighbouring tiling, are below
+> edges of the bottom tiling and vice versa, so the edge graphs of neighbouring
+> tilings are linked into each other.**… For each of the five pairs… with not
+> neighbouring shifts, there are no common vertices… **Also here, the edge
+> graphs of all pairs of tilings are linked into each other.**"*
+
+The 88/12 split on a gap-1 pair is that sentence exactly: mostly one on top,
+at the shared vertices, with the minority where the top tiling's own vertices
+duck under the other's edges. **That minority is the link.** Checked against
+our own friends: gap-1 pairs share ~89 vertices with the levels always
+differing (0 of 89 the same), gap-2 pairs share none — so the indexing matches
+the paper's shifts n and n+1.
+
+And the triples: the paper's *"not more than two tilings have a vertex at the
+same 2D position"* is about sharing a **vertex**, not about overlapping
+material. Three friends' bands do overlap, over about a twentieth of the
+overlap area. Jake's three levels in one spot are real and correct.
+
+#### What it does — the height sweep
+
+Height is a plain number at every point of the figure: a band ramps from the 2
+at one end of its chord to the 3 at the other, and a joint k-gon sits at one
+vertex and so is all at that vertex's own level. Whoever is higher at a point
+is on top there. Which makes the whole thing **a painter's sweep and nothing
+else** — no pairs, no crossings, no cycle to break.
+
+So: sweep h from 2 to 3 in `WEAVE_SLABS` = 24 steps; in each slab draw, for
+every friend, the slice of each band between two lines perpendicular to its
+chord, plus the level-2 joints in the first slab and the level-3 joints in the
+last. `bandSlice()` solves for where those lines cross each arc — `cos(θ − φ) =
+d/R` — so the arcs stay arcs rather than becoming polylines. Fill and outline
+per slice, and only the arcs are stroked: a slab boundary is where the sweep
+cut the band, not where the material ends, and stroking it rungs the figure
+like a ladder.
+
+Verified against a rasterization of the output: **5050 overlap samples across
+three friends, including 172 triple overlaps, 0 disagreements** with the height
+rule. For a pair, 1195 samples, 0 disagreements.
+
+Two details that cost a debugging pass each. An arc does **not** span its
+chord from 0 to 1 — it is trimmed where the neighbor's circle cuts in, so it
+starts past one vertex and overshoots the other; clamping slices to t ∈ [0,1]
+instead of to the arc's own range put white spikes at every junction. And two
+slices of one band abut along a cut that is not an edge of anything, which
+antialiases into a hairline; `WEAVE_SEAM` overlaps them by 0.4% of an edge.
+
+The cost is each band drawn 24 times: about 60 ms a redraw with all five woven,
+and an SVG export of ~10 MB. A single friend skips the sweep entirely, since
+it has nothing to be above or below. Slicing only the contested stretches of
+each band would bring both back down and is the obvious next optimization.
+
+#### What the crossings do say — MEASURED, and NOT the rendering rule
 
 Written to be implemented, the machinery was going to split every band at its
 crossings. Walking the crossings first instead — all ten pairs, every crossing,
@@ -9891,37 +9972,19 @@ pair   crossings   verdict                     heights
    whole patch, both classes. That is *why* fact 2 is exact rather than
    statistical: there is only one crossing to have, repeated.
 
-And the consequence, which is the thing worth having:
+And the shape of it: the over relation at the crossings is the 5-cycle
+0 → 2 → 4 → 1 → 3 → 0, so even there no painting order satisfies every pair.
 
-> **The over relation is the 5-cycle 0 → 2 → 4 → 1 → 3 → 0.** It has a cycle,
-> so **no painting order can satisfy it.** Some pair always has to be fixed
-> after the fact.
+**But a weave built on these verdicts alone has no weave in it.** Eight of the
+ten pairs got nothing — the five gap-1 pairs because they never cross, and
+three of the gap-2 pairs because the verdict was already the painting order —
+and the remaining two came out as one strand buried under the other, which is
+what made yellow look chewed up. The crossing point is one point of an overlap
+region whose verdict is mixed; taking it for the whole region is the error.
+What survives is a fact about the edge graphs, and it is a real one. It is
+kept as a test, labeled as not being the rendering rule.
 
-Which corrects item 3 as it was written above — *"no cycle can defeat the
-sort"* was exactly wrong, and it is wrong for a reason: the five are **linked**,
-in the knot-theoretic sense, which is what Reitebuch's title says and what
-Jake's physical paper tiles do. Two friends can be stacked; five cannot.
-
-#### What it actually does
-
-Paint all five in friend order, then lift the pairs the order got wrong. With
-k+2 over k, three of the five crossing pairs come out right for free (2 over 0,
-3 over 1, 4 over 2 — the over friend has the larger index and paints last), and
-exactly two need lifting: **{0,3}**, where 0 goes over 3, and **{1,4}**, where
-1 goes over 4. The cycle closing, twice.
-
-A lift is one clip: clip to the **under** friend's own bands and repaint the
-over friend through it. That region is precisely where the painting order came
-out wrong, so there is no radius to tune and nothing is at risk inside it — a
-point in three bands would be a triple crossing, and §17.7's first measurement
-says there are none. **Two clips in the whole figure**, which the test pins.
-
-The per-crossing path — a disc at each crossing, `cuts.near()` to find the few
-bands that can reach it — is kept for a pair that ever comes back split. The
-measurement says none does; the paper's rule is stated per crossing, so the
-code can answer per crossing.
-
-#### The roundabouts, twice
+#### The roundabouts, twice (and they survived the rewrite)
 
 Jake, 2026-11-30, on the first woven build: *"fix those problems in the
 roundabouts. blank or mismatching space."* Both were the joint k-gons, and
@@ -9945,8 +10008,10 @@ transparency defeats a weave anyway, which is the other half of Jake's
 complaint about Figure 8: *"Some parts cover (opaquely or transparently) the
 other colors parts."* The opacity control still governs everything else.
 
-`cuts.near()` returns `{ bands, joints }` for the same reason, each piece
-tested against its own bounding disc rather than a padded radius.
+Both outlived the lift they were found in: the sweep fills bands and joints
+in one nonzero path per slab, and `jointVerts` is what tells it which end of
+the sweep each k-gon belongs at. (`cuts.near()`, added for the lift's
+per-crossing path, went with it.)
 
 #### Which lift
 

@@ -11,7 +11,7 @@ import assert from "node:assert/strict";
 import { makeDirections, collectRhombs } from "../dist/geometry/pentagrid.js";
 import { vertexIndex } from "../dist/geometry/roof.js";
 import {
-    buildCuts, cutRadius, outlineChords, CUT_SECTOR,
+    buildCuts, bandSlice, cutRadius, outlineChords, CUT_SECTOR,
     CUT_APOTHEM, CUT_RMAX, CUT_WIDTH_MIN, CUT_WIDTH_MAX, CUT_WIDTH_LENS,
 } from "../dist/geometry/cuts.js";
 
@@ -523,60 +523,22 @@ test("all five friends draw at once, each in its own color — Figure 9", () => 
               + "probably one tiling five times");
 });
 
-test("near() returns bands AND joints, and agrees with brute force", () => {
-    // The index the weave's per-crossing path leans on. Both lists, because a
-    // band and the k-gon that closes it are ONE filled region -- returning the
-    // bands alone leaves the joints blank, which is the hole the whole
-    // joint-filling rule exists to close. A cell index that MISSED a piece
-    // would show as a wedge of the wrong friend's color.
-    const W = -0.12;
-    const g = buildCuts(patch().raw, W);
-    const bandDisc = (c) => [(c.a[0] + c.b[0]) / 2, (c.a[1] + c.b[1]) / 2,
-                             0.5 + Math.abs(W) / 2];
-    const jointDisc = (poly) => {
-        let cx = 0, cy = 0;
-        for (const p of poly) { cx += p[0]; cy += p[1]; }
-        cx /= poly.length; cy /= poly.length;
-        let rad = 0;
-        for (const p of poly) rad = Math.max(rad, Math.hypot(p[0] - cx, p[1] - cy));
-        return [cx, cy, rad];
-    };
-    assert.ok(g.joints.length > 0, "the patch has no joints to find");
-    for (const [x, y, r] of [[0, 0, 0.2], [1.37, -2.1, 0.5], [-4, 3.5, 1],
-                             [100, 100, 0.3]]) {
-        const got = g.near(x, y, r);
-        const hit = (list, disc) => list
-            .map((_, i) => i)
-            .filter((i) => {
-                const [dx, dy, dr] = disc(list[i]);
-                return Math.hypot(dx - x, dy - y) <= r + dr;
-            });
-        assert.deepEqual(got.bands.slice().sort((a, b) => a - b),
-                         hit(g.chords, bandDisc), `bands near ${x},${y},${r}`);
-        assert.deepEqual(got.joints.slice().sort((a, b) => a - b),
-                         hit(g.joints, jointDisc), `joints near ${x},${y},${r}`);
-    }
-    // Far away it is empty rather than everything, which is the point.
-    assert.deepEqual(g.near(100, 100, 0.3), { bands: [], joints: [] });
-    // And the whole patch, asked widely enough, is all of it.
-    const all = g.near(0, 0, 40);
-    assert.equal(all.bands.length, g.chords.length);
-    assert.equal(all.joints.length, g.joints.length);
-});
-
-test("the five friends are cyclically linked: k+2 over k at every crossing", () => {
+test("the edge graphs cross only at gap 2, always at the golden section", () => {
     // Found 2026-11-30, walking every crossing of all ten pairs. Three facts,
-    // all of them exact rather than statistical, and all of them holding off
-    // the Penrose class as well as on it:
+    // all exact rather than statistical, and all holding off the Penrose class
+    // as well as on it:
     //
     //   1. neighbors {k, k+1} never cross at all -- five pairs, no crossings;
     //   2. each other pair {k, k+2} crosses, and k+2 is over k at EVERY one;
     //   3. a crossing always cuts both edges in the golden ratio, so the
     //      interpolated heights are always 2 + 1/phi^2 and 2 + 1/phi.
     //
-    // So the over relation is the 5-cycle 0 -> 2 -> 4 -> 1 -> 3 -> 0, and no
-    // painting order can satisfy it. That is the LINK in Reitebuch's title and
-    // the reason the weave has to repaint rather than sort. PLAN section 17.7.
+    // All true, and all beside the point for the picture, which is the trap
+    // this test is kept to mark. The crossings are where the two edge GRAPHS
+    // meet -- a measure-zero set. The figure is made of BANDS, and they
+    // overlap over areas, where the comparison is mixed in every one of the
+    // ten pairs (the next test). A weave built on these verdicts alone drew
+    // eight of the ten pairs with no weave at all. PLAN section 17.7.
     const friend = (k, gamma) => {
         const model = {
             n: 5, directions: makeDirections(true),
@@ -663,7 +625,9 @@ test("the five friends are cyclically linked: k+2 over k at every crossing", () 
                          `the crossings are not all at the golden section: ${[...heights]}`);
     }
 
-    // And the cycle itself: k+2 over k has no consistent order.
+    // And the shape of it: k+2 over k is a single 5-cycle, 0 -> 2 -> 4 -> 1
+    // -> 3 -> 0, so even at the crossings alone there is no painting order
+    // that satisfies every pair.
     const over = [0, 1, 2, 3, 4].map((k) => (k + 2) % 5);     // over[k] beats k
     const seen = new Set();
     let at = 0;
@@ -672,126 +636,194 @@ test("the five friends are cyclically linked: k+2 over k at every crossing", () 
     assert.equal(seen.size, 5, "the over relation does not reach all five");
 });
 
-test("the weave lifts exactly the pairs the painting order got wrong", () => {
-    // Figure 10. Painted in friend order, so k+2 over k is already right
-    // whenever k+2 is the larger index -- which is three of the five crossing
-    // pairs. The other two, {0,3} and {1,4}, are the cycle closing: 0 over 3
-    // and 1 over 4, both painted too early, both needing to be lifted back.
-    // Two clips in the whole figure, no more and no fewer.
-    const h = createPentagrid({ container: host("weave"), panel: host("weavep") });
+
+test("every one of the ten pairs overlaps, and every one is mixed", () => {
+    // The regression this whole section turns on. Jake, 2026-12-01: "Looking
+    // at combinations with two friends. Many do not show weaving. Shouldn't
+    // they all." They should, and Reitebuch says so outright (p. 268): "the
+    // edge graphs of all pairs of tilings are linked into each other."
+    //
+    // The unit is MATERIAL, not crossings. A band is the paper left between
+    // two cut arcs, its height ramps 2 to 3 along its chord, and where two
+    // friends' bands overlap the higher one is on top. Sampled over a patch,
+    // every pair overlaps and every pair is mixed -- so every pair weaves.
+    const gamma = [0.0817, 0.3391, -0.2234, 0.1109, -0.3083];
+    const half = 5, W = -0.12;
+    const friend = (k) => {
+        const model = { n: 5, directions: makeDirections(true),
+                        gamma: gamma.map((g) => g + k / 5) };
+        const rhombs = collectRhombs(model, { xMin: -half, xMax: half,
+                                              yMin: -half, yMax: half });
+        const crowd = new Map();
+        for (const r of rhombs) {
+            const kk = `${r.x0.toFixed(6)},${r.y0.toFixed(6)}`;
+            crowd.set(kk, (crowd.get(kk) ?? 0) + 1);
+        }
+        let lo = Infinity;
+        for (const r of rhombs) {
+            if ((crowd.get(`${r.x0.toFixed(6)},${r.y0.toFixed(6)}`) ?? 0) > 1) continue;
+            for (const K of r.kTuples) lo = Math.min(lo, vertexIndex(K));
+        }
+        const level = new Map();
+        for (const r of rhombs) {
+            for (let i = 0; i < 4; i++) {
+                const v = r.vertices[i];
+                level.set(`${v[0].toFixed(5)},${v[1].toFixed(5)}`,
+                          vertexIndex(r.kTuples[i]) - lo + 1);
+            }
+        }
+        const vkey = (p) => `${p[0].toFixed(5)},${p[1].toFixed(5)}`;
+        const g = buildCuts(outlineChords(rhombs,
+            (K) => [2, 3].includes(vertexIndex(K) - lo + 1)), W);
+        // Each band as a polygon, and the ramp that gives its height.
+        const polys = g.bands.map((b) => {
+            const pts = [];
+            const put = (a, t0, t1) => {
+                const c = g.circles[a.ci];
+                for (let i = 0; i <= 10; i++) {
+                    const t = t0 + (t1 - t0) * i / 10;
+                    pts.push([c[0] + g.r * Math.cos(t), c[1] + g.r * Math.sin(t)]);
+                }
+            };
+            put(b.left, b.left.a0, b.left.a1);
+            put(b.right, b.right.a1, b.right.a0);
+            return pts;
+        });
+        const ramps = g.chords.map((c) => {
+            const la = level.get(vkey(c.a)), lb = level.get(vkey(c.b));
+            const dx = c.b[0] - c.a[0], dy = c.b[1] - c.a[1];
+            const L2 = dx * dx + dy * dy;
+            return (x, y) => la + (lb - la)
+                * (((x - c.a[0]) * dx + (y - c.a[1]) * dy) / L2);
+        });
+        return { k, polys, ramps };
+    };
+    const inPoly = (p, x, y) => {
+        let hit = false;
+        for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
+            const [xi, yi] = p[i], [xj, yj] = p[j];
+            if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) {
+                hit = !hit;
+            }
+        }
+        return hit;
+    };
+    const F = [0, 1, 2, 3, 4].map(friend);
+    const tally = new Map();
+    let triples = 0;
+    for (let x = -3; x < 3; x += 0.05) {
+        for (let y = -3; y < 3; y += 0.05) {
+            const hit = [];
+            for (const f of F) {
+                for (let i = 0; i < f.polys.length; i++) {
+                    if (inPoly(f.polys[i], x, y)) {
+                        hit.push({ k: f.k, h: f.ramps[i](x, y) });
+                        break;
+                    }
+                }
+            }
+            if (hit.length < 2) continue;
+            if (hit.length >= 3) triples++;
+            for (let i = 0; i < hit.length; i++) {
+                for (let j = i + 1; j < hit.length; j++) {
+                    const a = hit[i], b = hit[j];
+                    const key = `${Math.min(a.k, b.k)}-${Math.max(a.k, b.k)}`;
+                    const t = tally.get(key) ?? { lo: 0, hi: 0 };
+                    const first = a.k < b.k ? a : b, second = a.k < b.k ? b : a;
+                    if (first.h > second.h) t.lo++; else t.hi++;
+                    tally.set(key, t);
+                }
+            }
+        }
+    }
+    assert.equal(tally.size, 10, `only ${tally.size} of the ten pairs overlap`);
+    for (const [key, t] of tally) {
+        const n = t.lo + t.hi;
+        assert.ok(n > 200, `${key} barely overlaps: ${n} samples`);
+        // Mixed, both ways, in every pair -- which is the weave.
+        assert.ok(t.lo > 0.05 * n && t.hi > 0.05 * n,
+                  `${key} is not woven: ${t.lo}/${t.hi} of ${n}`);
+    }
+    // And three friends' material does overlap, pace the paper's "not more
+    // than two" -- which is about two tilings sharing a VERTEX, not about
+    // material. Jake: "there a three levels in one spot. should that happen?"
+    assert.ok(triples > 50, `only ${triples} triple-overlap samples`);
+});
+
+test("a band's slices tile it: no gap, no overlap, arcs kept", () => {
+    // bandSlice is what lets the sweep cut a band by height without turning
+    // its arcs into polylines. Two things have to hold or the figure comes
+    // apart: consecutive slices meet exactly, and the first and last reach
+    // the band's own ends -- which are the ARCS' ends, trimmed at the joints,
+    // and so are NOT at t = 0 and t = 1. Getting that wrong left white spikes
+    // at every junction.
+    const g = buildCuts(patch().raw, -0.12);
+    const K = 24;
+    let checked = 0;
+    for (let i = 0; i < Math.min(60, g.bands.length); i++) {
+        const b = g.bands[i];
+        if (b.tips) continue;
+        let prev = null;
+        for (let s = 0; s < K; s++) {
+            const sl = bandSlice(g, i, s / K, (s + 1) / K);
+            assert.ok(sl, `band ${i} slab ${s} did not slice`);
+            if (prev) {
+                // The cut between two slabs is one line, shared.
+                assert.ok(near(sl.l0, prev.l1, 1e-9), `band ${i} slab ${s} left gap`);
+                assert.ok(near(sl.r0, prev.r1, 1e-9), `band ${i} slab ${s} right gap`);
+            }
+            prev = sl;
+        }
+        const first = bandSlice(g, i, 0, 1 / K), last = bandSlice(g, i, 1 - 1 / K, 1);
+        assert.ok(near(first.l0, b.left.a0, 1e-12), `band ${i} misses its left start`);
+        assert.ok(near(first.r0, b.right.a0, 1e-12), `band ${i} misses its right start`);
+        assert.ok(near(last.l1, b.left.a1, 1e-12), `band ${i} misses its left end`);
+        assert.ok(near(last.r1, b.right.a1, 1e-12), `band ${i} misses its right end`);
+        checked++;
+    }
+    assert.ok(checked > 40, `only ${checked} bands checked`);
+});
+
+test("the weave sweeps by height, and one friend alone does not", () => {
+    // PLAN section 17.7. Painted low to high, so whoever is higher at a point
+    // lands on top there -- no pairs, no crossings, no order to get right.
+    const h = createPentagrid({ container: host("sweep"), panel: host("sweepp") });
     h.gamma.setLocked(-1);
     h.gamma.setValues([0.0817, 0.3391, -0.2234, 0.1109, -0.3083]);
     const NONE = { friend0: false, friend1: false, friend2: false,
                    friend3: false, friend4: false };
-    const FIVE = ["#246c54", "#1e1e7e", "#2472cc", "#84dec0", "#fcf084"];
-    const look = (on, weave) => {
+    const look = (on, weave = true) => {
         h.setTileStyle({ outline2: true, outline3: true, outlineCut: true,
                          friendWeave: weave, ...NONE, ...on });
         h.redraw();
         const svg = h.svg()[0].svg;
         const at = svg.indexOf('id="penrose-friends"');
         const body = at < 0 ? "" : svg.slice(at, svg.indexOf("</g>", at));
-        return {
-            body,
-            clipped: [...new Set([...body.matchAll(
-                /fill="(#[0-9a-f]{6})"[^>]*clip-path/g)].map((m) => m[1]))],
-            clips: new Set([...body.matchAll(
-                /clip-path="url\(#([^)]*)\)"/g)].map((m) => m[1])).size,
-        };
+        return [...body.matchAll(/<path d="[^"]*" fill="(#[0-9a-f]{6})"/g)]
+            .map((m) => m[1]);
     };
+    const GREEN = "#246c54", BLUE = "#2472cc";
 
-    // Off: outlines in the friend colors, nothing filled, nothing clipped --
-    // Figure 9, where nothing can hide anything.
-    const flat = look({ friend0: true, friend3: true }, false);
-    assert.ok(flat.body.includes('stroke="#246c54"'), "Figure 9 did not stroke in color");
-    assert.equal(flat.clips, 0, "Figure 9 clipped something");
-
-    // On: filled in the friend colors and outlined dark, so one band can cover
-    // another at all.
-    const woven = look({ friend0: true, friend3: true }, true);
-    assert.ok(woven.body.includes('fill="#246c54"'), "the weave did not fill");
-    assert.ok(woven.body.includes("#141414"), "the weave did not outline dark");
-    assert.ok(!woven.body.includes('stroke="#246c54"'),
-              "the weave still strokes in the friend color");
-
-    // {0,3}: the cycle says 0 over 3, and 0 was painted first, so green is
-    // lifted back over mint -- one clip, and it is green that wears it.
-    assert.equal(woven.clips, 1, `{0,3} took ${woven.clips} clips`);
-    assert.deepEqual(woven.clipped, [FIVE[0]], "the wrong friend was lifted");
-
-    // {0,2}: 2 over 0 and 2 is painted later, so there is nothing to do.
-    const ok02 = look({ friend0: true, friend2: true }, true);
-    assert.equal(ok02.clips, 0, "a pair already in order was repainted anyway");
-    // {0,1}: neighbors, no crossings at all.
-    const nb = look({ friend0: true, friend1: true }, true);
-    assert.equal(nb.clips, 0, "neighbors were woven, but they never cross");
-    // {1,4}: the cycle's other early pair -- indigo lifted over yellow.
-    const p14 = look({ friend1: true, friend4: true }, true);
-    assert.equal(p14.clips, 1, `{1,4} took ${p14.clips} clips`);
-    assert.deepEqual(p14.clipped, [FIVE[1]]);
-
-    // All five: those two lifts and no others.
-    const all = look({ friend0: true, friend1: true, friend2: true,
-                       friend3: true, friend4: true }, true);
-    assert.equal(all.clips, 2, `Figure 10 took ${all.clips} clips, not two`);
-    assert.deepEqual(all.clipped.slice().sort(), [FIVE[0], FIVE[1]].sort());
-    for (const c of FIVE) assert.ok(all.body.includes(c), `friend color ${c} is missing`);
-});
-
-test("the weave fills the joints too, and clips through them", () => {
-    // Jake, 2026-11-30: "fix those problems in the roundabouts. blank or
-    // mismatching space." Two holes, both of them the joint k-gons.
-    //
-    // BLANK: the fill walked the bands only, so every junction came out as the
-    // empty triangle or pentagon that section 11.16's joint rule exists to
-    // close. MISMATCHING: a lift clipped to the under friend's BANDS, so the
-    // repaint stopped at each of its joints and the under friend's color stood
-    // in a wedge inside the over friend's band.
-    const h = createPentagrid({ container: host("joint"), panel: host("jointp") });
-    h.gamma.setLocked(-1);
-    h.gamma.setValues([0.0817, 0.3391, -0.2234, 0.1109, -0.3083]);
-    h.setTileStyle({ outline2: true, outline3: true, outlineCut: true,
-                     friendWeave: true, friend0: true, friend3: true });
-    h.redraw();
-    const svg = h.svg()[0].svg;
-    const at = svg.indexOf('id="penrose-friends"');
-    const body = svg.slice(at, svg.indexOf("</g>", at));
-    // A joint is a polygon: a closed subpath with no arc in it. A band always
-    // has arcs. So counting subpaths by that tells the two apart.
-    const shape = (d) => {
-        const subs = d.split("M").filter(Boolean);
-        return { arcs: subs.filter((x) => /A/.test(x)).length,
-                 polys: subs.filter((x) => !/A/.test(x)).length };
-    };
-    const fills = [...body.matchAll(/<path d="([^"]*)" fill="(#[0-9a-f]{6})"/g)]
-        .map((m) => ({ ...shape(m[1]), color: m[2] }));
-    assert.ok(fills.length >= 2, `only ${fills.length} filled paths`);
-    for (const f of fills) {
-        assert.ok(f.arcs > 100, `${f.color} filled ${f.arcs} bands`);
-        assert.ok(f.polys > 50,
-                  `${f.color} filled ${f.polys} joints — the roundabouts are blank`);
+    // Two friends: the slabs, each painted for both, interleaved — which is
+    // what puts a lower slice of one under a higher slice of the other.
+    const two = look({ friend0: true, friend2: true });
+    assert.ok(two.length >= 40, `only ${two.length} fills for a woven pair`);
+    assert.equal(two.length % 2, 0, "the two friends were not painted alike");
+    const slabs = two.length / 2;
+    for (let s = 0; s < slabs; s++) {
+        assert.equal(two[2 * s], GREEN, `slab ${s} did not start with friend 0`);
+        assert.equal(two[2 * s + 1], BLUE, `slab ${s} did not follow with friend 2`);
     }
-    // The stroke pass is the band arcs alone: a joint's sides are those arcs'
-    // end lines, so it has no boundary of its own to draw.
-    for (const m of body.matchAll(/<path d="([^"]*)" fill="none"/g)) {
-        assert.equal(shape(m[1]).polys, 0, "the outline pass stroked a joint");
-    }
-    // And the lift's clip carries the under friend's joints with its bands.
-    const cps = [...svg.matchAll(/<clipPath id="[^"]*"><path d="([^"]*)"/g)];
-    assert.equal(cps.length, 1, `${cps.length} clip paths for one lift`);
-    const clip = shape(cps[0][1]);
-    assert.ok(clip.arcs > 100, "the clip has no bands");
-    assert.ok(clip.polys > 50,
-              `the clip has ${clip.polys} joints — the repaint stops at each one`);
+    // Interleaved, not one friend's whole figure then the other's: friend 0
+    // is painted again AFTER friend 2 has been, many times over.
+    assert.ok(two.lastIndexOf(GREEN) > two.indexOf(BLUE),
+              "the friends were painted one after the other, not swept");
 
-    // Opaque, whatever the opacity control says: a lift repaints where the
-    // over friend has already been painted, so any alpha below 1 would make
-    // the overlap three layers deep and a shade off the same band elsewhere.
-    h.setTileStyle({ opacity: 0.4 });
-    h.redraw();
-    const dim = h.svg()[0].svg;
-    const body2 = dim.slice(dim.indexOf('id="penrose-friends"'));
-    const layer = body2.slice(0, body2.indexOf("</g>"));
-    assert.ok(!/fill-opacity/.test(layer),
-              "the weave honored the opacity control and blended at the lifts");
+    // One friend has nothing to be above or below, so it goes down whole.
+    const one = look({ friend2: true });
+    assert.deepEqual(one, [BLUE], `a lone friend took ${one.length} passes`);
+
+    // And with the weave off it is Figure 9 again: outlines, no fill at all.
+    assert.deepEqual(look({ friend0: true, friend2: true }, false), [],
+                     "Figure 9 filled something");
 });

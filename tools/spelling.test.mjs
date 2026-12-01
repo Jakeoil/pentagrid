@@ -58,7 +58,16 @@ test("no British spellings anywhere in the repo", () => {
         const rel = relative(ROOT, file);
         if (rel === SELF) continue;
         const lines = readFileSync(file, "utf8").split("\n");
+        // One escape, for one reason: a VERBATIM QUOTATION. Reitebuch writes
+        // "neighbouring shifts", and a quotation that has been respelled to
+        // pass a lint rule is not a quotation. `<!-- sic -->` on a blockquote
+        // exempts that blockquote, and nothing else — the exemption ends at
+        // the first line that is not part of it.
+        let sic = false;
         lines.forEach((line, i) => {
+            if (line.includes("<!-- sic -->")) sic = true;
+            else if (sic && !/^\s*>/.test(line)) sic = false;
+            if (sic) return;
             const low = line.toLowerCase();
             for (const [bad, good] of FORBIDDEN) {
                 if (low.includes(bad)) {

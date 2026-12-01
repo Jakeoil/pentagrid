@@ -102,8 +102,6 @@ export interface CutBand {
 }
 
 
-/** What `CutGeometry.near` found: indices into `bands` and into `joints`. */
-export interface CutNear { bands: number[]; joints: number[] }
 export interface CutGeometry {
     /** The radius every circle is drawn at. */
     r: number;
@@ -113,21 +111,6 @@ export interface CutGeometry {
     chords: CutChord[];
     /** One band per chord, in the same order. */
     bands: CutBand[];
-    /**
-     * What lies near a point — indices into `bands` and into `joints`.
-     *
-     * For the weave (§17.7), which repaints one friend's figure over a small
-     * disc at a crossing and must not walk the whole patch to find the two or
-     * three pieces that touch it. Both lists, because a band and the joint
-     * that closes it are one filled region: returning the bands alone leaves
-     * the k-gons blank, which is the hole §11.16 already had to fix once.
-     *
-     * Exact, not padded: every piece is tested against its own bounding disc —
-     * a band's is its chord's midpoint out to half a chord plus the arcs'
-     * bulge, half the width each side; a joint's is its centroid out to its
-     * farthest corner.
-     */
-    near: (x: number, y: number, r: number) => CutNear;
     /**
      * The polygon that closes each joint, in order around its vertex.
      *
@@ -142,6 +125,15 @@ export interface CutGeometry {
      * their end lines coincide and the bands already abut.
      */
     joints: CutPoint[][];
+    /**
+     * The vertex each joint closes around, in the same order as `joints`.
+     *
+     * The weave needs it: a joint's whole k-gon sits at one vertex, so it is
+     * all at that vertex's height — 2 or 3 and nothing between — and it has to
+     * be painted in the slab that height falls in rather than with the bands
+     * that ramp away from it. §17.7.
+     */
+    jointVerts: CutPoint[];
 }
 
 const TAU = 2 * Math.PI;
@@ -246,6 +238,7 @@ export function buildCuts(
     const endKey = (ci: number, side: "l" | "r", v: number) => `${ci}|${side}|${v}`;
     const angleAt = (c: CutPoint, p: CutPoint) => Math.atan2(p[1] - c[1], p[0] - c[0]);
     const joints: CutPoint[][] = [];
+    const jointVerts: CutPoint[] = [];
 
     /** Incident (chord, which end) at every vertex. */
     const around = new Map<number, { ci: number; at: number; dir: number }[]>();
@@ -302,7 +295,7 @@ export function buildCuts(
                 poly.push([C[0] + r * Math.cos(t), C[1] + r * Math.sin(t)]);
             }
         }
-        if (poly.length >= 3) joints.push(poly);
+        if (poly.length >= 3) { joints.push(poly); jointVerts.push(V); }
     }
 
     // ── past the apothem the two arcs CROSS ───────────────────────────
@@ -371,52 +364,7 @@ export function buildCuts(
         return band;
     });
 
-    // One bounding disc per piece, and one cell index over both kinds. A unit
-    // cell is the right size: the chords are unit length, so a cell holds a
-    // handful and a 3×3 sweep covers any radius up to 1.
-    interface Disc { x: number; y: number; r: number; i: number; joint: boolean }
-    const discs: Disc[] = [];
-    const bulge = Math.abs(width) / 2;              // how far an arc leaves its chord
-    chords.forEach((c, i) => {
-        discs.push({
-            x: (c.a[0] + c.b[0]) / 2, y: (c.a[1] + c.b[1]) / 2,
-            r: 0.5 + bulge, i, joint: false,
-        });
-    });
-    joints.forEach((poly, i) => {
-        let cx = 0, cy = 0;
-        for (const p of poly) { cx += p[0]; cy += p[1]; }
-        cx /= poly.length; cy /= poly.length;
-        let rad = 0;
-        for (const p of poly) rad = Math.max(rad, Math.hypot(p[0] - cx, p[1] - cy));
-        discs.push({ x: cx, y: cy, r: rad, i, joint: true });
-    });
-    let widest = 0;
-    for (const d of discs) widest = Math.max(widest, d.r);
-    const grid = new Map<string, Disc[]>();
-    for (const d of discs) {
-        const k = `${Math.floor(d.x)},${Math.floor(d.y)}`;
-        const at = grid.get(k);
-        if (at) at.push(d); else grid.set(k, [d]);
-    }
-    const near = (x: number, y: number, r: number) => {
-        // The sweep has to allow for the widest disc's center sitting that far
-        // outside the query; the per-disc test below is what decides.
-        const sweep = r + widest;
-        const out = { bands: [] as number[], joints: [] as number[] };
-        const x0 = Math.floor(x - sweep), x1 = Math.floor(x + sweep);
-        const y0 = Math.floor(y - sweep), y1 = Math.floor(y + sweep);
-        for (let gx = x0; gx <= x1; gx++) {
-            for (let gy = y0; gy <= y1; gy++) {
-                for (const d of grid.get(`${gx},${gy}`) ?? []) {
-                    if (Math.hypot(d.x - x, d.y - y) > r + d.r) continue;
-                    (d.joint ? out.joints : out.bands).push(d.i);
-                }
-            }
-        }
-        return out;
-    };
-    return { r, circles: centers.pts, chords, bands, joints, near };
+    return { r, circles: centers.pts, chords, bands, joints, jointVerts };
 }
 
 /**
@@ -454,4 +402,80 @@ export function outlineChords(
         }
     }
     return out;
+}
+
+/** Where a slab cuts one band: the four arc angles its outline runs between. */
+export interface CutSlice { l0: number; l1: number; r0: number; r1: number }
+
+/**
+ * The part of one band between two points along its chord — PLAN §17.7.
+ *
+ * The weave paints by height, and a band's height is a straight ramp from the
+ * level-2 vertex at one end to the level-3 vertex at the other. So the
+ * material at heights [2+t0, 2+t1] is the part of the band between the two
+ * lines perpendicular to its chord at `t0` and `t1`, and this finds where
+ * those lines cross each of the band's two arcs.
+ *
+ * Solved rather than approximated, so the arcs stay arcs: a line perpendicular
+ * to the chord at distance d from the circle's center along the chord meets a
+ * circle of radius R where cos(θ − φ) = d/R, φ being the chord's own
+ * direction. Of the two roots the one lying on the 36° arc is taken.
+ *
+ * `t` runs from `chords[ci].a` to `chords[ci].b`; a caller whose level-2 end
+ * is `b` passes the complementary range. Returns null for a band past the
+ * pinch, where the two arcs cross and the band is three pieces rather than a
+ * strip — that is beyond the width any weave is readable at.
+ */
+export function bandSlice(
+    g: CutGeometry, ci: number, t0: number, t1: number,
+): CutSlice | null {
+    const b = g.bands[ci], c = g.chords[ci];
+    if (!b || !c || b.tips) return null;
+    const ax = c.a[0], ay = c.a[1];
+    const dx = c.b[0] - ax, dy = c.b[1] - ay;
+    const len = Math.hypot(dx, dy);
+    if (!(len > 0) || !(g.r > 0)) return null;
+    const ux = dx / len, uy = dy / len;
+    const phi = Math.atan2(uy, ux);
+
+    /** Where along the chord an angle on `arc` sits — 0 at `a`, 1 at `b`. */
+    const along = (arc: CutArc, th: number): number => {
+        const C = g.circles[arc.ci];
+        const px = C[0] + g.r * Math.cos(th), py = C[1] + g.r * Math.sin(th);
+        return ((px - ax) * ux + (py - ay) * uy) / len;
+    };
+
+    /** The angle on `arc` where the perpendicular at `t` crosses it. */
+    const cut = (arc: CutArc, t: number): number => {
+        // The ends of the band are the ends of its arcs, whatever `t` they
+        // fall at — the first and last slabs must reach them exactly or the
+        // sweep leaves a gap where the band meets its joint.
+        if (t <= 0) return arc.a0;
+        if (t >= 1) return arc.a1;
+        // An arc does NOT span the whole chord: it is trimmed where the
+        // neighbor's circle cuts in, so it starts a little past the vertex at
+        // one end and can overshoot it at the other. Outside its own range
+        // the answer is the end it ran out at, not a guess.
+        const tA = along(arc, arc.a0), tB = along(arc, arc.a1);
+        if (t <= Math.min(tA, tB)) return tA <= tB ? arc.a0 : arc.a1;
+        if (t >= Math.max(tA, tB)) return tA <= tB ? arc.a1 : arc.a0;
+        const C = g.circles[arc.ci];
+        const px = ax + t * dx, py = ay + t * dy;
+        const rhs = ((px - C[0]) * ux + (py - C[1]) * uy) / g.r;
+        if (!(rhs >= -1 && rhs <= 1)) return arc.a0 + (arc.a1 - arc.a0) * t;
+        const d = Math.acos(rhs);
+        // Both roots, each unrolled onto the arc's own direction of travel;
+        // the one that lands inside its span is the crossing.
+        const lo = Math.min(arc.a0, arc.a1), hi = Math.max(arc.a0, arc.a1);
+        for (const cand of [phi + d, phi - d]) {
+            let s = arc.a0 + norm(cand - arc.a0);
+            if (s > hi + 1e-9) s -= TAU;
+            if (s >= lo - 1e-9 && s <= hi + 1e-9) return s;
+        }
+        return arc.a0 + (arc.a1 - arc.a0) * t;        // numerically off the arc
+    };
+    return {
+        l0: cut(b.left, t0), l1: cut(b.left, t1),
+        r0: cut(b.right, t0), r1: cut(b.right, t1),
+    };
 }

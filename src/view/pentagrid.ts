@@ -27,9 +27,9 @@ import type { SvgExportOptions, SvgFile } from "../svg/export.js";
 import { addSetupButtons } from "./controls.js";
 import type { SetupButton } from "./controls.js";
 import { createStage, wantsShow, SHOW_PARAM } from "./present.js";
-import { buildCuts, outlineChords, CUT_WIDTH_MIN, CUT_WIDTH_MAX, CUT_WIDTH_LENS }
-    from "../geometry/cuts.js";
-import type { CutArc, CutBand, CutNear, CutPoint } from "../geometry/cuts.js";
+import { buildCuts, bandSlice, outlineChords,
+         CUT_WIDTH_MIN, CUT_WIDTH_MAX, CUT_WIDTH_LENS } from "../geometry/cuts.js";
+import type { CutArc, CutBand, CutPoint, CutSlice } from "../geometry/cuts.js";
 import type { Stage } from "./present.js";
 import { FIELDS, format } from "../state/inventory.js";
 import { NO_FEATURES, TILE_DEFAULTS, GRID_DEFAULTS } from "../state/defaults.js";
@@ -4299,6 +4299,52 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         tc.closePath();
     }
 
+    /** One slab's slice of a band — the same shape as a whole band, cut short. */
+    function cutSlicePath(
+        tc: CanvasRenderingContext2D, cuts: ReturnType<typeof buildCuts>,
+        b: CutBand, sl: CutSlice, R: number, cx: number, cy: number,
+    ) {
+        const at = (a: CutArc, t: number): [number, number] => {
+            const c = cuts.circles[a.ci];
+            return mathToScreen(c[0] + cuts.r * Math.cos(t),
+                                c[1] + cuts.r * Math.sin(t), cx, cy);
+        };
+        const seg = (a: CutArc, t0: number, t1: number) => {
+            const c = cuts.circles[a.ci];
+            const [sx, sy] = mathToScreen(c[0], c[1], cx, cy);
+            tc.arc(sx, sy, R, -t0, -t1, t1 > t0);
+        };
+        const [x0, y0] = at(b.left, sl.l0);
+        tc.moveTo(x0, y0);
+        seg(b.left, sl.l0, sl.l1);
+        const [x1, y1] = at(b.right, sl.r1);
+        tc.lineTo(x1, y1);
+        seg(b.right, sl.r1, sl.r0);
+        tc.closePath();
+    }
+
+    /**
+     * A slice's two arcs, for stroking — and ONLY the arcs.
+     *
+     * The cross-cuts at the slab boundaries are not boundaries of anything:
+     * they are where the sweep chopped the band, not where the material ends.
+     * Stroke them and the figure comes out rungbed like a ladder.
+     */
+    function cutSliceArcs(
+        tc: CanvasRenderingContext2D, cuts: ReturnType<typeof buildCuts>,
+        b: CutBand, sl: CutSlice, R: number, cx: number, cy: number,
+    ) {
+        for (const [a, t0, t1] of [[b.left, sl.l0, sl.l1],
+                                   [b.right, sl.r0, sl.r1]] as const) {
+            const c = cuts.circles[a.ci];
+            const [sx, sy] = mathToScreen(c[0], c[1], cx, cy);
+            const [x, y] = mathToScreen(c[0] + cuts.r * Math.cos(t0),
+                                        c[1] + cuts.r * Math.sin(t0), cx, cy);
+            tc.moveTo(x, y);
+            tc.arc(sx, sy, R, -t0, -t1, t1 > t0);
+        }
+    }
+
     /**
      * All five friends' outlines, each in its own color — PLAN §17.7.
      *
@@ -4328,7 +4374,33 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         k: number;
         cuts: ReturnType<typeof buildCuts>;
         level: Map<string, number>;
+        /** Per band: true when the chord's `a` end is the level-3 one. */
+        flip: boolean[];
+        /** Per joint: the level of the vertex it closes around, 2 or 3. */
+        jointLevel: number[];
+        /** Per slab, per band: the slice to paint, or null past the pinch. */
+        slices: (CutSlice | null)[][];
     }
+
+    /**
+     * How finely the weave sweeps the height — PLAN §17.7.
+     *
+     * The picture is painted low to high, and two strands can only come out
+     * in the wrong order where their heights differ by less than one slab.
+     * A band ramps the whole way from 2 to 3 along its length, so a slab is
+     * 1/24 of an edge: about four screen pixels at the zoom the weave is
+     * worth looking at, and the error is a sliver of that.
+     */
+    const WEAVE_SLABS = 24;
+    /**
+     * How far each slice reaches into the next slab.
+     *
+     * Two slices of one band abut along a cut that is not an edge of
+     * anything, and abutting fills leave an antialiased hairline. A hair of
+     * overlap closes it; it is the same color on both sides, and 0.4% of an
+     * edge is far below anything it could wrongly cover.
+     */
+    const WEAVE_SEAM = 0.004;
     let friendCache: FriendCuts[] | null = null;
     let friendKey = "";
     function friendCuts(): FriendCuts[] {
@@ -4376,111 +4448,29 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                               vertexIndex(r.kTuples[i]) - lo + 1);
                 }
             }
-            out.push({ k, cuts: buildCuts(chords, tileStyle.cutWidth), level });
+            const cuts = buildCuts(chords, tileStyle.cutWidth);
+            // Which way each band ramps, and where each joint sits — both
+            // read off `level`, and both fixed geometry, so the sweep can
+            // have them once rather than per frame.
+            const vkey = (p: readonly number[]) =>
+                `${p[0].toFixed(5)},${p[1].toFixed(5)}`;
+            const flip = cuts.chords.map(
+                (c) => (level.get(vkey(c.a)) ?? 2) > (level.get(vkey(c.b)) ?? 3));
+            const jointLevel = cuts.jointVerts.map((v) => level.get(vkey(v)) ?? 2.5);
+            const slices: (CutSlice | null)[][] = [];
+            for (let sl = 0; sl < WEAVE_SLABS; sl++) {
+                const u0 = sl / WEAVE_SLABS;
+                const u1 = Math.min(1, (sl + 1) / WEAVE_SLABS + WEAVE_SEAM);
+                slices.push(cuts.bands.map((_, i) => bandSlice(
+                    cuts, i,
+                    flip[i] ? 1 - u1 : u0,
+                    flip[i] ? 1 - u0 : u1,
+                )));
+            }
+            out.push({ k, cuts, level, flip, jointLevel, slices });
         }
         friendCache = out;
         return out;
-    }
-
-    /**
-     * Where two friends' bands cross, and which of them is on top — §17.7.
-     *
-     * The paper's rule, under its Figure 9: *"At all edge crossings for all
-     * pairs of tilings, the information about which edge is on top is induced
-     * by **linear interpolation of vertex heights along the edges**."* Every
-     * drawn edge runs from a level-2 vertex to a level-3 one, so its height is
-     * a straight ramp; interpolate both at the crossing and the larger wins.
-     *
-     * Only pairs are ever needed. Measured, 319 of 319 crossings on a patch
-     * involve exactly **two** friends and never three — so there is no
-     * three-way tangle to resolve and no A-over-B-over-C-over-A cycle can
-     * exist. That is what lets the weave be done by repainting rather than by
-     * cutting every band into pieces.
-     */
-    interface Cross { x: number; y: number; over: number; under: number }
-    let weaveCache: Cross[] | null = null;
-    let weaveKey = "";
-    function friendCrossings(): Cross[] {
-        const all = friendCuts();
-        const key = friendKey + "|" + all.map((f) => f.k).join("");
-        if (weaveCache && key === weaveKey) return weaveCache;
-        weaveKey = key;
-        const out: Cross[] = [];
-        const vk = (p: readonly [number, number]) =>
-            `${p[0].toFixed(5)},${p[1].toFixed(5)}`;
-        for (let i = 0; i < all.length; i++) {
-            for (let j = i + 1; j < all.length; j++) {
-                const A = all[i], B = all[j];
-                for (const e of A.cuts.chords) {
-                    for (const f of B.cuts.chords) {
-                        // Cheap reject first: a unit chord cannot reach a chord
-                        // whose start is more than two units away.
-                        if (Math.abs(e.a[0] - f.a[0]) > 2
-                            || Math.abs(e.a[1] - f.a[1]) > 2) continue;
-                        const x1 = e.a[0], y1 = e.a[1], x2 = e.b[0], y2 = e.b[1];
-                        const x3 = f.a[0], y3 = f.a[1], x4 = f.b[0], y4 = f.b[1];
-                        const d = (x2 - x1) * (y4 - y3) - (y2 - y1) * (x4 - x3);
-                        if (Math.abs(d) < 1e-12) continue;          // parallel
-                        const t = ((x3 - x1) * (y4 - y3) - (y3 - y1) * (x4 - x3)) / d;
-                        const u = ((x3 - x1) * (y2 - y1) - (y3 - y1) * (x2 - x1)) / d;
-                        if (t < 1e-9 || t > 1 - 1e-9) continue;     // interior only
-                        if (u < 1e-9 || u > 1 - 1e-9) continue;
-                        const ha = (A.level.get(vk(e.a)) ?? 0)
-                            + t * ((A.level.get(vk(e.b)) ?? 0) - (A.level.get(vk(e.a)) ?? 0));
-                        const hb = (B.level.get(vk(f.a)) ?? 0)
-                            + u * ((B.level.get(vk(f.b)) ?? 0) - (B.level.get(vk(f.a)) ?? 0));
-                        if (Math.abs(ha - hb) < 1e-9) continue;     // a tie draws itself
-                        out.push({
-                            x: x1 + t * (x2 - x1), y: y1 + t * (y2 - y1),
-                            over: ha > hb ? A.k : B.k,
-                            under: ha > hb ? B.k : A.k,
-                        });
-                    }
-                }
-            }
-        }
-        weaveCache = out;
-        return out;
-    }
-
-    /**
-     * The same verdicts, reduced to one per PAIR of friends — and measured,
-     * that is all there ever is. §17.7.
-     *
-     * Three facts, found 2026-11-30 by walking every crossing of every pair,
-     * and holding both on the Penrose class and off it (checked at 1/4):
-     *
-     * 1. **Neighbors never cross.** The pairs {k, k+1} — the five of them,
-     *    0-4 included — have no crossing anywhere in the patch. Their cut
-     *    lines run alongside each other and never meet, which is the same
-     *    "neighbors share gap +1" that the index windows showed.
-     * 2. **Every other pair crosses, and one friend takes every crossing.**
-     *    For {k, k+2}, k+2 is over k at every single crossing — 212 of 212,
-     *    209 of 209, and so on. Not a majority: all of them.
-     * 3. **Each crossing cuts both edges in the golden ratio.** The heights
-     *    are always 2 + φ⁻² = 2.3820 and 2 + φ⁻¹ = 2.6180, never anything
-     *    else, so the verdict is the same everywhere by construction rather
-     *    than by accident.
-     *
-     * Which makes the five **cyclically** interlocked: 2 over 0, 4 over 2,
-     * 1 over 4, 3 over 1, 0 over 3. There is no order to paint them in that
-     * gets it right — the relation has a cycle, so SOME pair always has to be
-     * fixed after the fact. That is the link in Reitebuch's title, and it is
-     * why the weave cannot be a sort.
-     *
-     * `mixed` is for the case the measurement says does not arise; the
-     * per-crossing path stays available for it rather than being assumed away.
-     */
-    interface WeavePair { over: number; under: number; mixed: boolean }
-    function weavePairs(): WeavePair[] {
-        const by = new Map<string, WeavePair>();
-        for (const c of friendCrossings()) {
-            const key = c.over < c.under ? `${c.over},${c.under}` : `${c.under},${c.over}`;
-            const had = by.get(key);
-            if (!had) by.set(key, { over: c.over, under: c.under, mixed: false });
-            else if (had.over !== c.over) had.mixed = true;
-        }
-        return [...by.values()];
     }
 
     function drawFriends(tc: CanvasRenderingContext2D, cx: number, cy: number) {
@@ -4493,120 +4483,100 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         tc.lineCap = "round";
         tc.lineJoin = "round";
 
-        /**
-         * One friend, whole or reduced to the pieces `only` names.
-         *
-         * The fill is the bands AND their joints in one nonzero path — the
-         * same way `drawCuts` does it, because they are one region and
-         * filling only the bands leaves the k-gons blank. The outline is the
-         * band arcs alone: a joint's sides are those arcs' end lines, so it
-         * has no boundary of its own to stroke.
-         */
-        const paint = (f: FriendCuts, only?: CutNear) => {
-            const R = f.cuts.r * scale;
-            if (R <= 0) return;
-            const bands = only
-                ? only.bands.map((i) => f.cuts.bands[i]).filter(Boolean)
-                : f.cuts.bands;
-            const joints = only
-                ? only.joints.map((i) => f.cuts.joints[i]).filter(Boolean)
-                : f.cuts.joints;
-            if (!bands.length && !joints.length) return;
-            const color = CUT_COLORS[FRIEND_COLORS[f.k]];
-            if (weave) {
-                // OPAQUE, and deliberately not `tileStyle.opacity`. Two
-                // reasons, and the second is the one that bit. Transparency
-                // defeats a weave — you cannot read which strand is on top
-                // through it, which is half of Jake's complaint about Figure
-                // 8: *"Some parts cover (opaquely or transparently) the other
-                // colors parts."* And a lift repaints the over friend where it
-                // has already been painted once, so at any alpha below 1 the
-                // overlap would come out three layers deep and a shade off
-                // from the same band elsewhere.
-                tc.fillStyle = color;
+        if (!weave) {
+            // Figure 9: outlines alone, each in its own color. Nothing can
+            // hide anything, so there is nothing to decide.
+            for (const f of all) {
+                const R = f.cuts.r * scale;
+                if (R <= 0) continue;
+                tc.strokeStyle = CUT_COLORS[FRIEND_COLORS[f.k]];
                 tc.beginPath();
-                for (const b of bands) cutBandPath(tc, f.cuts, b, R, cx, cy);
-                for (const poly of joints) cutJointPath(tc, poly, cx, cy);
-                tc.fill();
-                tc.strokeStyle = "#141414";
-            } else {
-                tc.strokeStyle = color;
+                for (const b of f.cuts.bands) cutArcPath(tc, f.cuts, b, R, cx, cy);
+                tc.stroke();
             }
-            tc.beginPath();
-            for (const b of bands) cutArcPath(tc, f.cuts, b, R, cx, cy);
-            tc.stroke();
-        };
+            tc.restore();
+            return;
+        }
 
-        // Painted in friend order, so a higher index lands on top by default.
-        for (const f of all) paint(f);
-
-        // And then the weave: wherever the band that should be ON TOP was
-        // painted FIRST, repaint it over a small disc at the crossing. Only
-        // those need fixing — the rest already came out in the right order.
+        // ── the weave: paint by height, low to high ───────────────────────
         //
-        // Repainting rather than cutting every band into pieces is what the
-        // "never more than two at a crossing" measurement buys (§17.7): with
-        // no third party there is nothing a local repaint can get wrong.
-        if (weave) {
-            const byK = new Map(all.map((f) => [f.k, f]));
-            /** The over friend, repainted inside whatever is clipped. */
-            const lift = (over: FriendCuts, only?: CutNear) => {
-                tc.clip();
-                paint(over, only);
-            };
-            for (const v of weavePairs()) {
-                // Painted in friend order, so the higher index is already on
-                // top and only the other direction needs anything done.
-                if (v.over > v.under) continue;
-                const over = byK.get(v.over), under = byK.get(v.under);
-                if (!over || !under) continue;
+        // Reitebuch's rule is *"linear interpolation of vertex heights along
+        // the edges"*, and height is a plain number at every point of the
+        // figure: a band ramps from the 2 at one end to the 3 at the other,
+        // and a joint k-gon sits at one vertex and so is all at that vertex's
+        // own level. Whoever is higher at a point is on top there.
+        //
+        // Which makes the whole thing a painter's sweep and nothing else. No
+        // pairs, no crossings, no order to get right: paint the material at
+        // height 2 first and the material at height 3 last, and every overlap
+        // comes out correct on its own — two friends, three, or five.
+        //
+        // The first version resolved CHORD CROSSINGS instead, and that was
+        // the wrong unit. The crossings are a measure-zero slice of the
+        // material; the picture is made of bands, and they overlap over
+        // AREAS. Measured on a patch, every one of the ten pairs overlaps and
+        // every one is mixed — 88/12 for a neighbor pair, 42/58 for a
+        // non-neighbor — and three friends' material overlaps in about a
+        // twentieth of it. Resolving the crossings alone left eight of the
+        // ten pairs with no weave at all. Jake, 2026-12-01: *"Many do not
+        // show weaving. Shouldn't they all."* They should, and the paper says
+        // so: *"the edge graphs of all pairs of tilings are linked into each
+        // other."*
+        const slab = (lv: number) => lv >= 2.5 ? WEAVE_SLABS - 1 : 0;
+        // One friend has nothing to be above or below, so it goes down whole:
+        // the sweep would draw it in two dozen pieces to the same picture.
+        const sweep = all.length > 1 ? WEAVE_SLABS : 1;
+        for (let s = 0; s < sweep; s++) {
+            for (const f of all) {
+                const R = f.cuts.r * scale;
+                if (R <= 0) continue;
+                const cut = sweep > 1 ? f.slices[s] : null;
+                let any = false;
 
-                if (!v.mixed) {
-                    // The whole pair at once, clipped to the UNDER friend's
-                    // own bands: that region is exactly where the painting
-                    // order came out wrong, so repainting the over friend
-                    // through it is the fix with no radius to tune. Nothing
-                    // else is at risk inside it — a point in three bands
-                    // would be a triple crossing, and there are none.
-                    tc.save();
-                    const Ru = under.cuts.r * scale;
-                    tc.beginPath();
-                    for (const b of under.cuts.bands) {
-                        cutBandPath(tc, under.cuts, b, Ru, cx, cy);
+                tc.fillStyle = CUT_COLORS[FRIEND_COLORS[f.k]];
+                tc.beginPath();
+                for (let i = 0; i < f.cuts.bands.length; i++) {
+                    const sl = cut?.[i];
+                    if (sl) {
+                        cutSlicePath(tc, f.cuts, f.cuts.bands[i], sl, R, cx, cy);
+                        any = true;
+                    } else if (!cut || s === WEAVE_SLABS >> 1) {
+                        // Past the pinch the band is three pieces rather than
+                        // a strip and will not slice; it goes down whole, at
+                        // the middle of its own range. Those widths are far
+                        // past anything the weave is readable at.
+                        cutBandPath(tc, f.cuts, f.cuts.bands[i], R, cx, cy);
+                        any = true;
                     }
-                    // Its joints as well. Left out, the repaint stopped at
-                    // every k-gon and the under friend's color showed through
-                    // in a wedge — Jake, 2026-11-30: "blank or mismatching
-                    // space." The under friend's figure is bands AND joints.
-                    for (const poly of under.cuts.joints) {
-                        cutJointPath(tc, poly, cx, cy);
-                    }
-                    lift(over);
-                    tc.restore();
-                    continue;
                 }
+                // A joint is all at its vertex's level, so it belongs at one
+                // end of the sweep or the other — never in between.
+                for (let j = 0; j < f.cuts.joints.length; j++) {
+                    if (cut && slab(f.jointLevel[j]) !== s) continue;
+                    cutJointPath(tc, f.cuts.joints[j], cx, cy);
+                    any = true;
+                }
+                if (!any) continue;
+                // OPAQUE, not `tileStyle.opacity`: you cannot read which
+                // strand is on top through a transparent one, which is half
+                // of Jake's complaint about Figure 8 — *"Some parts cover
+                // (opaquely or transparently) the other colors parts."*
+                tc.fill();
 
-                // The general rule, crossing by crossing, for a pair the two
-                // friends split. A disc wide enough to cover the overlap and
-                // no wider: bands crossing at θ overlap along each by
-                // width/sin θ, and θ is a multiple of 36°, so 1.5 × the width
-                // does it; crossings sit about 0.5 apart, so a much larger
-                // disc would lift a neighbor too.
-                const rad = Math.max(0.1, Math.abs(tileStyle.cutWidth) * 1.5);
-                // What can reach the disc: the disc, plus how far an arc
-                // bulges off its chord — which `near` allows for itself, out
-                // of each piece's own bounding disc.
-                for (const c of friendCrossings()) {
-                    if (c.over !== v.over || c.under !== v.under) continue;
-                    const near = over.cuts.near(c.x, c.y, rad);
-                    if (!near.bands.length && !near.joints.length) continue;
-                    tc.save();
-                    const [sx, sy] = mathToScreen(c.x, c.y, cx, cy);
-                    tc.beginPath();
-                    tc.arc(sx, sy, rad * scale, 0, 2 * Math.PI);
-                    lift(over, near);
-                    tc.restore();
+                // The arcs of this slab's slices, and only the arcs: a slab
+                // boundary is where the sweep cut the band, not where the
+                // material ends, so stroking it would rung the figure like a
+                // ladder.
+                tc.strokeStyle = "#141414";
+                tc.beginPath();
+                for (let i = 0; i < f.cuts.bands.length; i++) {
+                    const sl = cut?.[i];
+                    if (sl) cutSliceArcs(tc, f.cuts, f.cuts.bands[i], sl, R, cx, cy);
+                    else if (!cut || s === WEAVE_SLABS >> 1) {
+                        cutArcPath(tc, f.cuts, f.cuts.bands[i], R, cx, cy);
+                    }
                 }
+                tc.stroke();
             }
         }
         tc.restore();
