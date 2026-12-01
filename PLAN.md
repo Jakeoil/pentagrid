@@ -10021,6 +10021,80 @@ height band and genuinely interleave rather than stack. That is what makes it
 a weave and not five sheets, and it is what makes two friends' heights
 comparable at a crossing at all.
 
+### 17.8 A friend switch names a FIGURE, not an offset — MEASURED (Jake, 2026-12-01)
+
+Jake, on the first five-friend build: *"Your c = 0 (deca?) is drawn
+incorrectly."* It was drawn correctly and **labeled** wrongly, and the
+distinction is the whole of this section.
+
+#### The rule
+
+A friend's figure is fixed by its index-sum **window** — window {n+1…n+4} is
+figure n, with the deca at 0 — exactly as §17.1's table has it. The window
+slides with the **whole part** of Σγ. Measured, four sums, every offset:
+
+```
+Σγ =  0    c0→deca   c1→sun    c2→star   c3→star′  c4→sun′
+Σγ =  1    c0→sun    c1→star   c2→star′  c3→sun′   c4→deca
+Σγ =  2    c0→star   c1→star′  c2→sun′   c3→deca   c4→sun
+Σγ = -1    c0→sun′   c1→deca   c2→sun    c3→star   c4→star′
+```
+
+> **figure n = (c + Σγ) mod 5**, where c is the friend's offset, γ + c/5.
+
+All of these are Penrose. The LI class is Σγ **mod 1**, so the integer part
+changes nothing about the tiling's class and everything about where the window
+sits — it is §17.6's **translation** progression, the 5-cycle, surfacing in the
+labels. `reduce()` does not interfere: it subtracts a whole number from every
+γⱼ at once, moving the window by 5 and the name by 0.
+
+So a name pinned to an offset is right at Σγ = 0 and wrong at every other sum.
+Jake was on a Σγ = 1 view, where the deca had moved to c = 4 and our `deca`
+switch was drawing the sun. His reading of the five panels was exact:
+
+```
+color        green   indigo   blue     mint     yellow
+we drew      sun     star     star′    sun′     deca   ← "interesting"
+we labeled   deca    sun      star     star′    sun′
+```
+
+#### What was built
+
+`friendCuts()` reads the window off the anchor friend, `n = (lo − 1) mod 5`,
+and a switch for figure *n* builds the offset `(n − anchor) mod 5`. Each built
+friend is then named off **its own** window rather than off the switch, so the
+color follows the figure even if the one-per-offset progression ever failed.
+
+The invariant, and the test: **γ + 1/5 in every component re-indexes the same
+five tilings** — γ′ + c/5 = γ + (c+1)/5 — and raises Σγ by one. So every
+figure keeps its identity and changes its offset, and a switch that names the
+figure must draw the *identical* path before and after. It does; pinned to the
+offset it draws its neighbor, which the test checks by reverting the mapping.
+
+#### The colors, from Figure 7
+
+Jake's reading of the paper's five panels, rotation corrected — his anchors:
+*"my star and sun look like they are sitting on their bases. The diagrams sun
+and star look like they're pointing to the right."*
+
+| figure | deca | sun | star | star′ | sun′ |
+| --- | --- | --- | --- | --- | --- |
+| n | 0 | 1 | 2 | 3 | 4 |
+| color | indigo | blue | mint | yellow | green |
+
+`FRIEND_COLORS` is indexed by **figure**, not by offset. Which is also why the
+paper's panels look rotated against ours: Reitebuch's five are *his* offsets at
+a γ whose sum is ≡ 4 (mod 5) relative to ours, his colors pinned to his index
+as ours were to ours. Keying both to the figure is what makes the two agree at
+any γ.
+
+#### Still open
+
+The deca's center draws as an empty decagon — the ambiguous-tile hole at the
+singular point. Jake: *"deca orientation is off, but ours is acceptable (when
+we learn to draw it right…)"*. Not an orientation problem and not part of this
+change; it belongs with §17.2's cartwheel.
+
 ### 17.4 Open
 
 - ~~Are the cartwheel's configurations ten?~~ §17.2d: ten, the D₁₀ orbit of a

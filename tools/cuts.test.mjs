@@ -472,7 +472,10 @@ test("all five friends draw at once, each in its own color — Figure 9", () => 
         const at = svg.indexOf('id="penrose-friends"');
         return at < 0 ? "" : svg.slice(at, svg.indexOf("</g>", at));
     };
-    const FIVE = ["#246c54", "#1e1e7e", "#2472cc", "#84dec0", "#fcf084"];
+    // Figure 7's colors, by FIGURE: deca indigo, sun blue, star mint,
+    // star' yellow, sun' green. At sum(gamma) = 0 the friend offset and the
+    // figure coincide, so this doubles as the offset order here.
+    const FIVE = ["#1e1e7e", "#2472cc", "#84dec0", "#fcf084", "#246c54"];
 
     const ALL = { friend0: true, friend1: true, friend2: true,
                   friend3: true, friend4: true };
@@ -802,7 +805,7 @@ test("the weave sweeps by height, and one friend alone does not", () => {
         return [...body.matchAll(/<path d="[^"]*" fill="(#[0-9a-f]{6})"/g)]
             .map((m) => m[1]);
     };
-    const GREEN = "#246c54", BLUE = "#2472cc";
+    const DECA = "#1e1e7e", STAR = "#84dec0";      // friend0, friend2 — Figure 7
 
     // Two friends: the slabs, each painted for both, interleaved — which is
     // what puts a lower slice of one under a higher slice of the other.
@@ -811,19 +814,88 @@ test("the weave sweeps by height, and one friend alone does not", () => {
     assert.equal(two.length % 2, 0, "the two friends were not painted alike");
     const slabs = two.length / 2;
     for (let s = 0; s < slabs; s++) {
-        assert.equal(two[2 * s], GREEN, `slab ${s} did not start with friend 0`);
-        assert.equal(two[2 * s + 1], BLUE, `slab ${s} did not follow with friend 2`);
+        assert.equal(two[2 * s], DECA, `slab ${s} did not start with friend 0`);
+        assert.equal(two[2 * s + 1], STAR, `slab ${s} did not follow with friend 2`);
     }
     // Interleaved, not one friend's whole figure then the other's: friend 0
     // is painted again AFTER friend 2 has been, many times over.
-    assert.ok(two.lastIndexOf(GREEN) > two.indexOf(BLUE),
+    assert.ok(two.lastIndexOf(DECA) > two.indexOf(STAR),
               "the friends were painted one after the other, not swept");
 
     // One friend has nothing to be above or below, so it goes down whole.
     const one = look({ friend2: true });
-    assert.deepEqual(one, [BLUE], `a lone friend took ${one.length} passes`);
+    assert.deepEqual(one, [STAR], `a lone friend took ${one.length} passes`);
 
     // And with the weave off it is Figure 9 again: outlines, no fill at all.
     assert.deepEqual(look({ friend0: true, friend2: true }, false), [],
                      "Figure 9 filled something");
+});
+
+test("a friend switch names the FIGURE, and the figure slides with the sum", () => {
+    // Jake, 2026-12-01, looking at a sum(gamma) = 1 view: "Your c=0 (deca?) is
+    // drawn incorrectly." It was drawn correctly and LABELED wrongly.
+    //
+    // A friend's figure is fixed by its index-sum window -- window {n+1..n+4}
+    // is figure n, 0 being the deca -- and the window slides with the whole
+    // part of sum(gamma). Measured: friend c shows figure (c + sum) mod 5. All
+    // of these are Penrose; the LI class is sum(gamma) mod 1, and it is the
+    // INTEGER part that rotates the names. So pinning a name to an offset is
+    // right at sum = 0 and wrong everywhere else. PLAN section 17.8.
+    const window = (gamma) => {
+        const model = { n: 5, directions: makeDirections(true), gamma };
+        const rhombs = collectRhombs(model, { xMin: -4, xMax: 4, yMin: -4, yMax: 4 });
+        const crowd = new Map();
+        for (const r of rhombs) {
+            const kk = `${r.x0.toFixed(6)},${r.y0.toFixed(6)}`;
+            crowd.set(kk, (crowd.get(kk) ?? 0) + 1);
+        }
+        let lo = Infinity;
+        for (const r of rhombs) {
+            if ((crowd.get(`${r.x0.toFixed(6)},${r.y0.toFixed(6)}`) ?? 0) > 1) continue;
+            for (const K of r.kTuples) lo = Math.min(lo, vertexIndex(K));
+        }
+        return lo;
+    };
+    const base = [0.0817, 0.3391, -0.2234, 0.1109, -0.3083];   // sum 0
+    for (const bump of [0, 1, 2, -1]) {
+        const g = base.slice();
+        g[0] += bump;
+        for (let c = 0; c < 5; c++) {
+            const lo = window(g.map((v) => v + c / 5));
+            assert.equal(((lo - 1) % 5 + 5) % 5, ((c + bump) % 5 + 5) % 5,
+                         `sum ${bump}: friend ${c} is not figure ${c + bump}`);
+        }
+    }
+
+    // And the view follows it, exactly. Adding 1/5 to EVERY component
+    // re-indexes the same five tilings -- gamma' + c/5 = gamma + (c+1)/5 --
+    // and raises the sum by one, so every figure keeps its identity and
+    // changes its offset. A switch that names the figure must therefore draw
+    // the IDENTICAL path before and after; one pinned to the offset draws its
+    // neighbor instead.
+    const draw = (gamma, on) => {
+        const h = createPentagrid({ container: host("nm" + on), panel: host("np" + on) });
+        h.gamma.setLocked(-1);
+        h.gamma.setValues(gamma);
+        h.setTileStyle({ outline2: true, outline3: true, outlineCut: true,
+                         friendWeave: false, friend0: false, friend1: false,
+                         friend2: false, friend3: false, friend4: false,
+                         [`friend${on}`]: true });
+        h.setView({ scale: 60, x: 0, y: 0 });
+        h.redraw();
+        const svg = h.svg()[0].svg;
+        const at = svg.indexOf('id="penrose-friends"');
+        assert.ok(at > 0, "the friends layer did not draw");
+        return svg.slice(at, svg.indexOf("</g>", at));
+    };
+    const step = base.map((v) => v + 1 / 5);          // sum 0 -> sum 1
+    const deca = draw(base, 0), decaAgain = draw(step, 0);
+    assert.equal(decaAgain, deca,
+                 "the deca switch drew a different tiling once the sum moved — "
+                 + "it is pinned to the offset, not to the figure");
+    // Not vacuous: the neighboring figure is a different drawing, and the
+    // deca wears Figure 7's indigo rather than a neighbor's color.
+    assert.notEqual(draw(base, 1), deca, "deca and sun drew the same thing");
+    assert.ok(deca.includes('stroke="#1e1e7e"'), "the deca is not indigo");
+    assert.ok(draw(base, 1).includes('stroke="#2472cc"'), "the sun is not blue");
 });

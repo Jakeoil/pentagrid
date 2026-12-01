@@ -4205,8 +4205,17 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
      * ones, which is the usual anti-aliasing trap.
      */
     /** Figure 7's order: friend k takes the k-th color. §17.3's table. */
+    /**
+     * Figure 7's own colors, by FIGURE — PLAN §17.8.
+     *
+     * Read off the paper's five panels: deca indigo, sun blue, star mint,
+     * star′ yellow, sun′ green. Indexed by the figure's name, NOT by the
+     * friend offset, because those two are not the same thing — see
+     * `friendCuts`. Jake, 2026-12-01: *"our goal is to have the five patterns
+     * match their colors in the document's example."*
+     */
     const FRIEND_COLORS: TileStyle["cutColor"][] =
-        ["green", "indigo", "blue", "mint", "yellow"];
+        ["indigo", "blue", "mint", "yellow", "green"];
     /** And §4.3's names for them — ours, not Schoen's. */
     const FRIEND_NAMES = ["deca", "sun", "star", "star′", "sun′"] as const;
     const friendKeys = [0, 1, 2, 3, 4].map(
@@ -4380,6 +4389,8 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         jointLevel: number[];
         /** Per slab, per band: the slice to paint, or null past the pinch. */
         slices: (CutSlice | null)[][];
+        /** Which FIGURE this is — 0 deca … 4 sun′ — off its own window. */
+        name: number;
     }
 
     /**
@@ -4417,8 +4428,9 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         friendKey = key;
         const n = model.n;
         const out: FriendCuts[] = [];
-        for (let k = 0; k < 5; k++) {
-            if (!friendOn(k)) continue;             // only what is switched on
+
+        /** One friend's tiles, and the index window they actually occupy. */
+        const laid = (k: number) => {
             const gk = model.gamma.map((g) => g + k / 5);
             const rh = geoCollectRhombs(
                 { n, directions: model.directions, gamma: gk, edges: model.edges },
@@ -4437,6 +4449,32 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                 if ((crowd.get(`${r.x0.toFixed(6)},${r.y0.toFixed(6)}`) ?? 0) > 1) continue;
                 for (const K of r.kTuples) lo = Math.min(lo, vertexIndex(K));
             }
+            return { rh, lo };
+        };
+        /** The figure a window belongs to: window {n+1…n+4} is figure n. */
+        const nameOf = (lo: number) => (((lo - 1) % 5) + 5) % 5;
+
+        // ── which friend is which FIGURE ──────────────────────────────────
+        //
+        // The switches name figures — deca, sun, star, star′, sun′ — and a
+        // figure is NOT a fixed offset from γ. Measured: friend k shows figure
+        // (k + Σγ) mod 5, so the whole set rotates every time Σγ crosses an
+        // integer, all of it still Penrose (the LI class is Σγ mod 1; it is
+        // the integer part that slides the window). §17.6's translation
+        // progression, surfacing in the labels.
+        //
+        // Jake, 2026-12-01, looking at a Σγ = 1 view: *"Your c=0 (deca?) is
+        // drawn incorrectly."* It was drawn correctly and labeled wrongly —
+        // the deca had moved to c = 4. So the name is read off the window
+        // rather than assumed from the offset, and `deca` is the deca at
+        // every Σγ. PLAN §17.8.
+        const anchor = laid(0);
+        if (!Number.isFinite(anchor.lo)) { friendCache = out; return out; }
+        const here = nameOf(anchor.lo);
+        for (let want = 0; want < 5; want++) {
+            if (!friendOn(want)) continue;          // only what is switched on
+            const k = (((want - here) % 5) + 5) % 5;
+            const { rh, lo } = k === 0 ? anchor : laid(k);
             if (!Number.isFinite(lo)) continue;
             const chords = outlineChords(rh, (K) => outlineOn(vertexIndex(K) - lo + 1));
             if (!chords.length) continue;
@@ -4467,7 +4505,10 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                     flip[i] ? 1 - u0 : u1,
                 )));
             }
-            out.push({ k, cuts, level, flip, jointLevel, slices });
+            // Named off its OWN window, not off `want`: if the friends ever
+            // stopped stepping one figure per offset, the color would still
+            // follow the figure rather than the switch.
+            out.push({ k, name: nameOf(lo), cuts, level, flip, jointLevel, slices });
         }
         friendCache = out;
         return out;
@@ -4489,7 +4530,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
             for (const f of all) {
                 const R = f.cuts.r * scale;
                 if (R <= 0) continue;
-                tc.strokeStyle = CUT_COLORS[FRIEND_COLORS[f.k]];
+                tc.strokeStyle = CUT_COLORS[FRIEND_COLORS[f.name]];
                 tc.beginPath();
                 for (const b of f.cuts.bands) cutArcPath(tc, f.cuts, b, R, cx, cy);
                 tc.stroke();
@@ -4533,7 +4574,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                 const cut = sweep > 1 ? f.slices[s] : null;
                 let any = false;
 
-                tc.fillStyle = CUT_COLORS[FRIEND_COLORS[f.k]];
+                tc.fillStyle = CUT_COLORS[FRIEND_COLORS[f.name]];
                 tc.beginPath();
                 for (let i = 0; i < f.cuts.bands.length; i++) {
                     const sl = cut?.[i];
@@ -6318,13 +6359,13 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                         syncPanel();
                         draw();
                     }, CUT_COLORS[FRIEND_COLORS[k]]);
-                    b.title = `Draw friend ${k} — γ + ${k}/5 in every component, which `
-                        + (k === 0
-                            ? "is the tiling on screen itself."
-                            : `is ${FRIEND_NAMES[k]} when the phases are uniform.`)
-                        + " Its outlines, in its own color, reduced by the index"
-                        + " switches above. Two of these on is one of Figure 8's"
-                        + " ten pairs; all five is Figure 9.";
+                    b.title = `Draw the ${FRIEND_NAMES[k]} — the friend whose index`
+                        + ` window is ${k + 1}…${k + 4}, which is γ + c/5 for whichever`
+                        + " c currently lands there. Which friend that is slides with"
+                        + " Σγ, so the switch names the FIGURE and not the offset, and"
+                        + " the color is Figure 7's own for it. Its outlines, reduced"
+                        + " by the index switches above. Two of these on is one of"
+                        + " Figure 8's ten pairs; all five is Figure 9.";
                     return b;
                 });
                 // And the weave, at the end of the same line: it is a property
