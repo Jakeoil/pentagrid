@@ -10636,20 +10636,57 @@ feeds everything downstream of `vertexIndex`:
 | reads the height | affected |
 | --- | --- |
 | the roof lift, `RISE · s` (§17.2g) | yes — hill becomes dale |
-| height shading in the normal controls | yes |
-| the weave's over/under (§17.7) | yes |
+| height shading in the normal controls | yes — it inverts |
+| the weave's over/under (§17.7) | yes — every crossing flips |
 | the 3D pages (§17.3) | yes |
-| **isoglosses** | *"Not so much"* — they mark index boundaries, not heights |
+| **isoglosses** | **no**, and provably — see below |
+
+Jake's instinct on the last one — *"Not so much isoglosses"* — is exactly
+right, and the reason is worth stating because it is a one-line proof. An
+isogloss is a **contour**: the set where h = c. Under h ↦ 5 − h that set is
+{5 − h = 5 − c}, which is *the same set of lines*. The contours do not move;
+only their labels flip. So the switch inverts the shading and flips every
+crossing, and leaves the isogloss lines exactly where they are.
 
 So it belongs on the **reticulum**, beside the other facts about how the phase
 vector is read, with one definition flowing out to all of them — rather than
 five switches that could disagree with each other. Not built; this is the
 wishlist entry.
 
-Jake also: *"I may want to make the height shading relevant to the linked
-friends."* Which falls out of the same move — once the lift is one stated
-convention rather than a local assumption, the shading can be asked to show a
-chosen friend's lift instead of the base tiling's.
+#### The height fold should reach the friends (Jake, 2026-12-02)
+
+*"the height fold isoglosses and shading should work on the friends too."*
+Agreed, and the two are not the same size of job.
+
+**Shading: nearly free, and it earns its keep.** The sweep already computes a
+height for every slice of every band — the slab index *is* the height — so a
+band can be shaded by its own lift with what is already in hand. It turns the
+weave from a picture of over-and-under into a picture of the height field that
+*decides* the over-and-under, which is the thing the section has been circling
+since §17.7. And it gives the hill-and-dale switch the best self-check it could
+have: one flip must invert the shading **and** reverse every crossing, two
+visible consequences that have to agree.
+
+One caution on the marks. A band's color currently says *which friend*;
+shading would say *how high*. Two channels on one mark, so the shading should
+modulate the friend's own color rather than replace it — which is what
+`rampColor` already does, being a shift applied to a base rather than a palette
+of its own.
+
+**Isoglosses: yes, but they mean something slightly different on a friend, and
+that is worth saying rather than leaving to be discovered.** On the base tiling
+an isogloss is drawn per *tile*, clipped to the rhomb, and the roof face is a
+plane — so the lines are the true contours of the lift. The friends have no
+tiles drawn, only bands, and a band's height is the paper's rule: linear along
+the chord and **constant across it**. Its contours are therefore perpendicular
+to the chord — which is exactly where the sweep already cuts. The same function
+on the edges, an approximation off them. Cheap to draw, and the fold should say
+so.
+
+**And a free consistency check**, once shading reaches the friends: the best
+friend (§17.10) *is* the tiling on screen, so it must shade identically to the
+base. Where it does not, something is wrong — which is already known to happen
+on the singular set, for the reason below.
 
 ### 17.10 WISHLIST — the best friend (Jake, 2026-12-02)
 
@@ -10711,6 +10748,12 @@ than only in the friends layer.
   it belongs on the **reticulum** as a convention, not on the friends line.
 - **The best friend** — §17.10, on the wishlist: the friend on screen is
   n = Σγ mod 5, and a reticulum control could steer which one that is.
+- **Resolve the base tiling's singularity too** — now a blocker for *two*
+  wishes rather than a loose end. §17.7's jiggle resolves the deca in the
+  friends layer only, so on the singular set the best friend disagrees with
+  the tiling on screen (§17.10) and would shade differently from it once the
+  height fold reaches the friends (§17.9). Doing it once, at the source, fixes
+  both and removes the hole from the main figure as well.
 - ~~The deca's orientation~~ §17.7: **BUILT** — two buttons, up/down and
   fifths, defaulting to up and 0.
 - ~~Does deflation turn the deca over?~~ §17.7: **yes**, measured — a half-turn
