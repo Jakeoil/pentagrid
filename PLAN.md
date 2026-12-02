@@ -10,16 +10,257 @@ record: dated findings, newest first, kept as written except where a later
 result overturned them — those carry a marked correction rather than a silent
 edit. Section 6 is what has been thought about and not built.
 
-1. [Orientation](#1-orientation)
-2. [Pages](#2-pages)
-3. [Open items](#3-open-items)
-4. [Standing rules](#4-standing-rules)
-5. [The record](#5-the-record)
-6. [Not built](#6-not-built)
-7. [Ammann bars — the plan](#7-ammann-bars--the-plan)
-8. [The 3D section — the plan](#8-the-3d-section--the-plan)
+## Contents
+
+Generated — `node tools/plantoc.mjs --write`, and a test fails when it drifts.
+The hand-written one listed eight of nineteen sections for months.
+
+<!-- plantoc:begin -->
+- [1. Orientation](#1-orientation)
+- [2. Pages](#2-pages)
+- [3. Open items](#3-open-items)
+<details><summary><a href="#4-standing-rules">4. Standing rules</a> &mdash; 6 sections</summary>
+
+- [4.1 Canvas containers](#41-canvas-containers)
+- [4.2 No animation library](#42-no-animation-library)
+- [4.3 Nomenclature](#43-nomenclature)
+- [4.4 The math is diffusing — a standing concern (Jake, 2026-09-10)](#44-the-math-is-diffusing--a-standing-concern-jake-2026-09-10)
+- [4.5 What was planned and is now built](#45-what-was-planned-and-is-now-built)
+- [4.6 Multigrid — de Bruijn for any n (2026-09-21)](#46-multigrid--de-bruijn-for-any-n-2026-09-21)
+
+</details>
+
+<details><summary><a href="#5-the-record">5. The record</a> &mdash; 33 sections</summary>
+
+- [5.-1 The spokes, and the musical sequence they carry (Jake, 2026-10-17)](#5-1-the-spokes-and-the-musical-sequence-they-carry-jake-2026-10-17)
+- [5.-1a Every reading is wrong at the border, and why (Jake, 2026-10-17)](#5-1a-every-reading-is-wrong-at-the-border-and-why-jake-2026-10-17)
+- [5.0 The singularities are golden zonohedra, standing up on the roof (2026-09-24)](#50-the-singularities-are-golden-zonohedra-standing-up-on-the-roof-2026-09-24)
+- [5.1 Split: one layer stack across two canvases (planned 2026-09-17, built 09-18)](#51-split-one-layer-stack-across-two-canvases-planned-2026-09-17-built-09-18)
+- [5.2 Decorate off Penrose — per tile, the fifth level, and drawing both (2026-09-20)](#52-decorate-off-penrose--per-tile-the-fifth-level-and-drawing-both-2026-09-20)
+- [5.3 Deflation on the pentagrid: γ″ⱼ = −(γⱼ₊₂ + γⱼ₊₃) (2026-09-20)](#53-deflation-on-the-pentagrid-γⱼ--γⱼ₂--γⱼ₃-2026-09-20)
+- [5.4 Kites and darts — P2 read off P3, per tile (2026-09-20)](#54-kites-and-darts--p2-read-off-p3-per-tile-2026-09-20)
+- [5.5 The next-gen tile style — the deflation, drawn per tile (2026-09-18)](#55-the-next-gen-tile-style--the-deflation-drawn-per-tile-2026-09-18)
+- [5.6-a Per-prototile coloring: what the pentaplex actually draws, and what a confined scheme would take (Jake, 2026-10-23 — UNDER DISCUSSION, nothing built)](#56-a-per-prototile-coloring-what-the-pentaplex-actually-draws-and-what-a-confined-scheme-would-take-jake-2026-10-23--under-discussion-nothing-built)
+- [5.6 The pentagons tile style — P1 at the big-rhomb scale (2026-09-18)](#56-the-pentagons-tile-style--p1-at-the-big-rhomb-scale-2026-09-18)
+- [5.7 How P1 worked at all — the small-rhombs overlay, explained (2026-09-18)](#57-how-p1-worked-at-all--the-small-rhombs-overlay-explained-2026-09-18)
+- [5.8 The AR-pattern from the indices, with the thick/thin twist (2026-09-17)](#58-the-ar-pattern-from-the-indices-with-the-thickthin-twist-2026-09-17)
+- [5.9 λ, the gridline spacing (2026-09-16)](#59-λ-the-gridline-spacing-2026-09-16)
+- [5.10 What the ghost lines are, exactly (2026-09-15)](#510-what-the-ghost-lines-are-exactly-2026-09-15)
+- [5.11 The deca is the resolution of the 5-fold (2026-09-14)](#511-the-deca-is-the-resolution-of-the-5-fold-2026-09-14)
+- [5.12 The Penrose singularity catalog — it has three entries (2026-09-14)](#512-the-penrose-singularity-catalog--it-has-three-entries-2026-09-14)
+- [5.13 The superposition, and how it went missing (2026-09-14)](#513-the-superposition-and-how-it-went-missing-2026-09-14)
+- [5.14 Naming the resolutions, and what a Penrose setting should be (Jake, 2026-09-13)](#514-naming-the-resolutions-and-what-a-penrose-setting-should-be-jake-2026-09-13)
+- [5.15 One deliberate singularity, and the space a resolution takes (Jake, 2026-09-12)](#515-one-deliberate-singularity-and-the-space-a-resolution-takes-jake-2026-09-12)
+- [5.16 The reticulum: what changed in the doing (2026-09-11)](#516-the-reticulum-what-changed-in-the-doing-2026-09-11)
+- [5.17 Inflation — nothing implemented, and the open question (2026-09-10)](#517-inflation--nothing-implemented-and-the-open-question-2026-09-10)
+- [5.18 Caps, the index, and sun versus star (2026-09-09)](#518-caps-the-index-and-sun-versus-star-2026-09-09)
+- [5.19 What the literature says — Lutfalla 2021, and n as a parameter (2026-09-09)](#519-what-the-literature-says--lutfalla-2021-and-n-as-a-parameter-2026-09-09)
+- [5.20 The sum, and the flowers (2026-09-09)](#520-the-sum-and-the-flowers-2026-09-09)
+- [5.21 Which inflation, φ or φ² (Jake, 2026-09-09)](#521-which-inflation-φ-or-φ²-jake-2026-09-09)
+- [5.22 A hall of mirrors, and telling the mirrors apart (2026-09-09)](#522-a-hall-of-mirrors-and-telling-the-mirrors-apart-2026-09-09)
+- [5.23 Reverse-engineering a patch back to a pentagrid (Jake, 2026-09-09)](#523-reverse-engineering-a-patch-back-to-a-pentagrid-jake-2026-09-09)
+- [5.24 E1 — Wiggle room: the ribbon, the growth, and the acceptance region (2026-09-05/06)](#524-e1--wiggle-room-the-ribbon-the-growth-and-the-acceptance-region-2026-09-0506)
+- [5.25 E3 — The Wieringa roof (2026-09-06, `roof.html`)](#525-e3--the-wieringa-roof-2026-09-06-roofhtml)
+- [5.26 The dual map has gain 5/2 (2026-09-05)](#526-the-dual-map-has-gain-52-2026-09-05)
+- [5.27 Regularity: decided, not tested (2026-09-04)](#527-regularity-decided-not-tested-2026-09-04)
+- [5.28 The loupe (2026-09-04)](#528-the-loupe-2026-09-04)
+- [5.29 A preset is γ; the double click is the catalog's own picture (Jake, 2026-11-27)](#529-a-preset-is-γ-the-double-click-is-the-catalogs-own-picture-jake-2026-11-27)
+
+</details>
+
+<details><summary><a href="#599-an-svg-renderer-alongside-the-canvas-jake-2026-10-24--built-2026-10-26">5.99 An SVG renderer, alongside the canvas (Jake, 2026-10-24 — BUILT 2026-10-26)</a> &mdash; 2 sections</summary>
+
+- [5.99a The buttons reach roof and grow (Jake, 2026-11-26)](#599a-the-buttons-reach-roof-and-grow-jake-2026-11-26)
+- [5.99b Where the four buttons actually are (Jake, 2026-11-26)](#599b-where-the-four-buttons-actually-are-jake-2026-11-26)
+
+</details>
+
+<details><summary><a href="#5100-the-image-menu-a-file-a-full-window-and-a-link-to-it-jake-2026-11-27--built">5.100 The `image` menu: a file, a full window, and a link to it (Jake, 2026-11-27) — BUILT</a> &mdash; 6 sections</summary>
+
+- [What "full screen" means here, and what it deliberately does not](#what-full-screen-means-here-and-what-it-deliberately-does-not)
+- [Nothing is hidden](#nothing-is-hidden)
+- [Why the view has to be TOLD its size](#why-the-view-has-to-be-told-its-size)
+- [One exit for however many stages are up](#one-exit-for-however-many-stages-are-up)
+- [The link](#the-link)
+- [What is still missing](#what-is-still-missing)
+
+</details>
+
+- [6. Not built](#6-not-built)
+<details><summary><a href="#7-ammann-bars--the-plan">7. Ammann bars — the plan</a> &mdash; 11 sections</summary>
+
+- [7.1 What was measured first](#71-what-was-measured-first)
+- [7.2 The geometry — BUILT 2026-10-08](#72-the-geometry--built-2026-10-08)
+- [7.3 The layer, the switch, the red — BUILT 2026-10-08](#73-the-layer-the-switch-the-red--built-2026-10-08)
+- [7.3a Where the ribbons row belongs (Jake, 2026-10-08)](#73a-where-the-ribbons-row-belongs-jake-2026-10-08)
+- [7.4 The bars as their own object, not a decoration](#74-the-bars-as-their-own-object-not-a-decoration)
+- [7.4a Socolar and Steinhardt have it (Jake, 2026-10-08)](#74a-socolar-and-steinhardt-have-it-jake-2026-10-08)
+- [7.5b The dual generalized — BUILT 2026-10-08 (step 2)](#75b-the-dual-generalized--built-2026-10-08-step-2)
+- [7.5 The reticulum switch — bars → the DEFLATION](#75-the-reticulum-switch--bars--the-deflation)
+- [7.5a The quasilattice, drawn — BUILT 2026-10-08](#75a-the-quasilattice-drawn--built-2026-10-08)
+- [7.6 First-class, the rest of it](#76-first-class-the-rest-of-it)
+- [7.7 Order of work](#77-order-of-work)
+
+</details>
+
+<details><summary><a href="#8-the-3d-section--the-plan">8. The 3D section — the plan</a> &mdash; 8 sections</summary>
+
+- [8.1 Why here and not in wieringa-roof](#81-why-here-and-not-in-wieringa-roof)
+- [8.2 The spine: π(C^k)](#82-the-spine-πck)
+- [8.3 What Socolar adds, and it is the efficiency Jake was after](#83-what-socolar-adds-and-it-is-the-efficiency-jake-was-after)
+- [8.4 What it is FOR: scenery AND anatomy, alternating](#84-what-it-is-for-scenery-and-anatomy-alternating)
+- [8.5 three.js is already decided — next door](#85-threejs-is-already-decided--next-door)
+- [8.6 The pages](#86-the-pages)
+- [8.7 Order of work](#87-order-of-work)
+- [8.8 The hexagrid, and Socolar measured — BUILT 2026-11-06](#88-the-hexagrid-and-socolar-measured--built-2026-11-06)
+
+</details>
+
+<details><summary><a href="#9-parameterizing-the-canvases--the-plan-jake-2026-10-24">9. Parameterizing the canvases — the plan (Jake, 2026-10-24)</a> &mdash; 18 sections</summary>
+
+- [9.1 Step 0: the read side — BUILT 2026-10-24](#91-step-0-the-read-side--built-2026-10-24)
+- [9.2 The state, inventoried](#92-the-state-inventoried)
+- [9.2a The inventory module — BUILT 2026-10-24](#92a-the-inventory-module--built-2026-10-24)
+- [9.3 Three scopes, which is what want #3 really asks for](#93-three-scopes-which-is-what-want-3-really-asks-for)
+- [9.4 Three sinks, one precedence](#94-three-sinks-one-precedence)
+- [9.4a Session memory — BUILT 2026-10-24](#94a-session-memory--built-2026-10-24)
+- [9.5 Defaults, omission, and why an old embed must keep working](#95-defaults-omission-and-why-an-old-embed-must-keep-working)
+- [9.6 Reset is to the PAGE's defaults, not the view's — BUILT 2026-10-24](#96-reset-is-to-the-pages-defaults-not-the-views--built-2026-10-24)
+- [9.7 What makes it safe: the round trip](#97-what-makes-it-safe-the-round-trip)
+- [9.8 Embedding: the canvas as a widget, configured by attributes](#98-embedding-the-canvas-as-a-widget-configured-by-attributes)
+- [9.8a The widget is a function of its attributes](#98a-the-widget-is-a-function-of-its-attributes)
+- [9.8b Writing a setup out — BUILT 2026-10-24](#98b-writing-a-setup-out--built-2026-10-24)
+- [9.8c The completeness test — BUILT 2026-10-24](#98c-the-completeness-test--built-2026-10-24)
+- [9.8d Where the API is written down — BUILT 2026-10-25](#98d-where-the-api-is-written-down--built-2026-10-25)
+- [9.9 Saved setups, in the app](#99-saved-setups-in-the-app)
+- [9.9b How this meets §5.99](#99b-how-this-meets-599)
+- [9.10 Steps, as decided](#910-steps-as-decided)
+- [9.11 Answered — all of it](#911-answered--all-of-it)
+
+</details>
+
+<details><summary><a href="#10-page-defaults-as-data-and-palettes-jake-2026-10-25--a-wish-nothing-built">10. Page defaults as data, and palettes (Jake, 2026-10-25 — A WISH, nothing built)</a> &mdash; 7 sections</summary>
+
+- [10.1 Where a page's defaults live today](#101-where-a-pages-defaults-live-today)
+- [10.2 The flat-to-tree worry dissolves — the leaves are already flat](#102-the-flat-to-tree-worry-dissolves--the-leaves-are-already-flat)
+- [10.3 The difficulty is somewhere else: two defaults are outside the inventory](#103-the-difficulty-is-somewhere-else-two-defaults-are-outside-the-inventory)
+- [10.4 And a consequence: §9.8c's completeness test proved less than it claimed — FIXED](#104-and-a-consequence-98cs-completeness-test-proved-less-than-it-claimed--fixed)
+- [10.5 What the plan would be](#105-what-the-plan-would-be)
+- [10.7 Palettes — and this is the easy case, not the hard one](#107-palettes--and-this-is-the-easy-case-not-the-hard-one)
+- [10.6 Open, for Jake](#106-open-for-jake)
+
+</details>
+
+<details><summary><a href="#11-vertex-environments-jake-2026-10-26">11. Vertex environments (Jake, 2026-10-26)</a> &mdash; 19 sections</summary>
+
+- [11.1 What a Penrose patch actually contains — MEASURED](#111-what-a-penrose-patch-actually-contains--measured)
+- [11.2 Seven words, eight de Bruijn types — Jake's resolution](#112-seven-words-eight-de-bruijn-types--jakes-resolution)
+- [11.3 Why the 16 are the right vocabulary for this app](#113-why-the-16-are-the-right-vocabulary-for-this-app)
+- [11.4 The sixteen, transcribed — BUILT 2026-10-26](#114-the-sixteen-transcribed--built-2026-10-26)
+- [11.4a Order of work — done](#114a-order-of-work--done)
+- [11.5 Where Jake is going after this](#115-where-jake-is-going-after-this)
+- [11.6 Edge style as a dropdown — BUILT 2026-10-26](#116-edge-style-as-a-dropdown--built-2026-10-26)
+- [11.7 The index dropdown, ported — BUILT 2026-10-26](#117-the-index-dropdown-ported--built-2026-10-26)
+- [11.8 The VE vertex style — BUILT 2026-10-26](#118-the-ve-vertex-style--built-2026-10-26)
+- [11.9 The VE census readout — BUILT 2026-10-26](#119-the-ve-census-readout--built-2026-10-26)
+- [11.11 Singular vertices are superposed VEs, not missing ones (Jake, 2026-10-27)](#1111-singular-vertices-are-superposed-ves-not-missing-ones-jake-2026-10-27)
+- [11.10 The ordering bug — FIXED 2026-10-26](#1110-the-ordering-bug--fixed-2026-10-26)
+- [11.14 The flag, as a third P1 palette (Jake, 2026-11-19)](#1114-the-flag-as-a-third-p1-palette-jake-2026-11-19)
+- [11.15 The systems stack: a fold of faces, not a dropdown (Jake, 2026-11-21)](#1115-the-systems-stack-a-fold-of-faces-not-a-dropdown-jake-2026-11-21)
+- [11.12 The panel's backing data, made single-source (Jake, 2026-11-15)](#1112-the-panels-backing-data-made-single-source-jake-2026-11-15)
+- [11.13 The outlines, and `for groups` unconditional (Jake, 2026-11-15)](#1113-the-outlines-and-for-groups-unconditional-jake-2026-11-15)
+- [11.16 Circular cut lines (Jake, 2026-11-28)](#1116-circular-cut-lines-jake-2026-11-28)
+- [11.17 The pentaplex group fold, and three readings of the origin (Jake, 2026-11-30) — BUILT](#1117-the-pentaplex-group-fold-and-three-readings-of-the-origin-jake-2026-11-30--built)
+- [11.18 The group inlay: one figure per rhomb group (Jake, 2026-11-30) — BUILT](#1118-the-group-inlay-one-figure-per-rhomb-group-jake-2026-11-30--built)
+
+</details>
+
+<details><summary><a href="#12-moiré--what-deflation-does-off-the-penrose-class-jake-2026-10-27">12. Moiré — what deflation does off the Penrose class (Jake, 2026-10-27)</a> &mdash; 14 sections</summary>
+
+- [12.1 What deflation does to the LI class — MEASURED](#121-what-deflation-does-to-the-li-class--measured)
+- [12.1b-i The 97.4% was mine, not the tiling's — CORRECTED 2026-10-27](#121b-i-the-974-was-mine-not-the-tilings--corrected-2026-10-27)
+- [12.1a The numerical floor — LIFTED, 2026-10-31](#121a-the-numerical-floor--lifted-2026-10-31)
+- [12.1b What the overlay actually shows — MEASURED](#121b-what-the-overlay-actually-shows--measured)
+- [12.2 The page](#122-the-page)
+- [12.3 Two pentagrids, which is the simplest thing that works](#123-two-pentagrids-which-is-the-simplest-thing-that-works)
+- [12.4 The controls, minimized](#124-the-controls-minimized)
+- [12.5 Three things in the existing code that will not survive the move](#125-three-things-in-the-existing-code-that-will-not-survive-the-move)
+- [12.6 Nav and index — DONE 2026-10-27](#126-nav-and-index--done-2026-10-27)
+- [12.7 Order of work — 1 to 4 BUILT 2026-10-27](#127-order-of-work--1-to-4-built-2026-10-27)
+- [12.9 The link is retired (Jake, 2026-11-15)](#129-the-link-is-retired-jake-2026-11-15)
+- [12.10 Merge order, and the blend algebra (Jake, 2026-11-27)](#1210-merge-order-and-the-blend-algebra-jake-2026-11-27)
+- [12.11 One link for two canvases (Jake, 2026-11-27) — BUILT](#1211-one-link-for-two-canvases-jake-2026-11-27--built)
+- [12.8 For Jake](#128-for-jake)
+
+</details>
+
+<details><summary><a href="#13-site-chrome--one-bar-built-not-copied-jake-2026-10-27--tabled">13. Site chrome — one bar, built not copied (Jake, 2026-10-27) — TABLED</a> &mdash; 5 sections</summary>
+
+- [13.1 Why it will have to happen](#131-why-it-will-have-to-happen)
+- [13.2 What it is](#132-what-it-is)
+- [13.3 Theme is not a color swap, and this is the part to think about first](#133-theme-is-not-a-color-swap-and-this-is-the-part-to-think-about-first)
+- [13.4 Order, when it is untabled](#134-order-when-it-is-untabled)
+- [13.5 Open](#135-open)
+
+</details>
+
+<details><summary><a href="#14-the-dissection-lab-jake-2026-10-29--planned-nothing-built">14. The dissection lab (Jake, 2026-10-29) — PLANNED, nothing built</a> &mdash; 15 sections</summary>
+
+- [14.1 Why it does not fit — MEASURED](#141-why-it-does-not-fit--measured)
+- [14.1a The two shapes, and what they are made of — MEASURED](#141a-the-two-shapes-and-what-they-are-made-of--measured)
+- [14.1b It is not a coincidence: the outie IS the singularity decagon](#141b-it-is-not-a-coincidence-the-outie-is-the-singularity-decagon)
+- [14.1c A correction to 14.1's reading of the LI class](#141c-a-correction-to-141s-reading-of-the-li-class)
+- [14.1d The tile space: six shapes, P1-3 and S1-3 — MEASURED](#141d-the-tile-space-six-shapes-p1-3-and-s1-3--measured)
+- [14.1e All six occur in real patches, Penrose included — MEASURED](#141e-all-six-occur-in-real-patches-penrose-included--measured)
+- [14.1f Three wrong turns, recorded so they are not retaken](#141f-three-wrong-turns-recorded-so-they-are-not-retaken)
+- [14.1g A P1-style tiling for the other LI classes — MEASURED](#141g-a-p1-style-tiling-for-the-other-li-classes--measured)
+- [14.1h Full density is not available — MEASURED](#141h-full-density-is-not-available--measured)
+- [14.1i The controls, again](#141i-the-controls-again)
+- [14.1j Why the six cannot tile anything — MEASURED](#141j-why-the-six-cannot-tile-anything--measured)
+- [14.2 What the lab page is for](#142-what-the-lab-page-is-for)
+- [14.3 The enumeration, which is the first piece of work](#143-the-enumeration-which-is-the-first-piece-of-work)
+- [14.4 Order of work](#144-order-of-work)
+- [14.5 Open](#145-open)
+
+</details>
+
+<details><summary><a href="#15-what-big-face-and-big-grid-are-jake-2026-10-30--measured">15. What `big-face` and `big-grid` are (Jake, 2026-10-30) — MEASURED</a> &mdash; 4 sections</summary>
+
+- [15.1 The algorithm: one inflation, φ](#151-the-algorithm-one-inflation-φ)
+- [15.2 Why it survives off Penrose: it is a GRID construction, not an INDEX one](#152-why-it-survives-off-penrose-it-is-a-grid-construction-not-an-index-one)
+- [15.3 It is not based on the groups — but on Penrose it CONTAINS them](#153-it-is-not-based-on-the-groups--but-on-penrose-it-contains-them)
+- [15.4 The inflated grid is in a DIFFERENT LI class](#154-the-inflated-grid-is-in-a-different-li-class)
+
+</details>
+
+- [16. `lib/` — the pentagrid code as a library (Jake, 2026-11-03)](#16-lib--the-pentagrid-code-as-a-library-jake-2026-11-03)
+<details><summary><a href="#17-linked-penrose-tilings--five-friends-jake-2026-11-28--planned">17. Linked Penrose tilings — five friends (Jake, 2026-11-28) — PLANNED</a> &mdash; 17 sections</summary>
+
+- [17.1 The five friends are Σγ = 0, 1, 2, 3, 4 — MEASURED](#171-the-five-friends-are-σγ--0-1-2-3-4--measured)
+- [17.2 The five singular representatives, and the cartwheel problem](#172-the-five-singular-representatives-and-the-cartwheel-problem)
+- [17.2a The pentagon centers are the vertices the construction throws away — MEASURED](#172a-the-pentagon-centers-are-the-vertices-the-construction-throws-away--measured)
+- [17.2c Lord's own rule is the 2–3 filter — MEASURED](#172c-lords-own-rule-is-the-23-filter--measured)
+- [17.2b Their algorithm for choosing the five, plainly](#172b-their-algorithm-for-choosing-the-five-plainly)
+- [17.2d If one fits, any of them fit — MEASURED](#172d-if-one-fits-any-of-them-fit--measured)
+- [17.2e The interlock, measured](#172e-the-interlock-measured)
+- [17.2f Deflation permutes the friends by n ↦ −2n (mod 5) — MEASURED](#172f-deflation-permutes-the-friends-by-n--2n-mod-5--measured)
+- [17.2g The roads: one grade, and every face a triacontahedron face — MEASURED](#172g-the-roads-one-grade-and-every-face-a-triacontahedron-face--measured)
+- [17.3 What a sub-project would build](#173-what-a-sub-project-would-build)
+- [17.7 Figures 7 to 10: the weave, and what it takes (Jake, 2026-11-30)](#177-figures-7-to-10-the-weave-and-what-it-takes-jake-2026-11-30)
+- [17.8 A friend switch names a FIGURE, not an offset — MEASURED (Jake, 2026-12-01)](#178-a-friend-switch-names-a-figure-not-an-offset--measured-jake-2026-12-01)
+- [17.9 WISHLIST — hill and dale: the paper's height runs the other way (Jake, 2026-12-02)](#179-wishlist--hill-and-dale-the-papers-height-runs-the-other-way-jake-2026-12-02)
+- [17.10 WISHLIST — the best friend (Jake, 2026-12-02)](#1710-wishlist--the-best-friend-jake-2026-12-02)
+- [17.4 Open](#174-open)
+- [17.6 The three progressions, and what inflation actually does (Jake, 2026-11-30)](#176-the-three-progressions-and-what-inflation-actually-does-jake-2026-11-30)
+- [17.5 The other LI classes: five levels and ambiguous arrows (Jake, 2026-11-29)](#175-the-other-li-classes-five-levels-and-ambiguous-arrows-jake-2026-11-29)
+
+</details>
+<!-- plantoc:end -->
 
 ---
+
+<!-- plantoc:back -->
+<sub>[&uarr; contents](#contents)</sub>
 
 ## 1. Orientation
 
@@ -58,6 +299,9 @@ State of play, 2026-09-17.
   page takes ~4 minutes there because the regularity scan reruns uncached on
   every draw (open item below).
 
+<!-- plantoc:back -->
+<sub>[&uarr; contents](#contents)</sub>
+
 ## 2. Pages
 
 | page | what it is | entry |
@@ -77,6 +321,9 @@ Every page carries the top nav and the floating reticulum with its presets
 popup (sun, star, deca; decagon, couple, octagon, 1 thick, 2 thick, 1 thin,
 2 thin). Explorations are pages, not modes: sharing happens in `src/`, never by
 overloading one page. There is no explorations index; the nav is it.
+
+<!-- plantoc:back -->
+<sub>[&uarr; contents](#contents)</sub>
 
 ## 3. Open items
 
@@ -168,6 +415,9 @@ Nothing here blocks anything. Ordered by how likely they are to be wanted.
    everything §9 built then carries it for free. 26 primitives, not 33
    constants: `MIX` is derived from five family colors and Kowalewski's is an
    index into five fills.
+
+<!-- plantoc:back -->
+<sub>[&uarr; contents](#contents)</sub>
 
 ## 4. Standing rules
 
@@ -356,6 +606,9 @@ the scale is at seven is not known yet.
 and P_n(½)), the exact singularity criterion (n = 5 only; the meter says
 *unproved* where nothing covers the case), deflation at other n (the shift
 map is ℤ[ζ₅]'s), and the 2k-gons (`resolve.ts` is written for five).
+
+<!-- plantoc:back -->
+<sub>[&uarr; contents](#contents)</sub>
 
 ## 5. The record
 
@@ -4121,6 +4374,9 @@ the catalog holds them, and a double click homes them with γ unmoved.
 
 ---
 
+<!-- plantoc:back -->
+<sub>[&uarr; contents](#contents)</sub>
+
 ## 5.99 An SVG renderer, alongside the canvas (Jake, 2026-10-24 — BUILT 2026-10-26)
 
 > **Status.** Built and usable, as the open-items list above records: a
@@ -4726,6 +4982,9 @@ ROOF: measured, a roof link carries `grow`, `growth-band`, `direction`,
 `paths`, `index-style` and `edge-style`, none of which the pentagrid's own
 `link` knows about.
 
+<!-- plantoc:back -->
+<sub>[&uarr; contents](#contents)</sub>
+
 ## 5.100 The `image` menu: a file, a full window, and a link to it (Jake, 2026-11-27) — BUILT
 
 Jake: *"I want to be able to show a canvas full screen as well as export the
@@ -4830,6 +5089,9 @@ the operating system's own screenshot, at whatever the window's pixel ratio is.
 That was always available in principle and was never reachable, because the
 picture was 800 px in the middle of a page of furniture.
 
+<!-- plantoc:back -->
+<sub>[&uarr; contents](#contents)</sub>
+
 ## 6. Not built
 
 Thought about, recorded, not started. None is scheduled.
@@ -4896,6 +5158,9 @@ Thought about, recorded, not started. None is scheduled.
   a retina display. A couple of lines, but it changes how everything renders.
 
 ---
+
+<!-- plantoc:back -->
+<sub>[&uarr; contents](#contents)</sub>
 
 ## 7. Ammann bars — the plan
 
@@ -5381,6 +5646,9 @@ Steps 1–2 are a session. Step 3 is the research. Steps 4–5 follow from 3.
 
 ---
 
+<!-- plantoc:back -->
+<sub>[&uarr; contents](#contents)</sub>
+
 ## 8. The 3D section — the plan
 
 Live, not a record entry. Asked for 2026-10-14.
@@ -5755,6 +6023,9 @@ this census side by side; page 5 is the packing of the four cells, and
 `cellContains` is already there for the cutaway — a point-in-zonotope test by
 support function, which is what proved the tiling and is what a cutting plane
 needs.
+
+<!-- plantoc:back -->
+<sub>[&uarr; contents](#contents)</sub>
 
 ## 9. Parameterizing the canvases — the plan (Jake, 2026-10-24)
 
@@ -6455,6 +6726,9 @@ And the last three, the same day:
 
 **Nothing is open.** §9.10 is the build order.
 
+<!-- plantoc:back -->
+<sub>[&uarr; contents](#contents)</sub>
+
 ## 10. Page defaults as data, and palettes (Jake, 2026-10-25 — A WISH, nothing built)
 
 Jake: *"Perhaps a json file with each page's (even 'method' step's) standardize
@@ -6691,6 +6965,9 @@ startup. That is the one piece of plumbing palettes need that nothing else in
    them to an old palette file leaves it silently three-colored.
 
 ---
+
+<!-- plantoc:back -->
+<sub>[&uarr; contents](#contents)</sub>
 
 ## 11. Vertex environments (Jake, 2026-10-26)
 
@@ -7787,6 +8064,9 @@ Measured after: the overlay paints one batched ground and 582 pentagons; the
 inlay paints 119 grounds, one per group, under 1129 pentagons. Before, both
 painted none.
 
+<!-- plantoc:back -->
+<sub>[&uarr; contents](#contents)</sub>
+
 ## 12. Moiré — what deflation does off the Penrose class (Jake, 2026-10-27)
 
 > Non zero LI classes do not deflate when gridlines are divided by Phi, but what
@@ -8425,6 +8705,9 @@ generation or a normalization rescales a side without any gesture at all.
 
 ---
 
+<!-- plantoc:back -->
+<sub>[&uarr; contents](#contents)</sub>
+
 ## 13. Site chrome — one bar, built not copied (Jake, 2026-10-27) — TABLED
 
 > about the nav: I think we will need a common area on the top with
@@ -8510,6 +8793,9 @@ it is why this is tabled behind §10 rather than beside it.
    deciding before 13.4's step 4, not during.
 
 ---
+
+<!-- plantoc:back -->
+<sub>[&uarr; contents](#contents)</sub>
 
 ## 14. The dissection lab (Jake, 2026-10-29) — PLANNED, nothing built
 
@@ -8903,6 +9189,9 @@ the rest.
 
 ---
 
+<!-- plantoc:back -->
+<sub>[&uarr; contents](#contents)</sub>
+
 ## 15. What `big-face` and `big-grid` are (Jake, 2026-10-30) — MEASURED
 
 > I have a question about what you are rendering in groups, big-face and
@@ -8997,6 +9286,9 @@ invert anything.
 
 ---
 
+<!-- plantoc:back -->
+<sub>[&uarr; contents](#contents)</sub>
+
 ## 16. `lib/` — the pentagrid code as a library (Jake, 2026-11-03)
 
 In its own document: **`LIBRARY.md`**. Jake: *"want to make the pentagrid code
@@ -9056,6 +9348,9 @@ and wants paper — wieringa emits SVG directly from `sheet.ts` and does not nee
 the recorder.
 
 ---
+
+<!-- plantoc:back -->
+<sub>[&uarr; contents](#contents)</sub>
 
 ## 17. Linked Penrose tilings — five friends (Jake, 2026-11-28) — PLANNED
 
@@ -10669,3 +10964,6 @@ and not a measurement.
    generators, not of the class, so yes — every edge still rises half a level
    per unit run, and every face is still a golden rhombus. What changes is that
    a five-level roof is taller: four risers instead of three.
+
+<!-- plantoc:back -->
+<sub>[&uarr; contents](#contents)</sub>
