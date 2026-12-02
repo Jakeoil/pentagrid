@@ -10159,36 +10159,35 @@ both ways: axis 54° in all ten, nearest material 0.59.
 
 The base tiling is untouched; this is the friends layer's own resolution.
 
-#### WISHLIST — choose the orientation (Jake, 2026-12-02)
+#### Choosing the orientation — BUILT 2026-12-02
 
 *"You sent me five orientations. I would like to be able to choose one. I
 would like the default to be the pointing up (or right if axis) one. It may
 actually make you life easier."*
 
-It does make it easier: the default becomes the preset's own vector with no
-cycling at all, and `JIGGLE` goes from a hand-cycled constant to
-`cycle(PRESET, choice)` with `choice` defaulting to 0.
+And then, settling it: *"two cycles, the first up and down, the second fifths
+(0-5). two buttons. starts at up and 0. This is the way we've always oriented
+pieces in penrose mosaic."* Plus, correcting the tie-break: *"Never mind,
+choose counterclockwise."*
 
-Reading the default off the measurement below: the figure's apex and its
-mirror axis point the same way, so *pointing up* is **cycle 0, axis 90°** —
-the preset's vector unturned. *Pointing right* is not available as an axis at
-all: the five reachable axes are the odd multiples of 18°, so the nearest to
-horizontal is cycle 4 at 18°. Hence cycle 0.
+The two cycles are **exactly the two turns the orbit has**, which is why the
+convention fits the object: the fifth is m × 72° counterclockwise (cycling the
+vector), and up/down is the remaining 180° (negating it). Ten settings, ten
+configurations — nothing redundant and nothing unreachable. Measured through
+the view: all ten draw, all ten are distinct, none leaves a hole.
 
-The chooser offers **ten**, not the five I first sent — five cycles each with
-two ends, the second being the half-turn (corrected below). The five I sent
-Jake were the `+` family only.
+Two `line-pick` buttons on the friends line, after `weave` — `up`/`down` and
+`0`…`4`, each click advancing its own cycle. `decaFifth` is read mod 5, so a
+link carrying anything out of range still draws.
 
-**One thing to confirm before building it:** cycle 0 is *not* the one that
-matches Figure 7 — that is cycle 2, which is what is built today and what Jake
-approved on 2026-12-01 (*"The deca now matches the diagram"*). Defaulting to
-cycle 0 moves the shipped default off the paper. Both are defensible — the
-plain one as a default and the paper one as a comparison — but it is a choice
-to make deliberately rather than by implementing this literally.
+**The default moved**, deliberately and on Jake's say-so: it is now **up, 0**,
+the preset's own vector unturned. That is *not* the one that matches
+Reitebuch's Figure 7 — that is **up, 2**, which is what shipped between
+2026-12-01 and this change. Both are one button away.
 
-Cost: one more field in `TileStyle`, a ten-valued enum or a 0–9 number, so it
-lands in §9.2's state inventory and the link. The control belongs with the
-friends line, since the deca is the only figure it can affect.
+Jake's note on the terminology, recorded because it will come up again: *"if
+we happend to have vertical axis symmetry off, up will be right"* — the names
+are about the convention the page is drawn under, not about screen pixels.
 
 #### Ten configurations, five axes — CORRECTED 2026-12-02
 
@@ -10417,8 +10416,8 @@ than only in the friends layer.
   it belongs on the **reticulum** as a convention, not on the friends line.
 - **The best friend** — §17.10, on the wishlist: the friend on screen is
   n = Σγ mod 5, and a reticulum control could steer which one that is.
-- **The deca's orientation** — §17.7, on the wishlist: **ten** to choose from,
-  and which one ships as the default is still open.
+- ~~The deca's orientation~~ §17.7: **BUILT** — two buttons, up/down and
+  fifths, defaulting to up and 0.
 - ~~Does deflation turn the deca over?~~ §17.7: **yes**, measured — a half-turn
   every step, from all ten starts, which also settles the count at ten.
 - ~~Does the friend index survive deflation, and how?~~ §17.2f: n ↦ −2n mod 5,

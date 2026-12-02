@@ -261,6 +261,7 @@ test("off the Penrose class it still works, which is the point of generalizing",
 
 import { makeStub } from "./domstub.mjs";
 import { createPentagrid } from "../dist/view/pentagrid.js";
+import { TILE_DEFAULTS } from "../dist/state/defaults.js";
 
 const host = (id) => {
     const el = makeStub({
@@ -986,8 +987,8 @@ test("the deca is resolved, not left as the collapsed singularity", () => {
     // guard's own asymmetric resolution -- 1.48 units of nothing around the
     // origin and the axis back at 90. Jake, 2026-12-01: "the first one is what
     // I currently see." Detection is off the PHASES for exactly this reason.
-    const drawn = (gamma, guard) => {
-        const tag = `${gamma[0]}-${guard}`;
+    const drawn = (gamma, guard, deca = {}) => {
+        const tag = `${gamma[0]}-${guard}-${deca.decaDown}-${deca.decaFifth}`;
         const h = createPentagrid({ container: host("hole" + tag),
                                     panel: host("holep" + tag) });
         h.gamma.setGuard(guard);
@@ -995,7 +996,8 @@ test("the deca is resolved, not left as the collapsed singularity", () => {
         h.gamma.setValues(gamma);
         h.setTileStyle({ outline2: true, outline3: true, outlineCut: true,
                          friendWeave: false, friend0: true, friend1: false,
-                         friend2: false, friend3: false, friend4: false });
+                         friend2: false, friend3: false, friend4: false,
+                         ...deca });
         h.setView({ scale: 60, x: 0, y: 0 });
         h.redraw();
         const svg = h.svg()[0].svg;
@@ -1025,16 +1027,68 @@ test("the deca is resolved, not left as the collapsed singularity", () => {
             }
             if (worst < bestErr) { bestErr = worst; axis = d; }
         }
-        return { closest, axis };
+        return { closest, axis, body };
     };
+    // Resolved at every uniform gamma, with the guard either way.
     for (const g of [0, 0.2, 0.4, 0.6, 0.8]) {
         for (const guard of [false, true]) {
-            const { closest, axis } = drawn([g, g, g, g, g], guard);
-            const at = `gamma ${g} each, guard ${guard}`;
+            const { closest } = drawn([g, g, g, g, g], guard);
             assert.ok(closest < 1,
-                      `${at}: the deca is empty for ${closest.toFixed(2)} units `
-                      + "around the origin — the singularity is unresolved");
-            assert.equal(axis, 54, `${at}: the deca's mirror axis is ${axis}, not 54`);
+                      `gamma ${g} each, guard ${guard}: the deca is empty for `
+                      + `${closest.toFixed(2)} units around the origin — `
+                      + "the singularity is unresolved");
         }
     }
+    // The orientation that matches Reitebuch's Figure 7 is up and 2, which is
+    // the axis the figure carried before the chooser existed.
+    assert.equal(drawn([0, 0, 0, 0, 0], false,
+                       { decaDown: false, decaFifth: 2 }).axis, 54);
+});
+
+test("the deca chooser reaches all ten, and starts at up and 0", () => {
+    // Jake, 2026-12-02: "two cycles, the first up and down, the second fifths
+    // (0-5). two buttons. starts at up and 0. This is the way we've always
+    // oriented pieces in penrose mosaic." The two cycles are exactly the two
+    // turns the D10 orbit has: the fifth is m * 72 degrees COUNTERCLOCKWISE
+    // (Jake, correcting himself: "Never mind, choose counterclockwise"), and
+    // up/down is the remaining half-turn -- which is also, measured, what one
+    // deflation does to the figure.
+    assert.equal(TILE_DEFAULTS.decaDown, false, "the deca does not start up");
+    assert.equal(TILE_DEFAULTS.decaFifth, 0, "the deca does not start at 0");
+
+    const h = createPentagrid({ container: host("ten"), panel: host("tenp") });
+    h.gamma.setLocked(-1);
+    h.gamma.setValues([0, 0, 0, 0, 0]);
+    const look = (decaDown, decaFifth) => {
+        h.setTileStyle({ outline2: true, outline3: true, outlineCut: true,
+                         friendWeave: false, friend0: true, friend1: false,
+                         friend2: false, friend3: false, friend4: false,
+                         decaDown, decaFifth });
+        h.setView({ scale: 60, x: 0, y: 0 });
+        h.redraw();
+        const svg = h.svg()[0].svg;
+        const at = svg.indexOf('id="penrose-friends"');
+        assert.ok(at > 0, `nothing drawn at ${decaDown},${decaFifth}`);
+        const body = svg.slice(at, svg.indexOf("</g>", at));
+        let closest = Infinity;
+        for (const m of body.matchAll(/[ML](-?[\d.]+) (-?[\d.]+)/g)) {
+            closest = Math.min(closest, Math.hypot(+m[1] - 400, +m[2] - 400) / 60);
+        }
+        return { body, closest };
+    };
+    const seen = new Map();
+    for (const down of [false, true]) {
+        for (let f = 0; f < 5; f++) {
+            const { body, closest } = look(down, f);
+            assert.ok(closest < 1,
+                      `${down ? "down" : "up"} ${f} left a hole of ${closest.toFixed(2)}`);
+            seen.set(body, `${down ? "down" : "up"} ${f}`);
+        }
+    }
+    assert.equal(seen.size, 10,
+                 `the ten settings drew ${seen.size} distinct figures`);
+    // The fifth wraps, and out-of-range values are taken mod five rather than
+    // drawing nothing — the link can carry anything.
+    assert.equal(look(false, 5).body, look(false, 0).body, "the fifth does not wrap");
+    assert.equal(look(false, -1).body, look(false, 4).body, "a negative fifth is wrong");
 });

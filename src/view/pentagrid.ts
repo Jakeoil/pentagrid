@@ -380,6 +380,17 @@ export interface TileStyle {
      */
     friendWeave: boolean;
     /**
+     * Which of the deca's ten resolutions to draw — PLAN §17.7.
+     *
+     * Two turns, the way pieces have always been oriented in penrose-mosaic:
+     * `decaDown` is the half-turn, `decaFifth` the fifth of a turn,
+     * **counterclockwise**. Up and 0 is the preset's own vector unturned; up
+     * and 2 is the one that matches Reitebuch's Figure 7.
+     */
+    decaDown: boolean;
+    /** Fifths of a turn counterclockwise, 0…4 — see `decaDown`. */
+    decaFifth: number;
+    /**
      * The generation ABOVE this one — the inflation, γ′ⱼ = γⱼ₋₁ + γⱼ₊₁ at λ·φ
      * — laid over the patch, which is next-gen read the other way. Placed by
      * the groups as well, and split into a face and a grid like the rest:
@@ -4438,6 +4449,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
             [tileStyle.outline1, tileStyle.outline2, tileStyle.outline3,
              tileStyle.outline4, tileStyle.outline5].map((b) => (b ? 1 : 0)).join(""),
             friendKeys.map((f) => (tileStyle[f] ? 1 : 0)).join(""),
+            `${tileStyle.decaDown ? "d" : "u"}${tileStyle.decaFifth}`,
             rect.xMin.toFixed(2), rect.xMax.toFixed(2),
             rect.yMin.toFixed(2), rect.yMax.toFixed(2),
         ].join("|");
@@ -4493,13 +4505,14 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
          * what names the friend (§17.8). A guard-style nudge would not do: it
          * offsets every family differently and shifts the sum.
          *
-         * WHICH of the ten it picks is set by where the mirror axis sits, and
-         * **cycling the vector by m turns the figure m × 72° counterclockwise**
-         * — measured, exactly, every tile. The preset's own vector is mirror-
-         * symmetric about family 0 and comes out pointing up; Figure 7's deca
-         * points right. Jake, 2026-12-01: *"you should find a decagon that is
-         * 144 degrees counterclockwise to the one you rendered… move it 36 * 4
-         * steps and they match."* So the vector is cycled by two.
+         * WHICH of the ten it picks is `decaDown` and `decaFifth`, and the two
+         * are exactly the two turns the orbit has: **cycling the vector by m
+         * turns the figure m × 72° counterclockwise**, and negating it turns
+         * it the remaining 180° — both measured exactly, every tile. Ten
+         * configurations, not five, and deflation moves between the two ends
+         * of each (§17.7's orbit notes). Jake, 2026-12-02: *"two cycles, the
+         * first up and down, the second fifths… starts at up and 0. This is
+         * the way we've always oriented pieces in penrose mosaic."*
          *
          * Safe to turn: at a uniform γ the other four friends are five-fold
          * symmetric and a 72° rotation leaves them exactly where they were, so
@@ -4522,8 +4535,14 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
          * there — which overrides whatever the guard did and gives the same
          * figure every time.
          */
-        const JIGGLE = [-1, 1, 0, 1, -1];        // Σ = 0, mirror about family 2
+        /** The `deca` preset's own vector: Σ = 0, mirror about family 0. */
+        const PRESET = [0, 1, -1, -1, 1];
         const JIGGLE_SIZE = 1 / 1000;            // the preset's thousandth
+        const fifth = ((Math.round(tileStyle.decaFifth) % 5) + 5) % 5;
+        const sign = tileStyle.decaDown ? -1 : 1;
+        // Cycling by `fifth` is the counterclockwise fifth; the sign is the
+        // half-turn. Σ stays 0 either way, so the window does not move.
+        const JIGGLE = PRESET.map((_, j) => sign * PRESET[((j - fifth) % 5 + 5) % 5]);
         const NEAR_WHOLE = 1 / 100;              // ≫ the guard's 1/30000
         const laid = (k: number) => {
             const gk = model.gamma.map((g) => g + k / 5);
@@ -6463,11 +6482,53 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                     + "is Figure 10, and two friends at a time are Figure 8's links. "
                     + "Every crossing in the patch involves exactly two friends, which "
                     + "is why one comparison settles it.";
+                // And which of the deca's TEN resolutions to draw. Two turns,
+                // the way pieces have always been oriented in penrose-mosaic:
+                // the half-turn, then the fifth, counterclockwise. §17.7.
+                const dName = document.createElement("span");
+                dName.className = "friends-name";
+                dName.textContent = "deca";
+                fLine.appendChild(dName);
+                const fifthOf = () =>
+                    ((Math.round(tileStyle.decaFifth) % 5) + 5) % 5;
+                const endBtn = document.createElement("button");
+                endBtn.type = "button";
+                endBtn.className = "line-pick";
+                endBtn.title = "Which end of the deca is up. The ten resolutions of "
+                    + "the five-fold singularity are five turns with two ends each, "
+                    + "and this is the half-turn — measured, it is also what one "
+                    + "deflation does to the figure, so the two ends are a deflation "
+                    + "apart. Click to flip.";
+                const fifthBtn = document.createElement("button");
+                fifthBtn.type = "button";
+                fifthBtn.className = "line-pick";
+                fifthBtn.style.width = "28px";
+                fifthBtn.title = "Fifths of a turn COUNTERCLOCKWISE, 0 to 4. Up and 0 "
+                    + "is the deca preset's own vector unturned; up and 2 is the one "
+                    + "that matches Reitebuch's Figure 7. Click to advance.";
+                const showDeca = () => {
+                    endBtn.textContent = tileStyle.decaDown ? "down" : "up";
+                    fifthBtn.textContent = String(fifthOf());
+                };
+                endBtn.addEventListener("click", () => {
+                    tileStyle.decaDown = !tileStyle.decaDown;
+                    syncPanel();
+                    draw();
+                });
+                fifthBtn.addEventListener("click", () => {
+                    tileStyle.decaFifth = (fifthOf() + 1) % 5;
+                    syncPanel();
+                    draw();
+                });
+                showDeca();
+                fLine.appendChild(endBtn);
+                fLine.appendChild(fifthBtn);
                 oRow.appendChild(fLine);
 
                 panelSyncs.push(() => {
                     fBoxes.forEach((b, k) => { b.checked = tileStyle[friendKeys[k]]; });
                     weaveBox.checked = tileStyle.friendWeave;
+                    showDeca();
                     cutBox.checked = tileStyle.outlineCut;
                     if (wBox.value !== showW()) wBox.value = showW();
                     if (cPick.value !== tileStyle.cutColor) cPick.value = tileStyle.cutColor;
