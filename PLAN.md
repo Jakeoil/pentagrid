@@ -10221,8 +10221,9 @@ precisely why Jake is right that it wants a **checkbox** rather than a fix.
 
 #### What it would take
 
-One boolean, and two lines in the sweep — because the sweep already reduces
-everything to a height:
+In the **weave**, almost nothing — two lines, because the sweep already
+reduces everything to a height. That is the cheap half; the convention's other
+readers (below) are the work.
 
 1. invert `flip[i]` for every band, so each ramp runs from the other end;
 2. swap the joint slab assignment — level 2 to the last slab, level 3 to the
@@ -10234,8 +10235,81 @@ switches. The switch inverts the **over/under rule only**; which levels get
 drawn stays exactly as the index checkboxes have it, so it composes with
 §17.5's other windows without further thought.
 
-Where: next to `weave` on the friends line, since like `weave` it is a
-property of the five together and means nothing with the weave off.
+#### Where it goes — NOT the friends line (Jake, 2026-12-02)
+
+The first draft of this section put the switch next to `weave`. Jake: *"Don't
+add the hill and dale checkbox. This is a checkbox that should go on the
+reticulum as a convention if done properly. This will have direct input in the
+computation of height in the normal controls."*
+
+Which is right, and it is the better reading of what the bit actually is. The
+sign of the lift is not a property of the weave — the weave is just the first
+place it became visible. It is a **convention of the construction**, and it
+feeds everything downstream of `vertexIndex`:
+
+| reads the height | affected |
+| --- | --- |
+| the roof lift, `RISE · s` (§17.2g) | yes — hill becomes dale |
+| height shading in the normal controls | yes |
+| the weave's over/under (§17.7) | yes |
+| the 3D pages (§17.3) | yes |
+| **isoglosses** | *"Not so much"* — they mark index boundaries, not heights |
+
+So it belongs on the **reticulum**, beside the other facts about how the phase
+vector is read, with one definition flowing out to all of them — rather than
+five switches that could disagree with each other. Not built; this is the
+wishlist entry.
+
+Jake also: *"I may want to make the height shading relevant to the linked
+friends."* Which falls out of the same move — once the lift is one stated
+convention rather than a local assumption, the shading can be asked to show a
+chosen friend's lift instead of the base tiling's.
+
+### 17.10 WISHLIST — the master link (Jake, 2026-12-02)
+
+Jake, checking the weave: *"Note that green (sun′) seems to be the master
+link. The indexes that appears on that friend match."*
+
+#### Measured, and it has a formula
+
+Exactly one friend is the tiling **actually on screen** — offset c = 0, γ
+itself — so its figure is identical to what the plain `outlines` fold draws
+and its levels are the index labels the page is already showing. Which friend
+that is:
+
+> **master link: n = Σγ mod 5**
+
+Checked by comparing the drawn paths, the friends layer against the outline
+layer, at Σγ = 0, 1, 2, 3, 4 and −1: the match is the predicted friend every
+time and no other friend ever matches.
+
+So green/sun′ being the master on Jake's page says his **Σγ ≡ 4 (mod 5)** —
+Σγ = −1 or 4. Nothing about the page is special; the master rotates with the
+sum, and it is the same 5-cycle as §17.6's translation and §17.8's naming.
+The difference is that §17.8 deliberately stopped the *names* rotating, by
+keying them to the window; the master link still rotates, and that is correct
+— it is a fact about which tiling you are standing on, not about what to call
+it.
+
+#### The wish
+
+*"It gives me some idea's on ways to maybe switch the master link so the
+reticulum for that page follows it."* The knob already exists in substance: the
+master link is a whole-number step of Σγ, which is exactly what the
+reticulum's sum strip moves along. What is missing is saying so — a reticulum
+control that steps Σγ by one and reports *which friend you are now standing
+on*, so the page's own index labels and the chosen friend agree by
+construction rather than by accident.
+
+#### One wrinkle, measured
+
+When the base γ is **on the singular set**, the master link and the base
+tiling do **not** agree: §17.9's jiggle resolves the deca, and the plain
+outline layer draws the collapsed one. At a uniform γ the comparison above
+finds no matching friend at all for that reason. Worth settling before this is
+built — probably by resolving the base tiling the same way, which would make
+the two agree everywhere and would also fix the hole on the main figure rather
+than only in the friends layer.
 
 ### 17.4 Open
 
@@ -10244,7 +10318,10 @@ property of the five together and means nothing with the weave off.
   open is whether every resolution of Γ = 0 lies in that orbit.
 - **The other LI classes** — §17.5, the direction after the 3D page.
 - **The hill-and-dale switch** — §17.9, on the wishlist: the paper's height is
-  our 5 − s, which flips every crossing and nothing else.
+  our 5 − s, which flips every crossing and nothing else. Jake's call, 2026-12-02:
+  it belongs on the **reticulum** as a convention, not on the friends line.
+- **The master link** — §17.10, on the wishlist: the friend on screen is
+  n = Σγ mod 5, and a reticulum control could steer which one that is.
 - ~~Does the friend index survive deflation, and how?~~ §17.2f: n ↦ −2n mod 5,
   the cartwheel fixed and the other four in a 4-cycle.
 - The pentagon-center characterization is settled: §17.2a measured that it is
