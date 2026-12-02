@@ -288,7 +288,7 @@ test("the layer draws cut lines instead of heavy ones, and exports them", () => 
     h.redraw();
     const body = layerOf(h.svg()[0].svg);
     assert.ok(/A[\d.-]/.test(body), "the cut style drew no arcs");
-    assert.ok(body.includes("#246c54"), "no green fill");
+    assert.ok(body.includes("#2f8268"), "no green fill");
     assert.ok(body.includes('stroke-width="1.4"'), "the arcs are not stroked at 1.4");
     // Two passes, and no clipping: the first version clipped to the complement
     // of every disk, which is wrong -- the centers are dense enough that
@@ -306,7 +306,7 @@ test("with no index switched on the cut style draws nothing", () => {
     const svg = h.svg()[0].svg;
     const at = svg.indexOf('id="penrose-outlines"');
     const body = at < 0 ? "" : svg.slice(at, svg.indexOf("</g>", at));
-    assert.ok(!body.includes("#246c54"), "green with nothing switched on");
+    assert.ok(!body.includes("#2f8268"), "green with nothing switched on");
 });
 
 test("the fold carries the switch and the width, and they travel in a link", () => {
@@ -395,7 +395,7 @@ test("the band takes one of Figure 7's five colors, with fill and outline apart"
         return at < 0 ? "" : svg.slice(at, svg.indexOf("</g>", at));
     };
     const SAMPLED = {
-        green: "#246c54", indigo: "#1e1e7e", blue: "#2472cc",
+        green: "#2f8268", indigo: "#3737b4", blue: "#4293e4",
         mint: "#84dec0", yellow: "#fcf084",
     };
     for (const [name, hex] of Object.entries(SAMPLED)) {
@@ -412,7 +412,7 @@ test("the band takes one of Figure 7's five colors, with fill and outline apart"
         h.setTileStyle({ cutFill: fill, cutOutline: outline });
         h.redraw();
         const b = layerOf();
-        return [b.includes("#246c54"), b.includes('stroke-width="1.4"')];
+        return [b.includes("#2f8268"), b.includes('stroke-width="1.4"')];
     };
     assert.deepEqual(look(true, true), [true, true], "both on drew less than both");
     assert.deepEqual(look(true, false), [true, false], "the outline survived being off");
@@ -475,7 +475,7 @@ test("all five friends draw at once, each in its own color — Figure 9", () => 
     // Figure 7's colors, by FIGURE: deca indigo, sun blue, star mint,
     // star' yellow, sun' green. At sum(gamma) = 0 the friend offset and the
     // figure coincide, so this doubles as the offset order here.
-    const FIVE = ["#1e1e7e", "#2472cc", "#84dec0", "#fcf084", "#246c54"];
+    const FIVE = ["#3737b4", "#4293e4", "#84dec0", "#fcf084", "#2f8268"];
 
     const ALL = { friend0: true, friend1: true, friend2: true,
                   friend3: true, friend4: true };
@@ -805,7 +805,7 @@ test("the weave sweeps by height, and one friend alone does not", () => {
         return [...body.matchAll(/<path d="[^"]*" fill="(#[0-9a-f]{6})"/g)]
             .map((m) => m[1]);
     };
-    const DECA = "#1e1e7e", STAR = "#84dec0";      // friend0, friend2 — Figure 7
+    const DECA = "#3737b4", STAR = "#84dec0";      // friend0, friend2 — Figure 7
 
     // Two friends: the slabs, each painted for both, interleaved — which is
     // what puts a lower slice of one under a higher slice of the other.
@@ -896,8 +896,8 @@ test("a friend switch names the FIGURE, and the figure slides with the sum", () 
     // Not vacuous: the neighboring figure is a different drawing, and the
     // deca wears Figure 7's indigo rather than a neighbor's color.
     assert.notEqual(draw(base, 1), deca, "deca and sun drew the same thing");
-    assert.ok(deca.includes('stroke="#1e1e7e"'), "the deca is not indigo");
-    assert.ok(draw(base, 1).includes('stroke="#2472cc"'), "the sun is not blue");
+    assert.ok(deca.includes('stroke="#3737b4"'), "the deca is not indigo");
+    assert.ok(draw(base, 1).includes('stroke="#4293e4"'), "the sun is not blue");
 });
 
 test("the deca is resolved, not left as the collapsed singularity", () => {

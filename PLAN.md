@@ -7384,7 +7384,7 @@ disk with gray, white and the tinted paper filtered out. A straight average came
 out muddy on the two light ones, which is the usual anti-aliasing trap:
 
 ```
-green  #246c54      indigo #1e1e7e      blue #2472cc
+green  #2f8268      indigo #3737b4      blue #4293e4
 mint   #84dec0      yellow #fcf084
 ```
 
@@ -10177,12 +10177,74 @@ reachable by jiggling** — the paper's figures point right because its
 construction starts at 0°, and matching that would mean rotating the whole
 page, not the deca.
 
+### 17.9 WISHLIST — hill and dale: the paper's height runs the other way (Jake, 2026-12-02)
+
+Jake, having checked the weave: *"I checked many of the combinations, and they
+are logically correct. Hooray! But I see that the paper is following a
+different hill and dale convention. Apparently the height they define is the
+opposite of ours. Effectively index 1 2 3 4 instead of 4 3 2 1. I'm not sure
+why. There should be a checkbox to do that."*
+
+#### What actually differs — one bit, and only one
+
+Both constructions keep the two middle levels of a 1…4 window, and both settle
+a crossing by interpolating vertex heights along the edges. The only
+difference is **which of the two kept levels counts as up**: their s is our
+5 − s.
+
+And the keep-set is **symmetric** under that map — {2, 3} → {3, 2} — so
+nothing geometric moves:
+
+| | under s → 5 − s |
+| --- | --- |
+| chords, bands, joints | identical |
+| the index window 1…4 | maps to itself |
+| the figure's name, n = (lo − 1) mod 5 | unchanged |
+| Figure 7's colors | unchanged |
+| Figure 9 (weave off) | indistinguishable |
+| **every crossing's verdict** | **flips** |
+
+So it is not a different tiling or a different figure. It is the same weave
+**seen from underneath** — literally what you get by turning the paper model
+over. For a pair it gives the other of the two links; for all five, §17.7's
+cyclic over-relation 0 → 2 → 4 → 1 → 3 → 0 runs backwards.
+
+#### Why they might define it the other way
+
+Not a mistake on either side — the Wieringa roof has **two** lifts and both
+are honest. Ours is s ↦ RISE · s (§17.2g, measured: every edge grade 0.5);
+negate it and you get the mirror roof, the dale to our hill, with exactly the
+same faces. The index itself also flips with the de Bruijn convention: Kⱼ(x) =
+⌈x·vⱼ + γⱼ⌉ against ⌊·⌋, or γ against −γ, either of which sends s to a
+reflected s. So "which is right" is not a question with an answer, which is
+precisely why Jake is right that it wants a **checkbox** rather than a fix.
+
+#### What it would take
+
+One boolean, and two lines in the sweep — because the sweep already reduces
+everything to a height:
+
+1. invert `flip[i]` for every band, so each ramp runs from the other end;
+2. swap the joint slab assignment — level 2 to the last slab, level 3 to the
+   first.
+
+Equivalently: define h′ = 5 − h once and leave the rest alone. Nothing else
+is touched — not the geometry, not the names, not the colors, not the index
+switches. The switch inverts the **over/under rule only**; which levels get
+drawn stays exactly as the index checkboxes have it, so it composes with
+§17.5's other windows without further thought.
+
+Where: next to `weave` on the friends line, since like `weave` it is a
+property of the five together and means nothing with the weave off.
+
 ### 17.4 Open
 
 - ~~Are the cartwheel's configurations ten?~~ §17.2d: ten, the D₁₀ orbit of a
   stabilizer-two figure, in two cosets of five, and all ten fit. What is still
   open is whether every resolution of Γ = 0 lies in that orbit.
 - **The other LI classes** — §17.5, the direction after the 3D page.
+- **The hill-and-dale switch** — §17.9, on the wishlist: the paper's height is
+  our 5 − s, which flips every crossing and nothing else.
 - ~~Does the friend index survive deflation, and how?~~ §17.2f: n ↦ −2n mod 5,
   the cartwheel fixed and the other four in a 4-cycle.
 - The pentagon-center characterization is settled: §17.2a measured that it is

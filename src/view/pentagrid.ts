@@ -4222,10 +4222,27 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         (k) => `friend${k}` as "friend0" | "friend1" | "friend2" | "friend3" | "friend4");
     const friendOn = (k: number) => tileStyle[friendKeys[k]];
     const anyFriend = () => friendKeys.some((f) => tileStyle[f]);
+    /**
+     * Figure 7's five inks — §11.16, re-sampled 2026-12-02.
+     *
+     * The first three were taken from the paper by eye and came out too dark:
+     * the sample had caught antialiased edge pixels rather than the solid
+     * stroke. Measured off the PDF at 400 dpi, by color histogram, the paper's
+     * own inks are green #2c755c, indigo #2f2e9a, blue #3c8cdd — all brighter
+     * than what we had. Jake, 2026-12-02: *"an adjustment to the too dark
+     * indigo, blue and green… To my eyes, on the swatch, they appear dark
+     * grayish."*
+     *
+     * So these are the measured hues lifted a little further again, which
+     * spreads them apart as well as brightening them — the perceived
+     * lightnesses go 0.16 → 0.27 (indigo), 0.33 → 0.40 (green), 0.40 → 0.52
+     * (blue), indigo having been much the worst offender. Mint and yellow are
+     * left alone: they were never dark, and the paper's own are no brighter.
+     */
     const CUT_COLORS: Record<TileStyle["cutColor"], string> = {
-        green: "#246c54",
-        indigo: "#1e1e7e",
-        blue: "#2472cc",
+        green: "#2f8268",
+        indigo: "#3737b4",
+        blue: "#4293e4",
         mint: "#84dec0",
         yellow: "#fcf084",
     };
