@@ -10171,9 +10171,13 @@ cycling at all, and `JIGGLE` goes from a hand-cycled constant to
 
 Reading the default off the measurement below: the figure's apex and its
 mirror axis point the same way, so *pointing up* is **cycle 0, axis 90°** —
-panel 1 of the five, and the preset's vector unturned. *Pointing right* is not
-available as an axis at all: the five reachable axes are the odd multiples of
-18°, so the nearest to horizontal is cycle 4 at 18°. Hence cycle 0.
+the preset's vector unturned. *Pointing right* is not available as an axis at
+all: the five reachable axes are the odd multiples of 18°, so the nearest to
+horizontal is cycle 4 at 18°. Hence cycle 0.
+
+The chooser offers **ten**, not the five I first sent — five cycles each with
+two ends, the second being the half-turn (corrected below). The five I sent
+Jake were the `+` family only.
 
 **One thing to confirm before building it:** cycle 0 is *not* the one that
 matches Figure 7 — that is cycle 2, which is what is built today and what Jake
@@ -10182,27 +10186,67 @@ cycle 0 moves the shipped default off the paper. Both are defensible — the
 plain one as a default and the paper one as a comparison — but it is a choice
 to make deliberately rather than by implementing this literally.
 
-Cost: one more field in `TileStyle`, a five-valued enum or a 0–4 number, so it
+Cost: one more field in `TileStyle`, a ten-valued enum or a 0–9 number, so it
 lands in §9.2's state inventory and the link. The control belongs with the
 friends line, since the deca is the only figure it can affect.
 
-#### Only five orientations exist
+#### Ten configurations, five axes — CORRECTED 2026-12-02
 
-Worth recording because it bounds what can ever be asked for. All ten
-resolutions — both cosets, the five cycles and their negations — have their
-mirror axis at one of **five** angles:
+This section first said *"only five orientations exist"*, which was wrong, and
+it contradicted §17.2d's own D₁₀ orbit of **ten**. Jake caught it: *"You keep
+saying there are 5 decagons… An inflation deflation turns the configuration
+upside down… meaning that its current config is not 0, 72, 144, 216, 288 but
+180 + 0, 180 + 72, etc. So there are technically 10."*
+
+He is right, and the error was mine in kind: I measured the **mirror axis**,
+which is a line and so lives mod 180°, and then reported it as if it were the
+orientation. A figure and its half-turn share an axis and are not the same
+figure. Measured, the decagon core alone — exactly 10 rhombi each:
 
 ```
-cycle 0   90°      cycle 1  162°      cycle 2   54°      cycle 3  126°      cycle 4   18°
+all ten decagons distinct          0 duplicates among the 45 pairs
+−cycle m  =  +cycle m turned 180°  exact, 0.000000, for all five m
 ```
 
-Odd multiples of 18°, and negating the jiggle flips the figure end for end
-without moving its axis. The reason is upstream: `makeDirections` puts the
-five grid directions at 90°, 162°, 234°, 306°, 18°, and the resolved deca's
-mirror axis always lies along a grid direction. **A horizontal axis is not
-reachable by jiggling** — the paper's figures point right because its
-construction starts at 0°, and matching that would mean rotating the whole
-page, not the deca.
+So the ten turns are the ten multiples of 36°:
+
+```
++ family   0°   72°  144°  216°  288°
+− family 180°  252°  324°   36°  108°
+```
+
+What survives is the statement about **axes**: there are five of them, at the
+odd multiples of 18°, each carrying two configurations end for end. The reason
+is still upstream — `makeDirections` puts the grid directions at 90°, 162°,
+234°, 306°, 18°, and the resolved deca's mirror axis always lies along one. So
+**a horizontal axis is still not reachable**; the paper's figures point right
+because its construction starts at 0°.
+
+And the parenthetical disagreement is not one: *"I say it rotates 180°, you
+say it flips horizontally."* For a figure that already has a mirror axis these
+are the **same operation** — reflecting across the perpendicular is the
+half-turn composed with the symmetry the figure already has. Both descriptions
+name the same five pairs.
+
+#### OPEN — does inflation/deflation turn the deca over?
+
+Jake's reason for raising the count: *"An inflation deflation turns the
+configuration upside down."* §17.2f has deflation permuting the friends by
+n ↦ −2n, which **fixes** the deca (n = 0) — so the deca stays a deca, and the
+only question left is which of its ten turns it lands on. If Jake is right it
+is the half-turn, and deflating twice returns it.
+
+Tried and **inconclusive**, honestly: applying the class map γ′ⱼ =
+−(γⱼ₊₂ + γⱼ₊₃) to the jiggle and re-laying gives a decagon core that is not
+any of the ten — but that is the test being wrong, not the claim. Deflation
+also **translates and rescales** (−φ), and the core at the origin grows from
+10 rhombi to 14, 20, 22 as the scale changes, so the patch being compared is
+no longer the same patch.
+
+The test that would settle it: undo the −φ scaling and the translation first —
+locate the deflated tiling's own decagon rather than assuming it stayed at the
+origin — and only then ask which of the ten its configuration is. Open until
+that is run.
 
 ### 17.9 WISHLIST — hill and dale: the paper's height runs the other way (Jake, 2026-12-02)
 
@@ -10352,8 +10396,10 @@ than only in the friends layer.
   it belongs on the **reticulum** as a convention, not on the friends line.
 - **The best friend** — §17.10, on the wishlist: the friend on screen is
   n = Σγ mod 5, and a reticulum control could steer which one that is.
-- **The deca's orientation** — §17.7, on the wishlist: five to choose from, and
-  which one ships as the default is still open.
+- **The deca's orientation** — §17.7, on the wishlist: **ten** to choose from,
+  and which one ships as the default is still open.
+- **Does deflation turn the deca over?** — §17.7. Jake says it does; the first
+  test was inconclusive because deflation translates and rescales.
 - ~~Does the friend index survive deflation, and how?~~ §17.2f: n ↦ −2n mod 5,
   the cartwheel fixed and the other four in a 4-cycle.
 - The pentagon-center characterization is settled: §17.2a measured that it is
