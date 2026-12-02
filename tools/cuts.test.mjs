@@ -1092,3 +1092,83 @@ test("the deca chooser reaches all ten, and starts at up and 0", () => {
     assert.equal(look(false, 5).body, look(false, 0).body, "the fifth does not wrap");
     assert.equal(look(false, -1).body, look(false, 4).body, "a negative fifth is wrong");
 });
+
+test("hills and dales: the friends shade by their own height", () => {
+    // Jake, 2026-12-02: "Let's do hills and dales for friends. since we are
+    // dealing with values between 2 and 3, the friends can exagerate the light
+    // and dark a bit more. Treat yellow and mint a bit different because of
+    // the basic brighness, dark can be darker, and with indigo, grean and
+    // blue, light can be lighter."
+    //
+    // The sweep already knows the height of every slice, so the shading is the
+    // same number read a second way. The height fold's own slider drives it.
+    const h = createPentagrid({ container: host("hd"), panel: host("hdp") });
+    h.gamma.setLocked(-1);
+    h.gamma.setValues([0.0817, 0.3391, -0.2234, 0.1109, -0.3083]);
+    const NONE = { friend0: false, friend1: false, friend2: false,
+                   friend3: false, friend4: false };
+    const fills = (on, ramp) => {
+        h.setTileStyle({ outline2: true, outline3: true, outlineCut: true,
+                         friendWeave: true, ramp, ...NONE, ...on });
+        h.setView({ scale: 70, x: 0, y: 0 });
+        h.redraw();
+        const svg = h.svg()[0].svg;
+        const at = svg.indexOf('id="penrose-friends"');
+        const body = svg.slice(at, svg.indexOf("</g>", at));
+        return [...body.matchAll(/fill="(#[0-9a-f]{6})"/g)].map((m) => m[1]);
+    };
+    const lum = (hex) => {
+        const v = parseInt(hex.slice(1), 16);
+        return (0.299 * ((v >> 16) & 255) + 0.587 * ((v >> 8) & 255)
+                + 0.114 * (v & 255)) / 255;
+    };
+    const ALL = { friend0: true, friend1: true, friend2: true,
+                  friend3: true, friend4: true };
+
+    // Off by default, and at ramp 0 nothing changes: one flat ink each.
+    assert.equal(TILE_DEFAULTS.ramp, 0, "the shading slider does not start at 0");
+    assert.equal(new Set(fills(ALL, 0)).size, 5, "ramp 0 shaded something");
+
+    // On, every friend ramps, and a lone friend sweeps so that it can.
+    assert.ok(new Set(fills(ALL, 1)).size > 100,
+              "the five friends did not shade");
+    const lone = fills({ friend0: true }, 1);
+    assert.ok(new Set(lone).size > 10,
+              `a lone friend drew ${new Set(lone).size} shades, so it did not sweep`);
+
+    // The swing goes the way Jake asked, ink by ink: the dark three lighten
+    // much further than they darken, and yellow does the reverse.
+    const BASE = { 0: "#3737b4", 1: "#4293e4", 2: "#84dec0",
+                   3: "#fcf084", 4: "#2f8268" };
+    const swing = (k) => {
+        const f = fills({ [`friend${k}`]: true }, 1).map(lum);
+        const base = lum(BASE[k]);
+        return { up: Math.max(...f) - base, down: base - Math.min(...f) };
+    };
+    for (const k of [0, 1, 4]) {               // indigo, blue, green
+        const { up, down } = swing(k);
+        assert.ok(up > 2 * down,
+                  `friend ${k} is a dark ink but lightens ${up.toFixed(3)} `
+                  + `against darkening ${down.toFixed(3)}`);
+    }
+    const yellow = swing(3);
+    assert.ok(yellow.down > 2 * yellow.up,
+              `yellow darkens ${yellow.down.toFixed(3)} against lightening `
+              + `${yellow.up.toFixed(3)} — it should go down, not up`);
+    const mint = swing(2);
+    assert.ok(mint.down > mint.up, "mint should darken further than it lightens");
+
+    // And the slider scales it: half the ramp, less than half the swing away
+    // from the ink, but the same direction.
+    const halfSpread = (() => {
+        const f = fills({ friend0: true }, 0.5).map(lum);
+        return Math.max(...f) - Math.min(...f);
+    })();
+    const fullSpread = (() => {
+        const f = fills({ friend0: true }, 1).map(lum);
+        return Math.max(...f) - Math.min(...f);
+    })();
+    assert.ok(halfSpread > 0 && halfSpread < fullSpread,
+              `half the slider gave ${halfSpread.toFixed(3)} against `
+              + `${fullSpread.toFixed(3)}`);
+});

@@ -4229,6 +4229,47 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         ["indigo", "blue", "mint", "yellow", "green"];
     /** And §4.3's names for them — ours, not Schoen's. */
     const FRIEND_NAMES = ["deca", "sun", "star", "star′", "sun′"] as const;
+
+    /**
+     * Hills and dales on a friend's band — PLAN §17.9.
+     *
+     * The weave already paints by height; this makes the height itself
+     * visible, shading each slice from its level-2 end to its level-3 one. The
+     * height fold's own slider drives it, so at ramp 0 nothing changes.
+     *
+     * Exaggerated past the tiles' `RAMP`, because the span is so much smaller:
+     * a tile's shading covers the whole index window, a band's covers 2 to 3
+     * and nothing else. Jake, 2026-12-02: *"since we are dealing with values
+     * between 2 and 3, the friends can exagerate the light and dark a bit
+     * more."*
+     */
+    const FRIEND_RAMP = 0.7;
+    /**
+     * And asymmetrically, by how bright the ink already is.
+     *
+     * Jake: *"Treat yellow and mint a bit different because of the basic
+     * brighness, dark can be darker, and with indigo, grean and blue, light
+     * can be lighter."* Which is the right instinct: lightening yellow is
+     * wasted — it is already at 0.91 and has nowhere to go but white — while
+     * darkening indigo at 0.27 only makes mud. So each ink swings into the
+     * room it actually has.
+     */
+    const FRIEND_SWING: Record<TileStyle["cutColor"], { up: number; down: number }> = {
+        indigo: { up: 1, down: 0.3 },        // the dark three: lighten freely
+        blue: { up: 1, down: 0.3 },
+        green: { up: 1, down: 0.3 },
+        mint: { up: 0.45, down: 0.65 },      // the bright two: darken instead
+        yellow: { up: 0.25, down: 0.8 },
+    };
+    /** A friend's ink at height u, 0 at its level-2 end and 1 at its level-3. */
+    function friendShade(name: number, u: number): string {
+        const ink = FRIEND_COLORS[name];
+        const hue = CUT_COLORS[ink];
+        if (!(tileStyle.ramp > 0)) return hue;
+        const t = 2 * u - 1;                                  // −1 low, +1 high
+        const swing = t >= 0 ? FRIEND_SWING[ink].up : FRIEND_SWING[ink].down;
+        return shade(hue, t * swing * FRIEND_RAMP * tileStyle.ramp);
+    }
     const friendKeys = [0, 1, 2, 3, 4].map(
         (k) => `friend${k}` as "friend0" | "friend1" | "friend2" | "friend3" | "friend4");
     const friendOn = (k: number) => tileStyle[friendKeys[k]];
@@ -4666,7 +4707,9 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         const slab = (lv: number) => lv >= 2.5 ? WEAVE_SLABS - 1 : 0;
         // One friend has nothing to be above or below, so it goes down whole:
         // the sweep would draw it in two dozen pieces to the same picture.
-        const sweep = all.length > 1 ? WEAVE_SLABS : 1;
+        // Unless it is being SHADED, in which case the slices are the thing —
+        // each one is a different height and so a different color.
+        const sweep = all.length > 1 || tileStyle.ramp > 0 ? WEAVE_SLABS : 1;
         for (let s = 0; s < sweep; s++) {
             for (const f of all) {
                 const R = f.cuts.r * scale;
@@ -4674,7 +4717,10 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                 const cut = sweep > 1 ? f.slices[s] : null;
                 let any = false;
 
-                tc.fillStyle = CUT_COLORS[FRIEND_COLORS[f.name]];
+                // The slab's own height, at its middle — hills and dales.
+                tc.fillStyle = cut
+                    ? friendShade(f.name, (s + 0.5) / WEAVE_SLABS)
+                    : CUT_COLORS[FRIEND_COLORS[f.name]];
                 tc.beginPath();
                 for (let i = 0; i < f.cuts.bands.length; i++) {
                     const sl = cut?.[i];
@@ -4691,9 +4737,23 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                     }
                 }
                 // A joint is all at its vertex's level, so it belongs at one
-                // end of the sweep or the other — never in between.
+                // end of the sweep or the other — never in between, and it
+                // takes the far end of the ramp rather than the slab's middle.
+                const joints: number[] = [];
                 for (let j = 0; j < f.cuts.joints.length; j++) {
                     if (cut && slab(f.jointLevel[j]) !== s) continue;
+                    joints.push(j);
+                }
+                if (!any && !joints.length) continue;
+                if (joints.length && cut && tileStyle.ramp > 0) {
+                    // Its own shade, so a level-3 k-gon is the top of the ramp
+                    // and not a slab's worth short of it.
+                    if (any) tc.fill();
+                    tc.fillStyle = friendShade(f.name, s === 0 ? 0 : 1);
+                    tc.beginPath();
+                    any = false;
+                }
+                for (const j of joints) {
                     cutJointPath(tc, f.cuts.joints[j], cx, cy);
                     any = true;
                 }
@@ -6481,7 +6541,9 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                     + "Off is Figure 9, outlines only, where nothing hides anything; on "
                     + "is Figure 10, and two friends at a time are Figure 8's links. "
                     + "Every crossing in the patch involves exactly two friends, which "
-                    + "is why one comparison settles it.";
+                    + "is why one comparison settles it. The height fold's shading "
+                    + "slider paints the heights themselves onto the bands — hills "
+                    + "and dales, each strand ramping from its 2 end to its 3 end.";
                 // And which of the deca's TEN resolutions to draw. Two turns,
                 // the way pieces have always been oriented in penrose-mosaic:
                 // the half-turn, then the fifth, counterclockwise. §17.7.

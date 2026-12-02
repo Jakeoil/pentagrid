@@ -10653,10 +10653,11 @@ vector is read, with one definition flowing out to all of them — rather than
 five switches that could disagree with each other. Not built; this is the
 wishlist entry.
 
-#### The height fold should reach the friends (Jake, 2026-12-02)
+#### The height fold reaches the friends — SHADING BUILT 2026-12-02
 
 *"the height fold isoglosses and shading should work on the friends too."*
-Agreed, and the two are not the same size of job.
+Agreed, and the two are not the same size of job. **The shading is built**;
+the isoglosses are not.
 
 **Shading: nearly free, and it earns its keep.** The sweep already computes a
 height for every slice of every band — the slab index *is* the height — so a
@@ -10667,11 +10668,35 @@ since §17.7. And it gives the hill-and-dale switch the best self-check it could
 have: one flip must invert the shading **and** reverse every crossing, two
 visible consequences that have to agree.
 
-One caution on the marks. A band's color currently says *which friend*;
-shading would say *how high*. Two channels on one mark, so the shading should
-modulate the friend's own color rather than replace it — which is what
-`rampColor` already does, being a shift applied to a base rather than a palette
-of its own.
+One caution on the marks. A band's color says *which friend*; the shading says
+*how high*. Two channels on one mark, so the shading modulates the friend's own
+ink rather than replacing it — `shade()` applied to the ink, not a palette of
+its own.
+
+**As built.** The height fold's slider drives it, so at ramp 0 — the default —
+nothing changes. `FRIEND_RAMP` is 0.7 against the tiles' 0.55, exaggerated
+because the span is so much smaller: a tile's shading covers the whole index
+window, a band's covers 2 to 3 and nothing else. A lone friend now sweeps too
+whenever the ramp is up, since each slice is a different color even when
+nothing is above or below it. Joints take the far end of the ramp rather than
+their slab's middle, so a level-3 k-gon is the top of the ramp and not a slab's
+worth short of it.
+
+And asymmetrically by ink, which was Jake's own refinement: *"Treat yellow and
+mint a bit different because of the basic brighness, dark can be darker, and
+with indigo, grean and blue, light can be lighter."* Right, because lightening
+yellow is wasted — it sits at 0.91 and has nowhere to go but white — while
+darkening indigo at 0.27 only makes mud. So each ink swings into the room it
+has:
+
+```
+          up    down        measured swing from the ink, at ramp 1
+indigo   1.0    0.3         #3737b4   dark #2b2b8e   light #c3c3e9
+blue     1.0    0.3         #4293e4   dark #3474b4   light #c6dff7
+green    1.0    0.3         #2f8268   dark #256752   light #c1dad2
+mint     0.45   0.65        #84dec0   dark #487969   light #abe8d4
+yellow   0.25   0.8         #fcf084   dark #6f6a3a   light #fdf39a
+```
 
 **Isoglosses: yes, but they mean something slightly different on a friend, and
 that is worth saying rather than leaving to be discovered.** On the base tiling
@@ -10743,7 +10768,8 @@ than only in the friends layer.
   stabilizer-two figure, in two cosets of five, and all ten fit. What is still
   open is whether every resolution of Γ = 0 lies in that orbit.
 - **The other LI classes** — §17.5, the direction after the 3D page.
-- **The hill-and-dale switch** — §17.9, on the wishlist: the paper's height is
+- **The hill-and-dale switch** — §17.9, on the wishlist (the fold's *shading*
+  on the friends is built; this is the convention itself): the paper's height is
   our 5 − s, which flips every crossing and nothing else. Jake's call, 2026-12-02:
   it belongs on the **reticulum** as a convention, not on the friends line.
 - **The best friend** — §17.10, on the wishlist: the friend on screen is
