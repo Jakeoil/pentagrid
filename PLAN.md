@@ -10228,25 +10228,46 @@ are the **same operation** — reflecting across the perpendicular is the
 half-turn composed with the symmetry the figure already has. Both descriptions
 name the same five pairs.
 
-#### OPEN — does inflation/deflation turn the deca over?
+#### Deflation turns the deca over — MEASURED, and it closes the count
 
-Jake's reason for raising the count: *"An inflation deflation turns the
-configuration upside down."* §17.2f has deflation permuting the friends by
-n ↦ −2n, which **fixes** the deca (n = 0) — so the deca stays a deca, and the
-only question left is which of its ten turns it lands on. If Jake is right it
-is the half-turn, and deflating twice returns it.
+Jake's reason for raising it: *"An inflation deflation turns the configuration
+upside down."* Run properly, he is right, exactly:
 
-Tried and **inconclusive**, honestly: applying the class map γ′ⱼ =
-−(γⱼ₊₂ + γⱼ₊₃) to the jiggle and re-laying gives a decagon core that is not
-any of the ten — but that is the test being wrong, not the claim. Deflation
-also **translates and rescales** (−φ), and the core at the origin grows from
-10 rhombi to 14, 20, 22 as the scale changes, so the patch being compared is
-no longer the same patch.
+```
+start    d1     d2     d3     d4
++c0  -> −c0 -> +c0 -> −c0 -> +c0     and the same from all ten starts: every
++c1  -> −c1 -> +c1 -> −c1 -> +c1     deca alternates between its two ends,
++c2  -> −c2 -> +c2 -> −c2 -> +c2     period two, the AXIS unmoved and only
+ …                                   the end flipping. Inflation does the
+−c4  -> +c4 -> −c4 -> +c4 -> −c4     same.
+```
 
-The test that would settle it: undo the −φ scaling and the translation first —
-locate the deflated tiling's own decagon rather than assuming it stayed at the
-origin — and only then ask which of the ten its configuration is. Open until
-that is run.
+Which closes the argument for **ten** rather than five from the other side.
+§17.2f has deflation permuting the friends by n ↦ −2n, which fixes the deca —
+so it stays a deca, and the half-turn is the only thing left for deflation to
+do to it. Were there only five configurations, deflation would have to be the
+identity on the deca; instead it is an involution with **no fixed point** among
+the ten. The half-turn is a real move in the D₁₀ orbit, which is Jake's point.
+
+#### Three ways the measurement went wrong first
+
+Kept because each would cost the same hour again:
+
+1. **`x0, y0` on a rhomb is not its centroid.** It is the logical position —
+   which is exactly why `crowd` uses it to detect stacked tiles, since it
+   *collapses* at a singularity. Clustering on it put all ten of the decagon's
+   rhombi within 0.002 of each other and made every configuration look alike.
+   The geometry is the mean of `vertices`.
+2. **Allowing a cyclic shift of the ring order makes all ten match.** The shift
+   *is* the 36° turn being measured; a rotation-invariant signature answers a
+   different question.
+3. **Index-wise pairing of angle-sorted lists misaligns** whenever a
+   configuration straddles 0°/360° — one start in ten came back unmatched for
+   that reason alone. A nearest-neighbor bijection fixes it.
+
+The signature that works: the ten tiles within 1.7 of the deca's center, keyed
+on **their own mean**, as (angle, radius, thick). Five thick in every one, and
+all ten distinct.
 
 ### 17.9 WISHLIST — hill and dale: the paper's height runs the other way (Jake, 2026-12-02)
 
@@ -10398,8 +10419,8 @@ than only in the friends layer.
   n = Σγ mod 5, and a reticulum control could steer which one that is.
 - **The deca's orientation** — §17.7, on the wishlist: **ten** to choose from,
   and which one ships as the default is still open.
-- **Does deflation turn the deca over?** — §17.7. Jake says it does; the first
-  test was inconclusive because deflation translates and rescales.
+- ~~Does deflation turn the deca over?~~ §17.7: **yes**, measured — a half-turn
+  every step, from all ten starts, which also settles the count at ten.
 - ~~Does the friend index survive deflation, and how?~~ §17.2f: n ↦ −2n mod 5,
   the cartwheel fixed and the other four in a 4-cycle.
 - The pentagon-center characterization is settled: §17.2a measured that it is
