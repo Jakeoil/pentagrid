@@ -10159,6 +10159,33 @@ both ways: axis 54° in all ten, nearest material 0.59.
 
 The base tiling is untouched; this is the friends layer's own resolution.
 
+#### WISHLIST — choose the orientation (Jake, 2026-12-02)
+
+*"You sent me five orientations. I would like to be able to choose one. I
+would like the default to be the pointing up (or right if axis) one. It may
+actually make you life easier."*
+
+It does make it easier: the default becomes the preset's own vector with no
+cycling at all, and `JIGGLE` goes from a hand-cycled constant to
+`cycle(PRESET, choice)` with `choice` defaulting to 0.
+
+Reading the default off the measurement below: the figure's apex and its
+mirror axis point the same way, so *pointing up* is **cycle 0, axis 90°** —
+panel 1 of the five, and the preset's vector unturned. *Pointing right* is not
+available as an axis at all: the five reachable axes are the odd multiples of
+18°, so the nearest to horizontal is cycle 4 at 18°. Hence cycle 0.
+
+**One thing to confirm before building it:** cycle 0 is *not* the one that
+matches Figure 7 — that is cycle 2, which is what is built today and what Jake
+approved on 2026-12-01 (*"The deca now matches the diagram"*). Defaulting to
+cycle 0 moves the shipped default off the paper. Both are defensible — the
+plain one as a default and the paper one as a comparison — but it is a choice
+to make deliberately rather than by implementing this literally.
+
+Cost: one more field in `TileStyle`, a five-valued enum or a 0–4 number, so it
+lands in §9.2's state inventory and the link. The control belongs with the
+friends line, since the deca is the only figure it can affect.
+
 #### Only five orientations exist
 
 Worth recording because it bounds what can ever be asked for. All ten
@@ -10265,10 +10292,13 @@ friends."* Which falls out of the same move — once the lift is one stated
 convention rather than a local assumption, the shading can be asked to show a
 chosen friend's lift instead of the base tiling's.
 
-### 17.10 WISHLIST — the master link (Jake, 2026-12-02)
+### 17.10 WISHLIST — the best friend (Jake, 2026-12-02)
 
 Jake, checking the weave: *"Note that green (sun′) seems to be the master
-link. The indexes that appears on that friend match."*
+link. The indexes that appears on that friend match."* And, naming it:
+*"instead of master link, why not best friend?"* — so **best friend** it is,
+which is also the better word: it is the friend you are standing on, not one
+that commands the others.
 
 #### Measured, and it has a formula
 
@@ -10277,25 +10307,25 @@ itself — so its figure is identical to what the plain `outlines` fold draws
 and its levels are the index labels the page is already showing. Which friend
 that is:
 
-> **master link: n = Σγ mod 5**
+> **the best friend is n = Σγ mod 5**
 
 Checked by comparing the drawn paths, the friends layer against the outline
 layer, at Σγ = 0, 1, 2, 3, 4 and −1: the match is the predicted friend every
 time and no other friend ever matches.
 
-So green/sun′ being the master on Jake's page says his **Σγ ≡ 4 (mod 5)** —
-Σγ = −1 or 4. Nothing about the page is special; the master rotates with the
-sum, and it is the same 5-cycle as §17.6's translation and §17.8's naming.
+So green/sun′ being the best friend on Jake's page says his **Σγ ≡ 4
+(mod 5)** — Σγ = −1 or 4. Nothing about the page is special; it rotates with
+the sum, and it is the same 5-cycle as §17.6's translation and §17.8's naming.
 The difference is that §17.8 deliberately stopped the *names* rotating, by
-keying them to the window; the master link still rotates, and that is correct
+keying them to the window; the best friend still rotates, and that is correct
 — it is a fact about which tiling you are standing on, not about what to call
 it.
 
 #### The wish
 
 *"It gives me some idea's on ways to maybe switch the master link so the
-reticulum for that page follows it."* The knob already exists in substance: the
-master link is a whole-number step of Σγ, which is exactly what the
+reticulum for that page follows it."* The knob already exists in substance:
+changing the best friend is a whole-number step of Σγ, which is exactly what the
 reticulum's sum strip moves along. What is missing is saying so — a reticulum
 control that steps Σγ by one and reports *which friend you are now standing
 on*, so the page's own index labels and the chosen friend agree by
@@ -10303,7 +10333,7 @@ construction rather than by accident.
 
 #### One wrinkle, measured
 
-When the base γ is **on the singular set**, the master link and the base
+When the base γ is **on the singular set**, the best friend and the base
 tiling do **not** agree: §17.9's jiggle resolves the deca, and the plain
 outline layer draws the collapsed one. At a uniform γ the comparison above
 finds no matching friend at all for that reason. Worth settling before this is
@@ -10320,8 +10350,10 @@ than only in the friends layer.
 - **The hill-and-dale switch** — §17.9, on the wishlist: the paper's height is
   our 5 − s, which flips every crossing and nothing else. Jake's call, 2026-12-02:
   it belongs on the **reticulum** as a convention, not on the friends line.
-- **The master link** — §17.10, on the wishlist: the friend on screen is
+- **The best friend** — §17.10, on the wishlist: the friend on screen is
   n = Σγ mod 5, and a reticulum control could steer which one that is.
+- **The deca's orientation** — §17.7, on the wishlist: five to choose from, and
+  which one ships as the default is still open.
 - ~~Does the friend index survive deflation, and how?~~ §17.2f: n ↦ −2n mod 5,
   the cartwheel fixed and the other four in a 4-cycle.
 - The pentagon-center characterization is settled: §17.2a measured that it is
