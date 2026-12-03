@@ -1172,3 +1172,71 @@ test("hills and dales: the friends shade by their own height", () => {
               `half the slider gave ${halfSpread.toFixed(3)} against `
               + `${fullSpread.toFixed(3)}`);
 });
+
+test("hills for dales: one convention, three consequences and one non-consequence", () => {
+    // PLAN §17.9. The Wieringa roof has two lifts, s and 5 − s, and both are
+    // honest — the index flips with ceiling against floor, or gamma against
+    // −gamma. Reitebuch reads it the other way round from us, so which is in
+    // force is a convention. Jake asked for it on the reticulum, beside
+    // vertical-axis symmetry: one settles where UP is in the plane, the other
+    // which way is up in HEIGHT.
+    //
+    // It must do exactly three things and not a fourth.
+    let id = 0;
+    const draw = (flip, style, tag, features) => {
+        const h = createPentagrid({
+            container: host("hd" + id), panel: host("hdp" + id++), features,
+        });
+        h.gamma.setLocked(-1);
+        h.gamma.setValues([0.0817, 0.3391, -0.2234, 0.1109, -0.3083]);
+        h.setTileStyle({ outline2: true, outline3: true, outlineCut: true, ...style });
+        h.gamma.setHeightFlip(flip);
+        h.setView({ scale: 70, x: 0, y: 0 });
+        h.redraw();
+        const svg = h.svg()[0].svg;
+        const at = svg.indexOf(`id="${tag}"`);
+        const body = at < 0 ? "" : svg.slice(at, svg.indexOf("</g>", at));
+        // Gradients live in <defs>, outside the layer, so a tile's shading
+        // changes without one byte of the layer moving. Compare both.
+        const defs = (svg.match(/<defs>[\s\S]*?<\/defs>/) ?? [""])[0];
+        return { body, all: defs + "|" + body };
+    };
+    const palette = (s) =>
+        [...new Set([...s.matchAll(/fill="(#[0-9a-f]{6})"/g)].map((m) => m[1]))]
+            .sort().join(",");
+
+    assert.equal(createPentagrid({ container: host("hdx"), panel: host("hdxp") })
+                 .gamma.getHeightFlip(), false, "it must start off");
+
+    // 1. The weave's over and under reverses.
+    const W = { friendWeave: true, friend0: true, friend2: true };
+    const w0 = draw(false, W, "penrose-friends"), w1 = draw(true, W, "penrose-friends");
+    assert.ok(w0.body.length > 0 && w1.body.length > 0, "the weave did not draw");
+    assert.notEqual(w0.body, w1.body, "the weave did not reverse");
+
+    // 2. The friends' shading inverts — same inks, rearranged.
+    const S = { friendWeave: true, friend0: true, ramp: 1 };
+    const s0 = draw(false, S, "penrose-friends"), s1 = draw(true, S, "penrose-friends");
+    assert.notEqual(s0.body, s1.body, "the friend shading did not invert");
+    assert.equal(palette(s0.body), palette(s1.body),
+                 "it changed which inks are used, not just where they go");
+
+    // 3. The tiles' own height shading inverts too.
+    const feat = { penroseTiles: true };
+    const t0 = draw(false, { ramp: 1 }, "penrose-tiles", feat);
+    const t1 = draw(true, { ramp: 1 }, "penrose-tiles", feat);
+    assert.ok(t0.body.length > 0, "the tiles did not draw");
+    assert.notEqual(t0.all, t1.all, "the tile shading did not invert");
+
+    // 4. And the NON-consequence, which is the point worth keeping: an
+    // isogloss is a CONTOUR, the set where h = c, and under h -> 5 − h that is
+    // {5 − h = 5 − c} — the same lines. They must not move.
+    const flat0 = draw(false, { ramp: 0 }, "penrose-tiles", feat);
+    const flat1 = draw(true, { ramp: 0 }, "penrose-tiles", feat);
+    assert.equal(flat0.all, flat1.all, "it moved something with the shading off");
+    const i0 = draw(false, { ramp: 0, isogloss: true }, "penrose-tiles", feat);
+    const i1 = draw(true, { ramp: 0, isogloss: true }, "penrose-tiles", feat);
+    assert.ok(i0.body.length > flat0.body.length, "the isoglosses did not draw");
+    assert.equal(i0.all, i1.all,
+                 "the isoglosses moved — they are contours and cannot");
+});

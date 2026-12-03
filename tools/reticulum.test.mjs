@@ -398,9 +398,15 @@ test("the settings popup holds vertical-axis symmetry, and only one popup is ope
     assert.ok(presets && settings, "both popups exist");
     assert.equal(settings.hidden, true, "settings starts closed");
 
+    // Picked by what it says, not by being the only one: the popup holds two
+    // conventions now, and "the last checkbox" quietly became the other.
+    const boxes = [];
+    walk(settings, (c) => { if (c.type === "checkbox") boxes.push(c); });
+    const pick = (word) => boxes.find(
+        (c) => String(c.title || "").toLowerCase().includes(word));
+
     // the checkbox is the gamma set's symmetry, both ways
-    let cb = null;
-    walk(settings, (c) => { if (c.type === "checkbox") cb = c; });
+    const cb = pick("quarter turn");
     assert.ok(cb, "no symmetry checkbox in settings");
     assert.equal(cb.checked, true, "symmetry is on by default");
     cb.checked = false;
@@ -408,6 +414,18 @@ test("the settings popup holds vertical-axis symmetry, and only one popup is ope
     assert.equal(set.getSymmetry(), false, "unchecking turns the frame back");
     set.setSymmetry(true);
     assert.equal(cb.checked, true, "and the box follows the set");
+
+    // And beside it, hills for dales — PLAN §17.9. One settles where up is in
+    // the plane, the other which way is up in height; both are conventions and
+    // neither moves a tile, which is why they share a popup.
+    const hd = pick("hills for dales");
+    assert.ok(hd, "no hills-and-dales checkbox beside it");
+    assert.equal(hd.checked, false, "it must start off");
+    hd.checked = true;
+    hd.on.change.forEach((f) => f({}));
+    assert.equal(set.getHeightFlip(), true, "checking it did not reverse the lift");
+    set.setHeightFlip(false);
+    assert.equal(hd.checked, false, "and the box follows the set");
 
     // one popup at a time
     settingsBtn.on.click.forEach((f) => f({}));

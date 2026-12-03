@@ -1673,7 +1673,10 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
     /** wieringa-roof's `t`: -1 at the patch's lowest vertex, +1 at its highest. */
     function rampT(index: number): number {
         const { lo, hi } = indexRange();
-        return ((index - lo) / (hi - lo) - 0.5) * 2;
+        const t = ((index - lo) / (hi - lo) - 0.5) * 2;
+        // Hills for dales — §17.9. The shading inverts with the convention;
+        // the isoglosses do not move, being contours of the same function.
+        return gammaSet.getHeightFlip() ? -t : t;
     }
 
     /** A color at height t: towards white above the middle, black below. */
@@ -4491,6 +4494,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
              tileStyle.outline4, tileStyle.outline5].map((b) => (b ? 1 : 0)).join(""),
             friendKeys.map((f) => (tileStyle[f] ? 1 : 0)).join(""),
             `${tileStyle.decaDown ? "d" : "u"}${tileStyle.decaFifth}`,
+            gammaSet.getHeightFlip() ? "dale" : "hill",
             rect.xMin.toFixed(2), rect.xMax.toFixed(2),
             rect.yMin.toFixed(2), rect.yMax.toFixed(2),
         ].join("|");
@@ -4623,8 +4627,15 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
             for (const r of rh) {
                 for (let i = 0; i < 4; i++) {
                     const v = r.vertices[i];
+                    // Hills for dales, if the convention says so — §17.9.
+                    // Flipped HERE and nowhere else: `flip`, `jointLevel` and
+                    // the sweep all read this map, so one negation turns the
+                    // weave and its shading together. Which edges are DRAWN is
+                    // chosen from the raw index above and so does not move —
+                    // the keep set {2,3} is symmetric under s ↦ 5 − s anyway.
+                    const lv = vertexIndex(r.kTuples[i]) - lo + 1;
                     level.set(`${v[0].toFixed(5)},${v[1].toFixed(5)}`,
-                              vertexIndex(r.kTuples[i]) - lo + 1);
+                              gammaSet.getHeightFlip() ? 5 - lv : lv);
                 }
             }
             const cuts = buildCuts(chords, tileStyle.cutWidth);

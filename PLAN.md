@@ -255,7 +255,7 @@ The hand-written one listed eight of nineteen sections for months.
 - [17.3 What a sub-project would build](#173-what-a-sub-project-would-build)
 - [17.7 Figures 7 to 10: the weave, and what it takes (Jake, 2026-11-30)](#177-figures-7-to-10-the-weave-and-what-it-takes-jake-2026-11-30)
 - [17.8 A friend switch names a FIGURE, not an offset — MEASURED (Jake, 2026-12-01)](#178-a-friend-switch-names-a-figure-not-an-offset--measured-jake-2026-12-01)
-- [17.9 WISHLIST — hill and dale: the paper's height runs the other way (Jake, 2026-12-02)](#179-wishlist--hill-and-dale-the-papers-height-runs-the-other-way-jake-2026-12-02)
+- [17.9 Hill and dale: the paper's height runs the other way (Jake, 2026-12-02) — BUILT 2026-12-03](#179-hill-and-dale-the-papers-height-runs-the-other-way-jake-2026-12-02--built-2026-12-03)
 - [17.10 WISHLIST — the best friend (Jake, 2026-12-02)](#1710-wishlist--the-best-friend-jake-2026-12-02)
 - [17.4 Open](#174-open)
 - [17.6 The three progressions, and what inflation actually does (Jake, 2026-11-30)](#176-the-three-progressions-and-what-inflation-actually-does-jake-2026-11-30)
@@ -10736,7 +10736,7 @@ The signature that works: the ten tiles within 1.7 of the deca's center, keyed
 on **their own mean**, as (angle, radius, thick). Five thick in every one, and
 all ten distinct.
 
-### 17.9 WISHLIST — hill and dale: the paper's height runs the other way (Jake, 2026-12-02)
+### 17.9 Hill and dale: the paper's height runs the other way (Jake, 2026-12-02) — BUILT 2026-12-03
 
 Jake, having checked the weave: *"I checked many of the combinations, and they
 are logically correct. Hooray! But I see that the paper is following a
@@ -10793,6 +10793,39 @@ is touched — not the geometry, not the names, not the colors, not the index
 switches. The switch inverts the **over/under rule only**; which levels get
 drawn stays exactly as the index checkboxes have it, so it composes with
 §17.5's other windows without further thought.
+
+#### As built — 2026-12-03
+
+`setHeightFlip` on the γ set, and **`reverse hills and dales`** in the
+reticulum's settings popup, next to `vertical-axis symmetry`. It carries no
+geometry: the γ set holds it so the control and every reader can state one
+answer, the way `symmetry` is held there and is likewise only a convention.
+
+One negation does the work. The friends' `level` map is built from the index
+in one place, and `flip`, `jointLevel` and the whole sweep read it — so
+flipping it there turns the weave and its shading together. Which edges are
+**drawn** is chosen from the raw index and does not move; the keep set {2, 3}
+is symmetric under s ↦ 5 − s in any case. The tiles' own shading goes through
+`rampT`, which negates.
+
+Measured, and it is the three-and-one the section predicted:
+
+```
+the weave's over and under      reverses
+the friends' shading            inverts — the same inks, rearranged
+the tiles' height shading       inverts
+the isoglosses                  DO NOT MOVE
+```
+
+The last is the one the test is really for. An isogloss is a contour, the set
+where h = c, and under h ↦ 5 − c that is the same set of lines. A gotcha worth
+recording: the tiles' shading is a `createLinearGradient`, and the SVG recorder
+puts gradients in `<defs>` — so the tile layer's own bytes do not change when
+the shading inverts, and a test that compares only the layer sees nothing.
+Compare the defs too.
+
+Still outstanding, and named in the table above: the roof lift and the 3D
+pages read the height as well and have not been wired to this yet.
 
 #### Where it goes — NOT the friends line (Jake, 2026-12-02)
 
@@ -10943,9 +10976,10 @@ When the base γ is **on the singular set**, the best friend and the base
 tiling do **not** agree: §17.7's jiggle resolves the deca, and the plain
 outline layer draws the collapsed one. At a uniform γ the comparison above
 finds no matching friend at all for that reason. Worth settling before this is
-built — probably by resolving the base tiling the same way, which would make
-the two agree everywhere and would also fix the hole on the main figure rather
-than only in the friends layer.
+built. **Not** by resolving the base tiling, though: §17.4 closed that on
+2026-12-03 — the singularity is a superposition of ten, none of them real, and
+the base must not assert one. The disagreement is honest and the best friend's
+definition has to accommodate it.
 
 ### 17.4 Open
 
@@ -10953,11 +10987,9 @@ than only in the friends layer.
   stabilizer-two figure, in two cosets of five, and all ten fit. What is still
   open is whether every resolution of Γ = 0 lies in that orbit.
 - **The other LI classes** — §17.5, the direction after the 3D page.
-- **The hill-and-dale switch** — §17.9, on the wishlist (the fold's *shading*
-  on the friends is built; this is the convention itself): the paper's height is
-  our 5 − s, which flips every crossing and nothing else. Jake's call, 2026-12-02:
-  it belongs on the **reticulum** as a convention, not on the friends line —
-  and in the `settings` popup next to `vertical-axis symmetry` (2026-12-03).
+- ~~The hill-and-dale switch~~ §17.9: **BUILT 2026-12-03** — `reverse hills and
+  dales` in the reticulum settings, next to `vertical-axis symmetry`. The roof
+  lift and the 3D pages still read the height and are not wired to it yet.
 - **The best friend** — §17.10, on the wishlist: the friend on screen is
   n = Σγ mod 5, and a reticulum control could steer which one that is.
 - **Resolve the base tiling's singularity too** — a blocker for *two* wishes
@@ -10967,9 +10999,19 @@ than only in the friends layer.
   reaches the friends (§17.9). Doing it once, at the source, fixes both and
   removes the hole from the main figure as well.
 
-  Jake, 2026-12-03: *"Note that the 10 orientations of deca that we mapped in
-  outline (deca [up] [0]) do provide a solution of sorts."* They do, and it is
-  the reframing this item needed. **The singularity has no canonical
+  **Closed 2026-12-03, as not wanted.** Jake: *"Resolving singularity with
+  blocks is dead."* The exceptional singularity is not a tiling waiting to be
+  repaired — it is a superposition of ten possibilities, *none of them real*.
+  It carries a five-dimensional golden icosahedron with ten lines of
+  three-dimensional alternating acute and oblate golden hexahedra, each with
+  two possibilities. Correcting the base tiling would be asserting one of those
+  as the truth. **The friends layer's answer is the right one and the only one:
+  "pick one"** — a drawing choice, made where the drawing needs it, and never
+  promoted to a fact about γ. See EXCEPTIONAL.md.
+
+  Jake, on the chooser: *"Note that the 10 orientations of deca that we mapped
+  in outline (deca [up] [0]) do provide a solution of sorts."* They do, and
+  "of sorts" is the whole of it. **The singularity has no canonical
   resolution** — that is what the D₁₀ orbit of ten *means*, and §17.7 measured
   that deflation walks between two of them rather than fixing one. So
   "resolving the base tiling" cannot mean deriving the right answer; it can

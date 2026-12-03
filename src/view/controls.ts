@@ -745,6 +745,32 @@ export function mountReticulum(
         settings.appendChild(lbl);
         set.onChange(() => { cb.checked = set.getSymmetry(); });
     }
+    {
+        // Hills for dales — PLAN §17.9. Its neighbor above settles where UP is
+        // in the plane; this settles which way is up in HEIGHT. Both are
+        // conventions: neither moves a tile, and both change every reading
+        // taken downstream. Jake asked for it here, beside that one.
+        //
+        // The Wieringa roof has two lifts, s and 5 − s, and both are honest —
+        // the index flips with ceiling against floor, or γ against −γ.
+        // Reitebuch's paper reads it the other way round from us, which is how
+        // it came up.
+        const lbl = document.createElement("label");
+        lbl.className = "ret-check";
+        const cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.checked = set.getHeightFlip();
+        cb.title = "Read the lift as 5 \u2212 s instead of s \u2014 hills for dales. "
+            + "The weave's over and under reverses and the height shading inverts "
+            + "with it; the isoglosses do not move, being contours of the same "
+            + "function. Reitebuch's paper uses the other convention from ours, so "
+            + "this is what matches his figures. No tile moves.";
+        cb.addEventListener("change", () => set.setHeightFlip(cb.checked));
+        lbl.appendChild(cb);
+        lbl.appendChild(document.createTextNode(" reverse hills and dales"));
+        settings.appendChild(lbl);
+        set.onChange(() => { cb.checked = set.getHeightFlip(); });
+    }
     settingsBtn.addEventListener("click", () => {
         settings.hidden = !settings.hidden;
         if (!settings.hidden) popup.hidden = true;

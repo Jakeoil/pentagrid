@@ -79,6 +79,21 @@ export interface GammaSet {
     setGuard: (on: boolean) => void;
     getGuard: () => boolean;
     /**
+     * Reverse the height convention — hills for dales. PLAN §17.9.
+     *
+     * The Wieringa roof has two lifts, s and 5 − s, and both are honest: the
+     * index itself flips with ⌈·⌉ against ⌊·⌋, or γ against −γ. Reitebuch's
+     * paper reads it the other way round from us, so which one is in force is
+     * a convention and not a fact, and it belongs beside the other convention
+     * about how the construction is read rather than inside any one drawing.
+     *
+     * It changes no geometry here. It is carried so that the reticulum's
+     * settings can state it once and everything downstream of `vertexIndex`
+     * can read the same answer.
+     */
+    setHeightFlip: (on: boolean) => void;
+    getHeightFlip: () => boolean;
+    /**
      * The generation: λ = n·φ^m is the gridline spacing (model.lambda). 0 is
      * the unit grid; each step down is one deflation's worth of scale.
      */
@@ -304,6 +319,8 @@ export function createGammaSet(options: GammaSetOptions = {}): GammaSet {
     let symmetry = options.symmetry ?? true;
     let guard = options.guard ?? true;
     let didNudge = false;
+    /** Hills for dales: the lift read as 5 − s. A convention, carried. §17.9. */
+    let heightFlip = false;
     // Whether the offsets are all equal — Lutfalla's Gn(r). Tracked rather than
     // measured, because the guard's nudge makes them unequal on purpose and the
     // locked index then absorbs the negated rest: an even split at Σγ = 0 comes
@@ -496,6 +513,12 @@ export function createGammaSet(options: GammaSetOptions = {}): GammaSet {
         getSymmetry: () => symmetry,
         setGuard: (on) => { guard = on; settle(); },
         getGuard: () => guard,
+        setHeightFlip: (on) => {
+            if (on === heightFlip) return;
+            heightFlip = on;
+            for (const cb of listeners) cb();
+        },
+        getHeightFlip: () => heightFlip,
         setGeneration: (m) => {
             generation = Math.round(m);
             applyLambda();
