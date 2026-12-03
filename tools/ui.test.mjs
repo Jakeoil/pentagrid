@@ -894,3 +894,76 @@ test("a drag has a catch at the thirds, since it could never land on one", () =>
     hit.on.pointerup[0]({ pointerId: 1 });
     assert.equal(readout.textContent, "300");
 });
+
+test("symmetric mode can float the sum, and clicking a gamma re-fixes it", () => {
+    // Jake, 2026-12-03: "The symmetric sum float or fix works analogously to
+    // normal. Two states: gamma float and sum float... when gamma floats, Sum
+    // remains fixed while gamma is moved. Gamma only moves to spots where sum
+    // is zero, 5 spots per sum. To make sum float, click on sigma symbol. It
+    // will gray out. Now gammas move smoothly in all ranges and sum reflects
+    // their sum mod 1."
+    //
+    // Symmetric mode had only the first state: the Sigma click and the gamma
+    // click were both gated off, so the uniform gamma always stepped a fifth
+    // at a time and the class could never change.
+    const set = createGammaSet({ guard: false });
+    const host = { children: [], appendChild(c) { this.children.push(c); return c; } };
+    mountReticulum(set, host, { colors: COLORS });
+    const wrap = host.children[0];
+    const strip = wrap.children[1];
+    const tools = wrap.children[2];
+    const symInput = tools.children[0].children[0];
+    symInput.checked = true;
+    symInput.on.change[0]();
+
+    const sigma = strip.children.filter(
+        (c) => (c.getAttribute("class") || "") === "ss-sigma")[0];
+    assert.ok(sigma, "the sum strip has no sigma to click");
+    const hit = wrap.children[0].children.filter(
+        (c) => (c.getAttribute("class") || "") === "ret-hit")[0];
+    const ev = { clientX: 400, clientY: 100, preventDefault() {}, stopPropagation() {} };
+    const notch = () => {
+        hit.on.pointerdown[0](ev);
+        hit.on.pointerup[0](ev);
+        hit.on.wheel[0]({ ...ev, deltaY: -1, shiftKey: false });
+    };
+    const phase = () => ((set.values().reduce((a, b) => a + b, 0) % 1) + 1) % 1;
+    const uniform = () => {
+        const v = set.values();
+        return v.every((x) => Math.abs(x - v[0]) < 1e-9);
+    };
+
+    // Held: a notch is a fifth, and the class does not move.
+    const before = set.values()[0], klass = phase();
+    notch();
+    assert.ok(Math.abs(set.values()[0] - (before + 0.2)) < 1e-9,
+              "a held notch is not a fifth");
+    assert.ok(Math.abs(phase() - klass) < 1e-9,
+              "a held notch moved the class, which is what holding means it cannot");
+
+    // Float: the sigma grays, and now a notch is a fine step that DOES move
+    // the class — "gammas move smoothly in all ranges".
+    sigma.on.pointerdown[0]({ ...ev });
+    assert.ok((strip.getAttribute("class") || "").includes("released"),
+              "the sigma did not gray out");
+    const free = set.values()[0];
+    notch();
+    const step = set.values()[0] - free;
+    assert.ok(step > 0 && step < 0.2,
+              `a floating notch moved ${step}, which is still the fifth`);
+    assert.ok(Math.abs(phase() - klass) > 1e-9, "the class did not follow");
+    assert.ok(uniform(), "floating broke the coupling");
+
+    // And clicking a gamma fixes it again, at whatever class it now sits on.
+    const label = wrap.children[0].children.filter(
+        (c) => (c.getAttribute("class") || "").includes("ret-label"))[0];
+    assert.ok(label, "no gamma label to click");
+    label.on.pointerdown[0]({ ...ev });
+    assert.ok(!(strip.getAttribute("class") || "").includes("released"),
+              "clicking a gamma did not re-fix the sum");
+    const held = phase(), at = set.values()[0];
+    notch();
+    assert.ok(Math.abs(set.values()[0] - (at + 0.2)) < 1e-9,
+              "it did not go back to stepping by a fifth");
+    assert.ok(Math.abs(phase() - held) < 1e-9, "the re-fixed class did not hold");
+});

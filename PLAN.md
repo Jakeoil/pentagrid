@@ -234,6 +234,13 @@ The hand-written one listed eight of nineteen sections for months.
 </details>
 
 - [16. `lib/` — the pentagrid code as a library (Jake, 2026-11-03)](#16-lib--the-pentagrid-code-as-a-library-jake-2026-11-03)
+<details><summary><a href="#18-reticulum-the-sum-floats-in-symmetric-mode-too-jake-2026-12-03--built">18. Reticulum: the sum floats in symmetric mode too (Jake, 2026-12-03) — BUILT</a> &mdash; 2 sections</summary>
+
+- [18.1 Two states, and symmetric mode only had one](#181-two-states-and-symmetric-mode-only-had-one)
+- [18.2 As built](#182-as-built)
+
+</details>
+
 <details><summary><a href="#17-linked-penrose-tilings--five-friends-jake-2026-11-28--planned">17. Linked Penrose tilings — five friends (Jake, 2026-11-28) — PLANNED</a> &mdash; 17 sections</summary>
 
 - [17.1 The five friends are Σγ = 0, 1, 2, 3, 4 — MEASURED](#171-the-five-friends-are-σγ--0-1-2-3-4--measured)
@@ -9348,6 +9355,66 @@ and wants paper — wieringa emits SVG directly from `sheet.ts` and does not nee
 the recorder.
 
 ---
+
+<!-- plantoc:back -->
+<sub>[&uarr; contents](#contents)</sub>
+
+## 18. Reticulum: the sum floats in symmetric mode too (Jake, 2026-12-03) — BUILT
+
+Nothing to do with §17. Jake: *"This has nothing to do with the friends
+project."*
+
+### 18.1 Two states, and symmetric mode only had one
+
+*"The symmetric sum float or fix works analogously to normal. Two states: gamma
+float and sum float. sum default is zero."*
+
+The **sum** here is Σγ **mod 1** — the LI class, which is what the strip reads
+out and what means something. The two states:
+
+| | Σγ mod 1 | the offsets |
+| --- | --- | --- |
+| **sum fixed** (γ floats) | held | only where that holds |
+| **sum float** | follows | free |
+
+Normal mode carries this on the γ set, as `locked`: one offset absorbs every
+change and the class is held, or nothing does and it follows. Clicking Σ on the
+strip releases it; clicking a γ fixes it again. That part has always worked.
+
+**Symmetric mode could not reach the second state.** All n move together, so no
+offset can be the absorber — `locked` is −1 either way — and the class was held
+by the **step** instead: a notch moves the uniform γ by 1/5, which changes Σγ
+by exactly 1 and so leaves Σγ mod 1 alone. Jake's *"5 spots per sum"*. Correct,
+and the only thing on offer, because all three places that could have changed
+it were gated off:
+
+```
+onLock      if (!symmetric && !mirror) …        clicking a γ did nothing
+onRelease   if (!symmetric) …                   clicking Σ did nothing
+strip.sync  released: locked < 0 && !symmetric  Σ never grayed
+```
+
+### 18.2 As built
+
+A `sumFloat` flag beside `symmetric` and `mirror` — it belongs in the control
+rather than on the γ set, because the thing holding the class in symmetric mode
+is the step size, not a locked offset.
+
+- **Σ click** floats it: *"It will gray out. Now gammas move smoothly in all
+  ranges and sum reflects their sum mod 1."* The drag passes the dragged value
+  straight through instead of stepping, and `released` lets the strip gray
+  itself and refuse being set — which it already knew how to do.
+- **γ click** fixes it again, at whatever class the offsets now sit on, and the
+  fifth-stepping resumes from there.
+- Entering symmetric mode starts held, as it always has.
+
+The other half was already right and is left alone: with the sum fixed the
+strip is still live, so *"sum can be set. gammas will move with the sum"* —
+`setSum(v, true)` spreads evenly, which for five equal offsets is the symmetric
+family — *"but gammas can still be moved, discontinuously to other valid
+settings that add up to that sum"*, which is the fifth-stepping.
+
+<sub>[&uarr; contents](#contents)</sub>
 
 <!-- plantoc:back -->
 <sub>[&uarr; contents](#contents)</sub>

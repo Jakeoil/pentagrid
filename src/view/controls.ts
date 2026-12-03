@@ -435,6 +435,26 @@ export function mountReticulum(
      * neighbors.
      */
     let mirror = false;
+    /**
+     * Symmetric mode's half of the sum/γ choice — PLAN §18.
+     *
+     * The two states are the same two the normal reticulum has, and Jake wants
+     * them to work the same way: *"Two states: gamma float and sum float…"*
+     *
+     *   sum FIXED (γ floats)  Σγ mod 1 is held, and the uniform γ can only sit
+     *                         where that holds — five spots per sum, c moving
+     *                         by 1/5 at a time, which changes Σγ by exactly 1
+     *                         and so leaves the class alone.
+     *   sum FLOAT             *"click on sigma symbol. It will gray out. Now
+     *                         gammas move smoothly in all ranges and sum
+     *                         reflects their sum mod 1."*
+     *
+     * Normal mode carries this on the γ set, as `locked` — one offset absorbs
+     * the change, or nothing does. Symmetric mode cannot: all n move together,
+     * so no offset can be the absorber and `locked` is −1 either way. The
+     * class is held by the STEP instead, and so the choice has to live here.
+     */
+    let sumFloat = false;
     const MIRROR_SUM = 1;     // Jake: "sum as 100"
     const n = set.values().length;
     const partner = (j: number) => (n - j) % n;
@@ -446,7 +466,11 @@ export function mountReticulum(
         onChange: (j, v) => {
             if (symmetric) {
                 const c = set.values()[j] ?? 0;
-                set.setValues(new Array(n).fill(c + Math.sign(v - c) / n));
+                // Floating, γ goes wherever it is dragged and Σγ follows it.
+                // Held, it steps a fifth at a time between the settings that
+                // keep the class — the five spots.
+                set.setValues(new Array(n).fill(
+                    sumFloat ? v : c + Math.sign(v - c) / n));
                 return;
             }
             if (mirror) {
@@ -458,9 +482,13 @@ export function mountReticulum(
             }
             set.setValue(j, v);
         },
-        // -1 is Sigma itself: hold nothing, and every offset goes free. In the
-        // constrained modes the lock is part of the mode and stays put.
-        onLock: (j) => { if (!symmetric && !mirror) set.setLocked(j); },
+        // -1 is Sigma itself: hold nothing, and every offset goes free. Mirror
+        // mode's lock is part of the mode and stays put; symmetric mode has no
+        // lock to set, so clicking a γ there re-fixes the sum instead.
+        onLock: (j) => {
+            if (symmetric) { sumFloat = false; render(); return; }
+            if (!mirror) set.setLocked(j);
+        },
     });
 
     const wrap = document.createElement("div");
@@ -474,7 +502,10 @@ export function mountReticulum(
     const strip = createSumStrip({
         count: n,
         onChange: (v) => set.setSum(v, true),
-        onRelease: () => { if (!symmetric) set.setLocked(-1); },
+        onRelease: () => {
+            if (symmetric) { sumFloat = true; render(); return; }
+            set.setLocked(-1);
+        },
     });
     wrap.appendChild(strip.element);
 
@@ -487,6 +518,7 @@ export function mountReticulum(
     symInput.type = "checkbox";
     symInput.addEventListener("change", () => {
         symmetric = symInput.checked;
+        sumFloat = false;                      // it starts held, as it always has
         if (symmetric) {
             mirror = false; mirrorInput.checked = false;
             // Nothing can hold the total while all n move together.
@@ -919,7 +951,7 @@ export function mountReticulum(
             ? [...Array(n).keys()].map((k) => (((sum + k) / n) % 1 + 1) % 1)
             : undefined;
         ret.sync({ values, locked, sum, allDependent: symmetric, coupled: symmetric, ticks: phaseMarks });
-        strip.sync({ sum, released: locked < 0 && !symmetric });
+        strip.sync({ sum, released: symmetric ? sumFloat : locked < 0 });
         const m = set.getGeneration();
         const sup = (k: number) => (k < 0 ? "\u207b" : "") + String(Math.abs(k)).split("")
             .map((d) => "\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079"[+d]).join("");
