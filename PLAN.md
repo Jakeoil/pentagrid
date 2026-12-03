@@ -241,7 +241,7 @@ The hand-written one listed eight of nineteen sections for months.
 
 </details>
 
-<details><summary><a href="#17-linked-penrose-tilings--five-friends-jake-2026-11-28--planned">17. Linked Penrose tilings — five friends (Jake, 2026-11-28) — PLANNED</a> &mdash; 17 sections</summary>
+<details><summary><a href="#17-linked-penrose-tilings--five-friends-jake-2026-11-28--planned">17. Linked Penrose tilings — five friends (Jake, 2026-11-28) — PLANNED</a> &mdash; 18 sections</summary>
 
 - [17.1 The five friends are Σγ = 0, 1, 2, 3, 4 — MEASURED](#171-the-five-friends-are-σγ--0-1-2-3-4--measured)
 - [17.2 The five singular representatives, and the cartwheel problem](#172-the-five-singular-representatives-and-the-cartwheel-problem)
@@ -259,6 +259,7 @@ The hand-written one listed eight of nineteen sections for months.
 - [17.10 WISHLIST — the best friend (Jake, 2026-12-02)](#1710-wishlist--the-best-friend-jake-2026-12-02)
 - [17.4 Open](#174-open)
 - [17.6 The three progressions, and what inflation actually does (Jake, 2026-11-30)](#176-the-three-progressions-and-what-inflation-actually-does-jake-2026-11-30)
+- [17.5a Two questions about the friends, measured (Jake, 2026-12-03)](#175a-two-questions-about-the-friends-measured-jake-2026-12-03)
 - [17.5 The other LI classes: five levels and ambiguous arrows (Jake, 2026-11-29)](#175-the-other-li-classes-five-levels-and-ambiguous-arrows-jake-2026-11-29)
 
 </details>
@@ -11144,6 +11145,140 @@ and penta′ is the upside down. (not on it's head)."* The prime is the
 §17.2's measurement confirmed as a point reflection. Not a rotation about a
 horizontal axis, which is what "on its head" would suggest and what a reader
 coming from the roof pictures might assume.
+
+### 17.5a Two questions about the friends, measured (Jake, 2026-12-03)
+
+Jake, after taking the reticulum off the Penrose class: *"Each LI has 5
+families just like the LI 0 penrose. The 23 edges don't behave well of course,
+but I would like to research this."* And: *"When all edges are on do the edges
+manage to not intersect each other?… Do these other non-penrose friends play
+together nicely."*
+
+#### All edges on: they do not avoid each other, and never did
+
+Two different things were being asked, so both are measured.
+
+**Within one friend, the edges never cross — 0 self-crossings, in every case
+tried.** That is not luck and does not need checking again: a rhombus tiling's
+edges meet only at vertices, by being a tiling.
+
+**Across friends, with every index switched on, they cross constantly.** The
+striking property from §17.7 — *neighbors never cross* — turns out to belong to
+the **2–3 reduction**, not to the friends:
+
+```
+Penrose, crossings per pair      gap 1 (neighbors)      gap 2
+  edges 2–3 only                       0                ~560–615
+  every edge                        ~670–775            ~1225–1272
+```
+
+So the picture displays well because the **weave resolves** the crossings by
+height, not because the edges miss each other. Reducing to 2–3 is what empties
+the neighbor pairs; with the whole edge graph there are some seven hundred
+crossings in a neighbor pair alone.
+
+#### Off the Penrose class: yes, but only with the right filter
+
+The five friends exist for every class, and the crossing structure survives
+exactly — at Σγ = ½, neighbors still never cross and the gap-2 pairs still do,
+~390–419 times. What does **not** survive is the weave, and that is the thing
+to know:
+
+```
+                      bands   pairs overlapping   of them MIXED   triple samples
+Penrose,  2–3          263         10 / 10           10 / 10           167
+class ½,  2–3          235         10 / 10            7 / 10            22
+class ½,  2–3–4        470         10 / 10           10 / 10          1715
+```
+
+Three of the ten pairs at class ½ are **not** mixed under the 2–3 filter: one
+friend lies wholly over the other, so they do not interlock. That is Jake's
+*"the 23 edges don't behave well."*
+
+**2–3–4 is not the fix, though** — I proposed it and Jake looked at it:
+*"234 shows too many false positives."* He is right, and the vertex degrees
+say why. Counting kept edges at each kept vertex, well inside the patch:
+
+```
+                 edges  kept verts   degrees
+Penrose  2–3      263       29       {2:15, 3:11, 5:3}
+class ½  2–3      235       24       {1:1, 2:13, 3:7, 4:2, 5:1}
+class ½  2–3–4    470       34       {2:3, 3:14, 4:10, 5:5, 6:1, 8:1}
+```
+
+**Penrose's reduction tops out at 3.** That is what makes it a tiling of
+starfish, ivy leaves and hexagons rather than a tangle — and what makes the
+cut-line joints small k-gons. Off-class, 2–3 leaves **dangling degree-1
+vertices**, and 2–3–4 runs to degree **8**: eight bands into one point. The
+mixing came back because more edges cross more often, which is not the same
+thing as the figure being right.
+
+#### So it is vertex analysis, and the question is sharper now
+
+Jake: *"If there were a solution it would involve vertex analysis. A single
+friend would never self intersect, but get two together they could work in
+concert to avoid collisions."*
+
+Which reframes it well. The per-level filter is a blunt instrument: it asks
+only what number a vertex carries, never what is around it, and §11's vertex
+environments are exactly the tool it is declining to use. Two questions worth
+posing properly:
+
+1. **Is there a vertex rule, off the Penrose class, whose reduction has
+   bounded degree — ideally 3 — and no dangling ends?** The level filter does
+   not, at five levels, in either direction (2–3 or 3–4 both leave degree-1
+   vertices). A rule reading the vertex's *environment* might.
+2. **Must the rule be per-friend at all?** Jake's point: one friend never
+   self-intersects, but a *pair* might be selected in concert so that their
+   kept edges avoid each other — a joint criterion rather than five
+   independent ones. Nothing in §17.7 requires the five to be chosen
+   separately; it only assumed they would be.
+
+The edges do come in two kinds in equal numbers off-class, 2–3 and 3–4, 235
+each at class ½ — which is the five-level structure and the ambiguous arrows
+arriving in the cut lines. That part of §17.5 stands.
+
+#### Why the level filter works on Penrose and cannot work off it — MEASURED
+
+Jake sent the sixteen vertex environments — *"they vary with class"* — which
+are already in the repo as `geometry/vertexenv.ts`, the same letters. Crossing
+them against the index level a vertex sits at says exactly where the Penrose
+rule's luck runs out. One patch each, so the counts are illustrative and the
+*occupancy* is the point:
+
+```
+PENROSE          D 2,3   J 2,3   T 3   V 2,3  |  K 1,4   Q 1,4   |  S 1,2,4
+class ½          D 2,3,4   J 3   L 3   U 3   Y 3  |  K 1,2,4,5   Q 1,2,4,5
+                 M 2,4   R 2,4   S 2,4,5
+class ¼          D 2,3   J 3   L 3   X 3   T 2  |  K 1,4   Q 1,2,4,5
+                 M 2,4   S 1,2,4
+```
+
+**On Penrose the two descriptions coincide.** K and Q sit only at levels 1 and
+4; D, J, T and V sit only at 2 and 3. So "keep levels 2–3" and "drop the K and
+Q vertices" are the *same rule*, and Lord's starfish / ivy leaf / hexagon
+comes out either way. That is why a filter that never looks at a vertex's
+surroundings nevertheless produces a clean, degree-3 graph.
+
+**Off the class they come apart.** At ½, K and Q turn up at levels 2 and 5 as
+well, so no choice of levels isolates them; and the environments themselves
+change — L, M, R, U, Y appear, T and V do not, and at ¼ it is X instead of Y.
+Jake's *"they vary with class"*, measured. A level filter is then choosing
+vertices by a number that no longer tracks what is actually standing there,
+which is the whole of why 2–3 strands edges and 2–3–4 runs to degree 8.
+
+So the search is well posed now: **find the rule in environment terms, where
+Penrose's happens to be expressible both ways.** `PENROSE_CODES` is already
+the seven; the off-class sets are measured above; `veCensus` counts them. The
+question is which letters to drop so that what remains has bounded degree and
+no dangling ends — and, per Jake, whether the choice has to be made one friend
+at a time at all.
+
+And, for the record, Jake on what the unreduced version looks like: *"the
+class 500 with all the edges enabled looks like an awesome organic neural
+network anyhow."*
+
+<sub>[&uarr; contents](#contents)</sub>
 
 ### 17.5 The other LI classes: five levels and ambiguous arrows (Jake, 2026-11-29)
 
