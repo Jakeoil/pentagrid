@@ -9452,6 +9452,76 @@ doing.
 
 <sub>[&uarr; contents](#contents)</sub>
 
+
+Jake: *"Isn't this demonstrating the shift equivalence principle…"* It is, and
+it is in the paper by that name, which is better than the account I gave him
+off the cuff. Reitebuch, p. 265:
+
+<!-- sic -->
+> *"Two rhombus tilings T for ξ and T̃ for ξ̃ are **shift–equivalent** if and
+> only if ξ − ξ̃ ∈ P, here P is the ideal of all n₀ + n₁ζ + n₂ζ² + n₃ζ³ + n₄ζ⁴,
+> with (n₀, n₁, n₂, n₃, n₄)ᵀ ∈ ℤ⁵ and n₀ + n₁ + n₂ + n₃ + n₄ = 0.
+> Shift–equivalent tilings can be transformed into each other by a global
+> translation."*
+
+#### Why the sum-zero condition is the whole point
+
+Because 1 + ζ + ζ² + ζ³ + ζ⁴ = 0, the coefficient vector of an element of
+ℤ[ζ] is **not unique** — adding (1,1,1,1,1) changes nothing. So Σnⱼ is not
+well defined on ℤ[ζ], but **Σnⱼ mod 5 is**, and "has a representation with
+Σnⱼ = 0" means exactly "Σnⱼ ≡ 0 (mod 5)". P is the ideal of index five.
+
+In our coordinates the γ's are the 5-vector, and an integer shift n does two
+things at once:
+
+```
+the tiling    translates by Σ nⱼ vⱼ
+the window    moves by Σ nⱼ
+```
+
+So **Σnⱼ mod 5 is the friend**, and P — the shifts with Σnⱼ ≡ 0 — is precisely
+the set that keeps it. Measured, on a Penrose γ with window 1..4:
+
+```
+n                  Σn    in P   translation      window   friend   is it that translate?
+(1,1,1,1,1)         5    yes    (0, 0)            6..9     same     yes
+(1,0,0,0,0)         1    no     (0, 1)            2..5     +1       yes
+(4,−1,−1,−1,−1)     0    yes    (0, 5)            1..4     same     yes
+(1,−1,0,0,0)        0    yes    (0.951, 0.691)    1..4     same     yes
+(2,1,1,1,0)         5    yes    (−0.951, 0.691)   6..9     same     yes
+```
+
+Every row is a translation — that part never depended on P. What P decides is
+whether the **window** comes back, and the table is exactly Reitebuch's rule.
+His own example is row three: 5 = 4ζ⁰ − ζ¹ − ζ² − ζ³ − ζ⁴ ∈ P, and *"translating
+the tiling T̃ by −5 in ζ⁰ direction"* is our (0, 5) = 5v₀, since Σvⱼ = 0 makes
+4v₀ − v₁ − v₂ − v₃ − v₄ = 5v₀.
+
+And row one is why γ + (1,1,1,1,1) is the identity: it represents **0** in
+ℤ[ζ], so it is not merely shift-equivalent but the same parameter. The window
+moves by 5 and the friend by 0, which is §18.3's last line.
+
+Reitebuch's remark about the index sums is the same observation: shifting a
+tiling with s̃ ∈ {1,2,3,4} gives sums in {−4,−3,−2,−1}, *"which still — as de
+Bruijn remarks — omits index sums that are multiples of 5."* The same window
+mod 5.
+
+#### What it would have saved
+
+§17.8's bug in one line: **we named the friends by a coordinate that is not
+shift-invariant.** The offset c is a choice of representative; the window is a
+property of the tiling. They agree at Σγ = 0, which is why it looked right, and
+part company everywhere else. Naming by the window was not a fix so much as
+finally measuring the invariant instead of the gauge.
+
+Two cautions for later. *Shift–equivalence* here is Reitebuch's and de Bruijn's,
+not the shift equivalence of symbolic dynamics (Williams' conjecture, matrices
+over ℤ₊) — unrelated, same words. And it is **finer** than LI class: the five
+friends are all Penrose, all Σγ ∈ ℤ, and are five *different* shift-equivalence
+classes inside that one LI class — one LI class, five shift classes.
+
+<sub>[&uarr; contents](#contents)</sub>
+
 <!-- plantoc:back -->
 <sub>[&uarr; contents](#contents)</sub>
 
