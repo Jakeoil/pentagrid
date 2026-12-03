@@ -9416,6 +9416,42 @@ settings that add up to that sum"*, which is the fifth-stepping.
 
 <sub>[&uarr; contents](#contents)</sub>
 
+
+So it turns out §18 has something to do with §17 after all. Jake, on seeing it
+work: *"When the gammas are floating, the sum effectively accumulates in the
+gammas. the sum has to go through 5 cycles before the gammas repeat. So every
+time the sum hits zero again we get another penrose friend. deca sun sun' etc
+back to deca. Its cool."*
+
+It is, and it is exact. Holding the class and stepping the uniform γ by a
+fifth adds **1** to Σγ each notch — the class never moves, but the integer part
+accumulates, and the index window rides along with it. §17.8's rule,
+n = (c + Σγ) mod 5, then walks the friends:
+
+```
+γ each   Σγ   class   window   friend
+  0.0     0     0      1..4    deca
+  0.2     1     0      2..5    sun
+  0.4     2     0      3..6    star
+  0.6     3     0      4..7    star′
+  0.8     4     0      5..8    sun′
+  1.0     5     0      6..9    deca     ← and the tiling is IDENTICAL to γ = 0
+```
+
+Five notches, five friends, home. And the last line is not merely the same
+*kind* of tiling: adding 1 to every γⱼ adds 1 to every Kⱼ, which moves the
+tiling by Σvⱼ = **0**. Measured on the tile centroids, it is the same tiling to
+the last decimal — while the window has gone from 1..4 to 6..9, which is the
+same window mod 5.
+
+So the symmetric reticulum's five stops are the five friends, reached by
+sliding one dial, and the sixth stop is where you started. That is the
+five-fold family §17.4 asked about — *"Is the five-fold family visible on the
+reticulum?"* — and the answer is that it was always the thing that control was
+doing.
+
+<sub>[&uarr; contents](#contents)</sub>
+
 <!-- plantoc:back -->
 <sub>[&uarr; contents](#contents)</sub>
 
@@ -10856,9 +10892,9 @@ than only in the friends layer.
 - The pentagon-center characterization is settled: §17.2a measured that it is
   not cheaper and that our pentagons sit on the removed levels, and §17.2c
   closed the scale question from Lord's own construction. Nothing open.
-- Is the five-fold family visible on the reticulum? γ + 1/5 everywhere is a
-  uniform step, which the Σγ strip already makes; the question is whether the
-  friends want a control of their own or are just five stops on it.
+- ~~Is the five-fold family visible on the reticulum?~~ §18.3: **yes, and it
+  always was** — the symmetric reticulum's five stops are the five friends,
+  measured, with the sixth the tiling you started from.
 
 ### 17.6 The three progressions, and what inflation actually does (Jake, 2026-11-30)
 
