@@ -10940,7 +10940,7 @@ construction rather than by accident.
 #### One wrinkle, measured
 
 When the base γ is **on the singular set**, the best friend and the base
-tiling do **not** agree: §17.9's jiggle resolves the deca, and the plain
+tiling do **not** agree: §17.7's jiggle resolves the deca, and the plain
 outline layer draws the collapsed one. At a uniform γ the comparison above
 finds no matching friend at all for that reason. Worth settling before this is
 built — probably by resolving the base tiling the same way, which would make
