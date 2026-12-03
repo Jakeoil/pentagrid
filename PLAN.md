@@ -10821,10 +10821,22 @@ isogloss is a **contour**: the set where h = c. Under h ↦ 5 − h that set is
 only their labels flip. So the switch inverts the shading and flips every
 crossing, and leaves the isogloss lines exactly where they are.
 
-So it belongs on the **reticulum**, beside the other facts about how the phase
-vector is read, with one definition flowing out to all of them — rather than
-five switches that could disagree with each other. Not built; this is the
-wishlist entry.
+So it belongs on the **reticulum**, with one definition flowing out to all of
+them — rather than five switches that could disagree with each other.
+
+**Exactly where**, settled 2026-12-03: in the reticulum's `settings` popup,
+**next to `vertical-axis symmetry`**. Jake asked whether we had said so; we had
+not — "the reticulum" was agreed and the spot was never named. It is the right
+neighbor for a reason worth writing down, which is that the existing checkbox's
+own tooltip already states the principle:
+
+> *"A rotation of the whole frame: nothing about the tiling changes but its
+> orientation."*
+
+Hill and dale is the same kind of switch. One fixes where **up** is in the
+plane, the other which way is **up** in height; neither moves a tile, and both
+change every downstream reading. Two conventions, one popup. Not built; this is
+the wishlist entry.
 
 #### The height fold reaches the friends — SHADING BUILT 2026-12-02
 
@@ -10944,7 +10956,8 @@ than only in the friends layer.
 - **The hill-and-dale switch** — §17.9, on the wishlist (the fold's *shading*
   on the friends is built; this is the convention itself): the paper's height is
   our 5 − s, which flips every crossing and nothing else. Jake's call, 2026-12-02:
-  it belongs on the **reticulum** as a convention, not on the friends line.
+  it belongs on the **reticulum** as a convention, not on the friends line —
+  and in the `settings` popup next to `vertical-axis symmetry` (2026-12-03).
 - **The best friend** — §17.10, on the wishlist: the friend on screen is
   n = Σγ mod 5, and a reticulum control could steer which one that is.
 - **Resolve the base tiling's singularity too** — now a blocker for *two*
