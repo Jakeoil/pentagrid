@@ -10960,12 +10960,36 @@ than only in the friends layer.
   and in the `settings` popup next to `vertical-axis symmetry` (2026-12-03).
 - **The best friend** — §17.10, on the wishlist: the friend on screen is
   n = Σγ mod 5, and a reticulum control could steer which one that is.
-- **Resolve the base tiling's singularity too** — now a blocker for *two*
-  wishes rather than a loose end. §17.7's jiggle resolves the deca in the
-  friends layer only, so on the singular set the best friend disagrees with
-  the tiling on screen (§17.10) and would shade differently from it once the
-  height fold reaches the friends (§17.9). Doing it once, at the source, fixes
-  both and removes the hole from the main figure as well.
+- **Resolve the base tiling's singularity too** — a blocker for *two* wishes
+  rather than a loose end. §17.7's jiggle resolves the deca in the friends
+  layer only, so on the singular set the best friend disagrees with the tiling
+  on screen (§17.10) and would shade differently from it once the height fold
+  reaches the friends (§17.9). Doing it once, at the source, fixes both and
+  removes the hole from the main figure as well.
+
+  Jake, 2026-12-03: *"Note that the 10 orientations of deca that we mapped in
+  outline (deca [up] [0]) do provide a solution of sorts."* They do, and it is
+  the reframing this item needed. **The singularity has no canonical
+  resolution** — that is what the D₁₀ orbit of ten *means*, and §17.7 measured
+  that deflation walks between two of them rather than fixing one. So
+  "resolving the base tiling" cannot mean deriving the right answer; it can
+  only mean **choosing**, and the choice is already built and already has a
+  control. The item is therefore not a design problem but wiring: apply the
+  same jiggle at the source and let the two buttons steer the whole figure
+  instead of the friends layer alone.
+
+  *"Of sorts"* is the right hedge, for one reason worth stating. The drawn
+  tiling is then not quite the γ that was typed — it is γ plus a thousandth.
+  But that trade is already being made, silently and worse: the **guard**
+  perturbs by a thirty-thousandth, picks a resolution nobody asked for, and
+  offers no way to see or change which. The chooser makes the same compromise
+  deliberate and steerable. That is the argument for doing it.
+
+  One thing in its favor, measured: a single mirror-symmetric jiggle clears the
+  **whole** patch, not just the origin — at γ = 0, all 27 stacked positions
+  (one ten deep, 24 triples) come back clean. So the resolution is consistent
+  across every singular point at once, because it is one perturbation of γ and
+  not a local repair.
 - ~~The deca's orientation~~ §17.7: **BUILT** — two buttons, up/down and
   fifths, defaulting to up and 0.
 - ~~Does deflation turn the deca over?~~ §17.7: **yes**, measured — a half-turn
