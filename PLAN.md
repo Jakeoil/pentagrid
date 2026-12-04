@@ -245,7 +245,7 @@ The hand-written one listed eight of nineteen sections for months.
 
 - [19.1 Three things that are already true, and one of them is a gift](#191-three-things-that-are-already-true-and-one-of-them-is-a-gift)
 - [19.2 What does not follow — measured](#192-what-does-not-follow--measured)
-- [19.3 The thing to decide first: no palette survives both grounds](#193-the-thing-to-decide-first-no-palette-survives-both-grounds)
+- [19.3 It is the edges, and only five of them](#193-it-is-the-edges-and-only-five-of-them)
 - [19.4 The general requirements, which is what Jake actually asked](#194-the-general-requirements-which-is-what-jake-actually-asked)
 - [19.5 Where the switch goes, and the one real dependency](#195-where-the-switch-goes-and-the-one-real-dependency)
 
@@ -9608,59 +9608,103 @@ rgba(255,255,255,0.7)                             the label backing box
 call sites, each of which wants the same thing: *ink* and *paper* as values
 rather than constants.
 
-**Tier 3 is the real work and it is §13.3's point**, still correct: the
-palettes are the site. But §17.15 just moved this nearer — `friendSwing` is
-derived from luminance now rather than listed per ink, which is exactly the
-shape a themeable palette needs.
+**Tier 3 may not be work at all** — §19.3 measured it and the palettes do not
+need to move. That is the main way this plan departs from §13.3, which assumed
+they would and tabled the whole thing behind §10 for it.
 
 <sub>[&uarr; contents](#contents)</sub>
 
-### 19.3 The thing to decide first: no palette survives both grounds
+### 19.3 It is the edges, and only five of them
 
-Jake asks whether *"other things like edges"* must change. Yes — and the
-measurement says which. Contrast ratio of each friend ink against a light page
-(`#fafafa`) and a dark one (`#14141c`), in **Figure 9**, where a friend is
-stroked in its own color and nothing else:
+Jake, sharpening it: *"This dark mode is for all the outputs, not just friends.
+I'm worried about edges, not so much shading. Some dressings have edges."*
+
+Right on both counts, and there is a reason worth stating. **A face carries a
+hue; an edge is drawn in ink, and ink is defined by its luminance.** A hue
+survives either ground — our reds and blues and golds are all somewhere in the
+middle — while an ink is chosen *relative to the paper* and so is exactly the
+thing a change of paper breaks. The shading is fine because it is faces.
+
+Measured. Every edge role on the site, contrast against a light page
+(`#fafafa`) and a dark one (`#14141c`), with 2.0 as the floor:
 
 ```
-                 light    dark
-reitebuch  deca   8.50    2.07 weak
-           sun    3.08    5.69
-           star   1.53 FAILS   11.50
-           star′  1.12 FAILS   15.64
-           sun′   4.46    3.94
-christmas  red    5.39    3.26
-           green  6.30    2.79 weak
-           gold   2.01 weak    8.71
-           silver 1.74 FAILS   10.07
-           white  1.04 FAILS   18.32
-patriotic  red    6.34    2.77 weak
-           navy  12.08    1.45 FAILS
-           white  1.04 FAILS   18.32
-           sky    2.16 weak    8.14
-           gold   2.01 weak    8.71
+edge                        light  dark
+rhomb edge, bold             15.2   1.2   MUST FLIP
+pentaplex / P1 edge          16.0   1.1   MUST FLIP
+cut arcs, weave outline      17.7   1.0   MUST FLIP
+arrows                       15.2   1.2   MUST FLIP
+axes                         18.1   1.0   MUST FLIP
+isogloss                     10.6   1.7   MUST FLIP
+                                          ── and the rest do not ──
+rhomb edge, hairline          4.3   4.1   survives both
+rhomb edge, dotted            2.7   6.4   survives both
+gridline                      2.7   6.4   survives both
+group pentaplex / inlay       7.1   2.5   survives both
+Ammann bar, kite edge         5.3   3.3   survives both
+arrow families (growth)       5.4   3.3   survives both
+region dual (computed)        3.0   5.8   survives both
+gridline faint, faintest      1.8   9.5   already faint on light
 ```
 
-**The vanishing friend moves with the theme.** §17.15 recorded that white
-disappears in Figure 9 on a white page; on a dark page it is the most legible
-of the five and **navy** disappears instead. Reitebuch's own palette has two
-failures on light and none on dark.
+**Six roles, and every one of them is a near-black** — `#222`, `#141414`,
+`#111`, `rgba(38,28,18)`, `rgba(60,60,60)`. Nothing else on the site is at
+risk. The mid-grays are mid-grays on purpose and sit comfortably on either
+ground; the chromatic edges — Ammann red, the arrow families, the kite edges,
+the computed region duals — carry hue and never cared about the paper.
 
-So a theme cannot be a palette swap either — it is the **outline strategy**
-that has to become ground-aware. Which splits the problem usefully:
+So Jake's *"some dressings have edges"* resolves to a short list: the
+**pentaplex / P1 edge** and the **cut arcs** must flip; the **group pentaplex**
+and **group inlay** edges (`#555`) and the **kite** edges (Ammann red) do not.
 
-- **The weave is nearly free.** Every band is filled in its own ink and
-  outlined `#141414`. One constant flips to near-white and the whole woven
-  figure works on either ground, because the outline is doing the separating.
-- **Figure 9 is the hard case**, and the only one. Outlines alone, each in its
-  own color, with no second color to fall back on.
+#### The rule: reflect the ink, do not fix the failures
 
-The honest fix for Figure 9 is a **ground-aware halo** — stroke each friend in
-its own color over a wider stroke of the paper's opposite — rather than
-recoloring anyone's palette. That keeps the palette the palette, which is
-§13.3's requirement and Jake's.
+The temptation is to flip only the six that fail. That is wrong, and the reason
+is `boldEdges`: **emphasis is encoded as darkness.** Bold is `#222`, hairline
+`#777`, dotted `#999` — a scale running dark to light as emphasis falls. Flip
+only the bold one and on a dark page the bold edge is the lightest and the
+hairline the darkest, which is the ordering intact; flip none of the others and
+the *spacing* of that scale is nonsense.
 
-<sub>[&uarr; contents](#contents)</sub>
+One transform does the whole of it — **reflect an achromatic ink's luminance
+about the midpoint**, and leave anything with a hue alone:
+
+```
+#111     L 0.07  ->  #eee   dark-ground contrast 15.8
+#141414  L 0.08  ->  #ebebeb                     15.4
+#222     L 0.13  ->  #ddd                        13.5
+#555     L 0.33  ->  #aaa                         7.9
+#777     L 0.47  ->  #888                         5.2
+#999     L 0.60  ->  #666                         3.2
+#bbb     L 0.73  ->  #444                         1.9
+#eee     L 0.93  ->  #111                         1.0
+```
+
+The last two look like failures and are not: the faintest gridline has contrast
+1.1 on light today, and 1.0 after reflection. **Faint stays faint**, which is
+the intent preserved rather than a bug introduced. The rule carries the
+*meaning* of each ink across, which is the thing a per-color fix-up would lose.
+
+#### The one case the rule cannot cover
+
+An edge drawn in a **palette** color rather than in ink. There is exactly one:
+Figure 9, where each friend is stroked in its own hue and nothing else.
+Reflecting there would wreck the palette, and leaving it alone moves which
+friend vanishes — measured, on light it is white and silver and the pale mint
+and yellow; on dark it is navy:
+
+```
+                     light   dark
+reitebuch  star       1.53   11.50
+           star′      1.12   15.64
+patriotic  white      1.04   18.32
+           navy      12.08    1.45
+```
+
+So: **edges in ink reflect; edges in palette need a halo** — stroked in the
+ink's reflected value underneath the palette stroke, which is the same one
+transform doing the work a second time. That is the whole of §19.3, and it is a
+good deal smaller than §13.3 feared.
 
 ### 19.4 The general requirements, which is what Jake actually asked
 
@@ -9676,10 +9720,12 @@ For this site or any other, a theme needs five things, in this order:
    draw an `ink`/`paper` pair. Either read the computed style once per redraw
    and pass it through the style object, or keep a small theme module the view
    imports.
-4. **A rule for the palettes.** Not a second palette — a stated policy. The
-   options are: palettes are identity and never change (then outlines must do
-   the work, §19.3); or palettes have a light and a dark variant (then §10's
-   palette-as-data work is the prerequisite §13.3 says it is).
+4. **A rule for the inks, and a separate one for the palettes.** §19.3's
+   answer: achromatic ink reflects about mid-luminance, carrying its meaning
+   with it; anything with a hue is left alone; and the one place an edge is
+   drawn in a palette color gets a halo. The virtue of this is that the
+   palettes **never change** — which is §13.3's requirement and Jake's, and
+   it removes the §10 dependency that kept this tabled.
 5. **A decision about exported artifacts.** Measured: the SVG export writes
    **no background rectangle**, so it is transparent and takes whatever it is
    dropped onto. A dark-mode export viewed on white would show light-on-light
@@ -9712,10 +9758,12 @@ that makes the bar *do* something rather than just look the same.
 2. Tier 2, the twenty canvas chrome constants, through an `ink`/`paper` pair.
    After this the site is usable in dark mode.
 3. The §19.3 halo for Figure 9. After this it is *correct* in dark mode.
-4. Tier 3, the palettes, if ever — and only after §10.
+4. Tier 3, the palettes — **probably never, and that is the finding.** §19.3
+   says the palettes do not have to move: six near-black inks and a halo cover
+   it. The §10 dependency that kept this tabled was real in October and is
+   mostly gone.
 
-Steps 1 and 2 are small. Step 3 is a day. Step 4 is the one that is worth
-tabling again.
+Steps 1 and 2 are small. Step 3 is a day.
 
 <sub>[&uarr; contents](#contents)</sub>
 
