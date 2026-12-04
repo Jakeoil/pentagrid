@@ -4747,24 +4747,27 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                         any = true;
                     }
                 }
-                // A joint is all at its vertex's level, so it belongs at one
-                // end of the sweep or the other — never in between, and it
-                // takes the far end of the ramp rather than the slab's middle.
-                const joints: number[] = [];
+                // A node is all at its vertex's level, so it belongs at one end
+                // of the sweep or the other — never in between — and it takes
+                // THE SAME SHADE AS THE SLAB IT LANDS IN, which is the slab's
+                // middle and not the ramp's extreme.
+                //
+                // It was the extreme until 2026-12-04, on the reasoning that a
+                // level-3 node should be the top of the ramp rather than half
+                // a slab short of it. True of the height and wrong for the
+                // picture: the node's whole boundary is the ends of the bands
+                // meeting there, so the one color it must agree with is
+                // theirs. Half a slab of ramp is six levels of an 8-bit
+                // channel at the light end — invisible on a thin band, plain
+                // on a solid triangle or pentagon. Jake, 2026-12-04: *"the
+                // triangle and pentagon shaped areas at the nodes are visible.
+                // I think you just have to match the color at the dark/light
+                // edge adjoining the node."*
+                //
+                // Same color as the bands now, so it goes in the same path:
+                // one fill, and no seam to antialias.
                 for (let j = 0; j < f.cuts.joints.length; j++) {
                     if (cut && slab(f.jointLevel[j]) !== s) continue;
-                    joints.push(j);
-                }
-                if (!any && !joints.length) continue;
-                if (joints.length && cut && tileStyle.ramp > 0) {
-                    // Its own shade, so a level-3 k-gon is the top of the ramp
-                    // and not a slab's worth short of it.
-                    if (any) tc.fill();
-                    tc.fillStyle = friendShade(f.name, s === 0 ? 0 : 1);
-                    tc.beginPath();
-                    any = false;
-                }
-                for (const j of joints) {
                     cutJointPath(tc, f.cuts.joints[j], cx, cy);
                     any = true;
                 }

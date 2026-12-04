@@ -1240,3 +1240,53 @@ test("hills for dales: one convention, three consequences and one non-consequenc
     assert.equal(i0.all, i1.all,
                  "the isoglosses moved — they are contours and cannot");
 });
+
+test("a node takes its slab's shade, so it does not stand out from its bands", () => {
+    // Jake, 2026-12-04: "Especially when height shading maxed, the triangle and
+    // pentagon shaped areas at the nodes are visible. I think you just have to
+    // match the color at the dark/light edge adjoining the node."
+    //
+    // They were painted at the ramp's EXTREME while the band slice beside them
+    // took the slab's middle — half a slab apart, which is up to six levels of
+    // an 8-bit channel. Invisible on a thin band, plain on a solid pentagon.
+    // A node's whole boundary is the ends of the bands meeting there, so the
+    // one color it has to agree with is theirs.
+    const h = createPentagrid({ container: host("nd"), panel: host("ndp") });
+    h.gamma.setLocked(-1);
+    h.gamma.setValues([0.0817, 0.3391, -0.2234, 0.1109, -0.3083]);
+    const look = (ramp) => {
+        h.setTileStyle({ outline2: true, outline3: true, outlineCut: true,
+                         friendWeave: true, ramp, friend0: true, friend1: false,
+                         friend2: false, friend3: false, friend4: false });
+        h.setView({ scale: 70, x: 0, y: 0 });
+        h.redraw();
+        const svg = h.svg()[0].svg;
+        const at = svg.indexOf('id="penrose-friends"');
+        assert.ok(at > 0, `nothing drawn at ramp ${ramp}`);
+        const body = svg.slice(at, svg.indexOf("</g>", at));
+        // A subpath with an arc is a band slice; one without is a node.
+        const fills = [];
+        for (const m of body.matchAll(/<path d="([^"]*)" fill="(#[0-9a-f]{6})"/g)) {
+            const subs = m[1].split("M").filter((x) => x.trim());
+            const arcs = subs.filter((x) => /A/.test(x)).length;
+            fills.push({ arcs, nodes: subs.length - arcs, color: m[2] });
+        }
+        return fills;
+    };
+    for (const ramp of [0, 0.5, 1]) {
+        const fills = look(ramp);
+        assert.ok(fills.length > 0, `no fills at ramp ${ramp}`);
+        assert.ok(fills.some((f) => f.nodes > 0), `no nodes drawn at ramp ${ramp}`);
+        // The whole point: a node is never in a path of its own, because that
+        // is a path with its own fillStyle and so its own shade.
+        const alone = fills.filter((f) => f.nodes > 0 && f.arcs === 0);
+        assert.equal(alone.length, 0,
+                     `ramp ${ramp}: ${alone.length} node-only fills — they carry `
+                     + `a separate shade (${alone.map((f) => f.color).join(",")})`);
+    }
+    // And shading still reaches the nodes: at ramp 1 the paths carrying nodes
+    // are not all one color, or the nodes would be flat while the bands ramp.
+    const shaded = look(1).filter((f) => f.nodes > 0);
+    assert.ok(new Set(shaded.map((f) => f.color)).size > 1,
+              "every node came out the same color — the shading missed them");
+});

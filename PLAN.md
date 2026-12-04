@@ -241,7 +241,7 @@ The hand-written one listed eight of nineteen sections for months.
 
 </details>
 
-<details><summary><a href="#17-linked-penrose-tilings--five-friends-jake-2026-11-28--planned">17. Linked Penrose tilings — five friends (Jake, 2026-11-28) — PLANNED</a> &mdash; 19 sections</summary>
+<details><summary><a href="#17-linked-penrose-tilings--five-friends-jake-2026-11-28--planned">17. Linked Penrose tilings — five friends (Jake, 2026-11-28) — PLANNED</a> &mdash; 20 sections</summary>
 
 - [17.1 The five friends are Σγ = 0, 1, 2, 3, 4 — MEASURED](#171-the-five-friends-are-σγ--0-1-2-3-4--measured)
 - [17.2 The five singular representatives, and the cartwheel problem](#172-the-five-singular-representatives-and-the-cartwheel-problem)
@@ -258,6 +258,7 @@ The hand-written one listed eight of nineteen sections for months.
 - [17.9 Hill and dale: the paper's height runs the other way (Jake, 2026-12-02) — BUILT 2026-12-03](#179-hill-and-dale-the-papers-height-runs-the-other-way-jake-2026-12-02--built-2026-12-03)
 - [17.10 WISHLIST — the best friend (Jake, 2026-12-02)](#1710-wishlist--the-best-friend-jake-2026-12-02)
 - [17.12 The ten decas: the partial resolutions, and which operations skip them — MEASURED (Jake, 2026-12-04)](#1712-the-ten-decas-the-partial-resolutions-and-which-operations-skip-them--measured-jake-2026-12-04)
+- [17.13 The node k-gons: shading them, and what to call them (Jake, 2026-12-04)](#1713-the-node-k-gons-shading-them-and-what-to-call-them-jake-2026-12-04)
 - [17.4 Open](#174-open)
 - [17.6 The three progressions, and what inflation actually does (Jake, 2026-11-30)](#176-the-three-progressions-and-what-inflation-actually-does-jake-2026-11-30)
 - [17.5a Two questions about the friends, measured (Jake, 2026-12-03)](#175a-two-questions-about-the-friends-measured-jake-2026-12-03)
@@ -11090,6 +11091,80 @@ dale. §17.9's switch is exactly the coset swap, and the `up`/`down` button of
 
 So the three things that looked separate are one: deflation's half-turn
 (§17.7), the two cosets of five (§17.2d), and hills for dales (§17.9).
+
+<sub>[&uarr; contents](#contents)</sub>
+
+### 17.13 The node k-gons: shading them, and what to call them (Jake, 2026-12-04)
+
+Jake: *"Especially when height shading maxed, the triangle and pentagon shaped
+areas at the nodes are visible. I think you just have to match the color at the
+dark/light edge adjoining the node. What's a good name for that area, it's
+troublesome, but interesting and it may deserve special treatment in the
+future."*
+
+#### The fix, and the bad reasoning behind the bug
+
+They were painted at the **ramp's extreme** while the band slice beside them
+took the **slab's middle** — half a slab apart. My comment said why, and the
+reasoning was wrong: *"so a level-3 k-gon is the top of the ramp and not a
+slab's worth short of it."* True about the height and false about the picture.
+A node's entire boundary is the ends of the bands meeting there, so the one
+color it must agree with is theirs.
+
+How wrong, at ramp 1, in levels of an 8-bit channel:
+
+```
+          dark end   light end
+indigo       2           6
+blue         2           5
+green        1           6
+mint         4           2
+yellow       6           1
+```
+
+Invisible on a thin band, plain on a solid pentagon — which is exactly when
+Jake saw it. Now the node takes its slab's own shade, which makes it the same
+color as its bands, which means it can go in the **same path**: one fill, no
+seam to antialias either. Strictly less code than the version with the bug.
+
+#### The shape is the vertex degree — which is why it deserves a name
+
+A node is the k-gon closing a vertex where **k** bands meet, so its shape *is*
+that vertex's degree, made visible. Degree 2 is a digon with no area — the
+bands simply abut — so only k ≥ 3 draws. Counted:
+
+```
+Penrose, 2–3        78 nodes     triangles 54, pentagons 24
+class ½, 2–3        77 nodes     triangles 49, SQUARES 17, pentagons 11
+class ½, 2–3–4     223 nodes     3:109  4:73  5:30  6:5  8:3  10:3
+```
+
+Jake's *"triangle and pentagon shaped areas"* is the Penrose case exactly, and
+it is **only** the Penrose case: on the class the reduced graph has degrees 3
+and 5 and nothing else. Off it, squares appear at once, and under 2–3–4 the
+nodes run to decagons.
+
+So §17.5a's whole degree diagnostic — the thing that says why 2–3 strands and
+2–3–4 tangles — is already drawn on the screen. **The node shapes are the
+degree histogram.** That is the *"special treatment in the future"*: they are
+not a cosmetic nuisance, they are the readout.
+
+#### The name
+
+`cuts.ts` calls them `joints`, which is serviceable and slightly generic. Jake
+calls them *nodes*, which is better but collides: the **node** is a point of
+the reduced graph, and this is the **area** around it. Both objects are real
+and we will want to say "the X at that node".
+
+The recommendation is **boss** — in vaulting, the carved block where the ribs
+meet. Reitebuch's bands *are* ribs, this is the plate at their junction, and a
+boss is precisely the part that gets the carving, which is the future
+treatment Jake is pointing at. It leaves `node` free for the vertex.
+
+Alternatives considered: `hub` (right idea, suggests round), `knuckle` (fits
+the organic look, less precise), `joint` (what the code says now — the thing it
+loses is that a joint is the *act* of meeting, not the piece of material).
+Jake's call; nothing is renamed until he picks.
 
 <sub>[&uarr; contents](#contents)</sub>
 
