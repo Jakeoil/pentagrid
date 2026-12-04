@@ -241,7 +241,7 @@ The hand-written one listed eight of nineteen sections for months.
 
 </details>
 
-<details><summary><a href="#17-linked-penrose-tilings--five-friends-jake-2026-11-28--planned">17. Linked Penrose tilings — five friends (Jake, 2026-11-28) — PLANNED</a> &mdash; 20 sections</summary>
+<details><summary><a href="#17-linked-penrose-tilings--five-friends-jake-2026-11-28--planned">17. Linked Penrose tilings — five friends (Jake, 2026-11-28) — PLANNED</a> &mdash; 21 sections</summary>
 
 - [17.1 The five friends are Σγ = 0, 1, 2, 3, 4 — MEASURED](#171-the-five-friends-are-σγ--0-1-2-3-4--measured)
 - [17.2 The five singular representatives, and the cartwheel problem](#172-the-five-singular-representatives-and-the-cartwheel-problem)
@@ -258,7 +258,8 @@ The hand-written one listed eight of nineteen sections for months.
 - [17.9 Hill and dale: the paper's height runs the other way (Jake, 2026-12-02) — BUILT 2026-12-03](#179-hill-and-dale-the-papers-height-runs-the-other-way-jake-2026-12-02--built-2026-12-03)
 - [17.10 WISHLIST — the best friend (Jake, 2026-12-02)](#1710-wishlist--the-best-friend-jake-2026-12-02)
 - [17.12 The ten decas: the partial resolutions, and which operations skip them — MEASURED (Jake, 2026-12-04)](#1712-the-ten-decas-the-partial-resolutions-and-which-operations-skip-them--measured-jake-2026-12-04)
-- [17.13 The plateaus: shading them, and naming them (Jake, 2026-12-04)](#1713-the-plateaus-shading-them-and-naming-them-jake-2026-12-04)
+- [17.13 The terraces: shading them, and naming them (Jake, 2026-12-04)](#1713-the-terraces-shading-them-and-naming-them-jake-2026-12-04)
+- [17.14 FOR DISCUSSION — the 1–2 and 3–4 lines, and a four-level gamut (Jake, 2026-12-04)](#1714-for-discussion--the-12-and-34-lines-and-a-four-level-gamut-jake-2026-12-04)
 - [17.4 Open](#174-open)
 - [17.6 The three progressions, and what inflation actually does (Jake, 2026-11-30)](#176-the-three-progressions-and-what-inflation-actually-does-jake-2026-11-30)
 - [17.5a Two questions about the friends, measured (Jake, 2026-12-03)](#175a-two-questions-about-the-friends-measured-jake-2026-12-03)
@@ -4425,7 +4426,7 @@ distinct members of the context and nothing else:
 | text | `fillText` 14, `textAlign` 12, `textBaseline` 10, `font` 10, `measureText` 4 |
 | state | `save` 11, `restore` 11, `clip` 3 |
 | rects | `fillRect` 8, `clearRect` 7 |
-| gradients | `createLinearGradient` 6, `createRadialGradient` 2 — the pool balls, and §17.13's plateau domes |
+| gradients | `createLinearGradient` 6, `createRadialGradient` 2 — the pool balls, and §17.13's terrace domes |
 | raster | `createImageData` 1, `putImageData` 1 |
 
 Most of it maps one to one: a path becomes a `<path d="…">`, `globalAlpha`
@@ -11094,7 +11095,7 @@ So the three things that looked separate are one: deflation's half-turn
 
 <sub>[&uarr; contents](#contents)</sub>
 
-### 17.13 The plateaus: shading them, and naming them (Jake, 2026-12-04)
+### 17.13 The terraces: shading them, and naming them (Jake, 2026-12-04)
 
 Jake: *"Especially when height shading maxed, the triangle and pentagon shaped
 areas at the nodes are visible. I think you just have to match the color at the
@@ -11143,25 +11144,25 @@ inks lighten furthest and complained about light pentagons, the two bright inks
 darken furthest and complained about dark ones.
 
 **Two stops are exact**, not an approximation: `shade` is linear in t, u → t is
-linear, and a plateau never crosses t = 0 since its rim reaches only 0.177 from
+linear, and a terrace never crosses t = 0 since its rim reaches only 0.177 from
 its own end. Center = the vertex's shade, rim = 0.177 of ramp back toward the
 middle. 291 gradients on a five-friend patch, all with the focus on the center
 — no off-center highlight — and all with the center further from mid-gray than
 the rim.
 
-At ramp 0 no gradient is built at all: one ink, so the plateau rides in the
+At ramp 0 no gradient is built at all: one ink, so the terrace rides in the
 bands' own path and costs nothing.
 
 #### The shape is the vertex degree — which is why it deserves a name
 
-A plateau is the k-gon closing a vertex where **k** bands meet, so its shape
+A terrace is the k-gon closing a vertex where **k** bands meet, so its shape
 *is* that vertex's degree, made visible. Degree 2 is a digon with no area — the
 bands simply abut — so only k ≥ 3 draws. Counted:
 
 ```
-Penrose, 2–3        78 plateaus     triangles 54, pentagons 24
-class ½, 2–3        77 plateaus     triangles 49, SQUARES 17, pentagons 11
-class ½, 2–3–4     223 plateaus     3:109  4:73  5:30  6:5  8:3  10:3
+Penrose, 2–3        78 terraces     triangles 54, pentagons 24
+class ½, 2–3        77 terraces     triangles 49, SQUARES 17, pentagons 11
+class ½, 2–3–4     223 terraces     3:109  4:73  5:30  6:5  8:3  10:3
 ```
 
 Jake's *"triangle and pentagon shaped areas"* is the Penrose case exactly, and
@@ -11174,21 +11175,156 @@ So §17.5a's whole degree diagnostic — the thing that says why 2–3 strands a
 degree histogram.** That is the *"special treatment in the future"*: they are
 not a cosmetic nuisance, they are the readout.
 
-#### The name: PLATEAU
+#### The name: TERRACE
 
-Jake's, and better than the `boss` I proposed: *"We are drawing a rhomb group
-edge. The place where three or five rhomb groups meet is a plateau."*
+Jake's, in two passes. First *plateau*, over my `boss`: *"We are drawing a
+rhomb group edge. The place where three or five rhomb groups meet is a
+plateau."* Then, a day later, **terrace** — *"It doesn't fit the low point
+(basin was better)."*
 
-It earns the word twice. These are where the rhomb groups meet — Lord's
-starfish, ivy leaf and hexagon — and they are **the only level ground in the
-figure**. A band ramps the whole way from the 2 at one end of its chord to the
-3 at the other; a k-gon belongs to one vertex and so to one height. Flat
-ground among slopes, which is what a plateau is. `boss` had the junction and
-missed the height; `plateau` has both.
+He is right and it is worth writing down why, because it is the same mistake
+`boss` made in the other direction. A **plateau is high ground by definition**,
+and half of these are the low end of the ramp; naming them for the high half
+would leave the low half needing a second word (*basin*), which is a worse
+outcome than one word that covers both. A **terrace** is level ground at *any*
+height, one step in a flight — and the figure is exactly a flight of them, two
+levels deep. `boss` had the junction and missed the height; `plateau` had the
+height and took a side; `terrace` has both and takes none.
 
-Renamed throughout: `plateaus`, `plateauVerts`, `plateauLevel`,
-`cutPlateauPath`. `node` stays free for the vertex itself, which is a point
-and a different object.
+Renamed throughout: `terraces`, `terraceVerts`, `terraceLevel`,
+`cutTerracePath`, `terraceFill`. `node` stays free for the vertex itself,
+which is a point and a different object. One word that the rename wrongly
+swallowed and that is now back: a 144° **junction** is an angle between two
+edges, not an object at all.
+
+<sub>[&uarr; contents](#contents)</sub>
+
+### 17.14 FOR DISCUSSION — the 1–2 and 3–4 lines, and a four-level gamut (Jake, 2026-12-04)
+
+Jake: *"The main open item is the 1-2 and 3-4 lines. They will need their own
+gradient. The nubs are potential continuations. I know we stretched the 2-3
+shading gamut, but a seldom used 1-2 or 3-4 gamut would be nice to have for
+completeness. The extremes could even be the lightest light (think penta
+after-image lightness) or darkest dark color. but stay in the colors ramp. I
+imagine the very top/bottom as being somewhat spherical rather than a point."*
+
+Nothing built. Measurements and the choices they force, for discussion.
+
+#### The nubs are not what I guessed
+
+I assumed a nub pointed at a suppressed edge — that the terrace juts out where
+a 1–2 or 3–4 line was dropped. **It does not.** Measured over every terrace
+corner on a Penrose patch, sorted by the angular gap it sits in and by whether
+an edge was suppressed inside that gap:
+
+```
+gap   72°, edge suppressed in it    35   mean corner distance 0.1766
+gap   72°, no edge in it           139                        0.1766
+gap  144°, edge suppressed in it   103                        0.1392
+gap  144°, no edge in it             5                        0.1392
+```
+
+The corner distance depends **only on the gap angle**, to four decimals, and
+not at all on suppression. And the wider gap gives the *nearer* corner, which
+sounds backwards until you remember why: at 144° the two edges are chords of
+the **same** circle, the arc simply continues, and the "corner" is only the
+radial projection of the vertex. The far corners — the nubs, at 0.1766 — are
+the 72° gaps.
+
+So the terrace's shape is a function of what is **drawn**, full stop. Turning
+on the 1–2 and 3–4 lines will not decorate the existing nubs; it will **rebuild
+the terraces** with more sides, and the nubs as they stand today are not
+reserved slots. They are still *potential continuations* in Jake's sense — 35
+of the 174 nubs do have a suppressed edge inside them — but the geometry will
+move when the lines arrive, and any design that reads the current nub positions
+as anchors is building on sand.
+
+#### What a four-level gamut has to decide
+
+The ramp today maps one interval: level 2 → 3, over the full swing. Adding 1–2
+and 3–4 means four levels and three intervals, and the question is how to
+divide the range.
+
+**It cannot simply be linear over 1…4.** That gives 2–3 the middle third, and
+the middle third of a swing that was deliberately stretched is a large loss of
+contrast on the band everyone actually looks at. Jake's framing — *"a seldom
+used 1-2 or 3-4 gamut"* — says which way to resolve it: **2–3 keeps the
+contrast; 1–2 and 3–4 take the headroom that is left.**
+
+Concretely, something like
+
+```
+level   1        2            3        4
+        |--------|------------|--------|
+         15%         70%        15%        of the total swing
+```
+
+with the exact split to be chosen by eye. The shape of the decision is that
+the function from level to shade is **piecewise linear with a knee at 2 and
+3**, not a straight line.
+
+#### Where the extremes should land — there is a number for this
+
+*"The extremes could even be the lightest light (think penta after-image
+lightness) or darkest dark color. but stay in the colors ramp."*
+
+The afterimage is a good reference and it is unusually well-behaved as one.
+Measured over the five inks:
+
+```
+ink      base      afterimage   luminance
+indigo   #3737b4   #e8e299      0.272 -> 0.861
+blue     #4293e4   #f8d8b4      0.518 -> 0.868
+green    #2f8268   #f8d2e4      0.401 -> 0.876
+mint     #84dec0   #f2d5e1      0.752 -> 0.875
+yellow   #fcf084   #d7dbff      0.907 -> 0.870
+```
+
+Five inks of wildly different base luminance — 0.27 to 0.91 — land within
+**0.015 of each other** at 0.87. That is what the afterimage formula is for,
+and it gives level 4 a principled target: *the ink's own hue at luminance
+0.87*. Note the afterimage itself is the **complementary hue**, so it is the
+lightness being borrowed and not the color — which is exactly Jake's *"stay in
+the colors ramp."* A matching dark target would want measuring the same way.
+
+The payoff is that the five friends would reach the same lightness at level 4
+and the same darkness at level 1, so height would read consistently across
+colors instead of each ink running out of room at its own rate. That is a real
+improvement over today, where the per-ink `FRIEND_SWING` table is a hand-tuned
+stand-in for exactly this.
+
+#### Spherical, not conical — and what it costs
+
+*"I imagine the very top/bottom as being somewhat spherical rather than a
+point."*
+
+Today's terrace dome is **conical**: h(p) = L − |p − v|, which is the honest
+reading of the height field, since every chord leaving the vertex falls at 1
+per unit. But a cone has a crease at its apex, and at the extreme levels — the
+very top and the very bottom of the whole figure — that apex is the most
+conspicuous point in the picture.
+
+A spherical cap is the obvious alternative and the cost is known: the gradient
+stops stop being exact. Two stops suffice today **because** the cone is linear
+in distance and `shade` is linear in t; a sphere is not, so it needs a handful
+of stops, and the SVG export carries them for every terrace. 291 gradients on a
+five-friend patch becomes 291 × (stops) — worth measuring before committing.
+
+Worth separating two questions that look like one:
+
+1. **Which levels get a sphere?** Only 1 and 4, the true extremes, leaving 2
+   and 3 conical and exact? Or all of them, for consistency?
+2. **How much sphere?** A full hemisphere is a strong dome; a shallow cap is
+   closer to today and cheaper in stops.
+
+#### And one loose end, noted not fixed
+
+*"I notice the nubs are not outlined. that's okay for now."* Correct, and
+deliberate as far as it goes: the stroke pass draws **arcs only**, because a
+terrace's sides are the ends of the bands meeting there and those are not
+boundaries of anything. Where a terrace juts past the arcs, nothing outlines
+it. It will want revisiting with the 1–2 and 3–4 lines, since those change
+which sides are real boundaries.
 
 <sub>[&uarr; contents](#contents)</sub>
 

@@ -112,15 +112,21 @@ export interface CutGeometry {
     /** One band per chord, in the same order. */
     bands: CutBand[];
     /**
-     * The PLATEAUS: one polygon per vertex, in order around it.
+     * The TERRACES: one polygon per vertex, in order around it.
      *
-     * Jake's name, 2026-12-04, and the better one: *"We are drawing a rhomb
+     * Jake's name. First *plateau*, 2026-12-04 — *"We are drawing a rhomb
      * group edge. The place where three or five rhomb groups meet is a
-     * plateau."* It earns the word twice over. These are where the rhomb
-     * groups meet — Lord's starfish, ivy leaf and hexagon — and they are the
-     * only part of the figure that is **level**: a band ramps from the 2 at
-     * one end of its chord to the 3 at the other, while a k-gon belongs to a
-     * single vertex and so to a single height. Flat ground among slopes.
+     * plateau"* — and then **terrace** the next day, because *"it doesn't fit
+     * the low point (basin was better)."* Right: a plateau is high ground by
+     * definition and half of these are the low end of the ramp. A terrace is
+     * level ground at **any** height, which is what they are — and the figure
+     * is a flight of them, two levels deep.
+     *
+     * They earn the word twice over. These are where the rhomb groups meet —
+     * Lord's starfish, ivy leaf and hexagon — and they are the only part of
+     * the figure that is **level**: a band ramps from the 2 at one end of its
+     * chord to the 3 at the other, while a k-gon belongs to a single vertex
+     * and so to a single height. Level ground among slopes.
      *
      * The shape is the vertex's degree, which makes the name load-bearing: a
      * degree-k vertex gives a k-gon. On the Penrose class that is triangles
@@ -137,16 +143,16 @@ export interface CutGeometry {
      * Two edges at a vertex give two points and no area, which is correct —
      * their end lines coincide and the bands already abut.
      */
-    plateaus: CutPoint[][];
+    terraces: CutPoint[][];
     /**
-     * The vertex each plateau closes around, in the same order as `plateaus`.
+     * The vertex each terrace closes around, in the same order as `terraces`.
      *
-     * The weave needs it: a plateau's whole k-gon sits at one vertex, so it is
+     * The weave needs it: a terrace's whole k-gon sits at one vertex, so it is
      * all at that vertex's height — 2 or 3 and nothing between — and it has to
      * be painted in the slab that height falls in rather than with the bands
      * that ramp away from it. §17.7.
      */
-    plateauVerts: CutPoint[];
+    terraceVerts: CutPoint[];
 }
 
 const TAU = 2 * Math.PI;
@@ -239,19 +245,19 @@ export function buildCuts(
     //
     // An arc's natural extent is its 36° sector, which ends at the radial
     // projection of the vertex onto its circle. That is the right answer at a
-    // 144° plateau, where the neighbor is a chord of the SAME circle and the two
-    // sectors are adjacent — there is no plateau to draw, the arc simply
-    // continues. At any other plateau the neighbor's circle cuts in first, and
-    // the arc has to stop there: Jake, 2026-11-28, "the other side's edge must
-    // end when it reaches its neighbor's circle."
+    // 144° junction, where the neighbor is a chord of the SAME circle and the
+    // two sectors are adjacent — there is no terrace to draw, the arc simply
+    // continues. At any other junction the neighbor's circle cuts in first,
+    // and the arc has to stop there: Jake, 2026-11-28, "the other side's edge
+    // must end when it reaches its neighbor's circle."
     //
-    // Both arcs of a cut plateau stop at the SAME point, so the two bands abut
+    // Both arcs of a cut junction stop at the SAME point, so the two bands abut
     // exactly rather than leaving a notch or overlapping into a blob.
     const ends = new Map<string, number>();           // "chord|side|vertex" → angle
     const endKey = (ci: number, side: "l" | "r", v: number) => `${ci}|${side}|${v}`;
     const angleAt = (c: CutPoint, p: CutPoint) => Math.atan2(p[1] - c[1], p[0] - c[0]);
-    const plateaus: CutPoint[][] = [];
-    const plateauVerts: CutPoint[] = [];
+    const terraces: CutPoint[][] = [];
+    const terraceVerts: CutPoint[] = [];
 
     /** Incident (chord, which end) at every vertex. */
     const around = new Map<number, { ci: number; at: number; dir: number }[]>();
@@ -300,7 +306,7 @@ export function buildCuts(
             ends.set(endKey(f.ci, fSide, v),
                      P ? angleAt(centers.pts[fC], P) : angleAt(centers.pts[fC], V));
             // The gap's own point, which the two bands either side of it both
-            // stop at — so it is a corner of the polygon that closes the plateau.
+            // stop at — so it is a corner of the polygon that closes the terrace.
             if (P) poly.push(P);
             else {
                 const C = centers.pts[eC];
@@ -308,7 +314,7 @@ export function buildCuts(
                 poly.push([C[0] + r * Math.cos(t), C[1] + r * Math.sin(t)]);
             }
         }
-        if (poly.length >= 3) { plateaus.push(poly); plateauVerts.push(V); }
+        if (poly.length >= 3) { terraces.push(poly); terraceVerts.push(V); }
     }
 
     // ── past the apothem the two arcs CROSS ───────────────────────────
@@ -365,7 +371,7 @@ export function buildCuts(
             // the band is one piece again — the same two arcs, swapped — which
             // is what lets the control carry on past φ without a seam. The
             // test is on the angles rather than on R, so the slight overshoot
-            // an arc gets at a 72° plateau is accounted for rather than guessed.
+            // an arc gets at a 72° terrace is accounted for rather than guessed.
             const inside = (a: CutArc, t: number) =>
                 t >= Math.min(a.a0, a.a1) - 1e-12
                 && t <= Math.max(a.a0, a.a1) + 1e-12;
@@ -377,7 +383,7 @@ export function buildCuts(
         return band;
     });
 
-    return { r, circles: centers.pts, chords, bands, plateaus, plateauVerts };
+    return { r, circles: centers.pts, chords, bands, terraces, terraceVerts };
 }
 
 /**
@@ -385,7 +391,7 @@ export function buildCuts(
  *
  * Null when they do not reach each other, which is the underlap Jake named:
  * the band then simply ends at its own sector boundary and there is a gap at
- * the plateau, which is the honest picture rather than a papered-over one.
+ * the terrace, which is the honest picture rather than a papered-over one.
  */
 function meetNearest(
     c1: CutPoint, c2: CutPoint, r: number, V: CutPoint,
@@ -462,7 +468,7 @@ export function bandSlice(
     const cut = (arc: CutArc, t: number): number => {
         // The ends of the band are the ends of its arcs, whatever `t` they
         // fall at — the first and last slabs must reach them exactly or the
-        // sweep leaves a gap where the band meets its plateau.
+        // sweep leaves a gap where the band meets its terrace.
         if (t <= 0) return arc.a0;
         if (t >= 1) return arc.a1;
         // An arc does NOT span the whole chord: it is trimmed where the

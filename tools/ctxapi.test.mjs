@@ -85,9 +85,9 @@ test("the four awkward members are exactly where 5.99 says they are", () => {
     // measureText: the loupe and the view, for label backing boxes only.
     assert.deepEqual(where("measureText"),
                      ["src/ui/loupe.ts", "src/view/pentagrid.ts"]);
-    // The gradients are the height ramp, the plateau domes and the pool balls.
-    // The plateaus joined on 2026-12-04 (PLAN section 17.13): a radial
-    // gradient about the vertex, because the height over a plateau falls at 1
+    // The gradients are the height ramp, the terrace domes and the pool balls.
+    // The terraces joined on 2026-12-04 (PLAN section 17.13): a radial
+    // gradient about the vertex, because the height over a terrace falls at 1
     // per unit of distance in every chord direction at once.
     assert.deepEqual(where("createRadialGradient"),
                      ["src/view/pentagrid.ts", "src/view/pool.ts"],

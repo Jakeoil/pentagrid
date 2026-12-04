@@ -5,7 +5,7 @@
 // the edge's: every selected edge is a unit chord of two decagon circles, one
 // each side, centered at the decagon centers. These are the measurements that
 // say so, and they are exact rather than approximate — which is why the drawing
-// needs no plateau arithmetic at all.
+// needs no terrace arithmetic at all.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { makeDirections, collectRhombs } from "../dist/geometry/pentagrid.js";
@@ -136,7 +136,7 @@ test("a chord claims a 36 degree sector, and ten of them close a circle", () => 
         assert.ok(n >= 1 && n <= 10, `a circle carries ${n} chords, which is not 1..10`);
     }
     // An arc runs a sector where its neighbor shares the circle, and PAST one
-    // where it does not: at a 72 degree plateau the two bands overlap, so the
+    // where it does not: at a 72 degree terrace the two bands overlap, so the
     // boundary of what you see carries on to where the neighbor's circle cuts
     // in. Measured, the longest is a little over 40 degrees. What it may never
     // do is run away round the circle.
@@ -202,7 +202,7 @@ test("past the apothem the arcs cross rather than being replaced", () => {
     }
 });
 
-test("every plateau is filled, by the k-gon between the bands that meet there", () => {
+test("every terrace is filled, by the k-gon between the bands that meet there", () => {
     // The blank triangles and pentagons Jake saw at the junctions. Each gap
     // between two edges at a vertex yields ONE point, shared by the bands
     // either side of it -- so k edges give a k-gon, and the bands' own end
@@ -220,18 +220,18 @@ test("every plateau is filled, by the k-gon between the bands that meet there", 
     assert.deepEqual(counts, { 1: 12, 2: 256, 3: 149, 5: 55 }, "the patch moved");
 
     // One polygon per vertex of degree 3 or more, with as many corners.
-    assert.equal(cuts.plateaus.length, 149 + 55,
-                 `${cuts.plateaus.length} plateaus, not ${149 + 55}`);
+    assert.equal(cuts.terraces.length, 149 + 55,
+                 `${cuts.terraces.length} terraces, not ${149 + 55}`);
     const sizes = {};
-    for (const poly of cuts.plateaus) sizes[poly.length] = (sizes[poly.length] ?? 0) + 1;
+    for (const poly of cuts.terraces) sizes[poly.length] = (sizes[poly.length] ?? 0) + 1;
     assert.deepEqual(sizes, { 3: 149, 5: 55 },
-                     "the plateau polygons do not match the vertex degrees");
+                     "the terrace polygons do not match the vertex degrees");
     // Every corner is on a circle, which is what makes them meet the arcs.
-    for (const poly of cuts.plateaus) {
+    for (const poly of cuts.terraces) {
         for (const p of poly) {
             const d = Math.min(...cuts.circles.map(
                 (c) => Math.abs(Math.hypot(c[0] - p[0], c[1] - p[1]) - cuts.r)));
-            assert.ok(d < 1e-9, "a plateau corner is not on any circle");
+            assert.ok(d < 1e-9, "a terrace corner is not on any circle");
         }
     }
     assert.ok(rhombs.length > 0);
@@ -352,7 +352,7 @@ test("past the circumscribed circle it carries on, one piece again", () => {
     // the boundary: the crossings simply run outside the edge's own ends, so
     // they are no longer on the arcs, and the band is one piece -- the same
     // two arcs, swapped over. The test is on the angles rather than on R, so
-    // the slight overshoot an arc gets at a 72 degree plateau is accounted for.
+    // the slight overshoot an arc gets at a 72 degree terrace is accounted for.
     const raw = patch([2, 3], 6).raw;
     const pieces = (w) => {
         const cuts = buildCuts(raw, w);
@@ -758,7 +758,7 @@ test("a band's slices tile it: no gap, no overlap, arcs kept", () => {
     // bandSlice is what lets the sweep cut a band by height without turning
     // its arcs into polylines. Two things have to hold or the figure comes
     // apart: consecutive slices meet exactly, and the first and last reach
-    // the band's own ends -- which are the ARCS' ends, trimmed at the plateaus,
+    // the band's own ends -- which are the ARCS' ends, trimmed at the terraces,
     // and so are NOT at t = 0 and t = 1. Getting that wrong left white spikes
     // at every junction.
     const g = buildCuts(patch().raw, -0.12);
@@ -1241,7 +1241,7 @@ test("hills for dales: one convention, three consequences and one non-consequenc
                  "the isoglosses moved — they are contours and cannot");
 });
 
-test("a plateau is domed by the height over it, not flat at its vertex's shade", () => {
+test("a terrace is domed by the height over it, not flat at its vertex's shade", () => {
     // PLAN section 17.13. Jake, 2026-12-04: "Some figures, mainly pentagons,
     // have a hard edge... gradient current pentagon color to edge (preferred)
     // ... just so long as the center of the pentagon triangle has no angles.
@@ -1271,12 +1271,12 @@ test("a plateau is domed by the height over it, not flat at its vertex's shade",
                 + 0.114 * (v & 255)) / 255;
     };
 
-    // Ramp off: no gradients at all — one ink, so a plateau rides in the
+    // Ramp off: no gradients at all — one ink, so a terrace rides in the
     // bands' own path and costs nothing.
     assert.equal((look(0).match(/<radialGradient/g) ?? []).length, 0,
                  "a flat figure built gradients");
 
-    // Ramp on: one radial gradient per plateau, centered on its VERTEX, with
+    // Ramp on: one radial gradient per terrace, centered on its VERTEX, with
     // the radius the rim distance. Both spellings of the stop reference,
     // since the recorder splits stops from geometry.
     const svg = look(1);
@@ -1286,7 +1286,7 @@ test("a plateau is domed by the height over it, not flat at its vertex's shade",
         /<radialGradient id="[^"]+" gradientUnits="userSpaceOnUse" fx="([^"]+)" fy="([^"]+)"`?/g)];
     const full = [...svg.matchAll(
         /<radialGradient id="[^"]+" gradientUnits="userSpaceOnUse" fx="([^"]+)" fy="([^"]+)" cx="([^"]+)" cy="([^"]+)" r="([^"]+)" href="#([^"]+)"/g)];
-    assert.ok(full.length > 40, `only ${full.length} plateau gradients`);
+    assert.ok(full.length > 40, `only ${full.length} terrace gradients`);
 
     for (const m of full) {
         const [fx, fy, cx, cy, r] = m.slice(1, 6).map(Number);
@@ -1296,14 +1296,14 @@ test("a plateau is domed by the height over it, not flat at its vertex's shade",
         // The rim distance, in math units — measured at 0.177 for every
         // pentagon and at most that for a triangle.
         const R = r / SCALE;
-        assert.ok(R > 0.05 && R < 0.25, `plateau radius ${R.toFixed(3)} units`);
+        assert.ok(R > 0.05 && R < 0.25, `terrace radius ${R.toFixed(3)} units`);
         const pair = [...(stops[m[6]] ?? "").matchAll(/stop-color="(#[0-9a-f]{6})"/g)]
             .map((s) => s[1]);
         assert.equal(pair.length, 2,
-                     "two stops are exact — shade is linear in t and a plateau "
+                     "two stops are exact — shade is linear in t and a terrace "
                      + "never crosses t = 0");
         // The vertex is the extreme: the center is further from mid-gray than
-        // the rim, whichever end of the ramp this plateau sits at.
+        // the rim, whichever end of the ramp this terrace sits at.
         assert.ok(Math.abs(lum(pair[0]) - 0.5) > Math.abs(lum(pair[1]) - 0.5),
                   `center ${pair[0]} is not more extreme than rim ${pair[1]}`);
     }

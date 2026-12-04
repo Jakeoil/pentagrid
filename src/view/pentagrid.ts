@@ -4364,13 +4364,13 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
     }
 
     /**
-     * The k-gon that closes one plateau, added to the current path.
+     * The k-gon that closes one terrace, added to the current path.
      *
-     * Appended to the SAME path as the bands and filled nonzero, so the plateau
+     * Appended to the SAME path as the bands and filled nonzero, so the terrace
      * merges with them instead of seaming against them — and never left out,
      * which is the blank triangle or pentagon §11.16 had to fix once already.
      */
-    function cutPlateauPath(
+    function cutTerracePath(
         tc: CanvasRenderingContext2D, poly: readonly CutPoint[],
         cx: number, cy: number,
     ) {
@@ -4381,27 +4381,27 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
     }
 
     /**
-     * One plateau, domed by the height over it — PLAN §17.13.
+     * One terrace, domed by the height over it — PLAN §17.13.
      *
      * Its own fill, because its own gradient: center at the vertex, rim at
      * `1 − R` of the ramp where R is the farthest corner. See the call site
      * for why two stops are exact.
      */
-    function plateauFill(
+    function terraceFill(
         tc: CanvasRenderingContext2D, f: FriendCuts, j: number,
         cx: number, cy: number,
     ) {
-        const poly = f.cuts.plateaus[j], v = f.cuts.plateauVerts[j];
+        const poly = f.cuts.terraces[j], v = f.cuts.terraceVerts[j];
         let R = 0;
         for (const p of poly) R = Math.max(R, Math.hypot(p[0] - v[0], p[1] - v[1]));
-        const high = f.plateauLevel[j] >= 2.5;
+        const high = f.terraceLevel[j] >= 2.5;
         const [vx, vy] = mathToScreen(v[0], v[1], cx, cy);
         const g = tc.createRadialGradient(vx, vy, 0, vx, vy, Math.max(R * scale, 0.01));
         g.addColorStop(0, friendShade(f.name, high ? 1 : 0));
         g.addColorStop(1, friendShade(f.name, high ? 1 - R : R));
         tc.fillStyle = g;
         tc.beginPath();
-        cutPlateauPath(tc, poly, cx, cy);
+        cutTerracePath(tc, poly, cx, cy);
         tc.fill();
     }
 
@@ -4482,8 +4482,8 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         level: Map<string, number>;
         /** Per band: true when the chord's `a` end is the level-3 one. */
         flip: boolean[];
-        /** Per plateau: the level of the vertex it closes around, 2 or 3. */
-        plateauLevel: number[];
+        /** Per terrace: the level of the vertex it closes around, 2 or 3. */
+        terraceLevel: number[];
         /** Per slab, per band: the slice to paint, or null past the pinch. */
         slices: (CutSlice | null)[][];
         /** Which FIGURE this is — 0 deca … 4 sun′ — off its own window. */
@@ -4653,7 +4653,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                 for (let i = 0; i < 4; i++) {
                     const v = r.vertices[i];
                     // Hills for dales, if the convention says so — §17.9.
-                    // Flipped HERE and nowhere else: `flip`, `plateauLevel` and
+                    // Flipped HERE and nowhere else: `flip`, `terraceLevel` and
                     // the sweep all read this map, so one negation turns the
                     // weave and its shading together. Which edges are DRAWN is
                     // chosen from the raw index above and so does not move —
@@ -4664,14 +4664,14 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                 }
             }
             const cuts = buildCuts(chords, tileStyle.cutWidth);
-            // Which way each band ramps, and where each plateau sits — both
+            // Which way each band ramps, and where each terrace sits — both
             // read off `level`, and both fixed geometry, so the sweep can
             // have them once rather than per frame.
             const vkey = (p: readonly number[]) =>
                 `${p[0].toFixed(5)},${p[1].toFixed(5)}`;
             const flip = cuts.chords.map(
                 (c) => (level.get(vkey(c.a)) ?? 2) > (level.get(vkey(c.b)) ?? 3));
-            const plateauLevel = cuts.plateauVerts.map((v) => level.get(vkey(v)) ?? 2.5);
+            const terraceLevel = cuts.terraceVerts.map((v) => level.get(vkey(v)) ?? 2.5);
             const slices: (CutSlice | null)[][] = [];
             for (let sl = 0; sl < WEAVE_SLABS; sl++) {
                 const u0 = sl / WEAVE_SLABS;
@@ -4685,7 +4685,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
             // Named off its OWN window, not off `want`: if the friends ever
             // stopped stepping one figure per offset, the color would still
             // follow the figure rather than the switch.
-            out.push({ k, name: nameOf(lo), cuts, level, flip, plateauLevel, slices });
+            out.push({ k, name: nameOf(lo), cuts, level, flip, terraceLevel, slices });
         }
         friendCache = out;
         return out;
@@ -4721,7 +4721,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         // Reitebuch's rule is *"linear interpolation of vertex heights along
         // the edges"*, and height is a plain number at every point of the
         // figure: a band ramps from the 2 at one end to the 3 at the other,
-        // and a plateau k-gon sits at one vertex and so is all at that vertex's
+        // and a terrace k-gon sits at one vertex and so is all at that vertex's
         // own level. Whoever is higher at a point is on top there.
         //
         // Which makes the whole thing a painter's sweep and nothing else. No
@@ -4786,7 +4786,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                 // angles. (rounded)"* Rounded by construction.
                 //
                 // Two stops are enough and are EXACT: `shade` is linear in t,
-                // u → t is linear, and a plateau never crosses t = 0 — its rim
+                // u → t is linear, and a terrace never crosses t = 0 — its rim
                 // reaches only u ≈ 0.18 from its own end of the ramp.
                 //
                 // Painting the whole k-gon at the vertex's own shade is what
@@ -4796,16 +4796,16 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                 // list: *"deca light indigo pentagon visible is too light…
                 // star′ dark yellow pentagon visible. too dark."*
                 const flat = !cut || !(tileStyle.ramp > 0);
-                for (let j = 0; j < f.cuts.plateaus.length; j++) {
-                    if (cut && slab(f.plateauLevel[j]) !== s) continue;
+                for (let j = 0; j < f.cuts.terraces.length; j++) {
+                    if (cut && slab(f.terraceLevel[j]) !== s) continue;
                     if (flat) {
                         // No ramp: one ink, so it rides in the bands' own path.
-                        cutPlateauPath(tc, f.cuts.plateaus[j], cx, cy);
+                        cutTerracePath(tc, f.cuts.terraces[j], cx, cy);
                         any = true;
                         continue;
                     }
                     if (any) { tc.fill(); tc.beginPath(); any = false; }
-                    plateauFill(tc, f, j, cx, cy);
+                    terraceFill(tc, f, j, cx, cy);
                 }
                 if (!any) continue;
                 // OPAQUE, not `tileStyle.opacity`: you cannot read which
@@ -4838,8 +4838,8 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
      *
      * Every selected edge is a unit chord of two decagon circles, one each
      * side, and the shape between those two arcs is the edge. The arcs run to
-     * the ends `geometry/cuts.ts` worked out: straight through a 144° plateau,
-     * where the neighbor is a chord of the SAME circle and there is no plateau to
+     * the ends `geometry/cuts.ts` worked out: straight through a 144° terrace,
+     * where the neighbor is a chord of the SAME circle and there is no terrace to
      * draw, and stopping at the neighbor's circle anywhere else.
      *
      * A first version tried to get this by clipping to the complement of every
@@ -4916,11 +4916,11 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
             piece(b.left, t.lA, t.lB, b.right, t.rB, t.rA);
             piece(b.left, t.lB, b.left.a1, b.right, b.right.a1, t.rB);
         }
-        // And the polygon that closes each plateau — the blank triangles and
+        // And the polygon that closes each terrace — the blank triangles and
         // pentagons at the junctions, which are exactly the k-gon between the
         // k bands meeting at a vertex. Same path, nonzero, so they merge with
         // the bands rather than seaming against them.
-        for (const poly of cuts.plateaus) {
+        for (const poly of cuts.terraces) {
             const q = poly.map((p) => mathToScreen(p[0], p[1], cx, cy));
             tc.moveTo(q[0][0], q[0][1]);
             for (let i = 1; i < q.length; i++) tc.lineTo(q[i][0], q[i][1]);
