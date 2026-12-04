@@ -258,7 +258,7 @@ The hand-written one listed eight of nineteen sections for months.
 - [17.9 Hill and dale: the paper's height runs the other way (Jake, 2026-12-02) — BUILT 2026-12-03](#179-hill-and-dale-the-papers-height-runs-the-other-way-jake-2026-12-02--built-2026-12-03)
 - [17.10 WISHLIST — the best friend (Jake, 2026-12-02)](#1710-wishlist--the-best-friend-jake-2026-12-02)
 - [17.12 The ten decas: the partial resolutions, and which operations skip them — MEASURED (Jake, 2026-12-04)](#1712-the-ten-decas-the-partial-resolutions-and-which-operations-skip-them--measured-jake-2026-12-04)
-- [17.13 The node k-gons: shading them, and what to call them (Jake, 2026-12-04)](#1713-the-node-k-gons-shading-them-and-what-to-call-them-jake-2026-12-04)
+- [17.13 The plateaus: shading them, and naming them (Jake, 2026-12-04)](#1713-the-plateaus-shading-them-and-naming-them-jake-2026-12-04)
 - [17.4 Open](#174-open)
 - [17.6 The three progressions, and what inflation actually does (Jake, 2026-11-30)](#176-the-three-progressions-and-what-inflation-actually-does-jake-2026-11-30)
 - [17.5a Two questions about the friends, measured (Jake, 2026-12-03)](#175a-two-questions-about-the-friends-measured-jake-2026-12-03)
@@ -4425,7 +4425,7 @@ distinct members of the context and nothing else:
 | text | `fillText` 14, `textAlign` 12, `textBaseline` 10, `font` 10, `measureText` 4 |
 | state | `save` 11, `restore` 11, `clip` 3 |
 | rects | `fillRect` 8, `clearRect` 7 |
-| gradients | `createLinearGradient` 6, `createRadialGradient` 1 |
+| gradients | `createLinearGradient` 6, `createRadialGradient` 2 — the pool balls, and §17.13's plateau domes |
 | raster | `createImageData` 1, `putImageData` 1 |
 
 Most of it maps one to one: a path becomes a `<path d="…">`, `globalAlpha`
@@ -11094,7 +11094,7 @@ So the three things that looked separate are one: deflation's half-turn
 
 <sub>[&uarr; contents](#contents)</sub>
 
-### 17.13 The node k-gons: shading them, and what to call them (Jake, 2026-12-04)
+### 17.13 The plateaus: shading them, and naming them (Jake, 2026-12-04)
 
 Jake: *"Especially when height shading maxed, the triangle and pentagon shaped
 areas at the nodes are visible. I think you just have to match the color at the
@@ -11102,41 +11102,66 @@ dark/light edge adjoining the node. What's a good name for that area, it's
 troublesome, but interesting and it may deserve special treatment in the
 future."*
 
-#### The fix, and the bad reasoning behind the bug
+#### Two attempts, and the second is the right one
 
-They were painted at the **ramp's extreme** while the band slice beside them
-took the **slab's middle** — half a slab apart. My comment said why, and the
-reasoning was wrong: *"so a level-3 k-gon is the top of the ramp and not a
-slab's worth short of it."* True about the height and false about the picture.
-A node's entire boundary is the ends of the bands meeting there, so the one
-color it must agree with is theirs.
+**First**, matching the slab: the k-gon had been painted at the ramp's extreme
+while the band slice beside it took the slab's middle. That is a real half-slab
+mismatch — up to six levels of an 8-bit channel — and worth closing. But it was
+not the complaint. Jake, on seeing it: *"perhaps we were premature in the last
+change."* He was right. Matching the slab leaves the k-gon **flat**, and flat
+is the thing that shows.
 
-How wrong, at ramp 1, in levels of an 8-bit channel:
+**Why flat is wrong, and what the height actually does.** Every chord at a
+level-3 vertex runs 2 → 3. So leaving that vertex along *any* of them the
+height falls at 1 per unit of distance — and therefore
 
 ```
-          dark end   light end
-indigo       2           6
-blue         2           5
-green        1           6
-mint         4           2
-yellow       6           1
+h(p) = 3 − |p − v|          exact on the chords, isotropic between them
 ```
 
-Invisible on a thin band, plain on a solid pentagon — which is exactly when
-Jake saw it. Now the node takes its slab's own shade, which makes it the same
-color as its bands, which means it can go in the **same path**: one fill, no
-seam to antialias either. Strictly less code than the version with the bug.
+which is a **radial** gradient about the vertex, rounded by construction.
+Jake's requirement, before I had the formula: *"gradient current pentagon
+color to edge (preferred)… just so long as the center of the pentagon triangle
+has no angles. (rounded)"*
+
+**How far off flat was.** The rim sits 0.177 from the vertex — measured, and
+exactly 0.177 for every pentagon, since a pentagon's five corners are
+equidistant. That is better than **four slabs** of ramp. So a flat fill was far
+too light at a level-3 vertex and far too dark at a level-2 one, which is Jake's
+list exactly:
+
+```
+deca   light indigo pentagon   too light
+sun    light blue    pentagon  too light
+star   dark  mint              too dark
+star′  dark  yellow  pentagon  too dark
+sun′   light green   pentagon  too light
+```
+
+Every one of them is the extreme end of that ink's own swing — the three dark
+inks lighten furthest and complained about light pentagons, the two bright inks
+darken furthest and complained about dark ones.
+
+**Two stops are exact**, not an approximation: `shade` is linear in t, u → t is
+linear, and a plateau never crosses t = 0 since its rim reaches only 0.177 from
+its own end. Center = the vertex's shade, rim = 0.177 of ramp back toward the
+middle. 291 gradients on a five-friend patch, all with the focus on the center
+— no off-center highlight — and all with the center further from mid-gray than
+the rim.
+
+At ramp 0 no gradient is built at all: one ink, so the plateau rides in the
+bands' own path and costs nothing.
 
 #### The shape is the vertex degree — which is why it deserves a name
 
-A node is the k-gon closing a vertex where **k** bands meet, so its shape *is*
-that vertex's degree, made visible. Degree 2 is a digon with no area — the
+A plateau is the k-gon closing a vertex where **k** bands meet, so its shape
+*is* that vertex's degree, made visible. Degree 2 is a digon with no area — the
 bands simply abut — so only k ≥ 3 draws. Counted:
 
 ```
-Penrose, 2–3        78 nodes     triangles 54, pentagons 24
-class ½, 2–3        77 nodes     triangles 49, SQUARES 17, pentagons 11
-class ½, 2–3–4     223 nodes     3:109  4:73  5:30  6:5  8:3  10:3
+Penrose, 2–3        78 plateaus     triangles 54, pentagons 24
+class ½, 2–3        77 plateaus     triangles 49, SQUARES 17, pentagons 11
+class ½, 2–3–4     223 plateaus     3:109  4:73  5:30  6:5  8:3  10:3
 ```
 
 Jake's *"triangle and pentagon shaped areas"* is the Penrose case exactly, and
@@ -11149,22 +11174,21 @@ So §17.5a's whole degree diagnostic — the thing that says why 2–3 strands a
 degree histogram.** That is the *"special treatment in the future"*: they are
 not a cosmetic nuisance, they are the readout.
 
-#### The name
+#### The name: PLATEAU
 
-`cuts.ts` calls them `joints`, which is serviceable and slightly generic. Jake
-calls them *nodes*, which is better but collides: the **node** is a point of
-the reduced graph, and this is the **area** around it. Both objects are real
-and we will want to say "the X at that node".
+Jake's, and better than the `boss` I proposed: *"We are drawing a rhomb group
+edge. The place where three or five rhomb groups meet is a plateau."*
 
-The recommendation is **boss** — in vaulting, the carved block where the ribs
-meet. Reitebuch's bands *are* ribs, this is the plate at their junction, and a
-boss is precisely the part that gets the carving, which is the future
-treatment Jake is pointing at. It leaves `node` free for the vertex.
+It earns the word twice. These are where the rhomb groups meet — Lord's
+starfish, ivy leaf and hexagon — and they are **the only level ground in the
+figure**. A band ramps the whole way from the 2 at one end of its chord to the
+3 at the other; a k-gon belongs to one vertex and so to one height. Flat
+ground among slopes, which is what a plateau is. `boss` had the junction and
+missed the height; `plateau` has both.
 
-Alternatives considered: `hub` (right idea, suggests round), `knuckle` (fits
-the organic look, less precise), `joint` (what the code says now — the thing it
-loses is that a joint is the *act* of meeting, not the piece of material).
-Jake's call; nothing is renamed until he picks.
+Renamed throughout: `plateaus`, `plateauVerts`, `plateauLevel`,
+`cutPlateauPath`. `node` stays free for the vertex itself, which is a point
+and a different object.
 
 <sub>[&uarr; contents](#contents)</sub>
 

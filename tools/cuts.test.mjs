@@ -5,7 +5,7 @@
 // the edge's: every selected edge is a unit chord of two decagon circles, one
 // each side, centered at the decagon centers. These are the measurements that
 // say so, and they are exact rather than approximate — which is why the drawing
-// needs no joint arithmetic at all.
+// needs no plateau arithmetic at all.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { makeDirections, collectRhombs } from "../dist/geometry/pentagrid.js";
@@ -136,7 +136,7 @@ test("a chord claims a 36 degree sector, and ten of them close a circle", () => 
         assert.ok(n >= 1 && n <= 10, `a circle carries ${n} chords, which is not 1..10`);
     }
     // An arc runs a sector where its neighbor shares the circle, and PAST one
-    // where it does not: at a 72 degree joint the two bands overlap, so the
+    // where it does not: at a 72 degree plateau the two bands overlap, so the
     // boundary of what you see carries on to where the neighbor's circle cuts
     // in. Measured, the longest is a little over 40 degrees. What it may never
     // do is run away round the circle.
@@ -202,7 +202,7 @@ test("past the apothem the arcs cross rather than being replaced", () => {
     }
 });
 
-test("every joint is filled, by the k-gon between the bands that meet there", () => {
+test("every plateau is filled, by the k-gon between the bands that meet there", () => {
     // The blank triangles and pentagons Jake saw at the junctions. Each gap
     // between two edges at a vertex yields ONE point, shared by the bands
     // either side of it -- so k edges give a k-gon, and the bands' own end
@@ -220,18 +220,18 @@ test("every joint is filled, by the k-gon between the bands that meet there", ()
     assert.deepEqual(counts, { 1: 12, 2: 256, 3: 149, 5: 55 }, "the patch moved");
 
     // One polygon per vertex of degree 3 or more, with as many corners.
-    assert.equal(cuts.joints.length, 149 + 55,
-                 `${cuts.joints.length} joints, not ${149 + 55}`);
+    assert.equal(cuts.plateaus.length, 149 + 55,
+                 `${cuts.plateaus.length} plateaus, not ${149 + 55}`);
     const sizes = {};
-    for (const poly of cuts.joints) sizes[poly.length] = (sizes[poly.length] ?? 0) + 1;
+    for (const poly of cuts.plateaus) sizes[poly.length] = (sizes[poly.length] ?? 0) + 1;
     assert.deepEqual(sizes, { 3: 149, 5: 55 },
-                     "the joint polygons do not match the vertex degrees");
+                     "the plateau polygons do not match the vertex degrees");
     // Every corner is on a circle, which is what makes them meet the arcs.
-    for (const poly of cuts.joints) {
+    for (const poly of cuts.plateaus) {
         for (const p of poly) {
             const d = Math.min(...cuts.circles.map(
                 (c) => Math.abs(Math.hypot(c[0] - p[0], c[1] - p[1]) - cuts.r)));
-            assert.ok(d < 1e-9, "a joint corner is not on any circle");
+            assert.ok(d < 1e-9, "a plateau corner is not on any circle");
         }
     }
     assert.ok(rhombs.length > 0);
@@ -352,7 +352,7 @@ test("past the circumscribed circle it carries on, one piece again", () => {
     // the boundary: the crossings simply run outside the edge's own ends, so
     // they are no longer on the arcs, and the band is one piece -- the same
     // two arcs, swapped over. The test is on the angles rather than on R, so
-    // the slight overshoot an arc gets at a 72 degree joint is accounted for.
+    // the slight overshoot an arc gets at a 72 degree plateau is accounted for.
     const raw = patch([2, 3], 6).raw;
     const pieces = (w) => {
         const cuts = buildCuts(raw, w);
@@ -758,7 +758,7 @@ test("a band's slices tile it: no gap, no overlap, arcs kept", () => {
     // bandSlice is what lets the sweep cut a band by height without turning
     // its arcs into polylines. Two things have to hold or the figure comes
     // apart: consecutive slices meet exactly, and the first and last reach
-    // the band's own ends -- which are the ARCS' ends, trimmed at the joints,
+    // the band's own ends -- which are the ARCS' ends, trimmed at the plateaus,
     // and so are NOT at t = 0 and t = 1. Getting that wrong left white spikes
     // at every junction.
     const g = buildCuts(patch().raw, -0.12);
@@ -1241,52 +1241,70 @@ test("hills for dales: one convention, three consequences and one non-consequenc
                  "the isoglosses moved — they are contours and cannot");
 });
 
-test("a node takes its slab's shade, so it does not stand out from its bands", () => {
-    // Jake, 2026-12-04: "Especially when height shading maxed, the triangle and
-    // pentagon shaped areas at the nodes are visible. I think you just have to
-    // match the color at the dark/light edge adjoining the node."
+test("a plateau is domed by the height over it, not flat at its vertex's shade", () => {
+    // PLAN section 17.13. Jake, 2026-12-04: "Some figures, mainly pentagons,
+    // have a hard edge... gradient current pentagon color to edge (preferred)
+    // ... just so long as the center of the pentagon triangle has no angles.
+    // (rounded)". And the symptom list: "deca light indigo pentagon visible is
+    // too light... star' dark yellow pentagon visible. too dark."
     //
-    // They were painted at the ramp's EXTREME while the band slice beside them
-    // took the slab's middle — half a slab apart, which is up to six levels of
-    // an 8-bit channel. Invisible on a thin band, plain on a solid pentagon.
-    // A node's whole boundary is the ends of the bands meeting there, so the
-    // one color it has to agree with is theirs.
-    const h = createPentagrid({ container: host("nd"), panel: host("ndp") });
+    // The cause was painting the whole k-gon at its vertex's own shade. Every
+    // chord at a level-3 vertex runs 2 -> 3, so leaving it in ANY chord
+    // direction the height falls at 1 per unit distance: h(p) = 3 - |p - v|.
+    // The rim sits 0.177 away, better than four slabs of ramp, so a flat fill
+    // was far too light there and far too dark at a level-2 vertex.
+    const h = createPentagrid({ container: host("pl"), panel: host("plp") });
     h.gamma.setLocked(-1);
     h.gamma.setValues([0.0817, 0.3391, -0.2234, 0.1109, -0.3083]);
+    const SCALE = 95;
     const look = (ramp) => {
         h.setTileStyle({ outline2: true, outline3: true, outlineCut: true,
                          friendWeave: true, ramp, friend0: true, friend1: false,
                          friend2: false, friend3: false, friend4: false });
-        h.setView({ scale: 70, x: 0, y: 0 });
+        h.setView({ scale: SCALE, x: 0, y: 0 });
         h.redraw();
-        const svg = h.svg()[0].svg;
-        const at = svg.indexOf('id="penrose-friends"');
-        assert.ok(at > 0, `nothing drawn at ramp ${ramp}`);
-        const body = svg.slice(at, svg.indexOf("</g>", at));
-        // A subpath with an arc is a band slice; one without is a node.
-        const fills = [];
-        for (const m of body.matchAll(/<path d="([^"]*)" fill="(#[0-9a-f]{6})"/g)) {
-            const subs = m[1].split("M").filter((x) => x.trim());
-            const arcs = subs.filter((x) => /A/.test(x)).length;
-            fills.push({ arcs, nodes: subs.length - arcs, color: m[2] });
-        }
-        return fills;
+        return h.svg()[0].svg;
     };
-    for (const ramp of [0, 0.5, 1]) {
-        const fills = look(ramp);
-        assert.ok(fills.length > 0, `no fills at ramp ${ramp}`);
-        assert.ok(fills.some((f) => f.nodes > 0), `no nodes drawn at ramp ${ramp}`);
-        // The whole point: a node is never in a path of its own, because that
-        // is a path with its own fillStyle and so its own shade.
-        const alone = fills.filter((f) => f.nodes > 0 && f.arcs === 0);
-        assert.equal(alone.length, 0,
-                     `ramp ${ramp}: ${alone.length} node-only fills — they carry `
-                     + `a separate shade (${alone.map((f) => f.color).join(",")})`);
+    const lum = (hex) => {
+        const v = parseInt(hex.slice(1), 16);
+        return (0.299 * ((v >> 16) & 255) + 0.587 * ((v >> 8) & 255)
+                + 0.114 * (v & 255)) / 255;
+    };
+
+    // Ramp off: no gradients at all — one ink, so a plateau rides in the
+    // bands' own path and costs nothing.
+    assert.equal((look(0).match(/<radialGradient/g) ?? []).length, 0,
+                 "a flat figure built gradients");
+
+    // Ramp on: one radial gradient per plateau, centered on its VERTEX, with
+    // the radius the rim distance. Both spellings of the stop reference,
+    // since the recorder splits stops from geometry.
+    const svg = look(1);
+    const stops = Object.fromEntries([...svg.matchAll(
+        /<radialGradient id="([^"]+)">(.*?)<\/radialGradient>/g)].map((m) => [m[1], m[2]]));
+    const geo = [...svg.matchAll(
+        /<radialGradient id="[^"]+" gradientUnits="userSpaceOnUse" fx="([^"]+)" fy="([^"]+)"`?/g)];
+    const full = [...svg.matchAll(
+        /<radialGradient id="[^"]+" gradientUnits="userSpaceOnUse" fx="([^"]+)" fy="([^"]+)" cx="([^"]+)" cy="([^"]+)" r="([^"]+)" href="#([^"]+)"/g)];
+    assert.ok(full.length > 40, `only ${full.length} plateau gradients`);
+
+    for (const m of full) {
+        const [fx, fy, cx, cy, r] = m.slice(1, 6).map(Number);
+        // The focus is the center: a plain dome, no off-center highlight.
+        assert.ok(Math.abs(fx - cx) < 1e-6 && Math.abs(fy - cy) < 1e-6,
+                  "the dome is lit from off-center");
+        // The rim distance, in math units — measured at 0.177 for every
+        // pentagon and at most that for a triangle.
+        const R = r / SCALE;
+        assert.ok(R > 0.05 && R < 0.25, `plateau radius ${R.toFixed(3)} units`);
+        const pair = [...(stops[m[6]] ?? "").matchAll(/stop-color="(#[0-9a-f]{6})"/g)]
+            .map((s) => s[1]);
+        assert.equal(pair.length, 2,
+                     "two stops are exact — shade is linear in t and a plateau "
+                     + "never crosses t = 0");
+        // The vertex is the extreme: the center is further from mid-gray than
+        // the rim, whichever end of the ramp this plateau sits at.
+        assert.ok(Math.abs(lum(pair[0]) - 0.5) > Math.abs(lum(pair[1]) - 0.5),
+                  `center ${pair[0]} is not more extreme than rim ${pair[1]}`);
     }
-    // And shading still reaches the nodes: at ramp 1 the paths carrying nodes
-    // are not all one color, or the nodes would be flat while the bands ramp.
-    const shaded = look(1).filter((f) => f.nodes > 0);
-    assert.ok(new Set(shaded.map((f) => f.color)).size > 1,
-              "every node came out the same color — the shading missed them");
 });
