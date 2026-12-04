@@ -241,6 +241,16 @@ The hand-written one listed eight of nineteen sections for months.
 
 </details>
 
+<details><summary><a href="#19-dark-mode--what-it-would-take-jake-2026-12-04">19. Dark mode — what it would take (Jake, 2026-12-04)</a> &mdash; 5 sections</summary>
+
+- [19.1 Three things that are already true, and one of them is a gift](#191-three-things-that-are-already-true-and-one-of-them-is-a-gift)
+- [19.2 What does not follow — measured](#192-what-does-not-follow--measured)
+- [19.3 The thing to decide first: no palette survives both grounds](#193-the-thing-to-decide-first-no-palette-survives-both-grounds)
+- [19.4 The general requirements, which is what Jake actually asked](#194-the-general-requirements-which-is-what-jake-actually-asked)
+- [19.5 Where the switch goes, and the one real dependency](#195-where-the-switch-goes-and-the-one-real-dependency)
+
+</details>
+
 <details><summary><a href="#17-linked-penrose-tilings--five-friends-jake-2026-11-28--planned">17. Linked Penrose tilings — five friends (Jake, 2026-11-28) — PLANNED</a> &mdash; 22 sections</summary>
 
 - [17.1 The five friends are Σγ = 0, 1, 2, 3, 4 — MEASURED](#171-the-five-friends-are-σγ--0-1-2-3-4--measured)
@@ -8729,6 +8739,11 @@ generation or a normalization rescales a side without any gesture at all.
 **Tabled at Jake's word.** Written down so the shape is agreed before the
 eleventh page forces it.
 
+**Still tabled, but §19 is now leaning on it.** Jake asked for dark mode on
+its own on 2026-12-04, and the switch belongs in this bar. The nav is
+copy-pasted into ten pages, so a theme control is either ten edits or this
+section untabled. §19.5.
+
 ### 13.1 Why it will have to happen
 
 The bar is hand-copied into ten HTML files. It has survived three rewrites
@@ -9524,6 +9539,183 @@ not the shift equivalence of symbolic dynamics (Williams' conjecture, matrices
 over ℤ₊) — unrelated, same words. And it is **finer** than LI class: the five
 friends are all Penrose, all Σγ ∈ ℤ, and are five *different* shift-equivalence
 classes inside that one LI class — one LI class, five shift classes.
+
+<sub>[&uarr; contents](#contents)</sub>
+
+<!-- plantoc:back -->
+<sub>[&uarr; contents](#contents)</sub>
+
+## 19. Dark mode — what it would take (Jake, 2026-12-04)
+
+Jake: *"What would it take to make a switchable dark mode for these pages.
+Plan. What is the general requirments for adding a theme like this. I imagine
+that the background (and the outputs background or base) will switch to black.
+Are there other things like edges that must be changed. The switch would most
+likely be in the breadcrumb line."*
+
+He asked for this once before, in October, and it was tabled inside §13: *"even
+things like moble/medium/wide and dark/light mode. This would be another plan.
+create it and table it."* §13.3 got the central argument right — **theme is not
+a color swap** — and this section is the measurements it did not have.
+
+<sub>[&uarr; contents](#contents)</sub>
+
+### 19.1 Three things that are already true, and one of them is a gift
+
+**The canvases do not paint a background.** Every layer begins with
+`clearRect`, so the canvas is transparent and the page shows through. Switching
+the CSS background switches the picture's ground *for free*, on every page and
+every layer, with no drawing code touched. This is the single most useful fact
+here and §13.3 did not state it.
+
+**The page chrome is already tokenized**, if thinly: `site.css` declares eight
+custom properties on `:root` — `--bg`, `--panel`, `--ink`, `--ink-soft`,
+`--ink-faint`, `--rule`, `--accent`. Against that it still has **51 literal
+colors** scattered through the rules, which is the actual chrome work: not
+inventing tokens, but finishing the ones that exist.
+
+**The house already has a pattern, in `turns-and-spirals`.** `boot.js` reads
+`localStorage`, falls back to `prefers-color-scheme`, and stamps
+`data-theme="light|dark"` on `<html>` **before first paint**; `site.css` then
+carries `:root { color-scheme: light; … }` and
+`:root[data-theme="dark"] { color-scheme: dark; … }`; a settings popover offers
+light / dark / system. That is the design, it is working in a sibling project,
+and this plan should copy it rather than invent a second one.
+
+<sub>[&uarr; contents](#contents)</sub>
+
+### 19.2 What does not follow — measured
+
+`src/` holds **200 literal color strings, 109 distinct**. They are not one
+problem; they are three, and conflating them is how this gets mis-estimated.
+
+| tier | what | where | size |
+| --- | --- | --- | --- |
+| 1 | page chrome | `site.css` literals | 51 |
+| 2 | canvas chrome | hairlines, labels, backing boxes | ~20 |
+| 3 | the palettes | tile, cluster, friend, pool colors | the rest |
+
+**Tier 2 is small and nameable**, which §13.3 implied was worse than it is. The
+whole of the canvas chrome in `pentagrid.ts` is twelve constants —
+
+```
+#111  #222 ×2  #555 ×2  #777 ×2  #999  #bbb       hairlines, dots, labels
+#141414 ×3                                        the weave and cut outlines
+rgba(255,255,255,0.7)                             the label backing box
+```
+
+— plus `#fff` fills in `pool.ts`, `region-panel.ts` and `loupe.ts`. Twenty-odd
+call sites, each of which wants the same thing: *ink* and *paper* as values
+rather than constants.
+
+**Tier 3 is the real work and it is §13.3's point**, still correct: the
+palettes are the site. But §17.15 just moved this nearer — `friendSwing` is
+derived from luminance now rather than listed per ink, which is exactly the
+shape a themeable palette needs.
+
+<sub>[&uarr; contents](#contents)</sub>
+
+### 19.3 The thing to decide first: no palette survives both grounds
+
+Jake asks whether *"other things like edges"* must change. Yes — and the
+measurement says which. Contrast ratio of each friend ink against a light page
+(`#fafafa`) and a dark one (`#14141c`), in **Figure 9**, where a friend is
+stroked in its own color and nothing else:
+
+```
+                 light    dark
+reitebuch  deca   8.50    2.07 weak
+           sun    3.08    5.69
+           star   1.53 FAILS   11.50
+           star′  1.12 FAILS   15.64
+           sun′   4.46    3.94
+christmas  red    5.39    3.26
+           green  6.30    2.79 weak
+           gold   2.01 weak    8.71
+           silver 1.74 FAILS   10.07
+           white  1.04 FAILS   18.32
+patriotic  red    6.34    2.77 weak
+           navy  12.08    1.45 FAILS
+           white  1.04 FAILS   18.32
+           sky    2.16 weak    8.14
+           gold   2.01 weak    8.71
+```
+
+**The vanishing friend moves with the theme.** §17.15 recorded that white
+disappears in Figure 9 on a white page; on a dark page it is the most legible
+of the five and **navy** disappears instead. Reitebuch's own palette has two
+failures on light and none on dark.
+
+So a theme cannot be a palette swap either — it is the **outline strategy**
+that has to become ground-aware. Which splits the problem usefully:
+
+- **The weave is nearly free.** Every band is filled in its own ink and
+  outlined `#141414`. One constant flips to near-white and the whole woven
+  figure works on either ground, because the outline is doing the separating.
+- **Figure 9 is the hard case**, and the only one. Outlines alone, each in its
+  own color, with no second color to fall back on.
+
+The honest fix for Figure 9 is a **ground-aware halo** — stroke each friend in
+its own color over a wider stroke of the paper's opposite — rather than
+recoloring anyone's palette. That keeps the palette the palette, which is
+§13.3's requirement and Jake's.
+
+<sub>[&uarr; contents](#contents)</sub>
+
+### 19.4 The general requirements, which is what Jake actually asked
+
+For this site or any other, a theme needs five things, in this order:
+
+1. **One source of truth for the ground.** `data-theme` on `<html>`, set before
+   first paint so nothing flashes. Three states, not two: light, dark, and
+   *follow the system* — and the third is the default.
+2. **Tokens, not constants, in CSS.** Finish the eight that exist and retire
+   the 51 literals.
+3. **The same tokens reachable from drawing code.** This is the step that does
+   not exist here. Canvas cannot read a CSS variable; something has to hand the
+   draw an `ink`/`paper` pair. Either read the computed style once per redraw
+   and pass it through the style object, or keep a small theme module the view
+   imports.
+4. **A rule for the palettes.** Not a second palette — a stated policy. The
+   options are: palettes are identity and never change (then outlines must do
+   the work, §19.3); or palettes have a light and a dark variant (then §10's
+   palette-as-data work is the prerequisite §13.3 says it is).
+5. **A decision about exported artifacts.** Measured: the SVG export writes
+   **no background rectangle**, so it is transparent and takes whatever it is
+   dropped onto. A dark-mode export viewed on white would show light-on-light
+   chrome. Either bake the ground into the export or keep the export
+   permanently light — and the second is defensible, since an exported figure
+   is for printing.
+
+<sub>[&uarr; contents](#contents)</sub>
+
+### 19.5 Where the switch goes, and the one real dependency
+
+Jake: *"The switch would most likely be in the breadcrumb line."* Agreed — it
+belongs in `nav.site`, next to the page links.
+
+**But the nav is copy-pasted into all ten pages.** Measured: ten `.html` files,
+ten copies of the same `<nav class="site">`. Adding a control there means
+editing ten files and keeping them in step, which is precisely the problem §13
+was written to solve and then tabled.
+
+So the dependency is real and it is the one thing to settle before any of this
+starts: **either untable §13 and build the bar once, or accept that the switch
+is pasted ten times.** The second is not unreasonable for a single checkbox —
+but it is the eleventh reason §13 exists, and the theme is the first feature
+that makes the bar *do* something rather than just look the same.
+
+#### Suggested order
+
+1. `boot.js` + `data-theme` + the token blocks — the page goes dark, the
+   canvas stays light-chromed. Visibly half-done but correct.
+2. Tier 2, the twenty canvas chrome constants, through an `ink`/`paper` pair.
+   After this the site is usable in dark mode.
+3. The §19.3 halo for Figure 9. After this it is *correct* in dark mode.
+4. Tier 3, the palettes, if ever — and only after §10.
+
+Steps 1 and 2 are small. Step 3 is a day. Step 4 is the one that is worth
+tabling again.
 
 <sub>[&uarr; contents](#contents)</sub>
 
