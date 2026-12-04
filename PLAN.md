@@ -8749,10 +8749,22 @@ markup are gone.
 
 The ten copies had drifted three ways and nobody had decided it: the main eight
 everywhere, `sunstar` and `wiggle` on their own bars only, and `index` carrying
-everything plus two asides. Stated as a rule it is **Home lists everything;
-every other page lists the main eight, and itself if it is not one of them** —
-which reproduces all ten bars link for link. The test pins the old markup as
-the expected output, so the change is provably invisible.
+everything plus two asides. The first build reproduced all three exactly, as a
+rule rather than by accident, and the test pinned the old markup as the
+expected output.
+
+Then Jake looked at it: *"The bar looks good on all pages except home.
+crowded."* Which it was, at twelve — and **home never needed any of it**:
+`index.html` carries a card in its own body for every one of those ten
+destinations, so its bar was duplicating its content.
+
+So the rule lost its only branch. It is now **the main eight, plus the current
+page if it is not one of them** — no page special-cased, home included. And
+the two subdirectories left the table entirely, on Jake's reading: *"Discrete
+directions is completely out of scope for this because of it's declared
+independence. Only home points to it."* They are separate projects with their
+own `package.json` and build; a card on home is the right way to point at one,
+and a nav entry is not. Home: twelve entries to eight.
 
 Two things worth knowing for step 2. A module script is **deferred**, so the
 bar is empty for one frame; `nav.site` has a `min-height` to reserve its row

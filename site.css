@@ -500,7 +500,10 @@ nav.site a { color: var(--ink-soft); text-decoration: none; font-size: 14px;
     -webkit-user-drag: none; user-drag: none; }
 nav.site a[aria-current="page"] { color: var(--ink); font-weight: 600; }
 nav.site a:hover { text-decoration: underline; }
-/* A corner of the project rather than another page of it: set off by a rule. */
+/* Was for `discrete-directions` and `golden-zonohedra` in the bar. They left
+   it on 2026-12-04 — separate projects, and home carries a card for each. Kept
+   because the rule costs nothing and the shape is wanted if a corner of the
+   project ever does belong up there. PLAN §13. */
 nav.site a.aside { border-left: 1px solid var(--rule); padding-left: 18px;
     font-style: italic; }
 

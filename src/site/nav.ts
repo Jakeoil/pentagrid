@@ -9,14 +9,12 @@
 // to someone else's page and the chrome must not follow it. The dependency
 // runs one way — a page imports the bar, the bar imports nothing of ours.
 
-/** One entry. `main` shows on every page; `aside` is a corner of the project. */
+/** One entry. `main` shows on every page; anything else only on its own. */
 export interface SitePage {
     href: string;
     label: string;
     /** On every page's bar, not just its own. */
     main?: boolean;
-    /** Set off by a rule: a corner of the project rather than a page of it. */
-    aside?: boolean;
 }
 
 /**
@@ -24,6 +22,13 @@ export interface SitePage {
  *
  * Labels carry the text, not HTML: `Moiré` and `Sun & Star` were `&eacute;`
  * and `&amp;` in the markup, and `textContent` wants the characters.
+ *
+ * `discrete-directions/` and `golden-zonohedra/` are deliberately NOT here.
+ * Jake, 2026-12-04: *"Discrete directions is completely out of scope for this
+ * because of it's declared independence. Only home points to it."* They are
+ * separate projects living in subdirectories — their own `package.json`,
+ * their own build — and home already carries a card for each, which is the
+ * better place for a link to somewhere else.
  */
 export const SITE_PAGES: readonly SitePage[] = [
     { href: "./", label: "Home", main: true },
@@ -36,8 +41,6 @@ export const SITE_PAGES: readonly SitePage[] = [
     { href: "grow7.html", label: "Grow 7", main: true },
     { href: "sunstar.html", label: "Sun & Star" },
     { href: "wiggle.html", label: "Wiggle" },
-    { href: "discrete-directions/", label: "Discrete directions", aside: true },
-    { href: "golden-zonohedra/", label: "Golden zonohedra", aside: true },
 ];
 
 /** The file a path is showing: "" for a directory index, else the last segment. */
@@ -50,22 +53,26 @@ export function pageOf(path: string): string {
 export function isCurrent(href: string, path: string): boolean {
     const here = pageOf(path);
     if (href === "./") return here === "";
-    if (href.endsWith("/")) return false;        // an aside directory, never us
+    if (href.endsWith("/")) return false;        // a subdirectory, never us
     return href === here;
 }
 
 /**
  * Which entries a page's bar carries, and which is marked.
  *
- * Reproduces what the ten copies did, as a rule rather than by accident:
- * **Home lists everything**, since it is the contents; every other page shows
- * the main eight plus itself if it is not one of them. That is exactly why
- * `sunstar` and `wiggle` appeared on their own bars and nowhere else.
+ * **The main eight, plus the current page if it is not one of them.** One
+ * rule, no page special-cased — including home.
+ *
+ * It listed everything on home for a day, because that is what the ten
+ * copies did. Jake looked at it: *"The bar looks good on all pages except
+ * home. crowded."* And home never needed it — `index.html` carries a card
+ * for every destination in its own body, so its bar was duplicating its
+ * content at twelve entries wide. Dropping that took home from twelve to
+ * eight and deleted the only branch in here.
  */
 export function navEntries(path: string): (SitePage & { current: boolean })[] {
-    const home = pageOf(path) === "";
     return SITE_PAGES
-        .filter((p) => home || p.main || isCurrent(p.href, path))
+        .filter((p) => p.main || isCurrent(p.href, path))
         .map((p) => ({ ...p, current: isCurrent(p.href, path) }));
 }
 
@@ -81,7 +88,6 @@ export function renderNav(host: HTMLElement, path: string, doc: Document): void 
         a.href = p.href;
         a.textContent = p.label;
         a.setAttribute("draggable", "false");
-        if (p.aside) a.className = "aside";
         if (p.current) a.setAttribute("aria-current", "page");
         host.appendChild(a);
     }

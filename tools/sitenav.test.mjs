@@ -9,11 +9,21 @@ import { readFileSync, readdirSync } from "node:fs";
 import { SITE_PAGES, navEntries, pageOf, isCurrent, renderNav, mountNav }
     from "../dist/site/nav.js";
 
-/** What each page's bar held before the module, captured from the markup. */
+/**
+ * What each page's bar holds. Captured from the markup the module replaced,
+ * so the change is provably invisible — with ONE deliberate exception, home.
+ *
+ * Home carried twelve: everything, plus `discrete-directions` and
+ * `golden-zonohedra` set off by a rule. Jake, 2026-12-04: *"The bar looks
+ * good on all pages except home. crowded."* And it was pure duplication —
+ * `index.html` has a card in its own body for every one of those ten
+ * destinations. So home takes the main eight like everybody else, and the
+ * two subdirectories leave the table entirely: *"completely out of scope for
+ * this because of it's declared independence. Only home points to it."*
+ */
 const BEFORE = {
     "index.html": ["Home*", "Method", "Split", "Roof", "Moiré", "Grow",
-                   "Multigrid", "Grow 7", "Sun & Star", "Wiggle",
-                   "Discrete directions~", "Golden zonohedra~"],
+                   "Multigrid", "Grow 7"],
     "method.html": ["Home", "Method*", "Split", "Roof", "Moiré", "Grow",
                     "Multigrid", "Grow 7"],
     "split.html": ["Home", "Method", "Split*", "Roof", "Moiré", "Grow",
@@ -33,8 +43,7 @@ const BEFORE = {
     "wiggle.html": ["Home", "Method", "Split", "Roof", "Moiré", "Grow",
                     "Multigrid", "Grow 7", "Wiggle*"],
 };
-const sketch = (e) =>
-    e.map((p) => p.label + (p.current ? "*" : "") + (p.aside ? "~" : ""));
+const sketch = (e) => e.map((p) => p.label + (p.current ? "*" : ""));
 
 test("one table reproduces what the ten copies did, link for link", () => {
     for (const [file, want] of Object.entries(BEFORE)) {
@@ -43,18 +52,20 @@ test("one table reproduces what the ten copies did, link for link", () => {
     }
 });
 
-test("the rule behind it: Home lists everything, a page adds only itself", () => {
-    // Nobody decided the old shape; it is what ten copies do. Stated as a rule
-    // it is: the contents page carries the lot, every other page carries the
-    // main eight and itself if it is not one of them. Which is exactly why
-    // sunstar and wiggle appeared on their own bars and nowhere else.
+test("one rule, no page special-cased: the main eight plus the current page", () => {
     const main = SITE_PAGES.filter((p) => p.main).length;
     assert.equal(main, 8, "the main set is no longer eight");
-    assert.equal(navEntries("/pentagrid/").length, SITE_PAGES.length,
-                 "Home does not list everything");
+    assert.equal(navEntries("/pentagrid/").length, main,
+                 "home is special-cased again");
     assert.equal(navEntries("/pentagrid/method.html").length, main);
     assert.equal(navEntries("/pentagrid/sunstar.html").length, main + 1,
                  "a non-main page does not add itself");
+    // The two subdirectories are not the site bar's business — separate
+    // projects, their own build, and home links them as cards.
+    for (const p of SITE_PAGES) {
+        assert.ok(!p.href.endsWith("/") || p.href === "./",
+                  `${p.href} is a subdirectory and does not belong in the bar`);
+    }
     // Exactly one mark, and only when the page is ours.
     for (const f of ["", "method.html", "sunstar.html", "wiggle.html"]) {
         assert.equal(navEntries("/pentagrid/" + f).filter((p) => p.current).length, 1,
@@ -72,7 +83,7 @@ test("the path is read by its last segment, so local and Pages agree", () => {
     assert.equal(pageOf("/method.html?a=1#b"), "method.html", "query and hash");
     assert.ok(isCurrent("./", "/pentagrid/index.html"));
     assert.ok(!isCurrent("discrete-directions/", "/pentagrid/"),
-              "an aside directory must never claim the mark");
+              "a subdirectory must never claim the mark");
 });
 
 test("every page carries an empty bar and the module, and no copy", () => {
@@ -110,6 +121,8 @@ test("it renders into the element, and the chrome imports nothing of ours", () =
     assert.equal(host.children[0].textContent, "Pentagrid");
     const links = host.children.slice(1);
     assert.equal(links.length, 8);
+    assert.ok(links.every((a) => a.className !== "aside"),
+              "the bar still renders asides");
     assert.equal(links[1].textContent, "Method");
     assert.equal(links[1].attrs["aria-current"], "page");
     assert.equal(links[0].attrs["aria-current"], undefined);
