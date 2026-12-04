@@ -166,6 +166,10 @@ test("site.css imports the lib stylesheets rather than holding a copy", () => {
     const site = readFileSync("site.css", "utf8");
     const imports = [...site.matchAll(/@import\s+"([^"]+)"/g)].map((m) => m[1]);
     assert.deepEqual(imports, [
+        // The theme tokens, in a file of their own since 2026-12-04 because
+        // index.html carries its own <style> and never loaded site.css — one
+        // switch has to reach both. PLAN §19.
+        "site-tokens.css",
         "lib/css/reticulum.css", "lib/css/panel.css",
         "lib/css/dials.css", "lib/css/loupe.css",
     ]);

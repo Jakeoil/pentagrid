@@ -104,7 +104,9 @@ test("it renders into the element, and the chrome imports nothing of ours", () =
     const made = [];
     const el = () => {
         const n = { children: [], attrs: {}, className: "", textContent: "",
-                    href: "", firstChild: null,
+                    href: "", type: "", title: "", firstChild: null,
+                    on: {},
+                    addEventListener(k, f) { (this.on[k] ??= []).push(f); },
                     setAttribute(k, v) { this.attrs[k] = v; },
                     appendChild(c) { this.children.push(c); this.firstChild = this.children[0]; return c; },
                     removeChild(c) {
@@ -115,11 +117,14 @@ test("it renders into the element, and the chrome imports nothing of ours", () =
         return n;
     };
     const host = el();
-    const doc = { createElement: el };
+    const doc = { createElement: el, documentElement: { dataset: {} } };
     renderNav(host, "/pentagrid/method.html", doc);
     assert.equal(host.children[0].className, "brand");
     assert.equal(host.children[0].textContent, "Pentagrid");
-    const links = host.children.slice(1);
+    // brand, the links, then the theme switch at the far end.
+    const last = host.children[host.children.length - 1];
+    assert.equal(last.className, "theme-pick", "no theme switch on the bar");
+    const links = host.children.slice(1, -1);
     assert.equal(links.length, 8);
     assert.ok(links.every((a) => a.className !== "aside"),
               "the bar still renders asides");
@@ -128,7 +133,7 @@ test("it renders into the element, and the chrome imports nothing of ours", () =
     assert.equal(links[0].attrs["aria-current"], undefined);
     // Re-rendering replaces rather than appends — mountNav is safe to re-call.
     renderNav(host, "/pentagrid/roof.html", doc);
-    assert.equal(host.children.length, 9, "a second render stacked up");
+    assert.equal(host.children.length, 10, "a second render stacked up");
 
     // §13.5's first open item: an embedded canvas travels to someone else's
     // page and the chrome must not follow it.

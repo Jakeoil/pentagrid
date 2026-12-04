@@ -241,13 +241,14 @@ The hand-written one listed eight of nineteen sections for months.
 
 </details>
 
-<details><summary><a href="#19-dark-mode--what-it-would-take-jake-2026-12-04">19. Dark mode — what it would take (Jake, 2026-12-04)</a> &mdash; 5 sections</summary>
+<details><summary><a href="#19-dark-mode-jake-2026-12-04--built">19. Dark mode (Jake, 2026-12-04) — BUILT</a> &mdash; 6 sections</summary>
 
 - [19.1 Three things that are already true, and one of them is a gift](#191-three-things-that-are-already-true-and-one-of-them-is-a-gift)
 - [19.2 What does not follow — measured](#192-what-does-not-follow--measured)
 - [19.3 It is the edges, and only five of them](#193-it-is-the-edges-and-only-five-of-them)
 - [19.4 The general requirements, which is what Jake actually asked](#194-the-general-requirements-which-is-what-jake-actually-asked)
 - [19.5 Where the switch goes, and the one real dependency](#195-where-the-switch-goes-and-the-one-real-dependency)
+- [19.6 As built — 2026-12-04](#196-as-built--2026-12-04)
 
 </details>
 
@@ -9575,7 +9576,7 @@ classes inside that one LI class — one LI class, five shift classes.
 <!-- plantoc:back -->
 <sub>[&uarr; contents](#contents)</sub>
 
-## 19. Dark mode — what it would take (Jake, 2026-12-04)
+## 19. Dark mode (Jake, 2026-12-04) — BUILT
 
 Jake: *"What would it take to make a switchable dark mode for these pages.
 Plan. What is the general requirments for adding a theme like this. I imagine
@@ -9778,19 +9779,56 @@ was written to solve and then tabled.
 **Settled 2026-12-04**: Jake untabled §13 and the bar is built. The theme
 switch is now one edit in `src/site/nav.ts`, not ten in the markup.
 
+### 19.6 As built — 2026-12-04
+
+Jake: *"now do the theme switch."* Steps 1 and 2 of the order below; step 3,
+the Figure 9 halo, is the one thing left.
+
+**The switch** is at the far end of the bar — one button cycling
+`auto → light → dark`, remembered site-wide under `pentagrid.theme`. It is one
+button because §13 was untabled first; in ten copies it would have been ten.
+
+**`boot.js`**, a classic script in every `<head>`. It has to be classic and it
+has to be synchronous: a module script is deferred by definition and the page
+would flash the wrong ground. It is hand-written plain JS at the root rather
+than part of the build, because `dist/` is ES modules. Its rules live in
+`site/theme-choice.ts` as well, and `tools/theme.test.mjs` **runs boot.js
+against them** over every combination of stored choice and system preference —
+so the duplication cannot drift silently.
+
+**The tokens** moved into `site-tokens.css`, imported by `site.css`. That was
+not tidiness: `index.html` carries its own `<style>` and never loaded
+`site.css`, so without the split the switch would have reached nine pages out
+of ten. 59 literal colors became tokens across the two files.
+
+**The canvas** gets `view/theme.ts` — `themeOf`, `isDark`, and `ink()`. The
+call sites were wrapped by hand: every hairline, near-black and white backing
+box, and nothing else. End to end on a dark document, the edge stroke goes
+`#222 → #dddddd` while all five family hues come through untouched.
+
+#### One thing measured and then thrown away
+
+The first `ink()` tried to decide for itself what was an ink, by luma and
+chroma. It is in the record because it was **worse than useless**: by those
+tests `#ffffff`, `#c0c0c0`, `#003366` and `#fcf084` are all inks, and all four
+are friend palette colors that §17.15 says must not move. A palette is an
+identity and only the code holding it knows that.
+
+So `ink()` reflects whatever it is handed and **the call site is the
+classifier**. The test records the four counter-examples so nobody adds the
+heuristic back.
+
 #### Suggested order
 
-1. `boot.js` + `data-theme` + the token blocks — the page goes dark, the
-   canvas stays light-chromed. Visibly half-done but correct.
-2. Tier 2, the twenty canvas chrome constants, through an `ink`/`paper` pair.
-   After this the site is usable in dark mode.
-3. The §19.3 halo for Figure 9. After this it is *correct* in dark mode.
-4. Tier 3, the palettes — **probably never, and that is the finding.** §19.3
-   says the palettes do not have to move: six near-black inks and a halo cover
-   it. The §10 dependency that kept this tabled was real in October and is
-   mostly gone.
-
-Steps 1 and 2 are small. Step 3 is a day.
+1. ~~`boot.js` + `data-theme` + the token blocks.~~ **BUILT.**
+2. ~~Tier 2, the canvas chrome constants, through `ink()`.~~ **BUILT** — the
+   site is usable in dark mode.
+3. **The §19.3 halo for Figure 9.** Still open, and the only thing between
+   here and *correct*: with the weave off, each friend is stroked in its own
+   palette color, so on dark it is navy that vanishes rather than white.
+4. Tier 3, the palettes — **not needed, and that was the finding.** §19.3
+   measured it: six near-black inks and a halo cover it. The §10 dependency
+   that kept this tabled was real in October and is gone.
 
 <sub>[&uarr; contents](#contents)</sub>
 

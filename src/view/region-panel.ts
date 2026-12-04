@@ -5,6 +5,7 @@
 // polygon, a point, and a callback.
 
 import { pointInPolygon } from "../geometry/acceptance.js";
+import { ink } from "./theme.js";
 import type { Vec2 } from "../geometry/types.js";
 
 export interface RegionPanelConfig {
@@ -52,10 +53,10 @@ export function createRegionPanel(config: RegionPanelConfig): RegionPanelHandle 
 
     function redraw() {
         ctx.clearRect(0, 0, size, size);
-        ctx.fillStyle = "#fff";
+        ctx.fillStyle = ink("#fff");
         ctx.fillRect(0, 0, size, size);
 
-        ctx.strokeStyle = "#eee";
+        ctx.strokeStyle = ink("#eee");
         ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.moveTo(0, size / 2); ctx.lineTo(size, size / 2);
@@ -81,7 +82,7 @@ export function createRegionPanel(config: RegionPanelConfig): RegionPanelHandle 
         ctx.arc(dx, dy, 5, 0, 2 * Math.PI);
         ctx.fillStyle = pointInPolygon(poly, point[0], point[1]) ? "#e63946" : "#999";
         ctx.fill();
-        ctx.strokeStyle = "#fff";
+        ctx.strokeStyle = ink("#fff");
         ctx.lineWidth = 1.5;
         ctx.stroke();
     }

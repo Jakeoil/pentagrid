@@ -10,6 +10,7 @@ import { scanRegions } from "../geometry/regularity.js";
 import { resolveConcurrency, describeResolution } from "../geometry/resolve.js";
 import { findClusters, CLUSTER_FILL, p1Pentagons as geoP1, P1_FILL, P1_STAR, P1_PATRIOTIC } from "../geometry/clusters.js";
 import { afterimage } from "./afterimage.js";
+import { ink, isDark } from "./theme.js";
 import type { ClusterKind, P1Pentagon } from "../geometry/clusters.js";
 import { vertexIndex } from "../geometry/roof.js";
 import type { Resolution } from "../geometry/resolve.js";
@@ -90,7 +91,11 @@ function classFill(cls: number): string {
  * penta-edge is the only thing on, not a hairline round a fill. Jake wanted
  * them thicker. `bold edges` takes them up again.
  */
-const PENTA_EDGE = "rgba(38, 28, 18, 0.85)";
+/** The pentaplex / P1 edge. A near-black with a trace of brown — §19.3's
+ *  measurement puts it at contrast 16.0 on light and 1.1 on dark, so it is an
+ *  ink and reflects. `ink()` keeps the tint. */
+const PENTA_EDGE_INK = "rgba(38, 28, 18, 0.85)";
+const PENTA_EDGE = () => ink(PENTA_EDGE_INK);
 // The group P1's own outline, a scale up from penta's and darker toward its
 // blue, so the two can be read at once without being mistaken for each other.
 const P1_EDGE = "rgba(18, 22, 52, 0.85)";
@@ -2512,7 +2517,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         tc.beginPath();
         tc.arc(ox, oy, inner + 3.5, 0, 2 * Math.PI);
         tc.lineWidth = 2;
-        tc.strokeStyle = "#111";
+        tc.strokeStyle = ink("#111");
         tc.stroke();
     }
 
@@ -2525,7 +2530,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         const nyMin = Math.ceil(vis.yMin);
         const nyMax = Math.floor(vis.yMax);
 
-        tc.strokeStyle = "#999";
+        tc.strokeStyle = ink("#999");
         tc.fillStyle = "#666";
         tc.lineWidth = 1;
         tc.font = "11px monospace";
@@ -2564,7 +2569,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         tc.fillText("y", canvas.margin - tickLen - 2, canvas.margin - 8);
 
         // Axis lines at x=0 and y=0
-        tc.strokeStyle = "#bbb";
+        tc.strokeStyle = ink("#bbb");
         tc.lineWidth = 0.5;
 
         const [zeroX] = mathToScreen(0, 0, cx, cy);
@@ -2825,7 +2830,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         if (tileStyle.arrowStyle === "dots") { drawArrowDots(tc, rhombs, cx, cy, lo, levels); return; }
         const L = 0.11;          // chevron arm, tiling units
         const GAP = 0.09;        // between the two of a double
-        tc.strokeStyle = "#222";
+        tc.strokeStyle = ink("#222");
         tc.lineWidth = 1.4;
         tc.lineCap = "round";
         tc.lineJoin = "round";
@@ -2886,7 +2891,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
     ) {
         const INSET = 0.11;      // from each edge at the corner, in edge units
         const rad = Math.max(1.6, Math.min(3.2, scale * 0.045));
-        tc.fillStyle = "#222";
+        tc.fillStyle = ink("#222");
         for (const rh of rhombs) {
             for (const { extAt, alpha } of dressings(rh, lo, levels)) {
                 const E = extremeCorner(rh, lo, levels, extAt);
@@ -2999,7 +3004,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         // step along v0 -> v2, drawing the chord parallel to v1 -> v3
         const ax = sv[2][0] - sv[0][0], ay = sv[2][1] - sv[0][1];
         const bx = sv[3][0] - sv[1][0], by = sv[3][1] - sv[1][1];
-        tc.strokeStyle = "rgba(60,60,60,0.45)";
+        tc.strokeStyle = ink("rgba(60,60,60,0.45)");
         tc.lineWidth = thick ? 1.1 : 0.8;
         for (let i = 1; i < LINES; i++) {
             const t = i / LINES;
@@ -3072,7 +3077,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                     tc.restore();
                 }
             } else {
-                tc.strokeStyle = "#777";
+                tc.strokeStyle = ink("#777");
                 tc.lineWidth = 1;
                 tc.stroke();
             }
@@ -3801,7 +3806,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                 tc.fill();
             }
             if (part === "edge" && tileStyle.pentaEdge) {
-                tc.strokeStyle = PENTA_EDGE;
+                tc.strokeStyle = PENTA_EDGE();
                 tc.lineWidth = tileStyle.boldEdges ? PENTA_EDGE_BOLD : PENTA_EDGE_W;
                 tc.stroke();
             }
@@ -3902,7 +3907,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                 tc.fillStyle = p1Ground();
                 tc.fill();
             } else {
-                tc.strokeStyle = "#555";
+                tc.strokeStyle = ink("#555");
                 tc.lineWidth = 1.2;
                 tc.lineJoin = "round";
             }
@@ -3966,7 +3971,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         }
         if (part === "edge") {
             // A LITERAL width, like every other stroke here — §5.99 route B.
-            tc.strokeStyle = "#555";
+            tc.strokeStyle = ink("#555");
             tc.lineWidth = 1.2;
             tc.lineJoin = "round";
         }
@@ -4033,7 +4038,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         if (levels === null) return;
         for (const { extAt, alpha } of dressings(rhomb, lo, levels)) {
             tc.globalAlpha = tileStyle.opacity * alpha;
-            tc.strokeStyle = "#777";
+            tc.strokeStyle = ink("#777");
             tc.lineWidth = tileStyle.boldEdges ? 2 : 1;
             tc.beginPath();
             for (const [a, b] of rhombDeflation(rhomb, lo, levels, extAt).edges) {
@@ -4207,7 +4212,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         const { lo } = indexRange();
         const shown = (K: readonly number[]) => vertexIndex(K) - lo + 1;
         tc.save();
-        tc.strokeStyle = "#141414";
+        tc.strokeStyle = ink("#141414");
         // A LITERAL, like every other stroke here. `tools/stateinv.test.mjs`
         // holds the premise: PLAN §5.99 route B applies one export scale in
         // the recording context, which only works while no call site has
@@ -4870,7 +4875,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                 // boundary is where the sweep cut the band, not where the
                 // material ends, so stroking it would rung the figure like a
                 // ladder.
-                tc.strokeStyle = "#141414";
+                tc.strokeStyle = ink("#141414");
                 tc.beginPath();
                 for (let i = 0; i < f.cuts.bands.length; i++) {
                     const sl = cut?.[i];
@@ -4989,7 +4994,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         // other stroke here — §5.99 route B applies one export scale in the
         // recording context, and a call site that scales itself breaks that.
         if (tileStyle.cutOutline) {
-            tc.strokeStyle = "#141414";
+            tc.strokeStyle = ink("#141414");
             tc.lineWidth = 1.4;
             tc.lineCap = "round";
             tc.lineJoin = "round";
@@ -5089,7 +5094,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                 // namely the group faces, and those are passes.
                 tc.restore();
             } else {
-                tc.strokeStyle = dotted ? "#999" : (tileStyle.boldEdges ? "#222" : "#777");
+                tc.strokeStyle = ink(dotted ? "#999" : (tileStyle.boldEdges ? "#222" : "#777"));
                 tc.lineWidth = tileStyle.boldEdges && !dotted ? 2 : 1;
                 tc.stroke();
             }
@@ -5485,7 +5490,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         tc.textBaseline = "middle";
         for (const { x, y, text, color } of labels) {
             const tw = tc.measureText(text).width;
-            tc.fillStyle = "rgba(255,255,255,0.7)";
+            tc.fillStyle = ink("rgba(255,255,255,0.7)");
             tc.fillRect(x - tw / 2 - 2, y - 6, tw + 4, 12);
             tc.fillStyle = color;
             tc.fillText(text, x, y);
@@ -8052,6 +8057,11 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
 
     buildLayerPanel();
     restackPenrose();
+    // The ground can change under us — §19. CSS repaints itself; a canvas does
+    // not, and every ink in here was chosen against one ground or the other.
+    if (typeof document !== "undefined") {
+        document.addEventListener("pentagrid:theme", () => draw());
+    }
     draw();
 
 

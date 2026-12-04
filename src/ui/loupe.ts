@@ -1,3 +1,4 @@
+import { ink } from "../view/theme.js";
 // A pinned magnifier panel: an inset view of a small thing, at whatever
 // magnification it takes to make it workable.
 //
@@ -82,7 +83,7 @@ export function createLoupe(opts: LoupeOptions): Loupe {
     function redraw() {
         if (!view) return;
         ctx.clearRect(0, 0, size, size);
-        ctx.fillStyle = "#fff";
+        ctx.fillStyle = ink("#fff");
         ctx.fillRect(0, 0, size, size);
 
         opts.render(ctx, view, size);
@@ -107,7 +108,7 @@ export function createLoupe(opts: LoupeOptions): Loupe {
         ctx.textBaseline = "bottom";
         const foot = `${magStr}  ${label}`;
         const tw = ctx.measureText(foot).width;
-        ctx.fillStyle = "rgba(255,255,255,0.88)";
+        ctx.fillStyle = ink("rgba(255,255,255,0.88)");
         ctx.fillRect(3, size - 17, tw + 8, 15);
         ctx.fillStyle = "#444";
         ctx.fillText(foot, 7, size - 4);
@@ -119,7 +120,7 @@ export function createLoupe(opts: LoupeOptions): Loupe {
             ctx.textBaseline = "top";
             const hint = "move in to hover · esc to close";
             const hw = ctx.measureText(hint).width;
-            ctx.fillStyle = "rgba(255,255,255,0.88)";
+            ctx.fillStyle = ink("rgba(255,255,255,0.88)");
             ctx.fillRect(size / 2 - hw / 2 - 4, 3, hw + 8, 14);
             ctx.fillStyle = "#888";
             ctx.fillText(hint, size / 2, 5);

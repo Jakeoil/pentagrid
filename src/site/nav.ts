@@ -5,9 +5,15 @@
 // their own bar only, and `index` listing everything plus two asides. Nobody
 // decided that; it is what ten copies do. One table decides it now.
 //
+// It also carries the theme switch — PLAN §19.5. The switch belongs here for
+// the reason §13 was untabled: in ten copies it would be ten switches.
+//
 // NOT IMPORTED BY `view/`. §13.5's first open item: an embedded canvas travels
 // to someone else's page and the chrome must not follow it. The dependency
 // runs one way — a page imports the bar, the bar imports nothing of ours.
+
+import { CHOICE_LABEL, nextChoice, readChoice, resolveTheme, THEME_KEY }
+    from "./theme-choice.js";
 
 /** One entry. `main` shows on every page; anything else only on its own. */
 export interface SitePage {
@@ -77,7 +83,9 @@ export function navEntries(path: string): (SitePage & { current: boolean })[] {
 }
 
 /** Build the bar into `host`, replacing whatever is there. */
-export function renderNav(host: HTMLElement, path: string, doc: Document): void {
+export function renderNav(
+    host: HTMLElement, path: string, doc: Document, win?: Window,
+): void {
     while (host.firstChild) host.removeChild(host.firstChild);
     const brand = doc.createElement("span");
     brand.className = "brand";
@@ -91,13 +99,67 @@ export function renderNav(host: HTMLElement, path: string, doc: Document): void 
         if (p.current) a.setAttribute("aria-current", "page");
         host.appendChild(a);
     }
+    // A canvas does not repaint when an attribute changes, so ask the page to.
+    host.appendChild(themeButton(doc, win, () => {
+        doc.dispatchEvent?.(new CustomEvent("pentagrid:theme"));
+    }));
+}
+
+/** Whether the system is asking for dark, with no matchMedia taken as no. */
+function systemDark(win: Window | undefined): boolean {
+    try { return !!win?.matchMedia("(prefers-color-scheme: dark)").matches; }
+    catch { return false; }
+}
+
+const readStored = (win: Window | undefined): string | null => {
+    try { return win?.localStorage.getItem(THEME_KEY) ?? null; } catch { return null; }
+};
+const store = (win: Window | undefined, v: string): void => {
+    try { win?.localStorage.setItem(THEME_KEY, v); } catch { /* private mode */ }
+};
+
+/**
+ * The theme switch: one button cycling auto → light → dark.
+ *
+ * It only ever writes `data-theme` on `<html>`. The page follows through CSS
+ * tokens and the canvases through `view/theme.ts`, which reads the same
+ * attribute — so there is one source of truth and no event to miss.
+ *
+ * A redraw is still needed, because a canvas does not repaint itself when an
+ * attribute changes. `onChange` is how the page asks for one.
+ */
+export function themeButton(
+    doc: Document, win: Window | undefined, onChange?: () => void,
+): HTMLElement {
+    const b = doc.createElement("button");
+    b.type = "button";
+    b.className = "theme-pick";
+    const apply = (persist: boolean) => {
+        const choice = readChoice(readStored(win));
+        if (persist) store(win, choice);
+        const theme = resolveTheme(choice, systemDark(win));
+        doc.documentElement.dataset.theme = theme;
+        b.textContent = CHOICE_LABEL[choice];
+        b.title = `Light or dark. Now: ${CHOICE_LABEL[choice]}`
+            + (choice === "auto" ? ` — the system says ${theme}.` : ".")
+            + " Click to cycle auto, light, dark. Remembered for the site.";
+        b.setAttribute("aria-label", `theme: ${CHOICE_LABEL[choice]}`);
+    };
+    b.addEventListener("click", () => {
+        store(win, nextChoice(readChoice(readStored(win))));
+        apply(false);
+        onChange?.();
+    });
+    apply(false);
+    return b;
 }
 
 /** Mount into every `nav.site` on the page. Called on import; safe to re-call. */
 export function mountNav(doc: Document = document, path?: string): number {
     const where = path ?? doc.location?.pathname ?? "";
+    const w = typeof window !== "undefined" ? window : undefined;
     const bars = doc.querySelectorAll("nav.site");
-    bars.forEach((b) => renderNav(b as HTMLElement, where, doc));
+    bars.forEach((b) => renderNav(b as HTMLElement, where, doc, w));
     return bars.length;
 }
 

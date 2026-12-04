@@ -8,6 +8,8 @@
  * identically. One function, so it cannot drift.
  */
 
+import { ink } from "./theme.js";
+
 /**
  * The pool balls, by index. Jake: 1 yellow, 2 blue, 3 red, 4 purple, 0 white.
  *
@@ -54,10 +56,13 @@ export function drawIndexMark(
         g.addColorStop(1, hue.rim);
         ctx.fillStyle = g;
     } else {
-        ctx.fillStyle = "#fff";
+        // The blank ball is chrome — a white face on white paper, so it
+        // needs the other ground's white. A COLORED ball is an object
+        // with its own look and does not move. §19.3.
+        ctx.fillStyle = ink("#fff");
     }
     ctx.fill();
-    ctx.strokeStyle = hue ? "rgba(0,0,0,0.35)" : "#111";
+    ctx.strokeStyle = hue ? "rgba(0,0,0,0.35)" : ink("#111");
     ctx.stroke();
     if (hue) {
         ctx.beginPath();
