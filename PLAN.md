@@ -10993,14 +10993,14 @@ definition has to accommodate it.
   lift and the 3D pages still read the height and are not wired to it yet.
 - **The best friend** — §17.10, on the wishlist: the friend on screen is
   n = Σγ mod 5, and a reticulum control could steer which one that is.
-- **Resolve the base tiling's singularity too** — a blocker for *two* wishes
-  rather than a loose end. §17.7's jiggle resolves the deca in the friends
-  layer only, so on the singular set the best friend disagrees with the tiling
-  on screen (§17.10) and would shade differently from it once the height fold
-  reaches the friends (§17.9). Doing it once, at the source, fixes both and
-  removes the hole from the main figure as well.
+- ~~Resolve the base tiling's singularity too~~ **CLOSED 2026-12-03, as not
+  wanted.** It had been listed as a blocker for two wishes: §17.7's jiggle
+  resolves the deca in the friends layer only, so on the singular set the best
+  friend disagrees with the tiling on screen (§17.10) and shades differently
+  from it (§17.9). Doing it at the source would have fixed both. It was built
+  and then reverted unpushed, because the premise is wrong.
 
-  **Closed 2026-12-03, as not wanted.** Jake: *"Resolving singularity with
+  Why not: Jake: *"Resolving singularity with
   blocks is dead."* The exceptional singularity is not a tiling waiting to be
   repaired — it is a superposition of ten possibilities, *none of them real*.
   It carries a five-dimensional golden icosahedron with ten lines of
