@@ -241,7 +241,7 @@ The hand-written one listed eight of nineteen sections for months.
 
 </details>
 
-<details><summary><a href="#17-linked-penrose-tilings--five-friends-jake-2026-11-28--planned">17. Linked Penrose tilings — five friends (Jake, 2026-11-28) — PLANNED</a> &mdash; 21 sections</summary>
+<details><summary><a href="#17-linked-penrose-tilings--five-friends-jake-2026-11-28--planned">17. Linked Penrose tilings — five friends (Jake, 2026-11-28) — PLANNED</a> &mdash; 22 sections</summary>
 
 - [17.1 The five friends are Σγ = 0, 1, 2, 3, 4 — MEASURED](#171-the-five-friends-are-σγ--0-1-2-3-4--measured)
 - [17.2 The five singular representatives, and the cartwheel problem](#172-the-five-singular-representatives-and-the-cartwheel-problem)
@@ -260,6 +260,7 @@ The hand-written one listed eight of nineteen sections for months.
 - [17.12 The ten decas: the partial resolutions, and which operations skip them — MEASURED (Jake, 2026-12-04)](#1712-the-ten-decas-the-partial-resolutions-and-which-operations-skip-them--measured-jake-2026-12-04)
 - [17.13 The terraces: shading them, and naming them (Jake, 2026-12-04)](#1713-the-terraces-shading-them-and-naming-them-jake-2026-12-04)
 - [17.14 FOR DISCUSSION — the 1–2 and 3–4 lines, and a four-level gamut (Jake, 2026-12-04)](#1714-for-discussion--the-12-and-34-lines-and-a-four-level-gamut-jake-2026-12-04)
+- [17.15 Three friend palettes, and a derived swing — BUILT 2026-12-04](#1715-three-friend-palettes-and-a-derived-swing--built-2026-12-04)
 - [17.4 Open](#174-open)
 - [17.6 The three progressions, and what inflation actually does (Jake, 2026-11-30)](#176-the-three-progressions-and-what-inflation-actually-does-jake-2026-11-30)
 - [17.5a Two questions about the friends, measured (Jake, 2026-12-03)](#175a-two-questions-about-the-friends-measured-jake-2026-12-03)
@@ -11290,8 +11291,9 @@ the colors ramp."* A matching dark target would want measuring the same way.
 The payoff is that the five friends would reach the same lightness at level 4
 and the same darkness at level 1, so height would read consistently across
 colors instead of each ink running out of room at its own rate. That is a real
-improvement over today, where the per-ink `FRIEND_SWING` table is a hand-tuned
-stand-in for exactly this.
+improvement over today, where the swing is still only a luminance BAND — three
+of them, §17.15, which is better than the hand-tuned table it replaced but
+still a stand-in for pinning the extremes properly.
 
 #### Spherical, not conical — and what it costs
 
@@ -11325,6 +11327,86 @@ terrace's sides are the ends of the bands meeting there and those are not
 boundaries of anything. Where a terrace juts past the arcs, nothing outlines
 it. It will want revisiting with the 1–2 and 3–4 lines, since those change
 which sides are real boundaries.
+
+<sub>[&uarr; contents](#contents)</sub>
+
+### 17.15 Three friend palettes, and a derived swing — BUILT 2026-12-04
+
+Jake: *"I want to add two new color schemes in addition to rietebach's,
+christmas and patriotic."* Both handed over as hex, so no sampling was needed:
+
+```
+christmas   red #c62828   evergreen #146b3a   gold #d4af37   silver #c0c0c0   white #ffffff
+patriotic   red #b22234   navy #003366        white #ffffff   sky #65b5e8      gold #d4af37
+reitebuch   indigo        blue                mint            yellow           green
+```
+
+`friendPalette` on the friends line, defaulting to `reitebuch`. The order is by
+FIGURE — deca, sun, star, star′, sun′ — the same indexing §17.8 settled, so a
+palette change never moves which friend is which. Patriotic's order is the one
+in the linked-rings render Jake sent with it, left to right.
+
+#### What the palettes forced: the swing is derived now, not listed
+
+The interesting part is not the tables. `FRIEND_SWING` was a hand-tuned entry
+per ink, keyed by the five Reitebuch **names** — and a table keyed by
+`"indigo"` has nothing whatever to say about `#c0c0c0`. Two new palettes made
+that untenable.
+
+It is now three bands on the ink's own luminance, and they reproduce every one
+of the hand-tuned five **exactly**:
+
+```
+L < 0.60     up 1.00   down 0.30     indigo .272  green .401  blue .518
+L < 0.85     up 0.45   down 0.65     mint .752
+otherwise    up 0.25   down 0.80     yellow .907
+```
+
+So Jake's original instinct — *"dark can be darker, and with indigo, grean and
+blue, light can be lighter"* — was luminance all along, with one honest
+exception: he grouped **blue** (0.518) with the dark inks by eye, and 0.6 is
+the cut that agrees with him. The new inks fall out without a decision:
+
+```
+xmas red .342  evergreen .296  flag red .310  navy .163   -> lighten freely
+gold .676      silver .753     sky blue .639               -> darken instead
+snow white 1.000                                           -> nowhere to go but down
+```
+
+This is the first half of §17.14's *"replace the hand-tuned FRIEND_SWING table
+with something derived"*, arriving early because the palettes demanded it. The
+second half — pinning the extremes to the afterimage's 0.87 — is still open.
+
+#### White is the awkward member, and only in Figure 9
+
+Both new palettes contain white, and it behaves in exactly two ways:
+
+```
+weave ON    24 white fills, 120 dark outlines   -> outlined, visible
+weave OFF    1 white stroke,   0 dark outlines  -> white on a white page
+```
+
+With the weave on there is no problem: the band is filled white and outlined
+`#141414`. With it off — Figure 9, outlines alone — a friend is stroked in its
+own color, so the white friend is stroked white on white and **disappears**.
+
+Left as it is, deliberately. Substituting a different color for white behind
+Jake's back would be worse than the gap: the palette says white and the figure
+should say white. The fold's tooltip warns, and if it wants solving the honest
+fix is a page-background-aware outline in Figure 9, not a quiet recolor.
+
+#### The 3D reference
+
+Jake, with the palettes: *"I am also sending down some images for 3d
+rendering."* The first is **five linked tori** — glossy, specular, on a near-
+black ground, in red, navy, white, sky blue and gold.
+
+Two things it is at once. It is **the patriotic palette rendered**, which is
+where that palette's order comes from. And it is a target for §17.3's 3D page:
+five rings, linked in a chain, each a solid of revolution with a hard specular
+highlight. Worth noting what it implies that the 2D figure does not — a
+material (gloss, not flat fill), a light, and a dark ground. Filed against
+§17.3 rather than acted on.
 
 <sub>[&uarr; contents](#contents)</sub>
 

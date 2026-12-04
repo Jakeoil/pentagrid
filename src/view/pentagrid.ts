@@ -125,6 +125,21 @@ const SINGULAR_BIG = "#b48ec4";
  */
 const RAMP = 0.55;
 
+/**
+ * Perceived lightness of a hex color, 0 to 1 — the Rec. 601 luma.
+ *
+ * Not a colorimetric luminance: this is the weighting the eye-sorting in
+ * `friendSwing` wants, and it is the one the measurements in §17.13 and
+ * §17.15 were taken with.
+ */
+function luminance(hex: string): number {
+    const m = /^#?([0-9a-f]{6})$/i.exec(hex);
+    if (!m) return 0.5;
+    const v = parseInt(m[1], 16);
+    return (0.299 * ((v >> 16) & 255) + 0.587 * ((v >> 8) & 255)
+            + 0.114 * (v & 255)) / 255;
+}
+
 /** Mix a color towards white (t > 0) or black (t < 0). */
 function shade(hex: string, t: number): string {
     const m = /^#?([0-9a-f]{6})$/i.exec(hex);
@@ -379,6 +394,14 @@ export interface TileStyle {
      * all five as Figure 10.
      */
     friendWeave: boolean;
+    /**
+     * Which five inks the friends wear — PLAN §17.15.
+     *
+     * `reitebuch` is the paper's own, and the default. Jake, 2026-12-04:
+     * *"I want to add two new color schemes in addition to rietebach's,
+     * christmas and patriotic."*
+     */
+    friendPalette: "reitebuch" | "christmas" | "patriotic";
     /**
      * Which of the deca's ten resolutions to draw — PLAN §17.7.
      *
@@ -4220,6 +4243,28 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
      */
     /** Figure 7's order: friend k takes the k-th color. §17.3's table. */
     /**
+     * The friend palettes, by FIGURE — deca, sun, star, star′, sun′. §17.15.
+     *
+     * `reitebuch` is Figure 7's own, re-sampled off the paper (§11.16). The
+     * other two are Jake's, 2026-12-04, handed over as hex: *"I want to add
+     * two new color schemes in addition to rietebach's, christmas and
+     * patriotic."* Patriotic is a U.S. flag five; its order is the one in the
+     * linked-rings render he sent with it, left to right.
+     *
+     * White is in both of the new ones and is the awkward member — see
+     * `friendShade` for what it can and cannot do, and the fold's note for
+     * where it disappears.
+     */
+    const FRIEND_PALETTES = {
+        reitebuch: ["#3737b4", "#4293e4", "#84dec0", "#fcf084", "#2f8268"],
+        christmas: ["#c62828", "#146b3a", "#d4af37", "#c0c0c0", "#ffffff"],
+        patriotic: ["#b22234", "#003366", "#ffffff", "#65b5e8", "#d4af37"],
+    } as const satisfies Record<TileStyle["friendPalette"], readonly string[]>;
+    /** The ink for a figure, under whichever palette is chosen. */
+    const friendInk = (name: number) =>
+        FRIEND_PALETTES[tileStyle.friendPalette][name] ?? "#888888";
+
+    /**
      * Figure 7's own colors, by FIGURE — PLAN §17.8.
      *
      * Read off the paper's five panels: deca indigo, sun blue, star mint,
@@ -4256,22 +4301,29 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
      * wasted — it is already at 0.91 and has nowhere to go but white — while
      * darkening indigo at 0.27 only makes mud. So each ink swings into the
      * room it actually has.
+     *
+     * DERIVED FROM LUMINANCE, not listed per ink. It was a table keyed by the
+     * five Reitebuch names until 2026-12-04, when two more palettes arrived
+     * and a table of names had nothing to say about `#c0c0c0`. Three bands on
+     * the ink's own luminance reproduce the hand-tuned five **exactly** — the
+     * test checks that — and answer for any color at all.
+     *
+     * Jake's grouping is luminance's, with one honest exception: he put blue
+     * (0.52) with the dark inks by eye, and 0.6 is the cut that agrees.
      */
-    const FRIEND_SWING: Record<TileStyle["cutColor"], { up: number; down: number }> = {
-        indigo: { up: 1, down: 0.3 },        // the dark three: lighten freely
-        blue: { up: 1, down: 0.3 },
-        green: { up: 1, down: 0.3 },
-        mint: { up: 0.45, down: 0.65 },      // the bright two: darken instead
-        yellow: { up: 0.25, down: 0.8 },
-    };
+    function friendSwing(hex: string): { up: number; down: number } {
+        const L = luminance(hex);
+        if (L < 0.6) return { up: 1, down: 0.3 };            // lighten freely
+        if (L < 0.85) return { up: 0.45, down: 0.65 };       // darken instead
+        return { up: 0.25, down: 0.8 };                      // nowhere to go but down
+    }
     /** A friend's ink at height u, 0 at its level-2 end and 1 at its level-3. */
     function friendShade(name: number, u: number): string {
-        const ink = FRIEND_COLORS[name];
-        const hue = CUT_COLORS[ink];
+        const hue = friendInk(name);
         if (!(tileStyle.ramp > 0)) return hue;
         const t = 2 * u - 1;                                  // −1 low, +1 high
-        const swing = t >= 0 ? FRIEND_SWING[ink].up : FRIEND_SWING[ink].down;
-        return shade(hue, t * swing * FRIEND_RAMP * tileStyle.ramp);
+        const sw = friendSwing(hue);
+        return shade(hue, t * (t >= 0 ? sw.up : sw.down) * FRIEND_RAMP * tileStyle.ramp);
     }
     const friendKeys = [0, 1, 2, 3, 4].map(
         (k) => `friend${k}` as "friend0" | "friend1" | "friend2" | "friend3" | "friend4");
@@ -4707,7 +4759,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
             for (const f of all) {
                 const R = f.cuts.r * scale;
                 if (R <= 0) continue;
-                tc.strokeStyle = CUT_COLORS[FRIEND_COLORS[f.name]];
+                tc.strokeStyle = friendInk(f.name);
                 tc.beginPath();
                 for (const b of f.cuts.bands) cutArcPath(tc, f.cuts, b, R, cx, cy);
                 tc.stroke();
@@ -4756,7 +4808,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                 // The slab's own height, at its middle — hills and dales.
                 tc.fillStyle = cut
                     ? friendShade(f.name, (s + 0.5) / WEAVE_SLABS)
-                    : CUT_COLORS[FRIEND_COLORS[f.name]];
+                    : friendInk(f.name);
                 tc.beginPath();
                 for (let i = 0; i < f.cuts.bands.length; i++) {
                     const sl = cut?.[i];
@@ -6568,7 +6620,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                         tileStyle[fk] = v;
                         syncPanel();
                         draw();
-                    }, CUT_COLORS[FRIEND_COLORS[k]]);
+                    }, friendInk(k));
                     b.title = `Draw the ${FRIEND_NAMES[k]} — the friend whose index`
                         + ` window is ${k + 1}…${k + 4}, which is γ + c/5 for whichever`
                         + " c currently lands there. Which friend that is slides with"
@@ -6635,12 +6687,42 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                 showDeca();
                 fLine.appendChild(endBtn);
                 fLine.appendChild(fifthBtn);
+
+                // And which five inks they wear — §17.15.
+                const pPick = document.createElement("select");
+                pPick.className = "line-pick cut-pick";
+                pPick.title = "Which five colors the friends wear. reitebuch is "
+                    + "the paper's own, re-sampled from Figure 7. christmas and "
+                    + "patriotic are Jake's; both contain white, which the weave "
+                    + "outlines but Figure 9 — outlines alone — cannot show on a "
+                    + "white page.";
+                for (const name of ["reitebuch", "christmas", "patriotic"] as const) {
+                    const o = document.createElement("option");
+                    o.value = name;
+                    o.textContent = name;
+                    pPick.appendChild(o);
+                }
+                pPick.value = tileStyle.friendPalette;
+                pPick.addEventListener("change", () => {
+                    tileStyle.friendPalette =
+                        pPick.value as TileStyle["friendPalette"];
+                    syncPanel();
+                    draw();
+                });
+                fLine.appendChild(pPick);
                 oRow.appendChild(fLine);
 
                 panelSyncs.push(() => {
                     fBoxes.forEach((b, k) => { b.checked = tileStyle[friendKeys[k]]; });
                     weaveBox.checked = tileStyle.friendWeave;
                     showDeca();
+                    if (pPick.value !== tileStyle.friendPalette) {
+                        pPick.value = tileStyle.friendPalette;
+                    }
+                    fBoxes.forEach((b, k) => {
+                        const sw = b.parentElement?.querySelector(".layer-swatch");
+                        if (sw) (sw as HTMLElement).style.background = friendInk(k);
+                    });
                     cutBox.checked = tileStyle.outlineCut;
                     if (wBox.value !== showW()) wBox.value = showW();
                     if (cPick.value !== tileStyle.cutColor) cPick.value = tileStyle.cutColor;

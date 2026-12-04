@@ -56,6 +56,7 @@ const ENUMS: Record<string, readonly string[]> = {
     "tileStyle.pentaShape": ["penta", "innie", "outie"],
     "tileStyle.pentaBoundary": ["circle", "bisector", "bend18", "bend36"],
     "tileStyle.p1Palette": ["classic", "afterimage", "patriotic"],
+    "tileStyle.friendPalette": ["reitebuch", "christmas", "patriotic"],
     "tileStyle.cutColor": ["green", "indigo", "blue", "mint", "yellow"],
     "tileStyle.arrowStyle": ["plain", "colored", "dots"],
     "tileStyle.vertexMark": ["dot", "numbers", "pool", "ve"],

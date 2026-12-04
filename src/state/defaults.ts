@@ -65,6 +65,8 @@ export const TILE_DEFAULTS: TileStyle = {
     friend3: false, friend4: false,
     // and the weave: fill the bands and settle every crossing by height. §17.7.
     friendWeave: false,
+    // Which five inks the friends wear — the paper's own by default. §17.15.
+    friendPalette: "reitebuch",
     // Which of the deca's ten resolutions to show — §17.7. The half-turn and
     // the fifth, which is how pieces have always been oriented in
     // penrose-mosaic. Up and 0 is the preset's own vector, unturned.

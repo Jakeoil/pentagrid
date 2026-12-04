@@ -1308,3 +1308,72 @@ test("a terrace is domed by the height over it, not flat at its vertex's shade",
                   `center ${pair[0]} is not more extreme than rim ${pair[1]}`);
     }
 });
+
+test("the friend palettes: three of them, and the swing is derived not listed", () => {
+    // Jake, 2026-12-04: "I want to add two new color schemes in addition to
+    // rietebach's, christmas and patriotic", handed over as hex.
+    //
+    // The interesting part is not the tables, it is that adding them forced
+    // FRIEND_SWING to stop being a list of five names. A table keyed by
+    // "indigo" has nothing to say about "#c0c0c0". It is three bands on the
+    // ink's own luminance now, and they reproduce the hand-tuned five exactly.
+    const lum = (hex) => {
+        const v = parseInt(hex.slice(1), 16);
+        return (0.299 * ((v >> 16) & 255) + 0.587 * ((v >> 8) & 255)
+                + 0.114 * (v & 255)) / 255;
+    };
+    const h = createPentagrid({ container: host("pal"), panel: host("palp") });
+    h.gamma.setLocked(-1);
+    h.gamma.setValues([0.0817, 0.3391, -0.2234, 0.1109, -0.3083]);
+    const inks = (friendPalette, ramp = 0) => {
+        h.setTileStyle({ outline2: true, outline3: true, outlineCut: true,
+                         friendWeave: true, ramp, friendPalette,
+                         friend0: true, friend1: true, friend2: true,
+                         friend3: true, friend4: true });
+        h.setView({ scale: 70, x: 0, y: 0 });
+        h.redraw();
+        const svg = h.svg()[0].svg;
+        const at = svg.indexOf('id="penrose-friends"');
+        const body = svg.slice(at, svg.indexOf("</g>", at));
+        return [...new Set([...body.matchAll(/fill="(#[0-9a-f]{6})"/g)]
+            .map((m) => m[1]))];
+    };
+
+    assert.equal(TILE_DEFAULTS.friendPalette, "reitebuch",
+                 "the paper's own is the default");
+
+    // Flat, each palette puts exactly its five on the page.
+    const want = {
+        reitebuch: ["#3737b4", "#4293e4", "#84dec0", "#fcf084", "#2f8268"],
+        christmas: ["#c62828", "#146b3a", "#d4af37", "#c0c0c0", "#ffffff"],
+        patriotic: ["#b22234", "#003366", "#ffffff", "#65b5e8", "#d4af37"],
+    };
+    for (const [name, five] of Object.entries(want)) {
+        const got = inks(name).slice().sort();
+        // patriotic and christmas share gold, so the DISTINCT count can be 5.
+        assert.deepEqual(got, [...new Set(five)].slice().sort(),
+                         `${name} drew ${got.join(",")}`);
+    }
+
+    // Shaded, every palette ramps — including the ones with white in them.
+    for (const name of Object.keys(want)) {
+        assert.ok(inks(name, 1).length > 50,
+                  `${name} did not shade`);
+    }
+
+    // The swing bands reproduce what was hand-tuned for Reitebuch's five.
+    const band = (L) => (L < 0.6 ? [1, 0.3] : L < 0.85 ? [0.45, 0.65] : [0.25, 0.8]);
+    const HAND = { "#3737b4": [1, 0.3], "#4293e4": [1, 0.3], "#2f8268": [1, 0.3],
+                   "#84dec0": [0.45, 0.65], "#fcf084": [0.25, 0.8] };
+    for (const [hex, pair] of Object.entries(HAND)) {
+        assert.deepEqual(band(lum(hex)), pair,
+                         `${hex} no longer gets its hand-tuned swing`);
+    }
+    // And white, the awkward one: nowhere to go but down.
+    assert.deepEqual(band(lum("#ffffff")), [0.25, 0.8]);
+
+    // White really is flat at the light end — it cannot lighten — so its ramp
+    // has to come out of the dark half, which the band above arranges.
+    const white = inks("patriotic", 1).filter((c) => c === "#ffffff");
+    assert.ok(white.length <= 1, "white split into several lighter whites");
+});
