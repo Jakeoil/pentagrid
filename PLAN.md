@@ -194,7 +194,7 @@ The hand-written one listed eight of nineteen sections for months.
 
 </details>
 
-<details><summary><a href="#13-site-chrome--one-bar-built-not-copied-jake-2026-10-27--tabled">13. Site chrome — one bar, built not copied (Jake, 2026-10-27) — TABLED</a> &mdash; 5 sections</summary>
+<details><summary><a href="#13-site-chrome--one-bar-built-not-copied-jake-2026-10-27--untabled-2026-12-04-step-1-built">13. Site chrome — one bar, built not copied (Jake, 2026-10-27) — UNTABLED 2026-12-04, STEP 1 BUILT</a> &mdash; 5 sections</summary>
 
 - [13.1 Why it will have to happen](#131-why-it-will-have-to-happen)
 - [13.2 What it is](#132-what-it-is)
@@ -8730,19 +8730,35 @@ generation or a normalization rescales a side without any gesture at all.
 <!-- plantoc:back -->
 <sub>[&uarr; contents](#contents)</sub>
 
-## 13. Site chrome — one bar, built not copied (Jake, 2026-10-27) — TABLED
+## 13. Site chrome — one bar, built not copied (Jake, 2026-10-27) — UNTABLED 2026-12-04, STEP 1 BUILT
 
 > about the nav: I think we will need a common area on the top with
 > hierarchical drop downs eventually, even things like moble/medium/wide and
 > dark/light mode. This would be another plan. create it and table it.
 
-**Tabled at Jake's word.** Written down so the shape is agreed before the
-eleventh page forces it.
+**Tabled at Jake's word**, 2026-10-27 — written down so the shape was agreed
+before the eleventh page forced it.
 
-**Still tabled, but §19 is now leaning on it.** Jake asked for dark mode on
-its own on 2026-12-04, and the switch belongs in this bar. The nav is
-copy-pasted into ten pages, so a theme control is either ten edits or this
-section untabled. §19.5.
+**Untabled 2026-12-04**, and §19 is why: dark mode wants a switch in this bar,
+and a switch in ten copies is ten switches. Jake: *"untable 13 and build the
+bar once."* **§13.4 step 1 is built** — the bar is `src/site/nav.ts`, the ten
+pages carry `<nav class="site"></nav>` and a script line, and 116 lines of
+markup are gone.
+
+#### What step 1 settled
+
+The ten copies had drifted three ways and nobody had decided it: the main eight
+everywhere, `sunstar` and `wiggle` on their own bars only, and `index` carrying
+everything plus two asides. Stated as a rule it is **Home lists everything;
+every other page lists the main eight, and itself if it is not one of them** —
+which reproduces all ten bars link for link. The test pins the old markup as
+the expected output, so the change is provably invisible.
+
+Two things worth knowing for step 2. A module script is **deferred**, so the
+bar is empty for one frame; `nav.site` has a `min-height` to reserve its row
+rather than letting every page jolt on first paint. And §13.5's first open item
+is now enforced rather than intended: `src/site/nav.ts` imports nothing of
+ours, and a test fails if it ever does.
 
 ### 13.1 Why it will have to happen
 
@@ -8801,17 +8817,19 @@ it is why this is tabled behind §10 rather than beside it.
 
 ### 13.4 Order, when it is untabled
 
-1. The bar as a module, rendering today's eight entries and the current-page
-   mark. No behavior change, ten files lose their copy.
+1. ~~The bar as a module, rendering today's eight entries and the current-page
+   mark. No behavior change, ten files lose their copy.~~ **BUILT 2026-12-04.**
 2. Grouping and the dropdowns.
 3. Width modes — which needs the per-page breakpoints gathered first.
-4. Theme, after §10's palettes exist, as a second column in them.
+4. Theme — and **not** after §10 any more. §19.3 measured it: six near-black
+   inks and one halo, the palettes untouched. The dependency that put this
+   last is gone, so theme can come second if it is wanted sooner.
 
 ### 13.5 Open
 
-1. **Does the chrome belong to this site or to the widget?** §9.8's embed story
-   has a canvas traveling to someone else's page. The bar must not follow it.
-   Easiest if the chrome module is never imported by `view/`.
+1. ~~Does the chrome belong to this site or to the widget?~~ **Settled by
+   construction, 2026-12-04**: `src/site/nav.ts` imports nothing of ours and
+   `view/` never imports it, with a test either way.
 2. **Where does the narrative sit?** `method.html` has its own step bar, which
    is a second navigation with a different shape. One bar or two.
 3. **Theme-aware canvases, or a fixed picture?** A diagram that keeps its
@@ -9745,11 +9763,8 @@ ten copies of the same `<nav class="site">`. Adding a control there means
 editing ten files and keeping them in step, which is precisely the problem §13
 was written to solve and then tabled.
 
-So the dependency is real and it is the one thing to settle before any of this
-starts: **either untable §13 and build the bar once, or accept that the switch
-is pasted ten times.** The second is not unreasonable for a single checkbox —
-but it is the eleventh reason §13 exists, and the theme is the first feature
-that makes the bar *do* something rather than just look the same.
+**Settled 2026-12-04**: Jake untabled §13 and the bar is built. The theme
+switch is now one edit in `src/site/nav.ts`, not ten in the markup.
 
 #### Suggested order
 

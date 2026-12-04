@@ -481,10 +481,15 @@ button.preset.not-penrose::after { content: " *"; color: #e0894f; }
     border: 1px solid #ccc; border-radius: 3px; }
 
 /* ── Top nav, as on wieringa-roof ──────────────────────────────────── */
+/* The bar is filled by `dist/site/nav.js` (PLAN §13), and a module script is
+   deferred — so the element is empty for one frame. `min-height` reserves the
+   row it will take, or every page would jolt downward on first paint. One
+   row's worth: 10px padding twice, plus a 14px line. */
 nav.site {
     background: var(--panel);
     border-bottom: 1px solid var(--rule);
     padding: 10px 20px;
+    min-height: 21px;
     display: flex;
     gap: 18px;
     align-items: baseline;

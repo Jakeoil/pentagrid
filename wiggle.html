@@ -8,18 +8,7 @@
     <link rel="stylesheet" href="./site.css">
 </head>
 <body>
-<nav class="site">
-    <span class="brand">Pentagrid</span>
-    <a href="./" draggable="false">Home</a>
-    <a href="method.html" draggable="false">Method</a>
-    <a href="split.html" draggable="false">Split</a>
-    <a href="roof.html" draggable="false">Roof</a>
-    <a href="moire.html" draggable="false">Moir&eacute;</a>
-    <a href="grow.html" draggable="false">Grow</a>
-    <a href="multigrid.html" draggable="false">Multigrid</a>
-    <a href="grow7.html" draggable="false">Grow 7</a>
-    <a href="wiggle.html" draggable="false" aria-current="page">Wiggle</a>
-</nav>
+<nav class="site"></nav>
 <div class="wrap">
     <h1>Wiggle room</h1>
     <h2>How much can &gamma; move before the pattern changes?</h2>
@@ -71,6 +60,8 @@
     everything far away stays put. Growing the patch shrinks the room, but not
     smoothly &mdash; most vertices you add were already forced by the ones
     inside them, and the area only drops when a genuinely new constraint binds.</p>
+
+    <script type="module" src="./dist/site/nav.js"></script>
 
     <script type="module" src="./dist/app/wiggle.js"></script>
 </div>
