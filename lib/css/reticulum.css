@@ -44,25 +44,27 @@
 }
 .ret-value.live { font-weight: bold; opacity: 1; }
 .ret-label.live { font-weight: bold; }
-.ret-readout { font-family: monospace; font-size: 12px; color: #666; }
-.ret-readout.released { color: #bbb; font-style: italic; }
-.ret-tools { display: flex; gap: 8px; align-items: center; font-size: 11.5px; color: #666; }
+.ret-readout { font-family: monospace; font-size: 12px; color: var(--ink-soft, #666); }
+.ret-readout.released { color: var(--ink-faint, #bbb); font-style: italic; }
+.ret-tools { display: flex; gap: 8px; align-items: center; font-size: 11.5px;
+             color: var(--ink-soft, #666); }
 .ret-check { display: inline-flex; align-items: center; gap: 3px; cursor: pointer; }
-.ret-bump { font: inherit; font-size: 11px; padding: 1px 6px; border: 1px solid #ccc;
-            background: #fff; border-radius: 3px; cursor: pointer; }
-.ret-bump:hover { background: #eee; }
+.ret-bump { font: inherit; font-size: 11px; padding: 1px 6px;
+            border: 1px solid var(--rule, #ccc);
+            background: var(--panel, #fff); border-radius: 3px; cursor: pointer; }
+.ret-bump:hover { background: var(--hover, #eee); }
 /* The restore button, once it is in the bar: a quiet chip, not a title. */
 .float-extras .ret-restore {
     font-size: 11px;
     padding: 1px 7px;
     border: 1px solid #cbd5e0;
     border-radius: 999px;
-    background: #f7fafc;
-    color: #4a5568;
+    background: var(--hover, #f7fafc);
+    color: var(--ink-soft, #4a5568);
     cursor: pointer;
     white-space: nowrap;
 }
-.float-extras .ret-restore:hover { background: #edf2f7; }
+.float-extras .ret-restore:hover { background: var(--hover, #edf2f7); }
 /* ── Sigma strip ───────────────────────────────────────────────── */
 .sumstrip { width: 100%; display: block; touch-action: none; }
 /* The bed and its furniture are drawn OVER the target, so they have to be
@@ -102,6 +104,8 @@ button.ret-restore {
     font-style: italic;
     padding: 2px 7px;
     margin-right: 4px;
+    /* A dark control on a light page, on purpose — and already at home
+       on a dark one, so it keeps its own skin. */
     color: #ddd;
     background: #2a2a2e;
     border: 1px dashed #666;
@@ -119,10 +123,10 @@ button.ret-restore[hidden] { display: none; }
     padding: 6px;
     border: 1px solid #ddd;
     border-radius: 4px;
-    background: #fafafa;
+    background: var(--bg, #fafafa);
 }
 .ret-presets[hidden] { display: none; }
-.ret-settings { font-size: 11.5px; color: #444; }
+.ret-settings { font-size: 11.5px; color: var(--ink, #444); }
 .ret-gen { margin-top: 4px; }
 /* The normalization, beside the generation buttons it multiplies. */
 /* The three exponents: ℐ, λ and φ, each a symbol with its own box.
@@ -137,7 +141,7 @@ button.ret-restore[hidden] { display: none; }
 .exp-term { display: inline-flex; align-items: flex-start; gap: 1px; }
 .exp-sym {
     font: 17px/1 "Times New Roman", Georgia, serif;
-    padding: 2px 0 0; border: 0; background: none; color: #222;
+    padding: 2px 0 0; border: 0; background: none; color: var(--ink, #222);
     cursor: pointer; letter-spacing: 0;
 }
 .exp-sym:hover { color: #0a7a5f; }
@@ -149,17 +153,17 @@ button.ret-restore[hidden] { display: none; }
     font-variant-numeric: tabular-nums;
     width: 3.2ch; min-width: 3.2ch; height: 16px; padding: 0;
     text-align: center; border: 1px solid #ccc; border-radius: 2px;
-    background: #fff; color: #222; cursor: ns-resize;
+    background: var(--panel, #fff); color: var(--ink, #222); cursor: ns-resize;
 }
-.exp-box:hover { background: #eef7f2; border-color: #7a9; }
+.exp-box:hover { background: var(--hover, #eef7f2); border-color: #7a9; }
 .exp-box:focus-visible { outline: 2px solid #6a8; outline-offset: 1px; }
 /* The floated one — computed from the other two, like Σγ above the row. Gray
    and dashed rather than hidden: the identity m + q = t is only legible with
    all three of its terms on the page. */
 .exp-box.exp-float {
-    border-style: dashed; border-color: #d8d8d8; background: transparent;
-    color: #999; cursor: default;
+    border-style: dashed; border-color: var(--rule, #d8d8d8); background: transparent;
+    color: var(--ink-faint, #999); cursor: default;
 }
-.exp-box.exp-float:hover { background: transparent; border-color: #d8d8d8; }
-.exp-sym.exp-float-sym { color: #999; }
+.exp-box.exp-float:hover { background: transparent; border-color: var(--rule, #d8d8d8); }
+.exp-sym.exp-float-sym { color: var(--ink-faint, #999); }
 .ret-gen .exp-term + .exp-term { margin-left: 7px; }

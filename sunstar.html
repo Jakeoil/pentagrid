@@ -25,38 +25,40 @@
             cursor: ns-resize;
             user-select: none;
         }
-        .line-row:hover { background: #f0f0f0; }
-        .line-row.active { border-color: #888; background: #f6f6f6; }
+        .line-row:hover { background: var(--hover); }
+        .line-row.active { border-color: var(--ink-faint); background: #f6f6f6; }
         .line-row.free { opacity: 0.55; cursor: default; }
         .line-swatch { width: 12px; height: 12px; border-radius: 2px; border: 1px solid #aaa; }
         .line-name { font-family: "Times New Roman", serif; font-style: italic; font-size: 15px; width: 20px; }
         .line-val { font-family: monospace; font-size: 13px; width: 46px; text-align: right; }
-        .line-tag { font-size: 11px; color: #999; width: 40px; }
+        .line-tag { font-size: 11px; color: var(--ink-faint); width: 40px; }
         .verdict {
             font-size: 15px;
             font-weight: bold;
             padding: 7px 12px;
             border-radius: 4px;
-            border: 1px solid #ddd;
-            background: #fafafa;
+            border: 1px solid var(--rule);
+            background: var(--bg);
         }
+        /* Colored badges, and they keep their own tint on both grounds —
+           the text is tuned to the pale ground it sits on. */
         .verdict.sun  { background: #eef0fc; border-color: #9292e3; color: #3b3b8f; }
         .verdict.star { background: #fdf6e6; border-color: #d4a017; color: #7a5c00; }
         .cap-row { font-size: 11px; color: var(--ink-faint); min-width: 11em; }
         .verdict.deca { background: #fdeaea; border-color: #e63946; color: #8f1f28; }
-        .verdict.none { color: #777; }
+        .verdict.none { color: var(--ink-faint); }
         .caps button {
             font: inherit;
             font-size: 13px;
             padding: 5px 11px;
             margin-right: 6px;
-            border: 1px solid #ccc;
-            background: #fff;
+            border: 1px solid var(--rule);
+            background: var(--panel);
             border-radius: 4px;
             cursor: pointer;
         }
-        .caps button:hover { background: #eee; }
-        .sum-read { font-family: monospace; font-size: 13px; color: #666; margin-left: 4px; }
+        .caps button:hover { background: var(--hover); }
+        .sum-read { font-family: monospace; font-size: 13px; color: var(--ink-soft); margin-left: 4px; }
     </style>
 </head>
 <body>

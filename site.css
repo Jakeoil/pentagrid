@@ -329,7 +329,7 @@ button.preset.not-penrose::after { content: " *"; color: #e0894f; }
     border: 1px solid var(--rule); border-radius: 2px; padding: 0 3px;
     background: var(--panel); color: var(--ink); cursor: ns-resize;
 }
-.pct-box:hover { background: #eef7f2; border-color: #7a9; }
+.pct-box:hover { background: var(--hover); border-color: #7a9; }
 .pct-box:focus-visible { outline: 2px solid #6a8; outline-offset: 1px; }
 .system-fold summary { cursor: pointer; }
 

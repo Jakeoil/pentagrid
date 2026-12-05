@@ -148,3 +148,46 @@ test("every page boots the theme before it paints", () => {
                   `${f} has no theme tokens`);
     }
 });
+
+test("no themed surface keeps a hard-coded light ground", () => {
+    // Jake, after the first dark build: "Most glaring problem in dark mode are
+    // buttons that are solid white instead of dark with text." They were all
+    // one class — .ret-bump, the reticulum's button, which is recenter, copy
+    // setup, copy link, image, presets and settings at once — plus method's
+    // own step-nav. The lib stylesheets had never been touched at all.
+    const files = ["site.css", "site-tokens.css", "lib/css/reticulum.css",
+                   "lib/css/panel.css", "lib/css/loupe.css",
+                   "method.html", "sunstar.html", "index.html"];
+    // Two deliberate exceptions, both recorded where they live: a control that
+    // is dark on a light page already suits a dark one, and a colored badge
+    // carries its own tint.
+    const ALLOWED = [/#2a2a2e/, /#36363c/, /#ddd/, /#444/, /#666/, /#8a8a8a/,
+                     /\.verdict/, /button\.preset/, /#e63946/, /#457b9d/,
+                     /#9b5de5/, /#d4a017/, /#2a9d8f/];
+    const bad = [];
+    for (const f of files) {
+        readFileSync(f, "utf8").split("\n").forEach((line, i) => {
+            if (!/background:\s*#(f|e)[0-9a-f]{2,5}\b/i.test(line)) return;
+            if (line.includes("var(--")) return;
+            if (ALLOWED.some((re) => re.test(line))) return;
+            bad.push(`${f}:${i + 1} ${line.trim()}`);
+        });
+    }
+    assert.deepEqual(bad, [],
+                     "a light background that the theme cannot reach:\n  "
+                     + bad.join("\n  "));
+});
+
+test("the lib stylesheets degrade for a consumer who has no tokens", () => {
+    // site.css IMPORTS these rather than copying them, so they ship to anyone
+    // using lib/. A consumer who never defined --panel must look exactly as
+    // they did before, which is what the fallback is for.
+    for (const f of ["lib/css/reticulum.css", "lib/css/panel.css",
+                     "lib/css/loupe.css"]) {
+        const src = readFileSync(f, "utf8");
+        for (const m of src.matchAll(/var\(--[a-z-]+([^)]*)\)/g)) {
+            assert.ok(m[1].trim().startsWith(","),
+                      `${f}: ${m[0]} has no fallback, so lib/ now needs our tokens`);
+        }
+    }
+});
