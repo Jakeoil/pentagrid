@@ -2531,7 +2531,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         const nyMax = Math.floor(vis.yMax);
 
         tc.strokeStyle = ink("#999");
-        tc.fillStyle = "#666";
+        tc.fillStyle = ink("#666");
         tc.lineWidth = 1;
         tc.font = "11px monospace";
         const tickLen = 5;

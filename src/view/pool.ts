@@ -70,6 +70,10 @@ export function drawIndexMark(
         ctx.fillStyle = "#fbfbf7";
         ctx.fill();
     }
-    ctx.fillStyle = "#111";
+    // The number. On a COLORED ball it sits on the `#fbfbf7` plate, which is
+    // part of the ball and does not move, so the text does not either. On a
+    // blank one it sits on the face — which reflects, so this must too, or
+    // the index is near-black on near-black. §19.
+    ctx.fillStyle = hue ? "#111" : ink("#111");
     ctx.fillText(label, x, y + dy);
 }

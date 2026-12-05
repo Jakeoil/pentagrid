@@ -110,7 +110,7 @@ export function createLoupe(opts: LoupeOptions): Loupe {
         const tw = ctx.measureText(foot).width;
         ctx.fillStyle = ink("rgba(255,255,255,0.88)");
         ctx.fillRect(3, size - 17, tw + 8, 15);
-        ctx.fillStyle = "#444";
+        ctx.fillStyle = ink("#444");
         ctx.fillText(foot, 7, size - 4);
 
         // The panel is useless unless you know you can move into it.
@@ -122,7 +122,7 @@ export function createLoupe(opts: LoupeOptions): Loupe {
             const hw = ctx.measureText(hint).width;
             ctx.fillStyle = ink("rgba(255,255,255,0.88)");
             ctx.fillRect(size / 2 - hw / 2 - 4, 3, hw + 8, 14);
-            ctx.fillStyle = "#888";
+            ctx.fillStyle = ink("#888");
             ctx.fillText(hint, size / 2, 5);
         }
     }

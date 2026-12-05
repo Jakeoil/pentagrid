@@ -191,3 +191,60 @@ test("the lib stylesheets degrade for a consumer who has no tokens", () => {
         }
     }
 });
+
+test("text keeps the contrast of whatever it is written on", async () => {
+    // Jake: "vertex numbers are not visible in dark mode." The index mark is
+    // `pool.ts`, shared by every page — a number on a white disc, or the same
+    // number on a colored ball. I had reflected the DISC and left the number,
+    // so it came out near-black on near-black.
+    //
+    // The rule the fix follows: text reflects with its own ground, and a
+    // ground that does not move takes text that does not move either.
+    const { makeStub } = await import("./domstub.mjs");
+    const { createPentagrid } = await import("../dist/view/pentagrid.js");
+    const host = (id) => {
+        const el = makeStub({
+            children: [], id,
+            getBoundingClientRect: () => ({ left: 0, top: 0, width: 600, height: 600 }),
+            getAttribute: () => null, getAttributeNames: () => [],
+        });
+        el.appendChild = (c) => { el.children.push(c); return c; };
+        return el;
+    };
+    let n = 0;
+    const marks = (theme, vertexMark) => {
+        globalThis.document.documentElement = { dataset: theme ? { theme } : {} };
+        const h = createPentagrid({
+            container: host("vm" + n), panel: host("vmp" + n++),
+            features: { penroseTiles: true, penroseVertices: true },
+        });
+        h.gamma.setLocked(-1);
+        h.gamma.setValues([0.0817, 0.3391, -0.2234, 0.1109, -0.3083]);
+        h.setTileStyle({ vertexMark });
+        h.redraw();
+        const svg = h.svg()[0].svg;
+        const at = svg.indexOf("penrose-vertices");
+        const body = at < 0 ? svg : svg.slice(at, svg.indexOf("</g>", at));
+        const one = (re) => [...new Set([...body.matchAll(re)].map((m) => m[1]))];
+        return { text: one(/<text[^>]*fill="([^"]*)"/g),
+                 fills: one(/fill="(#[0-9a-f]{3,6})"/g) };
+    };
+
+    // A number on a plain disc: both the disc and the number reflect, so the
+    // contrast between them survives.
+    const lightNum = marks(null, "numbers"), darkNum = marks("dark", "numbers");
+    assert.deepEqual(lightNum.text, ["#111"]);
+    assert.notDeepEqual(darkNum.text, ["#111"],
+                        "the vertex number is still near-black on a dark disc");
+    assert.ok(contrast(darkNum.text[0], darkNum.fills.find((c) => c !== darkNum.text[0])) > 8,
+              "the number and its disc are too close together on dark");
+
+    // A pool ball is an object: its white plate does not move, so neither does
+    // the number on it.
+    const lightPool = marks(null, "pool"), darkPool = marks("dark", "pool");
+    assert.deepEqual(darkPool.text, lightPool.text,
+                     "the number on a pool ball moved, but its plate did not");
+    assert.ok(darkPool.fills.includes("#fbfbf7"), "the ball's plate moved");
+
+    globalThis.document.documentElement = { dataset: {} };
+});
