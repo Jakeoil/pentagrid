@@ -11918,13 +11918,52 @@ unrelated systems, and it says what the second set of apexes means.
 
 #### What is not measured
 
-* **The spokes.** *"watching them diverge via the pentagonal spokes only
-  creates new rules of the area near the spokes."* Nothing here measures
-  distance-to-spoke, and the §5.-1c wall machinery is the place it would come
-  from.
 * **Islands of Penrose tiles.** Jake's term, and not yet pinned down — a patch
   all of whose vertices are in the seven is the obvious reading, and `veCensus`
   would find them, but it has not been asked.
+
+#### The spoke, measured — Jake's description is exact
+
+*"When we have a spoke, it's a line of necker cubes (skewbs) that will be
+reversed. The tiling on either side does not change."*
+
+Measured, and every clause of that holds. Moving **one** γ — one family of
+lines translating, which is the phason picture — through 0.05 of travel at
+radius 7 gives exactly **one** event:
+
+```
+15 tiles replaced, 15 returned
+they fall into 5 clusters of exactly 3        five hexagons, five skewbs
+thick/thin  5/10 before,  5/10 after          the census is untouched
+rms distance from their own best-fit line     0.426, against a unit tile
+the line runs at exactly 36.0°                a quasilattice direction
+```
+
+So the event really is **a line of skewbs reversing**, and nothing else in the
+patch moves. That is the strongest form of the conservatism measured above: it
+is not merely that few tiles change, it is that the ones that do are five
+hexagons strung along a line, and they swap their readings without altering
+what the patch is made of.
+
+**Symmetric mode hides this**, which is worth knowing given the clock is the
+instrument. There all five families translate at once, several spokes fire
+together, and the changed set is spread over the whole patch — rms 4 to 6
+rather than 0.4, and 36 events in a sweep rather than one at a time. To *see*
+a spoke, move one γ.
+
+Not chased: the spoke came out at 36°, which is perpendicular to v₃, while the
+family that moved was 0. Whether that is a rule, a duality, or this event's
+accident is unmeasured.
+
+#### The far-off goal, written down
+
+*"I want to see what we should replace the reversed necker sqewbs with."*
+Nothing built, and Jake calls it far off. What exists to build on: §5.-1c's
+`walls.ts` already names a wall's two completions and measured that **a wall
+leaves K113 + K122** — one thin skewb and one thick — so the objects are
+identified and the orbit is known. What is missing is a dressing for a
+reversed one: the tiling either side can follow whatever coloring rule is in
+force, including pentaplex, and only the spoke needs something new.
 
 <sub>[&uarr; contents](#contents)</sub>
 
