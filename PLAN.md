@@ -252,7 +252,7 @@ The hand-written one listed eight of nineteen sections for months.
 
 </details>
 
-<details><summary><a href="#17-linked-penrose-tilings--five-friends-jake-2026-11-28--planned">17. Linked Penrose tilings — five friends (Jake, 2026-11-28) — PLANNED</a> &mdash; 23 sections</summary>
+<details><summary><a href="#17-linked-penrose-tilings--five-friends-jake-2026-11-28--planned">17. Linked Penrose tilings — five friends (Jake, 2026-11-28) — PLANNED</a> &mdash; 24 sections</summary>
 
 - [17.1 The five friends are Σγ = 0, 1, 2, 3, 4 — MEASURED](#171-the-five-friends-are-σγ--0-1-2-3-4--measured)
 - [17.2 The five singular representatives, and the cartwheel problem](#172-the-five-singular-representatives-and-the-cartwheel-problem)
@@ -273,6 +273,7 @@ The hand-written one listed eight of nineteen sections for months.
 - [17.14 FOR DISCUSSION — the 1–2 and 3–4 lines, and a four-level gamut (Jake, 2026-12-04)](#1714-for-discussion--the-12-and-34-lines-and-a-four-level-gamut-jake-2026-12-04)
 - [17.15 Three friend palettes, and a derived swing — BUILT 2026-12-04](#1715-three-friend-palettes-and-a-derived-swing--built-2026-12-04)
 - [17.16 The dots on their own switch (Jake, 2026-12-06)](#1716-the-dots-on-their-own-switch-jake-2026-12-06)
+- [17.17 Coloring off the class: the measurements to build on (Jake, 2026-12-06)](#1717-coloring-off-the-class-the-measurements-to-build-on-jake-2026-12-06)
 - [17.4 Open](#174-open)
 - [17.6 The three progressions, and what inflation actually does (Jake, 2026-11-30)](#176-the-three-progressions-and-what-inflation-actually-does-jake-2026-11-30)
 - [17.5a Two questions about the friends, measured (Jake, 2026-12-03)](#175a-two-questions-about-the-friends-measured-jake-2026-12-03)
@@ -11802,6 +11803,128 @@ Also measured, and it closes a guess: **two doubles never oppose each other.**
 A double points into its tile's extreme corner, and two tiles cannot both
 claim the edge's two ends. So *"double ticks in each direction"* does not
 arise; the opposing pairs are single against single, or single against double.
+
+<sub>[&uarr; contents](#contents)</sub>
+
+### 17.17 Coloring off the class: the measurements to build on (Jake, 2026-12-06)
+
+Jake: *"I am hoping to create coloring rules for the off penrose tilings…
+Thin and thick rhombs already make nice patterns. I'm looking for something
+more."* Three threads, all of them measurable, and measuring them changed two.
+
+#### The Penrose clock
+
+His main instrument: symmetric mode, the five γ equal and floating, the sum
+pushed 000 → 999 and round again. *"it does it 5 times. At each zero… we get
+the deca singularity, sun sun' star' star."* That is §18.3's cycle walked
+continuously — the uniform γ from 0 to 1 takes Σγ from 0 to 5, and 200/400/
+600/800 are the four Penrose friends with the deca at 000.
+
+**His "the local changes are *very* conservative" is right, and harder than he
+put it.** Sweeping that γ in 500 steps over a patch of ~234 tiles:
+
+```
+tiles replaced per step    mean 2.8    median 0    max 118
+steps that changed nothing     474 of 500
+```
+
+**Nineteen steps in twenty do nothing at all.** The tiling is piecewise
+constant in γ: it sits still, then reconfigures. Which is the case for a
+snap-to-event control stated numerically, and the max — 118 tiles, half the
+patch, at Σγ = 1.39 and *not* at an integer — says the big events are not the
+Penrose moments.
+
+Over the clock at radius 10, **all sixteen vertex environments appear**, split
+exactly:
+
+```
+at the Penrose moments   D J K Q S T V       de Bruijn's seven, and only these
+off-class only           L M R U W X Y Z *   the other nine
+```
+
+#### Each LI class has its own distribution — confirmed, with the numbers
+
+Jake: *"I've read that statisticly, LI classes each have their own
+distribution of vertices."* It is so. Percent of complete stars, radius 16:
+
+```
+class          D     Q     K     L     M     J     R     S     T     U     V
+0 (Penrose) 37.9  15.3   8.9    .     .   23.5    .    5.6   3.5    .    5.3
+1/8         28.2  15.4   9.1   9.6   8.2  14.8   0.3   6.1   3.6   0.3   3.6
+1/5         24.7  15.4   8.3  13.1  11.5  11.4   1.3   7.1   2.7   0.5   3.1
+1/4         22.5  16.4   7.8  15.5  12.0   9.6   1.7   8.2   2.1   0.5   1.3
+1/3         20.3  17.2   7.1  17.8  12.3   8.2   2.8   9.4   1.1   0.8   0.1
+2/5         19.8  17.8   6.4  18.2  11.8   8.0   3.7  10.3    .    0.9    .
+1/2         18.7  17.4   8.3  19.4  12.0   6.7   3.3   9.6    .    2.1    .
+```
+
+The Penrose row is the check that the method is sound: measured against the
+known φ⁻ᵏ densities it agrees to within 0.7% — D 37.90 vs 38.20, J 23.54 vs
+23.61, T 3.46 vs 3.44.
+
+Read down the columns and the rules are already there:
+
+* **L and M are the off-class markers.** Exactly zero on the class, ~9% and 8%
+  immediately at 1/8, rising to 19% and 12%. Nothing else is so clean a
+  Penrose/not test, and together they are a fifth to a third of all vertices
+  off the class. **This is the coloring rule to try first.**
+* **T and V die out.** 3.5% and 5.3% on the class, gone entirely by 2/5.
+  Their absence is as informative as L and M's presence.
+* **D and J collapse together**, 61.4% of vertices on the class down to 25.4%
+  at 1/2 — the largest single signal, and the reason an off-class tiling looks
+  different before you name anything.
+* **Q is nearly flat** at 15–18% across the whole range, and so is useless as a
+  discriminator and useful as a ground.
+
+#### The 3–4 terraces are the 2–3 terraces of the mirror class — MEASURED
+
+Jake: *"there is a relation here to the terraces of the linked friends project
+and potential teraces of the other LI classes. 2-3 teracesses and 3-4
+teracesses (and thier respective apexes)."*
+
+There is, and it is tighter than a relation. §17.5a measured that off the class
+the window is **five** levels and the edges come in two kinds in equal numbers.
+So there are two terrace systems. But the window 1…5 has a reflection, s ↦ 6 −
+s, which fixes 3 and swaps 2 with 4 — so it **carries the 2–3 system onto the
+3–4 system**. That reflection is a symmetry of the tiling only when the class
+is its own mirror. Hence:
+
+> **the 3–4 terraces of class c are the 2–3 terraces of class −c.**
+
+Tested at three classes, edges and terrace-shape counts:
+
+```
+class 1/4  3-4   edges 437  terraces 135  {3:86, 4:32, 5:17}
+class 3/4  2-3   edges 435  terraces 131  {3:81, 4:34, 5:16}
+class 1/3  3-4   edges 467  terraces 150  {3:97, 4:34, 5:19}
+class 2/3  2-3   edges 473  terraces 149  {3:96, 4:35, 5:18}
+class 1/5  3-4   edges 410  terraces 119  {3:71, 4:31, 5:17}
+class 4/5  2-3   edges 405  terraces 117  {3:68, 4:36, 5:13}
+```
+
+And the converse: the only self-mirror classes are **0 and 1/2**, and at 1/2
+the two systems coincide as they must — 2–3 gives `{3:108, 4:34, 5:28}` and
+3–4 gives `{3:108, 4:32, 5:28}`.
+
+Class 0 is the exception that proves it: there the window is only **four**
+wide, the reflection is s ↦ 5 − s which fixes the 2–3 pair and sends 3–4 to
+1–2, so the 3–4 system is not the mirror of anything and degenerates — 304
+edges against 623, and it carries **squares** (degree-4 terraces), which the
+2–3 system on the class never does.
+
+So "2–3 and 3–4 terraces of one tiling" is really **one tiling wearing the
+terraces of two classes, c and −c**. Which is a better thing to color than two
+unrelated systems, and it says what the second set of apexes means.
+
+#### What is not measured
+
+* **The spokes.** *"watching them diverge via the pentagonal spokes only
+  creates new rules of the area near the spokes."* Nothing here measures
+  distance-to-spoke, and the §5.-1c wall machinery is the place it would come
+  from.
+* **Islands of Penrose tiles.** Jake's term, and not yet pinned down — a patch
+  all of whose vertices are in the seven is the obvious reading, and `veCensus`
+  would find them, but it has not been asked.
 
 <sub>[&uarr; contents](#contents)</sub>
 
