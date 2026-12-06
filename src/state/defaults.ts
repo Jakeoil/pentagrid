@@ -73,7 +73,8 @@ export const TILE_DEFAULTS: TileStyle = {
     decaDown: false, decaFifth: 0,
     bigRhombsFace: false, bigRhombsGrid: false,
     faceEdges: false, p1Palette: "classic",
-    boldEdges: false, arrowStyle: "plain", vertexMark: "dot", offPenrose: false,
+    boldEdges: false, arrowStyle: "plain", arrowDots: false,
+    vertexMark: "dot", offPenrose: false,
     // The outlines, one switch per de Bruijn index AS THE MARKS NUMBER IT:
     // 1 to 4 on a Penrose patch, 1 to 5 off it. All off, so the treatment is
     // inert until asked for, and an edge is drawn only when BOTH its endpoints

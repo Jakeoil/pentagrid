@@ -252,7 +252,7 @@ The hand-written one listed eight of nineteen sections for months.
 
 </details>
 
-<details><summary><a href="#17-linked-penrose-tilings--five-friends-jake-2026-11-28--planned">17. Linked Penrose tilings — five friends (Jake, 2026-11-28) — PLANNED</a> &mdash; 22 sections</summary>
+<details><summary><a href="#17-linked-penrose-tilings--five-friends-jake-2026-11-28--planned">17. Linked Penrose tilings — five friends (Jake, 2026-11-28) — PLANNED</a> &mdash; 23 sections</summary>
 
 - [17.1 The five friends are Σγ = 0, 1, 2, 3, 4 — MEASURED](#171-the-five-friends-are-σγ--0-1-2-3-4--measured)
 - [17.2 The five singular representatives, and the cartwheel problem](#172-the-five-singular-representatives-and-the-cartwheel-problem)
@@ -272,6 +272,7 @@ The hand-written one listed eight of nineteen sections for months.
 - [17.13 The terraces: shading them, and naming them (Jake, 2026-12-04)](#1713-the-terraces-shading-them-and-naming-them-jake-2026-12-04)
 - [17.14 FOR DISCUSSION — the 1–2 and 3–4 lines, and a four-level gamut (Jake, 2026-12-04)](#1714-for-discussion--the-12-and-34-lines-and-a-four-level-gamut-jake-2026-12-04)
 - [17.15 Three friend palettes, and a derived swing — BUILT 2026-12-04](#1715-three-friend-palettes-and-a-derived-swing--built-2026-12-04)
+- [17.16 The dots on their own switch (Jake, 2026-12-06)](#1716-the-dots-on-their-own-switch-jake-2026-12-06)
 - [17.4 Open](#174-open)
 - [17.6 The three progressions, and what inflation actually does (Jake, 2026-11-30)](#176-the-three-progressions-and-what-inflation-actually-does-jake-2026-11-30)
 - [17.5a Two questions about the friends, measured (Jake, 2026-12-03)](#175a-two-questions-about-the-friends-measured-jake-2026-12-03)
@@ -11712,6 +11713,95 @@ five rings, linked in a chain, each a solid of revolution with a hard specular
 highlight. Worth noting what it implies that the 2D figure does not — a
 material (gloss, not flat fill), a light, and a dark ground. Filed against
 §17.3 rather than acted on.
+
+<sub>[&uarr; contents](#contents)</sub>
+
+### 17.16 The dots on their own switch (Jake, 2026-12-06)
+
+Jake: *"When working off penrose, often the index arrows are different for two
+adjacent tiles."* True, and measured — over the interior edges of a patch, the
+two tiles disagree about up to a fifth of them off the class and never on it:
+
+```
+class        shared edges   agree        disagree about
+0 (Penrose)       623        623  100%     —
+1/4               601        555   92%     direction, 46
+1/3               586        523   89%     direction, 63
+1/2               529        435   82%     direction, 94
+```
+
+Always about **direction**, never about single versus double. On the Penrose
+class the two readings coincide, so the shared midpoint is free and nobody
+notices; off it two contradictory arrows land on one point.
+
+#### What was built, and it is small
+
+**`arrowDots`** — de Bruijn's dots on their own checkbox, beside the arrows
+dropdown, instead of being one of its three alternatives. Nothing else.
+
+That is Jake's own call after two attempts at something larger: *"I think we
+should stop. Just make it so I can turn on the dots independently of the
+arrows. Then I'll know everything I need… The dot's, together with the arrows,
+will tell me everything I need to know."*
+
+He is right, and the reason is worth keeping. `drawArrowDots` draws **one dot
+per reading** from `dressingReadings` — so **one dot is a true AR tile**, its
+reading forced, and **two dots is an ambiguous one**, both drawn at half
+strength. The dots and the arrows answer different questions:
+
+> the arrows say what a tile read; the dots say whether it had a choice.
+
+The dropdown could only ever show one of them. Measured:
+
+```
+                tiles    one dot   two dots
+Penrose          246       246         0
+class 1/4        245        84       161
+class 1/3        246        73       173
+class 1/2        243        53       190
+```
+
+#### The two attempts that were reverted, and why they are recorded
+
+Both were built and both thrown away — unpushed, so cleanly.
+
+1. **Arrows pulled off the edge toward the tile's centroid.** Jake: *"No half
+   arrows at the midpoints of the tiles."* The flaw is geometric and worth
+   knowing: for a rhombus the vector from an edge midpoint to the centroid is
+   **parallel to the other pair of edges**, not perpendicular to that edge. So
+   on a thin rhomb the marks slid sideways instead of stepping off the line,
+   and stopped reading as annotations of that edge at all.
+2. **One chevron per tile at its extreme corner.** Defensible — a tile's whole
+   reading really is the single bit `extremeCorner` returns — but it moves the
+   mark away from the edge, which is where the comparison between two tiles
+   happens.
+
+What a third attempt would have been, from Jake's description: the same tick
+marks **offset perpendicular** into the tile that claims them, so the two
+readings of a shared edge sit either side of the line. The room is there — a
+thin rhomb’s center is 0.294 from its own edge, so 0.10 off the line leaves
+0.20 between the two sides. Not built.
+
+#### A measurement worth keeping for §17.5
+
+Taking a *good side* to mean one tile is a true AR and its neighbor is not:
+
+```
+shared edges      both true AR    one good side    both ambiguous
+Penrose               449               0                0
+class 1/4              78             151              220
+class 1/3              65             137              249
+class 1/2              50              99              297
+```
+
+At class ¼ that is the **commonest** case. With the dots on it is visible
+directly — one dot facing two across an edge — which is what the pair of
+switches buys.
+
+Also measured, and it closes a guess: **two doubles never oppose each other.**
+A double points into its tile's extreme corner, and two tiles cannot both
+claim the edge's two ends. So *"double ticks in each direction"* does not
+arise; the opposing pairs are single against single, or single against double.
 
 <sub>[&uarr; contents](#contents)</sub>
 

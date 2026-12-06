@@ -478,6 +478,21 @@ export interface TileStyle {
      */
     arrowStyle: "plain" | "colored" | "dots";
     /**
+     * De Bruijn's dots, on their own switch — PLAN §17.16.
+     *
+     * They are one of `arrowStyle`'s three renderings too, but that is a
+     * choice of ONE, and the dots answer a different question from the
+     * arrows: a dot per reading, so one dot is a true AR tile and two is an
+     * ambiguous one. Off the Penrose class that is most of the patch —
+     * measured, 190 of 243 tiles at Σγ = ½ carry two.
+     *
+     * Jake, 2026-12-06: *"Just make it so I can turn on the dots
+     * independently of the arrows… The dot's, together with the arrows, will
+     * tell me everything I need to know."* Which is the whole feature: the
+     * arrows say what a tile reads, the dots say whether it had a choice.
+     */
+    arrowDots: boolean;
+    /**
      * What marks a Penrose vertex, once per vertex, in place of the dot:
      * `dot`, the red dot; `numbers`, the de Bruijn index in a white disc; or
      * `pool`, the same number on a ball whose COLOR is that index — 1 yellow,
@@ -1937,11 +1952,19 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
     });
     stack.add({
         id: "penrose-decor", label: "Arcs", z: PENROSE_Z_FRONT + 2, group: "Penrose",
-        visible: () => features.penroseDecor || features.arrows,
+        visible: () => features.penroseDecor || features.arrows
+            || tileStyle.arrowDots,
         draw: (c) => {
             const laid = currentRhombs().filter((r) => !isStacked(r));
             if (features.penroseDecor) drawPenroseDecor(c.ctx, laid, c.cx, c.cy);
             if (features.arrows) drawArrows(c.ctx, laid, c.cx, c.cy);
+            // Independently of the arrows, and of whether they are drawn at
+            // all — `arrowStyle: "dots"` already draws them, so that case is
+            // left to it rather than drawn twice.
+            if (tileStyle.arrowDots
+                && !(features.arrows && tileStyle.arrowStyle === "dots")) {
+                drawDotsPass(c.ctx, laid, c.cx, c.cy);
+            }
         },
     });
     stack.add({
@@ -2820,6 +2843,16 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
      * Only on a Penrose patch — with five index levels the rule has no meaning
      * and nothing is drawn, the same silence as the rhomb groups.
      */
+    /** The dots alone, with the index range they are placed by. */
+    function drawDotsPass(
+        tc: CanvasRenderingContext2D, rhombs: Rhomb[], cx: number, cy: number,
+    ) {
+        const { lo } = indexRange();
+        const levels = dressingLevels();
+        if (levels === null) return;
+        drawArrowDots(tc, rhombs, cx, cy, lo, levels);
+    }
+
     function drawArrows(
         tc: CanvasRenderingContext2D, rhombs: Rhomb[], cx: number, cy: number,
     ) {
@@ -6897,6 +6930,23 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                 });
                 edgeRow.appendChild(arrows);
                 panelSyncs.push(syncArrows);
+
+                // And the dots on their own switch, beside the dropdown — the
+                // dropdown picks ONE rendering, and the dots answer a
+                // different question from the arrows. §17.16.
+                const dotsBox = checkbox(edgeRow, "dots", tileStyle.arrowDots, (v) => {
+                    tileStyle.arrowDots = v;
+                    syncPanel();
+                    draw();
+                });
+                dotsBox.title = "De Bruijn's dots, independently of the arrows: one "
+                    + "beside each vertex an arrow points into. ONE dot is a true AR "
+                    + "tile — its reading is forced; TWO means the tile is ambiguous "
+                    + "and both readings are drawn at half strength. On the Penrose "
+                    + "class every tile has one. Off it most have two — 190 of 243 at "
+                    + "Σγ = ½ — so the dots say which tiles had a choice while the "
+                    + "arrows say what they chose.";
+                panelSyncs.push(() => { dotsBox.checked = tileStyle.arrowDots; });
             }
 
             // The superposed tiles inside a 2k-gon: its own row, since a
