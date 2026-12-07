@@ -459,11 +459,62 @@ export function mountReticulum(
     const n = set.values().length;
     const partner = (j: number) => (n - j) % n;
 
+    /**
+     * Which way a drag on axis j moves the whole γ vector — dγ/dt.
+     *
+     * The snap solver needs this and cannot work it out: which offsets follow a
+     * dragged one is this file's business, decided by the mode and the lock,
+     * and `geometry/gamma.ts` only ever sees the vector that comes out.
+     *
+     * Null means "do not snap this move". Symmetric mode is the case: all n
+     * offsets move together in whole steps between the settings that keep the
+     * class, so there is no continuous path to solve along.
+     *
+     * Note what falls out for free. With the total held the direction sums to
+     * zero — one axis up, the absorber down — so Σγ does not move and the snap
+     * cannot leave the LI class. Jake: *"If we are staying in LI class 0."*
+     * With Σγ floating it does drift, which is what releasing the total means.
+     */
+    function dragDir(j: number): number[] | null {
+        if (symmetric) return null;
+        const dir = new Array(n).fill(0);
+        dir[j] = 1;
+        if (mirror) {
+            if (j === 0) return null;              // the float; inert
+            const p = partner(j);
+            if (p !== j) dir[p] = 1;
+            dir[0] = p !== j ? -2 : -1;            // γ0 holds the total for both
+            return dir;
+        }
+        const locked = set.getLocked();
+        if (locked >= 0 && locked !== j) dir[locked] = -1;
+        return dir;
+    }
+
+    /**
+     * The dragged value, pulled onto the nearest singularity when snapping is on.
+     *
+     * The proposal is formed first and the solve runs from THERE, not from where
+     * γ is now: a drag that has just stepped off a crossing is then pulled back
+     * onto it, which is what makes it a detent rather than a one-way door.
+     */
+    function snapped(j: number, v: number): number {
+        const dir = dragDir(j);
+        if (!dir) return v;
+        const cur = set.values();
+        const d = v - (cur[j] ?? 0);
+        const t = set.snapAlong(cur.map((g, k) => g + d * dir[k]), dir);
+        return t === null ? v : v + t * dir[j];
+    }
+
     const ret = createReticulum({
         count: n,
         directions: set.model.directions as readonly (readonly [number, number])[],
         colors: opts.colors,
-        onChange: (j, v) => {
+        onChange: (j, raw, how) => {
+            // A notch is a deliberate step onto a round offset; only a drag is
+            // the continuous sweep the snap is for.
+            const v = how === "drag" ? snapped(j, raw) : raw;
             if (symmetric) {
                 const c = set.values()[j] ?? 0;
                 // Floating, γ goes wherever it is dragged and Σγ follows it.
@@ -558,6 +609,28 @@ export function mountReticulum(
     mirrorBox.appendChild(mirrorInput);
     mirrorBox.appendChild(document.createTextNode(" mirror"));
     tools.appendChild(mirrorBox);
+
+    /**
+     * Snap to singularity — PLAN §20. Jake: *"a setting on the reticulum that
+     * would jump to that setting while moving, and show the singularities in
+     * the current manner (usually just pink hexagons)."*
+     *
+     * A way of dragging rather than a property of the offsets, so it is not
+     * persisted — like which axis is selected, and like symmetric and mirror
+     * above. A page comes up with it off.
+     */
+    const snapBox = document.createElement("label");
+    snapBox.className = "ret-check";
+    const snapInput = document.createElement("input");
+    snapInput.type = "checkbox";
+    snapInput.title = "Dragging an offset lands on the nearest concurrency in "
+        + "view instead of passing through it — a tour of the singularities, "
+        + "shown the usual way. With the total held the class does not move. "
+        + "Wheel notches are left alone.";
+    snapInput.addEventListener("change", () => set.setSnapping(snapInput.checked));
+    snapBox.appendChild(snapInput);
+    snapBox.appendChild(document.createTextNode(" snap"));
+    tools.appendChild(snapBox);
 
     // The presets, behind a button: a popup of the caps and the singularity
     // catalog. Jake's list and order. A preset is the whole phase vector, so it

@@ -204,8 +204,42 @@ export interface GammaSet {
      */
     isUniform: () => boolean;
 
+    /**
+     * Snap to singularity — PLAN §20. Jake: *"can we put the snap to
+     * singularity in the reticulum?"*
+     *
+     * Off by default, and not persisted: it is a way of dragging, like which
+     * axis is selected, rather than a property of the offsets.
+     */
+    setSnapping: (on: boolean) => void;
+    snapping: () => boolean;
+    /**
+     * Install the solver. The set owns the grid but not the WINDOW, and the
+     * window is not optional — the roots are dense, so without a bound on
+     * which lines count there is always one arbitrarily close and a drag would
+     * seize. The view has the window, so the view hands this in; nothing here
+     * learns about canvases in exchange.
+     */
+    setSnapProvider: (fn: SnapProvider | null) => void;
+    /**
+     * How far along `dir` the nearest singularity lies, from the proposed
+     * `gamma`. Null when nothing is in reach, when snapping is off, or when no
+     * provider has been installed — in all three cases the caller leaves the
+     * value where the drag put it.
+     */
+    snapAlong: (gamma: readonly number[], dir: readonly number[]) => number | null;
+
     onChange: (cb: () => void) => void;
 }
+
+/**
+ * Where the nearest concurrency lies along a straight path through γ-space.
+ *
+ * The path is γ + t·dir and the answer is t. Signed: a drag that has just
+ * passed a crossing is pulled back to it.
+ */
+export type SnapProvider =
+    (gamma: readonly number[], dir: readonly number[]) => number | null;
 
 const SUB = "₀₁₂₃₄₅₆₇₈₉";
 const sub = (k: number) => String(k).split("").map((d) => SUB[+d]).join("");
@@ -319,6 +353,8 @@ export function createGammaSet(options: GammaSetOptions = {}): GammaSet {
     let symmetry = options.symmetry ?? true;
     let guard = options.guard ?? true;
     let didNudge = false;
+    let snapping = false;
+    let snapProvider: SnapProvider | null = null;
     /** Hills for dales: the lift read as 5 − s. A convention, carried. §17.9. */
     let heightFlip = false;
     // Whether the offsets are all equal — Lutfalla's Gn(r). Tracked rather than
@@ -513,6 +549,17 @@ export function createGammaSet(options: GammaSetOptions = {}): GammaSet {
         getSymmetry: () => symmetry,
         setGuard: (on) => { guard = on; settle(); },
         getGuard: () => guard,
+        setSnapping: (on) => {
+            if (on === snapping) return;
+            snapping = on;
+            // The view's concurrency tolerance depends on this, so a redraw is
+            // owed even though no offset moved: turning it on must light the
+            // singularity you are already parked on.
+            for (const cb of listeners) cb();
+        },
+        snapping: () => snapping,
+        setSnapProvider: (fn) => { snapProvider = fn; },
+        snapAlong: (g, dir) => (snapping && snapProvider ? snapProvider(g, dir) : null),
         setHeightFlip: (on) => {
             if (on === heightFlip) return;
             heightFlip = on;

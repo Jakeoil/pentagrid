@@ -6,7 +6,7 @@ import {
     solveIntersection as geoSolveIntersection, segmentAt, nearestLine, dualVertex,
 } from "../geometry/pentagrid.js";
 import type { GridSegment } from "../geometry/pentagrid.js";
-import { scanRegions } from "../geometry/regularity.js";
+import { nearestConcurrency, scanRegions } from "../geometry/regularity.js";
 import { resolveConcurrency, describeResolution } from "../geometry/resolve.js";
 import { findClusters, CLUSTER_FILL, p1Pentagons as geoP1, P1_FILL, P1_STAR, P1_PATRIOTIC } from "../geometry/clusters.js";
 import { afterimage } from "./afterimage.js";
@@ -1135,14 +1135,19 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         // tiling rect, which since registration became permanent meant scanning 6.25x
         // the area and counting regions that are not on screen toward the meter.
         const rect = gridVisibleRect();
+        const snap = gammaSet.snapping();
         const key = [
             gammaSet.exact().join(","), String(gammaSet.getSymmetry()), scale.toFixed(6),
             rect.xMin.toFixed(4), rect.xMax.toFixed(4), rect.yMin.toFixed(4), rect.yMax.toFixed(4),
+            // In the key because it changes the verdict, not just the picture:
+            // the same γ reports concurrencies under snap and none without.
+            String(snap),
         ].join("|");
         if (key === scanKey) return;
         const found = scanRegions(model, rect, {
             candidate: CANDIDATE_PX,
-            concurrentTol: CONCURRENT_TOL,
+            concurrentTol: snap ? SNAP_TOL : CONCURRENT_TOL,
+            ...(snap ? { cluster: SNAP_CLUSTER } : {}),
             scale,
         });
         smallRegions = found.small;
@@ -1151,6 +1156,23 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         stackedCache = null;
         scanKey = key;
     }
+
+    /**
+     * Snap to singularity: the set asks, and this answers — PLAN §20.
+     *
+     * The solve lives in `geometry/regularity.ts` and the mode lives on the γ
+     * set; what only the view has is the visible rect, which is the bound that
+     * makes the question answerable at all. So the provider is installed from
+     * here, closing over the rect, and `geometry/gamma.ts` stays DOM-free.
+     *
+     * The GRID rect, like the scan: the concurrencies are crossings of
+     * gridlines, and a target outside the window would snap γ to a singularity
+     * with nothing on screen to show for it.
+     */
+    gammaSet.setSnapProvider((g, dir) => {
+        const hit = nearestConcurrency(model, g, dir, gridVisibleRect());
+        return hit ? hit.t : null;
+    });
 
     // Narration and its presets are the page's, not this file's.
 
@@ -2081,6 +2103,31 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
     // Below this an inradius is not a small triangle, it is a concurrency. In math
     // units, not pixels: no zoom level makes a degenerate region hoverable.
     const CONCURRENT_TOL = 1e-9;
+    /**
+     * The same question, asked of a SNAPPED γ — PLAN §20.
+     *
+     * Snapping solves for the concurrency exactly and then cannot store the
+     * answer: the root lies in Q(φ), and γ is carried as rationals over 30000
+     * on purpose, because that is what lets `singularTriples` decide regularity
+     * rather than test it. Rounding to the nearest representable offset leaves
+     * the three lines up to 1/(2·30000) ≈ 1.7e-5 apart, which 1e-9 reads as a
+     * tiny triangle and not a crossing — so the pink hexagon never appeared.
+     *
+     * While snapping is on the tolerance is loosened to cover that residual.
+     * Measured, not guessed: over 300 random snaps every one is reported at
+     * 1e-4, and the price is that about 3% of UNSNAPPED positions also report
+     * one — which is honest, since those regions really are under 1e-4, and is
+     * only ever paid while you have asked to be shown near-concurrencies.
+     *
+     * The family census needs its own, looser figure. `cluster` decides which
+     * families pass through a reported point, and on a sliver the perpendicular
+     * miss runs a small multiple of the inradius, so at 1e-4 a few points came
+     * back naming two families — which `resolveConcurrency` would build a rhomb
+     * from instead of a 2k-gon. 3x clears it: 0 of 2507 under-counted, where 1x
+     * gave 3 and 2x, by merging more points onto one representative, gave 24.
+     */
+    const SNAP_TOL = 1e-4;
+    const SNAP_CLUSTER = 3 * SNAP_TOL;
 
     let smallRegions: SmallRegion[] = [];
     let concurrencies: Concurrency[] = [];

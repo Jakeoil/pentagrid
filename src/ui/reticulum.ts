@@ -69,7 +69,13 @@ export interface ReticulumOptions {
     colors: readonly string[];
     wheelStep?: number;
     wheelFine?: number;
-    onChange: (index: number, value: number) => void;
+    /**
+     * A move. `how` says whether it arrived by dragging or by a wheel notch:
+     * a notch is a deliberate step onto a round value and a drag is
+     * continuous, so a host that bends values — the singularity snap — must
+     * be able to leave the notch alone. The view does not interpret it.
+     */
+    onChange: (index: number, value: number, how: "drag" | "notch") => void;
     onSelect?: (index: number) => void;
     /** The user asked for a different dependent offset by clicking its label. */
     onLock?: (index: number) => void;
@@ -324,10 +330,10 @@ export function createReticulum(opts: ReticulumOptions): Reticulum {
 
     const target = (p: [number, number]) => (selected >= 0 ? selected : nearest(p));
 
-    function drive(j: number, delta: number) {
+    function drive(j: number, delta: number, how: "drag" | "notch") {
         if (j < 0 || refuses(j) || delta === 0) return;
         // Unwrapped: the state runs on, only the picture wraps.
-        opts.onChange(j, current[j] + delta);
+        opts.onChange(j, current[j] + delta, how);
     }
 
     const gate = makeNotchGate();
@@ -344,10 +350,10 @@ export function createReticulum(opts: ReticulumOptions): Reticulum {
         if (Math.abs(d) === step) {
             // Coarse: land on the next multiple of the step, not current + step.
             const cur = current[j] ?? 0;
-            drive(j, snapStep(cur, step, d) - cur);
+            drive(j, snapStep(cur, step, d) - cur, "notch");
             return;
         }
-        drive(j, d);
+        drive(j, d, "notch");
     }, { passive: false });
 
     hit.addEventListener("pointerdown", (ev) => {
@@ -369,7 +375,7 @@ export function createReticulum(opts: ReticulumOptions): Reticulum {
             // runs against gamma — so dragging it along +v LOWERS gamma. The sign
             // is what keeps the line under the finger.
             const along = (p[0] - dragFrom[0]) * ux + (p[1] - dragFrom[1]) * uy;
-            drive(dragging, -along / (2 * A));
+            drive(dragging, -along / (2 * A), "drag");
             dragFrom = p;
             return;
         }
