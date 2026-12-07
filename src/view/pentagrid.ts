@@ -2205,31 +2205,54 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
     function stackedCrossings(): Set<string> {
         if (stackedCache) return stackedCache;
         const tol = coincidenceTol();
-        const rhombs = currentRhombs();
-        const key = (r: Rhomb) => `${r.x0.toFixed(6)},${r.y0.toFixed(6)}`;
-        const cell = (v: number) => Math.round(v / tol);
-        const buckets = new Map<string, Rhomb[]>();
-        for (const r of rhombs) {
-            const b = `${cell(r.x0)},${cell(r.y0)}`;
-            const at = buckets.get(b);
-            if (at) at.push(r); else buckets.set(b, [r]);
-        }
+        // FROM THE REPORTED CONCURRENCIES, not from re-clustering the rhombs
+        // — PLAN §20.12.
+        //
+        // A rhomb is suppressed so that a 2k-gon can be drawn in its place, so
+        // the only honest test is whether there IS one: a rhomb is stacked iff
+        // its crossing is a concurrency the scan reported. Deriving it twice,
+        // once here by distance and once there by inradius, let the two
+        // disagree, and both ways of disagreeing are visible.
+        //
+        // Removing more than the 2k-gons cover leaves a HOLE — tiles gone and
+        // nothing drawn over them, so the ground shows through the tiling.
+        // Jake, 2026-12-07: *"There's a bug where the K-gons are not
+        // completely filled or drawn. black diagonals in some settings."*
+        // Measured at one snapped γ: ten hexagons, accounting for thirty
+        // rhombs, and fifty-two removed. The extra twenty-two were piles out
+        // in `collectRhombs`' padding — it works from the rect plus five lines
+        // each way so edge tiles come out whole — which the scan, working from
+        // the grid rect, never looked at.
+        //
+        // Removing fewer leaves the rhombs under the 2k-gon, which paints over
+        // them but does not take their edges or arcs with it. Clipping the
+        // clustering to the scanned rect produced exactly that at the rect's
+        // edge, where a concurrency is inside it and one of its three crossings
+        // is a hair outside.
+        //
+        // Reading the concurrencies closes both: every removal has a 2k-gon by
+        // construction, and a 2k-gon's own crossings are within ~5e-5 of it,
+        // far inside `tol`, so none is missed.
         const out = new Set<string>();
-        for (const r of rhombs) {
+        if (concurrencies.length === 0) { stackedCache = out; return out; }
+        const cell = (v: number) => Math.round(v / tol);
+        const index = new Map<string, Concurrency[]>();
+        for (const c of concurrencies) {
+            const k = `${cell(c.x)},${cell(c.y)}`;
+            const at = index.get(k);
+            if (at) at.push(c); else index.set(k, [c]);
+        }
+        for (const r of currentRhombs()) {
             const cx = cell(r.x0), cy = cell(r.y0);
-            let piled = false;
-            for (let dx = -1; dx <= 1 && !piled; dx++) {
-                for (let dy = -1; dy <= 1 && !piled; dy++) {
-                    for (const o of buckets.get(`${cx + dx},${cy + dy}`) ?? []) {
-                        if (o === r) continue;
-                        if (Math.hypot(o.x0 - r.x0, o.y0 - r.y0) <= tol) {
-                            piled = true;
-                            break;
-                        }
+            let on = false;
+            for (let dx = -1; dx <= 1 && !on; dx++) {
+                for (let dy = -1; dy <= 1 && !on; dy++) {
+                    for (const c of index.get(`${cx + dx},${cy + dy}`) ?? []) {
+                        if (Math.hypot(c.x - r.x0, c.y - r.y0) <= tol) { on = true; break; }
                     }
                 }
             }
-            if (piled) out.add(key(r));
+            if (on) out.add(`${r.x0.toFixed(6)},${r.y0.toFixed(6)}`);
         }
         stackedCache = out;
         return stackedCache;

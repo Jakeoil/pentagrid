@@ -746,3 +746,110 @@ test("Jake's sequence: 40 stops at the root, then 41 × 5 on the nose", () => {
     notch();
     assert.equal(units(), 42, `and then ${units()}, not 42`);
 });
+
+// ── no holes in the tiling — PLAN §20.12 ──────────────────────────
+
+/** Fills on the tiles layer, counted by how many vertices the path had. */
+function tileShapes(h) {
+    const L = h.stack.get("penrose-tiles");
+    let v = 0;
+    const byN = new Map();
+    const rm = L.ctx.moveTo, rl = L.ctx.lineTo, rf = L.ctx.fill;
+    L.ctx.moveTo = () => { v = 1; };
+    L.ctx.lineTo = () => { v++; };
+    L.ctx.fill = () => { byN.set(v, (byN.get(v) ?? 0) + 1); };
+    h.redraw();
+    L.ctx.moveTo = rm; L.ctx.lineTo = rl; L.ctx.fill = rf;
+    return { rhombs: byN.get(4) ?? 0, hex: byN.get(6) ?? 0,
+             oct: byN.get(8) ?? 0, dec: byN.get(10) ?? 0 };
+}
+
+test("nothing is suppressed without a K-gon to cover it", () => {
+    // Jake, 2026-12-07: "There's a bug where the K-gons are not completely
+    // filled or drawn. black diagonals in some settings." They were holes --
+    // rhombs taken out of the tiling with nothing drawn over them, so the
+    // ground showed through. Measured at one snapped γ before the fix: ten
+    // hexagons, which account for thirty rhombs, and FIFTY-TWO removed.
+    //
+    // The invariant is one-sided on purpose. Removing fewer than the K-gons
+    // cover is survivable -- the K-gon paints over the leftovers -- and
+    // happens honestly when a rhomb of a crossing was never collected. More
+    // is a hole, and there is no honest reason for one.
+    let seed = 7;
+    const rnd = () => (seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296;
+    const make = () => createPentagrid({
+        container: sizedHost(), panel: sizedHost(), controls: sizedHost(),
+        features: { penroseTiles: true },
+    });
+    let tested = 0, holes = 0, kgons = 0;
+    for (let i = 0; i < 24; i++) {
+        const sym = i % 2 === 0;
+        const p = make();
+        p.gamma.setSnapping(true);
+        let dir;
+        if (sym) {
+            p.gamma.setLocked(-1);
+            const c = 0.02 + rnd() * 0.4;
+            p.gamma.setValues([c, c, c, c, c]);
+            dir = [1, 1, 1, 1, 1];
+        } else {
+            p.gamma.setLocked(4);
+            const g = [0, 1, 2, 3].map(() => rnd() - 0.5);
+            p.gamma.setValues([...g, -g.reduce((a, b) => a + b, 0)]);
+            dir = dragDir(1);
+        }
+        const t = p.gamma.snapAlong(p.gamma.values(), dir);
+        if (t === null) continue;
+        const v = p.gamma.values().map((x, j) => x + t * dir[j]);
+
+        const off = make();
+        off.gamma.setLocked(sym ? -1 : 4);
+        off.gamma.setSnapping(false);
+        off.gamma.setValues(v);
+        const on = make();
+        on.gamma.setLocked(sym ? -1 : 4);
+        on.gamma.setSnapping(true);
+        on.gamma.setValues(v);
+
+        const a = tileShapes(off), b = tileShapes(on);
+        const removed = a.rhombs - b.rhombs;
+        const covered = 3 * b.hex + 6 * b.oct + 10 * b.dec;
+        tested++;
+        kgons += b.hex + b.oct + b.dec;
+        if (removed > covered) {
+            holes++;
+            if (holes < 3) {
+                console.error(`  hole: removed ${removed}, K-gons cover ${covered}`
+                              + ` (${b.hex} hex, ${b.oct} oct, ${b.dec} dec)`);
+            }
+        }
+    }
+    assert.ok(tested > 20, `only ${tested} settings had anything to snap to`);
+    assert.ok(kgons > 100, `only ${kgons} K-gons drawn across ${tested} settings`);
+    assert.equal(holes, 0, `${holes} of ${tested} settings left holes in the tiling`);
+});
+
+test("the K-gons that appear include octagons, not only hexagons", () => {
+    // Jake: "This is working beautifully, There are even octagons." Worth a
+    // test because §20.8 said a ray meets only triple points -- true of the
+    // single-offset drag it measured, and not of the uniform ray, where the
+    // five-fold symmetry brings four lines together often enough to see.
+    let seed = 99;
+    const rnd = () => (seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296;
+    let oct = 0;
+    for (let i = 0; i < 20 && oct === 0; i++) {
+        const h = createPentagrid({
+            container: sizedHost(), panel: sizedHost(), controls: sizedHost(),
+            features: { penroseTiles: true },
+        });
+        h.gamma.setLocked(-1);
+        h.gamma.setSnapping(true);
+        const c = 0.02 + rnd() * 0.4;
+        h.gamma.setValues([c, c, c, c, c]);
+        const t = h.gamma.snapAlong(h.gamma.values(), [1, 1, 1, 1, 1]);
+        if (t === null) continue;
+        h.gamma.setValues(h.gamma.values().map((x) => x + t));
+        oct += tileShapes(h).oct;
+    }
+    assert.ok(oct > 0, "twenty uniform-ray snaps produced no octagon");
+});

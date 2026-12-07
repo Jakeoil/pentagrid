@@ -281,7 +281,7 @@ The hand-written one listed eight of nineteen sections for months.
 
 </details>
 
-<details><summary><a href="#20-snap-to-singularity-jake-2026-12-06--built">20. Snap to singularity (Jake, 2026-12-06) — BUILT</a> &mdash; 11 sections</summary>
+<details><summary><a href="#20-snap-to-singularity-jake-2026-12-06--built">20. Snap to singularity (Jake, 2026-12-06) — BUILT</a> &mdash; 12 sections</summary>
 
 - [20.1 The solve is exact, and linear](#201-the-solve-is-exact-and-linear)
 - [20.2 Why the window is not optional](#202-why-the-window-is-not-optional)
@@ -294,6 +294,7 @@ The hand-written one listed eight of nineteen sections for months.
 - [20.9 Two layout asks (Jake, 2026-12-07)](#209-two-layout-asks-jake-2026-12-07)
 - [20.10 Symmetric mode with the sum floating is a path, not a step](#2010-symmetric-mode-with-the-sum-floating-is-a-path-not-a-step)
 - [20.11 The notch is where the roses are — and Jake was right twice](#2011-the-notch-is-where-the-roses-are--and-jake-was-right-twice)
+- [20.12 Holes in the tiling: the stacked set was derived twice](#2012-holes-in-the-tiling-the-stacked-set-was-derived-twice)
 
 </details>
 <!-- plantoc:end -->
@@ -12878,6 +12879,69 @@ solve already is exact — the root is found in Q(φ) by division, not searched 
 §20.3 and the reason the display tolerance is loosened. The 10 concurrencies in
 the table above are reported from the stored, rounded γ — so the chain holds end
 to end, exact where it can be and measured where it cannot.
+
+
+### 20.12 Holes in the tiling: the stacked set was derived twice
+
+Jake, 2026-12-07, on the deployed snap:
+
+> This is working beautifully, There are even octagons. There's a bug where the
+> K-gons are not completely filled or drawn. black diagonals in some settings.
+> rather consistent I believe. But the wonderful thing is I don't have to set
+> scrolling to thousandths. I get a tour of all the phase flips just by
+> wheeling.
+
+Nothing was drawing black. Measured across every layer at a snapped γ, the only
+fills are the two rhomb colors and the hexagons', and the only strokes are the
+grid's five family colors and the edges' `#777`. The black was the **ground**,
+seen through holes in the tiling.
+
+**The count.** At one snapped γ: ten hexagons, which account for thirty rhombs,
+and **fifty-two rhombs removed**. Twenty-two tiles taken out with nothing drawn
+over them.
+
+**The cause was deriving the same fact two ways.** A rhomb is suppressed so a
+2k-gon can be drawn in its place, so the only honest test is whether there *is*
+one. Instead `stackedCrossings` found piles by distance between crossings while
+`scanRegions` found concurrencies by inradius, over different regions, and the
+two could disagree in both directions:
+
+- **More removed than covered — a hole.** `collectRhombs` works from a padded
+  line-index range, the rect plus five lines each way so edge tiles come out
+  whole, and returns rhombs generated well outside the grid rect the scan
+  looks at. Piles out in that padding were suppressed and never replaced.
+- **Fewer removed than covered — leftovers under the K-gon.** Clipping the
+  clustering to the scanned rect fixed the holes and produced this at the
+  rect's edge, where a concurrency is inside and one of its three crossings is
+  a hair outside. 8 of 59 settings. The 2k-gon paints over them, but it does
+  not take their edges or arcs with it.
+
+So the clustering is gone and `stackedCrossings` reads the **reported
+concurrencies**: a rhomb is stacked iff its crossing is within the coincidence
+tolerance of one. Every removal then has a 2k-gon by construction, and a
+2k-gon's own crossings sit within ~5e-5 of it — far inside the tolerance — so
+none is missed. 0 holes in 24 seeded settings and 800-odd K-gons.
+
+**What the merge tolerance is actually doing.** Worth recording, since §20.3
+chose 5× on a guess that distinct concurrencies are far apart. They are, by a
+wide margin: at one uniform-ray setting the raw degenerate points fall into
+groups whose members are 1.2e-5 to 5.0e-5 apart — the corners of one residual
+triangle — and the nearest *distinct* pair is **0.555**. Four orders of
+magnitude of daylight. 5e-4 is safely inside it.
+
+**Octagons.** Jake saw them and they are real: at that setting the census is 88
+hexagons and 2 four-line points. §20.8's "every one is a triple point" was
+measured on a single-offset drag and is true of that ray only — the uniform ray
+brings four lines together often enough to meet, and a decagon turned up once
+in the sweep.
+
+**And the thing worth keeping from his message**, since it was not what the
+feature was designed for: *"the wonderful thing is I don't have to set scrolling
+to thousandths. I get a tour of all the phase flips just by wheeling."* The
+notch detent of §20.11 makes the **coarse** wheel a tour as well — every
+singularity between here and the next tenth is stopped at in turn. That is the
+mode working better than specified, and it is the reason to leave the detent on
+both notch sizes rather than only the fine one.
 
 <!-- plantoc:back -->
 <sub>[&uarr; contents](#contents)</sub>
