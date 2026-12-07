@@ -577,31 +577,53 @@ if (aHost && bHost && bar && grid) {
     // right — so two of them land exactly on top of each other and the one
     // underneath is simply gone. Jake: "I lost the reticulae." They get a
     // side each.
-    const W = globalThis.innerWidth || 1200;
+    //
+    // CASCADED, not side by side — Jake, 2026-12-07: *"place panel A to hug
+    // the right, B slightly underneath A, down the heading height and to the
+    // left so you can read the `B γ` on it."* Two panels abreast took the
+    // whole width and sat over the two canvases, which are the thing being
+    // compared; stacked at the right edge they cover one corner and both bars
+    // stay readable — A's because B starts a heading lower, B's because it
+    // juts out to the left of A.
+    //
+    // Expressed as functions so `resetPlace` re-reads them: "hug the right"
+    // is a fact about the viewport, and a number captured at mount is wrong
+    // the moment the window is resized.
+    const PANEL_W = 300;          // lib/css/panel.css — .float-panel width
+    const BAR_H = 28;             // one .float-bar: 12px type, 5px padding, border
+    const GUTTER = 16;            // clear of the right edge, not against it
+    const CASCADE_X = 64;         // enough of B's bar to read "B · γ" on it
+    const TOP = 96;
+    const rightEdge = () =>
+        Math.max(12, (globalThis.innerWidth || 1200) - PANEL_W - GUTTER);
     const aRet = mountFloatingReticulum(a.gamma, {
         colors: FAMILY_COLORS, id: "moire-a", title: "A · γ",
         reopenLabel: "show A's γ", presetPrefix: "A · ",
-        x: Math.max(12, Math.round(W * 0.5) - 320), y: 96,
+        x: rightEdge, y: TOP,
         buttons: A.panelRow("View") ?? document.body,
     });
     const bRet = mountFloatingReticulum(b.gamma, {
         colors: FAMILY_COLORS, id: "moire-b", title: "B · γ",
         reopenLabel: "show B's γ", presetPrefix: "B · ",
-        x: Math.max(12, Math.round(W * 0.5) + 20), y: 96,
+        x: () => Math.max(12, rightEdge() - CASCADE_X), y: TOP + BAR_H,
         buttons: B.panelRow("View") ?? document.body,
     });
 
+    // B first, then A — Jake, 2026-12-07: *"Panel A should be in front after
+    // reset."* `resetPlace` raises as well as places, so the one reset LAST
+    // ends up on top. A is the side you read first and the one B is compared
+    // against, so A is the one that should be whole.
     findRet.addEventListener("click", () => {
-        aRet.panel.resetPlace();
         bRet.panel.resetPlace();
+        aRet.panel.resetPlace();
     });
 
     resetAll.addEventListener("click", () => {
         setMerged(false);
         A.reset();
         B.reset();
-        aRet.panel.resetPlace();
         bRet.panel.resetPlace();
+        aRet.panel.resetPlace();          // last, so A is in front
         // Both sides reset to the same page defaults, so the pair arrives in
         // register — and `reset` throws the session away, which is the only
         // way back from two sides wandered apart.

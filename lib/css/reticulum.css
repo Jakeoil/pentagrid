@@ -48,6 +48,10 @@
 .ret-readout.released { color: var(--ink-faint, #bbb); font-style: italic; }
 .ret-tools { display: flex; gap: 8px; align-items: center; font-size: 11.5px;
              color: var(--ink-soft, #666); }
+/* The buttons' own row, centered under the instrument — Jake, 2026-12-07.
+   `justify-content` is all it needs; the row is a `.ret-tools` like the two
+   above it so the type and spacing cannot drift from them. */
+.ret-bumps { justify-content: center; }
 .ret-check { display: inline-flex; align-items: center; gap: 3px; cursor: pointer; }
 .ret-bump { font: inherit; font-size: 11px; padding: 1px 6px;
             border: 1px solid var(--rule, #ccc);

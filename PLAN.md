@@ -281,13 +281,18 @@ The hand-written one listed eight of nineteen sections for months.
 
 </details>
 
-<details><summary><a href="#20-snap-to-singularity-jake-2026-12-06--built">20. Snap to singularity (Jake, 2026-12-06) — BUILT</a> &mdash; 5 sections</summary>
+<details><summary><a href="#20-snap-to-singularity-jake-2026-12-06--built">20. Snap to singularity (Jake, 2026-12-06) — BUILT</a> &mdash; 10 sections</summary>
 
 - [20.1 The solve is exact, and linear](#201-the-solve-is-exact-and-linear)
 - [20.2 Why the window is not optional](#202-why-the-window-is-not-optional)
 - [20.3 The blocker: the answer cannot be stored](#203-the-blocker-the-answer-cannot-be-stored)
 - [20.4 One root lights the patch](#204-one-root-lights-the-patch)
 - [20.5 What it is not](#205-what-it-is-not)
+- [20.6 The hexagon did not draw — the stacked set was quantized, not clustered](#206-the-hexagon-did-not-draw--the-stacked-set-was-quantized-not-clustered)
+- [20.7 Telling the hexagons apart, and saying so in the sum text](#207-telling-the-hexagons-apart-and-saying-so-in-the-sum-text)
+- [20.8 The catalog, and why the list has structure](#208-the-catalog-and-why-the-list-has-structure)
+- [20.9 Two layout asks (Jake, 2026-12-07)](#209-two-layout-asks-jake-2026-12-07)
+- [20.10 Symmetric mode with the sum floating is a path, not a step](#2010-symmetric-mode-with-the-sum-floating-is-a-path-not-a-step)
 
 </details>
 <!-- plantoc:end -->
@@ -12479,11 +12484,19 @@ That is also why the solver is installed from the view rather than living on
 the γ set. The set owns the grid and the mode; only the view owns the window.
 `gamma.ts` takes a `SnapProvider` and stays DOM-free.
 
-Measured density, as the reach has to respect: at radius 5 a root every ~0.0016
-of a turn, at radius 8 every ~0.00062, at radius 2 sparse enough to need real
-room. So there is no `CATCH` — the reach is 0.05 and the nearest root in view
-always wins. That is the behavior asked for: not a stop you can feel but a tour
-of the singularities, every drag landing on one.
+Measured density, as the reach has to respect — **and the first figure here was
+wrong.** I reported one root every ~0.0016 of a turn at radius 5. That counted
+concurrency *points*, and the points are not the targets: the repeats of one
+crossing all share a single γ. Enumerating distinct γ instead, over a 10×10
+window, gives **17 in ±0.2 of a turn — a mean gap of 0.023**, about fifteen
+times sparser than I said. Each one carries 11 points on average.
+
+Which bears on two things. The reach of 0.05 is about two gaps, so it is doing
+real work rather than never firing; and in thousandths mode the gap is ~23
+clicks, so a fine wheel notch will essentially never land on a singularity by
+itself. There is no `CATCH` — the nearest root in view always wins. Jake's
+description of the result is better than "snap": *"We're not really snapping to
+singularities, we're embracing them along the way."*
 
 ### 20.3 The blocker: the answer cannot be stored
 
@@ -12512,12 +12525,22 @@ So while snapping is on, `scanRegions` is called with `concurrentTol` 1e-4 and
   the test's own sweep. The price is that about 3% of *unsnapped* positions
   also report one — which is honest, since those regions really are under 1e-4,
   and is only paid while you have asked to be shown near-concurrencies.
-- **`cluster` needs 3×, not 1×.** It decides which families pass through a
-  reported point, and on a sliver the perpendicular miss runs a small multiple
-  of the inradius. At 1× three of 2560 points came back naming two families,
-  which `resolveConcurrency` would build a rhomb from instead of a 2k-gon; at
-  2× it was *worse* (24), by merging more points onto one representative; at 3×
-  it was 0 of 2507.
+- **`cluster` needs 5×, and the first attempt at this number was wrong too.**
+  It decides which families pass through a reported point, and on a sliver the
+  perpendicular miss runs a small multiple of the inradius. I measured 3× as
+  clean (0 of 2507) and it was not: a seeded sweep failed about one time in
+  three. The cause was not the factor. `scanRegions` kept the **first** point
+  of a cluster as its representative, so the census was measured from an
+  arbitrary corner of the residual triangle — which is why 2× came out *worse*
+  than 1×, a result that should have been the tell. Taking the cluster **mean**
+  instead cancels the corners' offsets, and the progression becomes monotonic,
+  as a tolerance should be. Over 1200 snaps and 15598 points:
+
+  | factor | 1× | 2× | 3× | 4× | 5× | 6× |
+  |---|---|---|---|---|---|---|
+  | under-counted | 35 | 16 | 6 | 5 | **0** | 0 |
+
+  Every point resolved at every factor; only the family census was at risk.
 - **Everything resolves.** 1853 snapped concurrencies, 0 nulls, and all of them
   hexagons: 1145 K122 thick, 708 K113 thin. Which is exactly the "usually just
   pink hexagons" Jake expected, arrived at from the other end.
@@ -12544,6 +12567,237 @@ instrument for §17.17's coloring question rather than a curiosity.
   meter goes on saying "regular, proved" — correctly. The loosened tolerance
   changes what the *scan* reports, which is what draws the 2k-gons, and nothing
   about what is proved.
+
+
+### 20.6 The hexagon did not draw — the stacked set was quantized, not clustered
+
+Jake, 2026-12-07: *"when I reach a singularity in the thousandths mode, I don't
+see the spokes displayed. I understand that at that 'irrational' value, there
+should be three rhombs affected."*
+
+Right, and the fault was mine. `stackedCrossings()` found superposed rhombs by
+counting those that shared a `toFixed(6)` key. Measured:
+
+```
+EXACT γ    rhombs 243   stacked keys 10   max pile 3
+SNAPPED γ  rhombs 243   stacked keys  0   max pile 1
+```
+
+So on a snapped γ **nothing was stacked**, and everything gated on `isStacked`
+— the suppressed fill, the suppressed arc, the pseudo edges that are the only
+drawing of a superposition — behaved as if the grid were regular. The tiling
+drew three overlapping rhombs where the hexagon belonged.
+
+The residual is ~1.7e-5 and the key resolves 1e-6, so the three crossings land
+in three different cells. But the deeper fault is that **a grid is not a
+neighborhood**: two points a thousandth of a cell apart can still fall either
+side of a boundary, so the old key would have been wrong eventually even
+without the snap. It survived only because an exact concurrency agrees to six
+decimals whichever way the rounding goes.
+
+Now the cells are buckets of the coincidence tolerance and each point is
+compared against the nine around it, which no pair within the tolerance can
+escape. The tolerance follows the mode — `SNAP_TOL` under snap, 1e-6 otherwise
+— and the keys put into the set are still each rhomb's own, so every caller
+looks up exactly as before.
+
+The same reasoning fixed `scanRegions`' representative; see the `cluster` row
+in §20.3.
+
+### 20.7 Telling the hexagons apart, and saying so in the sum text
+
+Two asks from the same message, and one of them is a loan from the other
+project.
+
+**A₆ green, O₆ pink.** Both hexagons were `#e3a0cb`, split from the octagon and
+decagon by family count — which cannot tell them apart, since both have three
+families. The roof already had a convention, in Jake's own words in
+`wieringa-roof/EXCEPTIONAL.md`:
+
+> O₆ is the thick hex/Long/L. It projects 2 thicks and a thin on each side. It
+> is filled with **pink** gas. A₆ is the thin hex/Short/S. It projects a thick
+> and two thins on each side. It is filled with **green** gas. F₂₀ is filled
+> with **Lavender (purple)** gas.
+
+And the angle codes line up with it exactly: `122` is 2 thick + 1 thin, so
+`122` **is** O₆, and `113` **is** A₆. A roof's skewb and a pentagrid's 2k-gon
+are the same object seen from two sides, so the color follows `r.code` now and
+the two projects can be read against each other. The green is matched to the
+pink in weight (luma 190 against 185) rather than chosen for itself, so neither
+hexagon reads as the more important one. The lavender was already right.
+
+**The verdict is colored, and counted.** Jake: *"I would like to see a colored
+indication in the sum text indicating that we have detected one."* The Penrose
+heading is the only place the sum is written as text — `✓ Σγ≡0 · LI 0 · ✓
+singular` — and it is already rewritten on every draw, so the flag costs no
+plumbing and cannot go stale. It is a `.singular-flag` span taking
+`var(--singular)`, the pink hexagon's own hue, lifted rather than reflected for
+dark mode as §19.3 requires of a hue.
+
+It carries the **count**, because the count varies and the variation is the
+useful part: along one ray the configurations hold anywhere from 2 to 19
+concurrencies (§20.8), and the rich ones are the ones worth stopping at. The
+hover names the shapes by their A₆/O₆ names.
+
+### 20.8 The catalog, and why the list has structure
+
+*"If there is another singular configuration further on. Go to it. It may even
+be prudent to make a list."*
+
+There is, and a list is very feasible. Enumerated along one ray — dragging γ₁
+with γ₄ absorbing, from (0.11, 0.23, 0.31, 0.17, −0.82), over a 10×10 window:
+
+| t | triples | points | shapes |
+|---|---|---|---|
+| −0.1684597 | 012, 134 | 16 | 10 O₆, 6 A₆ |
+| −0.1429298 | 013, 234 | 10 | 6 O₆, 4 A₆ |
+| −0.1271515 | 034, 124 | 5 | 3 O₆, 2 A₆ |
+| −0.1182395 | 024, 123 | 5 | 3 O₆, 2 A₆ |
+| −0.0872017 | 013, 234 | 10 | 6 O₆, 4 A₆ |
+| −0.0625114 | 024, 123 | 14 | 9 O₆, 5 A₆ |
+| −0.0369815 | 034, 124 | 16 | 10 O₆, 6 A₆ |
+| −0.0225617 | 012, 134 | 3 | 2 O₆, 1 A₆ |
+| **0.0029682** | 013, 234 | **19** | 12 O₆, 7 A₆ |
+| 0.0276585 | 024, 123 | 15 | 9 O₆, 6 A₆ |
+| 0.0676083 | 012, 134 | 16 | 10 O₆, 6 A₆ |
+| 0.0833866 | 024, 123 | 4 | 3 O₆, 1 A₆ |
+| 0.0931382 | 013, 234 | 3 | 2 O₆, 1 A₆ |
+| 0.1089165 | 034, 124 | 16 | 10 O₆, 6 A₆ |
+| 0.1488662 | 013, 234 | 16 | 10 O₆, 6 A₆ |
+| 0.1735565 | 024, 123 | 19 | 12 O₆, 7 A₆ |
+| 0.1990864 | 034, 124 | 2 | 1 O₆, 1 A₆ |
+
+Four facts worth having before building any navigation for this.
+
+**1. Every one is a triple point — max k = 3 throughout.** Never four lines,
+never five. A 4-line concurrency is codimension 2 and a ray misses it, so no
+octagon or decagon is reachable by dragging one offset. The purple is
+unreachable this way; it needs the sum, or two offsets at once.
+
+**2. The triples come in pairs, and the pairing is exactly the lone family.**
+012 with 134, 013 with 234, 034 with 124, 024 with 123. Reading §20's
+`TRIPLES` table, each pair is the two triples sharing the same **L**: 012 and
+134 both have L = 1, 013 and 234 both have L = 3, and so on. Both members fire
+at the same γ because the condition that fires is the one on L.
+
+**3. The L = 0 pair never appears, and provably cannot.** 014 and 023 are
+missing from the whole list. 023 involves none of the moved families, so its
+condition is constant along the ray. And 014's is too, which is prettier:
+moving γ₁ by +δ and γ₄ by −δ changes its determinant by δ(D₀₄ + D₀₁), and
+D₀₁ = sin 72° while D₀₄ = sin 288° = −sin 72°, so **ΔF = 0 exactly**. Dragging
+γ₁ against γ₄ freezes two of the ten triples. A different absorber frees them
+and freezes a different two — which is a reason to expose the lock as part of
+the exploration rather than treat it as plumbing.
+
+**4. The yield is lopsided, 2 points to 19.** Worth showing in any list, since
+a configuration with two hexagons in the window is barely worth stopping at
+and one with nineteen is the spoke and all its images at once. The two richest
+here, both 19, are the two different lone families 3 and 2 — not obviously a
+coincidence, and not checked.
+
+#### Open, and for Jake
+
+- **Σγ = 0 is a bad default.** Jake: *"The first sum is 0 which is unfortunate
+  because it is so exceptional."* Agreed — the uniform γ at Σγ = 0 is the
+  maximally singular point, the one the guard has to nudge off, so the page
+  opens on the least generic grid there is. What it should open on instead is
+  a decision, not a fix: a generic LI-class-0 γ loses the sun and star that the
+  narrative pages are about.
+- **How to represent them at all.** Still open, and the thing the colors above
+  only start on. The roof's answer was glass solids filled with gas; a
+  pentagrid has to say it in the plane.
+- **Where a list would live, and whether it should navigate.** The
+  measurements are here; the control is not designed. A next/previous pair on
+  the reticulum is the obvious shape, with the point count beside each entry.
+
+
+### 20.9 Two layout asks (Jake, 2026-12-07)
+
+**The reticulum's buttons get a row of their own.** *"On reticulum, add third
+(new) line at the bottom, move and center `presets` and `settings` button
+there."* Each row now says one kind of thing: the modes you set on the γ vector,
+then the three exponents, then the two catalogs. On the end of the mode row the
+buttons also pushed its width around as the checkbox labels changed — adding
+`snap` to that row is what made it visible — so a row of their own is steadier
+as well as tidier. `.ret-bumps` is a `.ret-tools` with `justify-content:
+center`, so its type and spacing cannot drift from the two rows above it.
+
+**The moiré reticula cascade at the right edge instead of sitting abreast.**
+*"place panel A to hug the right, B slightly underneath A, down the heading
+height and to the left so you can read the `B γ` on it."* Two panels abreast
+took the whole width and covered both canvases, which are the thing being
+compared. Stacked at the right they cover one corner, and both bars stay
+readable for two different reasons: A's because B starts a whole heading lower,
+B's because it juts out to the left of A's edge.
+
+One thing had to change underneath for this to be correct rather than
+approximately right. `FloatingPanelOptions.x` and `.y` now take a **function**
+as well as a number, resolved when the position is needed rather than at mount:
+
+> "hug the right" is a fact about the viewport, not a number. An x captured at
+> mount is wrong the moment the window is resized, and `resetPlace` — which is
+> the button Jake was asking about — would then put the panel back somewhere it
+> no longer belongs.
+
+So the stored state starts as null and `place()` is the only thing that resolves
+a start, which is what makes the function form work at all. `tools/floating.test.mjs`
+pins it by widening the viewport between the mount and the reset, and the
+cascade by the property rather than the constants: B clears A's heading by
+exactly one heading, and B's left edge is left of A's.
+
+The constants are named against their sources — `PANEL_W` 300 from
+`lib/css/panel.css`, `BAR_H` 28 for one `.float-bar`, `CASCADE_X` 64 as enough
+of B's bar to read "B · γ" on it.
+
+
+### 20.10 Symmetric mode with the sum floating is a path, not a step
+
+Jake, 2026-12-07:
+
+> Reticulum set up. symmetry, snap, Sum floating. Not showing singularity.
+> examples: gamma moving 40 * 5 to 41 * 5 Sum = 200. Expected singularity
+> display. Just see tiles shifting. 65 to 66, 80 to 81, etc.
+
+`dragDir` returned null for symmetric mode outright, so the snap was never
+consulted and a drag there was an ordinary drag. The reasoning in §20.1 was
+written for symmetric mode with the total **held**, where the offsets step
+between the discrete settings that keep the class — a jump of 1/n, genuinely
+not a path. With the total **floating** all n offsets move together
+continuously, which is as good a ray as any, and the guard should never have
+covered it. One word: `symmetric ? (sumFloat ? ones : null)`.
+
+The roots are there. At γ = 40 thousandths the nearest is 0.33 of a thousandth
+away, at **γ ≈ 40.3252**.
+
+**Correction to what I first reported here.** I listed seven roots between 40
+and 41. That came from a walk that stepped past each root and asked for the
+nearest again — which keeps re-finding the same neighborhood from the other
+side, so the list was one root seen seven ways. Enumerated properly there is
+**exactly one root between 40 and 41, and none between 41 and 60**:
+
+| window radius | roots in 40–41 | roots in 40–60 |
+|---|---|---|
+| 6.6 (the default view) | 1 | 1 |
+| 5 | 1 | 1 |
+| 3 | 1 | 1 |
+| 2 | 0 | 0 |
+
+So the uniform ray is **sparse, not dense** — the opposite of the general case
+in §20.8, and for a reason: a uniform shift moves all n families along their
+own normals at once, which is not a translation of the plane, and for most
+triples the determinant barely moves at all. Few integers get crossed. Zoomed
+in past radius 2 there is nothing to catch for stretches of twenty thousandths
+and more, which is worth knowing before using the mode there.
+
+**And every root is K113 — 30 points of thin hexagon, no O₆ at all.** Thirty
+because the five-fold symmetry carries one crossing into its whole orbit. That
+is a fact about the uniform ray worth keeping: off it the two hexagons come
+mixed, roughly 3 O₆ to 2 A₆ (§20.8), and on it the thick one never appears.
+
+Σγ moves n times as fast as any one offset here, so the uniform ray crosses LI
+classes freely — at γ = 40.32 the sum is ≈ 201.6 thousandths, which is no
+class in particular. That is what releasing the total means, and it is the
+opposite extreme from the held case, where Σγ cannot move at all.
 
 <!-- plantoc:back -->
 <sub>[&uarr; contents](#contents)</sub>

@@ -375,6 +375,16 @@ button.preset.not-penrose::after { content: " *"; color: #e0894f; }
     text-transform: none;
     color: var(--ink-faint);
 }
+/* Whether any lines are concurrent in view. Faint like the rest of the line
+   until it fires, then the hexagon's own hue and bold — Jake asked for a
+   colored indication rather than a tick that has to be read for its shape.
+   The fallback matters: this stylesheet ships to pages that may not have the
+   token sheet, as the buttons did. */
+.singular-flag { color: inherit; }
+.singular-flag.on {
+    color: var(--singular, #c2185b);
+    font-weight: 600;
+}
 /* ── The two control columns ──────────────────────────────────────────
    One layout, both pages. The grid's rows go in the left column and the dual's
    in the right, and they collapse to one column when there is no room for two.

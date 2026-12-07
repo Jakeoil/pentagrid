@@ -15,9 +15,15 @@ export interface FloatingPanelOptions {
     /** Identity for the stored position. Also the DOM id. */
     id: string;
     title: string;
-    /** Start here when nothing is stored. Defaults to the top right. */
-    x?: number;
-    y?: number;
+    /**
+     * Start here when nothing is stored, and return here on `resetPlace`.
+     *
+     * A function is read at the moment it is needed rather than at mount, so a
+     * placement expressed against the viewport — hugging the right edge, say —
+     * is still right after the window has been resized. A number is a number.
+     */
+    x?: number | (() => number);
+    y?: number | (() => number);
     collapsed?: boolean;
     /** Called when the × is pressed. The panel hides itself either way. */
     onClose?: () => void;
@@ -88,8 +94,11 @@ function save(id: string, p: Placed) {
 }
 
 export function createFloatingPanel(opts: FloatingPanelOptions): FloatingPanel {
+    // Null, not the configured start: `place` resolves it, which is the only
+    // place that can — a start given as a function has to be read when it is
+    // needed and not stored.
     const state = load(opts.id, {
-        x: opts.x ?? null, y: opts.y ?? null, collapsed: opts.collapsed ?? false, w: null,
+        x: null, y: null, collapsed: opts.collapsed ?? false, w: null,
     });
 
     const element = document.createElement("div");
@@ -156,10 +165,15 @@ export function createFloatingPanel(opts: FloatingPanelOptions): FloatingPanel {
         state.y = Math.max(4, Math.min(h - 40, state.y ?? 0));
     }
 
+    /** The configured start, resolved now. */
+    const want = (v: number | (() => number) | undefined): number | null =>
+        v === undefined ? null : (typeof v === "function" ? v() : v);
+
     function place() {
         if (state.x === null || state.y === null) {
-            state.x = Math.max(20, (globalThis.innerWidth || 1200) - 300);
-            state.y = 96;
+            state.x = want(opts.x)
+                ?? Math.max(20, (globalThis.innerWidth || 1200) - 300);
+            state.y = want(opts.y) ?? 96;
         }
         clamp();
         element.style.left = `${state.x}px`;
@@ -245,8 +259,8 @@ export function createFloatingPanel(opts: FloatingPanelOptions): FloatingPanel {
         setTitle: (t) => { titleEl.textContent = t; },
         isCollapsed: () => state.collapsed,
         resetPlace: () => {
-            state.x = opts.x ?? null;
-            state.y = opts.y ?? null;
+            state.x = want(opts.x);
+            state.y = want(opts.y);
             state.collapsed = false;
             // Clearing the width drops back to the stylesheet's, which is a
             // definite number — not to shrink-to-fit, which is what made a

@@ -146,12 +146,27 @@ export function scanRegions(pg: Pentagrid, vis: ViewRect, opts: ScanOptions = {}
         }
     }
 
-    // Every triple through the same point reports it, so dedupe by position and
+    // Every triple through the same point reports it, so cluster by position and
     // then count how many families actually pass through — that count, not the
     // number of triples, is the multiplicity worth reporting.
-    const concurrencies: Concurrency[] = [];
+    //
+    // THE REPRESENTATIVE IS THE MEAN, not the first one seen. With an exact
+    // concurrency every report is the same point and the choice cannot matter.
+    // With a near-concurrency — a γ snapped onto one, where the lines miss by
+    // the rounding — the reports are the corners of a tiny triangle, and the
+    // first corner found can sit a whole residual away from the crossing. The
+    // family census is then measured from a corner and loses the third family,
+    // which `resolveConcurrency` builds a rhomb from instead of a hexagon.
+    // Averaging is what a centroid is for: it cancels the corners' offsets
+    // instead of inheriting one of them.
+    const groups: { x: number; y: number; n: number }[] = [];
     for (const [x, y] of degenerate) {
-        if (concurrencies.some((p) => Math.hypot(p.x - x, p.y - y) < cluster)) continue;
+        const at = groups.find((g) => Math.hypot(g.x / g.n - x, g.y / g.n - y) < cluster);
+        if (at) { at.x += x; at.y += y; at.n++; } else { groups.push({ x, y, n: 1 }); }
+    }
+    const concurrencies: Concurrency[] = [];
+    for (const g of groups) {
+        const x = g.x / g.n, y = g.y / g.n;
         const families: number[] = [];
         for (let j = 0; j < pg.n; j++) {
             const d = pg.directions[j][0] * x + pg.directions[j][1] * y + pg.gamma[j];

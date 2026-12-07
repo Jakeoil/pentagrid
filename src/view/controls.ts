@@ -466,17 +466,27 @@ export function mountReticulum(
      * dragged one is this file's business, decided by the mode and the lock,
      * and `geometry/gamma.ts` only ever sees the vector that comes out.
      *
-     * Null means "do not snap this move". Symmetric mode is the case: all n
-     * offsets move together in whole steps between the settings that keep the
-     * class, so there is no continuous path to solve along.
+     * Null means "do not snap this move", and only one case earns it:
+     * symmetric mode with the total HELD, where the n offsets step between the
+     * discrete settings that keep the class — a jump of 1/n, not a path.
+     *
+     * Symmetric mode with the total FLOATING is a path like any other, and
+     * saying otherwise was a bug — Jake, 2026-12-07: *"Reticulum set up.
+     * symmetry, snap, Sum floating. Not showing singularity… gamma moving
+     * 40 * 5 to 41 * 5."* All n offsets move together there, so the direction
+     * is (1, 1, … 1), and the roots along it are real and dense: between γ =
+     * 40 and 41 thousandths there are several, every one of them 30 points of
+     * K113. The guard had been written for the held case and applied to both.
      *
      * Note what falls out for free. With the total held the direction sums to
      * zero — one axis up, the absorber down — so Σγ does not move and the snap
      * cannot leave the LI class. Jake: *"If we are staying in LI class 0."*
-     * With Σγ floating it does drift, which is what releasing the total means.
+     * With Σγ floating it does drift, which is what releasing the total means,
+     * and the uniform ray is the extreme of that: Σγ moves n times as fast as
+     * any one offset, so it crosses classes freely.
      */
     function dragDir(j: number): number[] | null {
-        if (symmetric) return null;
+        if (symmetric) return sumFloat ? new Array(n).fill(1) : null;
         const dir = new Array(n).fill(0);
         dir[j] = 1;
         if (mirror) {
@@ -562,6 +572,20 @@ export function mountReticulum(
 
     const tools = document.createElement("div");
     tools.className = "ret-tools";
+
+    /**
+     * The third row — PLAN §20.9. Jake, 2026-12-07: *"On reticulum, add third
+     * (new) line at the bottom, move and center `presets` and `settings`
+     * button there."*
+     *
+     * The instrument's rows each say one kind of thing, and the two buttons
+     * were the odd pair out: the first row is the modes you set on the γ
+     * vector, the second the exponents, and these two open catalogs. On the end
+     * of the mode row they also pushed its width around as the checkbox labels
+     * changed, so a row of their own is steadier as well as tidier.
+     */
+    const bumps = document.createElement("div");
+    bumps.className = "ret-tools ret-bumps";
 
     const symBox = document.createElement("label");
     symBox.className = "ret-check";
@@ -789,7 +813,7 @@ export function mountReticulum(
         popup.hidden = !popup.hidden;
         if (!popup.hidden) settings.hidden = true;
     });
-    if (n === 5) tools.appendChild(presetBtn);     // the catalog is the pentagrid's
+    if (n === 5) bumps.appendChild(presetBtn);     // the catalog is the pentagrid's
 
     // Settings, behind a button of the same kind: things about the instrument
     // itself rather than a phase vector. One so far.
@@ -848,7 +872,7 @@ export function mountReticulum(
         settings.hidden = !settings.hidden;
         if (!settings.hidden) popup.hidden = true;
     });
-    tools.appendChild(settingsBtn);
+    bumps.appendChild(settingsBtn);
 
     wrap.appendChild(tools);
 
@@ -1033,6 +1057,8 @@ export function mountReticulum(
     }
 
     wrap.appendChild(gen);
+    // Last, so it is the bottom line: "add third (new) line at the bottom."
+    wrap.appendChild(bumps);
 
     wrap.appendChild(popup);
     wrap.appendChild(settings);
@@ -1133,8 +1159,9 @@ export interface FloatingReticulumOptions {
      * one reticulum and hides the second one exactly behind the first on the
      * page with two.
      */
-    x?: number;
-    y?: number;
+    /** Passed through to the panel, so a viewport-relative start is allowed. */
+    x?: number | (() => number);
+    y?: number | (() => number);
     /**
      * Put before a preset's name when it takes over the title. Empty by
      * default, which is Jake's spec — "the selected preset's name replaces the

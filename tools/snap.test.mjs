@@ -27,7 +27,7 @@ const VIS = { xMin: -5, xMax: 5, yMin: -5, yMax: 5 };
 // Must track view/pentagrid.ts. Loosening them is the design, not an oversight,
 // and the figures are measured — see the long test at the bottom.
 const SNAP_TOL = 1e-4;
-const SNAP_CLUSTER = 3 * SNAP_TOL;
+const SNAP_CLUSTER = 5 * SNAP_TOL;
 
 /** A set in the Penrose class with γ4 absorbing, which is the normal reticulum. */
 function penroseSet(g = [0.11, 0.23, 0.31, 0.17]) {
@@ -167,13 +167,19 @@ test("the exact root cannot be stored, so the view's tolerance has to give", () 
 });
 
 test("every snap in a sweep is reported, and the cluster figure is the measured one", () => {
-    // 1x under-counts the families and 2x under-counts MORE, by merging more
-    // points onto one representative; 3x was clean over thousands. The numbers
-    // in the view's comment come from here.
+    // SEEDED, deliberately. This ran on Math.random() and failed about one time
+    // in three — which was not flakiness to paper over but the finding that 3x
+    // does not hold: the census was measured from an arbitrary corner of the
+    // residual triangle, so the right factor depended on which corner came
+    // first. scanRegions now averages the cluster, the progression became
+    // monotonic, and 5x is clean over 15598 points. A fixed seed means a
+    // regression here is a regression and not a bad afternoon.
+    let seed = 12345;
+    const rnd = () => (seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296;
     let hits = 0, missed = 0;
-    const under = new Map([[1, 0], [2, 0], [3, 0]]);
+    const under = new Map([[1, 0], [3, 0], [5, 0]]);
     for (let i = 0; i < 120; i++) {
-        const g = [0, 1, 2, 3].map(() => Math.random() - 0.5);
+        const g = [0, 1, 2, 3].map(() => rnd() - 0.5);
         const set = penroseSet(g);
         const j = 1 + (i % 3);
         const dir = dragDir(j);
@@ -192,8 +198,12 @@ test("every snap in a sweep is reported, and the cluster figure is the measured 
     }
     assert.ok(hits > 100, `only ${hits} of 120 snaps were reported`);
     assert.equal(missed, 0, `${missed} snaps landed on nothing the view can see`);
-    assert.equal(under.get(3), 0,
-                 `3x under-counted ${under.get(3)} family lists; the comment says 0`);
+    assert.equal(under.get(5), 0,
+                 `5x under-counted ${under.get(5)} family lists; the comment says 0`);
+    // And the ordering, which is the property that was missing before the mean:
+    // a looser tolerance must never do worse than a tighter one.
+    assert.ok(under.get(5) <= under.get(3) && under.get(3) <= under.get(1),
+              `not monotonic: 1x ${under.get(1)}, 3x ${under.get(3)}, 5x ${under.get(5)}`);
 });
 
 // ── the mode, and the drag ────────────────────────────────────────
@@ -257,13 +267,14 @@ function mounted(set) {
     // SVG nodes carry their class as an attribute in the stub and HTML ones on
     // className, so ask for both. The checkboxes have no class to tell them
     // apart; their titles do, which is what a reader would go by too.
-    let hit = null;
+    let hit = null, sigma = null;
     const boxes = [], labels = [];
     const walk = (n) => {
         if (!n || !n.children) return;
         for (const c of n.children) {
             const cls = c.getAttribute?.("class") || c.className || "";
             if (cls === "ret-hit") hit = c;
+            if (cls === "ss-sigma") sigma = c;
             if (cls === "ret-check") labels.push(c);
             if (c.type === "checkbox") boxes.push(c);
             walk(c);
@@ -280,7 +291,7 @@ function mounted(set) {
         return undefined;
     };
     return {
-        container, hit, boxes,
+        container, hit, boxes, sigma,
         snap: named("snap"),
         symmetric: named("symmetric"),
         mirror: named("mirror"),
@@ -359,7 +370,65 @@ test("a wheel notch is left alone: it is a step onto a round offset", () => {
     assert.notDeepEqual(set.values(), live, "the notch did nothing at all");
 });
 
-test("symmetric mode is not snapped: its moves are whole steps, not a path", () => {
+test("symmetric mode with the sum FLOATING is snapped — it is a path", () => {
+    // Jake's report: "symmetry, snap, Sum floating. Not showing singularity.
+    // gamma moving 40 * 5 to 41 * 5, Sum = 200." All five offsets move
+    // together there, so (1,1,1,1,1) is the direction and the roots are real.
+    // The guard had been written for the HELD case and applied to both.
+    const set = penroseSet();
+    set.setSnapProvider((g, dir) =>
+        nearestConcurrency(set.model, g, dir, VIS, 0.5)?.t ?? null);
+    set.setSnapping(true);
+    const { hit, symmetric, sigma } = mounted(set);
+    symmetric.checked = true;
+    symmetric.on.change[0]({});
+    // Float the total the way the page does: a press on the Σ of the sum
+    // strip, which is the control the reticulum wires `sumFloat` to.
+    assert.ok(sigma, "no Σ handle on the sum strip");
+    sigma.on.pointerdown[0]({ stopPropagation() {}, preventDefault() {} });
+    set.setValues([0.04, 0.04, 0.04, 0.04, 0.04]);
+
+    hit.on.pointerdown[0](ev(400, 400));
+    hit.on.pointermove[0](ev(418, 406));
+    hit.on.pointerup[0](ev(418, 406));
+    const g = set.values();
+    assert.ok(g.every((v) => Math.abs(v - g[0]) < 1e-12),
+              `symmetric mode broke uniformity: ${g.join(",")}`);
+    assert.ok(scan(set.model, { concurrentTol: SNAP_TOL, cluster: SNAP_CLUSTER })
+              .concurrencies.length > 0,
+              "a drag in symmetric + sum floating landed on no singularity");
+});
+
+test("the uniform ray's singularities are all K113, and there are many", () => {
+    // Measured while chasing the report above, and worth keeping: along the
+    // uniform ray every concurrency is a thin hexagon and they come 30 at a
+    // time, the five-fold symmetry multiplying one crossing into its orbit.
+    const uniform = (c) => {
+        const s = createGammaSet({ sum: 0 });
+        s.setLocked(-1);
+        s.setValues([c, c, c, c, c]);
+        return s;
+    };
+    const set = uniform(0.04);
+    const dir = [1, 1, 1, 1, 1];
+    const t = nearestConcurrency(set.model, set.values(), dir, VIS, 0.5);
+    assert.ok(t, "no root along the uniform ray at γ = 0.040");
+    assert.ok(Math.abs(t.t) < 0.001,
+              `the nearest root is ${t.t} away, further than one thousandth`);
+
+    const at = uniform(0.04 + t.t);
+    const found = scan(at.model, { concurrentTol: SNAP_TOL, cluster: SNAP_CLUSTER });
+    assert.ok(found.concurrencies.length > 20,
+              `only ${found.concurrencies.length} points; the orbit should be 30`);
+    for (const c of found.concurrencies) {
+        const r = resolveConcurrency(at.model, c);
+        assert.ok(r, "a uniform-ray concurrency would not resolve");
+        assert.equal(r.code, "113",
+                     `the uniform ray produced a K${r.code}, not the thin hexagon`);
+    }
+});
+
+test("symmetric mode with the sum HELD is not snapped: whole steps, not a path", () => {
     const set = penroseSet();
     let asked = 0;
     set.setSnapProvider(() => { asked++; return 0.01; });
@@ -371,4 +440,182 @@ test("symmetric mode is not snapped: its moves are whole steps, not a path", () 
     hit.on.pointermove[0](ev(430, 412));
     hit.on.pointerup[0](ev(430, 412));
     assert.equal(asked, 0, "symmetric mode consulted the snap");
+});
+
+// ── the hexagon actually draws — PLAN §20.6 ───────────────────────
+
+/** A sized host, as containers.test.mjs builds them. */
+function sizedHost(w = 800, h = 800) {
+    const el = makeStub({
+        children: [],
+        getBoundingClientRect: () => ({ left: 0, top: 0, width: w, height: h }),
+        getAttribute: () => null,
+        getAttributeNames: () => [],
+    });
+    return el;
+}
+
+/** Count calls to one canvas op on one layer over a redraw. */
+function tally(h, id, op) {
+    const layer = h.stack.get(id);
+    let n = 0;
+    const real = layer.ctx[op];
+    layer.ctx[op] = () => { n++; };
+    h.redraw();
+    layer.ctx[op] = real;
+    return n;
+}
+
+/** A view snapped onto a singularity, and the same one left alone. */
+function snappedView(snap) {
+    const h = createPentagrid({
+        container: sizedHost(),
+        features: { penroseTiles: true, penroseEdges: true, pseudoEdges: true },
+    });
+    h.gamma.setLocked(4);
+    h.gamma.setValues([0.11, 0.23, 0.31, 0.17, -0.82]);
+    h.gamma.setSnapping(true);
+    const dir = dragDir(1);
+    const t = h.gamma.snapAlong(h.gamma.values(), dir);
+    assert.ok(typeof t === "number", "no target to snap to");
+    if (snap) h.gamma.setValue(1, h.gamma.values()[1] + t);
+    return h;
+}
+
+test("a snapped singularity superposes rhombs, so the pseudo edges appear", () => {
+    // THE regression Jake found: "when I reach a singularity in the thousandths
+    // mode, I don't see the spokes displayed." The three rhombs of a crossing
+    // are stacked and the pseudo-edge layer is what draws them as such. Keyed
+    // by toFixed(6) they landed in three different cells — the residual is ten
+    // times that — so nothing was stacked and three overlapping rhombs were
+    // drawn where the hexagon belonged.
+    const off = tally(snappedView(false), "penrose-pseudo", "stroke");
+    assert.equal(off, 0, "something was superposed before the snap; pick another γ");
+    const on = tally(snappedView(true), "penrose-pseudo", "stroke");
+    assert.ok(on > 0,
+              "a snapped singularity drew no pseudo edges, so nothing was stacked");
+});
+
+test("the stacked set is clustered, not quantized: a tolerance apart still piles", () => {
+    // The latent flaw the clustering also fixes. Two crossings a hair apart can
+    // straddle a cell boundary, so a grid is not a neighborhood. Exercised
+    // through the real path: the snapped crossing's three rhombs are ~1.7e-5
+    // apart, which no 1e-6 cell can hold together however the rounding goes.
+    const h = snappedView(true);
+    const pseudo = tally(h, "penrose-pseudo", "stroke");
+    // Turning the mode off tightens the tolerance back, and the same γ stops
+    // counting as singular — the point being that the figure follows the mode
+    // rather than being baked into a format string.
+    h.gamma.setSnapping(false);
+    assert.equal(tally(h, "penrose-pseudo", "stroke"), 0,
+                 "the tolerance did not tighten when the mode went off");
+    h.gamma.setSnapping(true);
+    assert.equal(tally(h, "penrose-pseudo", "stroke"), pseudo,
+                 "turning it back on did not restore the stack");
+});
+
+test("an exact singularity still stacks, with the mode off", () => {
+    // What must not regress: Σγ = 0 puts all five lines through the origin and
+    // the old quantized key handled it. The clustering has to agree.
+    const h = createPentagrid({
+        container: sizedHost(),
+        features: { penroseTiles: true, penroseEdges: true, pseudoEdges: true },
+    });
+    h.gamma.setSum(0, true);
+    assert.ok(tally(h, "penrose-pseudo", "stroke") > 50,
+              "the exact star at Σγ = 0 stopped superposing");
+});
+
+// ── how a 2k-gon is colored and reported — PLAN §20.7 ─────────────
+
+/** Every fillStyle used on one layer over a redraw. */
+function fillsOn(h, id) {
+    const layer = h.stack.get(id);
+    const seen = [];
+    const real = layer.ctx.fill;
+    layer.ctx.fill = () => { seen.push(layer.ctx.fillStyle); };
+    h.redraw();
+    layer.ctx.fill = real;
+    return seen;
+}
+
+test("A6 is green and O6 is pink, the roof's convention", () => {
+    // Jake, from wieringa-roof/EXCEPTIONAL.md: "O6 is the thick hex/Long/L …
+    // filled with pink gas. A6 is the thin hex/Short/S … filled with green
+    // gas." The angle codes line up: 122 is 2 thick + 1 thin, so 122 is O6,
+    // and 113 is A6. Both are present at the measured snap below — 7 A6 and
+    // 12 O6 — so one redraw sees both colors.
+    const h = snappedView(true);
+    const used = new Set(fillsOn(h, "penrose-tiles"));
+    assert.ok(used.has("#9ed3ab"), `no A6 green among ${[...used].join(" ")}`);
+    assert.ok(used.has("#e3a0cb"), `no O6 pink among ${[...used].join(" ")}`);
+});
+
+test("the two hexagons are told apart by code, not by family count", () => {
+    // Both have three families, so a split on `families.length` would color
+    // them the same — which is what it did before. The test that would have
+    // caught it: at one γ, both codes appear and the fills must differ.
+    const h = snappedView(true);
+    const used = new Set(fillsOn(h, "penrose-tiles"));
+    assert.notEqual("#9ed3ab", "#e3a0cb");
+    assert.equal([...used].filter((c) => c === "#9ed3ab" || c === "#e3a0cb").length,
+                 2, "the two hexagon colors did not both appear");
+});
+
+/** The Penrose heading's state span. */
+function statusOf(h, controls) {
+    let found = null;
+    const walk = (n) => {
+        if (!n || !n.children) return;
+        for (const c of n.children) {
+            if (String(c.className ?? "").includes("panel-section-state")) found = c;
+            walk(c);
+        }
+    };
+    h.redraw();
+    walk(controls);
+    return found;
+}
+
+test("the sum text flags a detected singularity, colored and counted", () => {
+    // Jake: "I would like to see a colored indication in the sum text
+    // indicating that we have detected one." The color is a class, since the
+    // value belongs in the stylesheet where dark mode can reach it.
+    const panel = sizedHost();
+    const h = createPentagrid({
+        container: sizedHost(), panel, controls: sizedHost(),
+        features: { penroseTiles: true },
+    });
+    h.gamma.setLocked(4);
+    h.gamma.setValues([0.11, 0.23, 0.31, 0.17, -0.82]);
+    h.gamma.setSnapping(true);
+
+    const flagIn = (node) => {
+        let f = null;
+        const walk = (n) => {
+            if (!n || !n.children) return;
+            for (const c of n.children) {
+                if (String(c.className ?? "").includes("singular-flag")) f = c;
+                walk(c);
+            }
+        };
+        walk(node);
+        return f;
+    };
+
+    h.redraw();
+    const before = flagIn(panel);
+    assert.ok(before, "no singular flag in the Penrose heading");
+    assert.ok(!String(before.className).includes("on"),
+              "the flag was lit on a regular γ");
+
+    const t = h.gamma.snapAlong(h.gamma.values(), dragDir(1));
+    h.gamma.setValue(1, h.gamma.values()[1] + t);
+    h.redraw();
+    const after = flagIn(panel);
+    assert.ok(String(after.className).includes("on"),
+              "the flag did not light on a snapped singularity");
+    assert.match(after.textContent, /singular \d+/,
+                 `the count is missing: ${after.textContent}`);
+    assert.match(after.title, /A₆|O₆/, `the hover does not name the shapes: ${after.title}`);
 });

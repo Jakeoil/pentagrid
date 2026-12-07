@@ -17,6 +17,9 @@
     --rule: #ddd;
     --accent: #457b9d;
     --hover: #eeeeee;
+    /* The singular verdict in the Penrose heading — PLAN §20.7. The hue is the
+       pink hexagon's, carried over so the word and the region agree. */
+    --singular: #c2185b;
 }
 :root[data-theme="dark"] {
     color-scheme: dark;
@@ -30,4 +33,6 @@
        enough to sit on the darker ground. §19.3: hues stay. */
     --accent: #6ea8cc;
     --hover: #26262e;
+    /* A hue, so it lifts rather than reflects — §19.3. */
+    --singular: #f06292;
 }

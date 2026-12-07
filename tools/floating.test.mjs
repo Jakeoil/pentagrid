@@ -235,3 +235,74 @@ test("touching a panel brings it to the front", () => {
     b.show();
     assert.ok(z(b) > z(a), "a panel re-opened from behind stayed behind");
 });
+
+test("a start given as a function is read when it is needed, not at mount", () => {
+    // Jake wanted the moiré reticula placed against the right edge, and "hug
+    // the right" is a fact about the viewport rather than a number: an x
+    // captured at mount is wrong the moment the window is resized, and
+    // `resetPlace` would then put the panel back somewhere it does not belong.
+    storage();
+    // The real innerWidth, since `clamp` reads it too and a test that moved
+    // only its own variable would be clamped back and look like a failure of
+    // the feature. 1600 wide, so the right edge is well inside the clamp.
+    const was = globalThis.innerWidth;
+    globalThis.innerWidth = 1600;
+    const right = () => (globalThis.innerWidth || 1200) - 316;
+    const p = createFloatingPanel({ id: "fn-start", title: "A", x: right, y: 96 });
+    assert.equal(p.element.style.left, "1284px");
+
+    // Move it, then widen the window, then reset: the reset has to land at the
+    // NEW right edge.
+    const { bar } = parts(p);
+    bar.on.pointerdown[0](ev(100, 100));
+    bar.on.pointermove[0](ev(300, 260));
+    bar.on.pointerup[0](ev(300, 260));
+    assert.notEqual(p.element.style.left, "884px", "the drag did not move it");
+
+    globalThis.innerWidth = 2000;
+    p.resetPlace();
+    assert.equal(p.element.style.left, "1684px",
+                 "reset used the width from mount instead of the current one");
+    assert.equal(p.element.style.top, "96px");
+    globalThis.innerWidth = was;
+});
+
+test("two panels cascade: the second's bar clears the first's and juts left", () => {
+    // The arrangement asked for -- "place panel A to hug the right, B slightly
+    // underneath A, down the heading height and to the left so you can read the
+    // `B γ` on it". The property that matters is not the constants but that
+    // both bars stay readable: B starts a whole heading lower than A, so A's
+    // bar is uncovered, and B sits further left, so its own title is clear of
+    // A's edge.
+    storage();
+    const was = globalThis.innerWidth;
+    globalThis.innerWidth = 1600;
+    const BAR_H = 28, SHIFT = 64;
+    const right = () => (globalThis.innerWidth || 1200) - 316;
+    const a = createFloatingPanel({ id: "cas-a", title: "A · γ", x: right, y: 96 });
+    const b = createFloatingPanel({
+        id: "cas-b", title: "B · γ",
+        x: () => right() - SHIFT, y: 96 + BAR_H,
+    });
+    const num = (v) => parseInt(v, 10);
+    assert.equal(num(b.element.style.top) - num(a.element.style.top), BAR_H,
+                 "B does not clear A's heading by exactly one heading");
+    assert.ok(num(b.element.style.left) < num(a.element.style.left),
+              "B is not to the left of A, so its title is behind A");
+    assert.equal(num(a.element.style.left) - num(b.element.style.left), SHIFT);
+    globalThis.innerWidth = was;
+});
+
+test("the panel reset last is the one in front", () => {
+    // Jake: "Panel A should be in front after reset." `resetPlace` raises as
+    // well as places, so the ORDER of the two calls decides which side is
+    // whole -- which is the whole mechanism, and worth pinning since nothing
+    // about the call site says so.
+    storage();
+    const a = createFloatingPanel({ id: "front-a", title: "A · γ", x: 400, y: 96 });
+    const b = createFloatingPanel({ id: "front-b", title: "B · γ", x: 340, y: 124 });
+    const z = (p) => Number(p.element.style.zIndex || 0);
+    b.resetPlace();
+    a.resetPlace();
+    assert.ok(z(a) > z(b), `A is behind B after reset: ${z(a)} vs ${z(b)}`);
+});

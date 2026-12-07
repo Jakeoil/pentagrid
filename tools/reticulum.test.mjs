@@ -737,3 +737,41 @@ test("a preset locks gamma 0, so the sum is what survives a dial", () => {
                   `${b.textContent}: the sum moved ${before} -> ${after}`);
     }
 });
+
+test("the buttons have a row of their own at the bottom, centered", () => {
+    // Jake, 2026-12-07: "On reticulum, add third (new) line at the bottom,
+    // move and center `presets` and `settings` button there." Each row says one
+    // kind of thing -- modes, then exponents, then the two catalogs -- and on
+    // the end of the mode row the buttons also pushed its width around as the
+    // checkbox labels changed.
+    const set = createGammaSet({ guard: true });
+    const container = host();
+    mountReticulum(set, container, { colors: ["#000", "#000", "#000", "#000", "#000"] });
+
+    const rows = [];
+    walk(container, (c) => {
+        if (String(c.className ?? "").split(/\s+/).includes("ret-tools")) rows.push(c);
+    });
+    assert.equal(rows.length, 3, `${rows.length} tool rows, not three`);
+
+    const labelsIn = (row) => {
+        const out = [];
+        walk(row, (c) => { if (c.tagName === "button" && c.textContent) out.push(c.textContent); });
+        if (row.tagName === "button" && row.textContent) out.push(row.textContent);
+        return out;
+    };
+    const last = rows[rows.length - 1];
+    assert.ok(String(last.className).includes("ret-bumps"),
+              `the last row is not the buttons' row: ${last.className}`);
+    const there = labelsIn(last);
+    for (const want of ["presets", "settings"]) {
+        assert.ok(there.includes(want), `no "${want}" in the bottom row: ${there.join(", ")}`);
+    }
+    // And they left the first row, rather than being copied into a second place.
+    assert.deepEqual(labelsIn(rows[0]).filter((t) => t === "presets" || t === "settings"), [],
+                     "the buttons are still in the mode row as well");
+    // The modes stay where they were.
+    const checks = [];
+    walk(rows[0], (c) => { if (c.type === "checkbox") checks.push(c); });
+    assert.ok(checks.length >= 3, `the mode row lost its checkboxes: ${checks.length}`);
+});

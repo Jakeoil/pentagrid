@@ -117,12 +117,32 @@ const ARROW_GAP = 1.5;
 
 /**
  * A 2k-gon is neither thick nor thin — it is a stack of both — so it gets its
- * own color. Two of them: the hexagons are the common case and the ones that
- * come in a column, so they read pink, and the octagon and the decagon keep the
- * purple. Jake's split.
+ * own color. The octagon and the decagon keep the purple; the two hexagons are
+ * the common case and are now told apart.
+ *
+ * THE CONVENTION IS THE ROOF'S, in Jake's own words there
+ * (`wieringa-roof/EXCEPTIONAL.md` §"The objects, in Jake's words"):
+ *
+ *   > O₆ is the thick hex/Long/L. It projects 2 thicks and a thin on each side.
+ *   > It is filled with **pink** gas.
+ *   > A₆ is the thin hex/Short/S. It projects a thick and two thins on each
+ *   > side. It is filled with **green** gas.
+ *   > F₂₀ is filled with **Lavender (purple)** gas.
+ *
+ * And the angle codes line up with it exactly, which is the useful part: `122`
+ * is the thick hexagon — 2 thick + 1 thin — so `122` IS O₆, and `113` is the
+ * thin one and IS A₆. The roof calls them solids and this calls them regions,
+ * but a Wieringa roof's skewb and a pentagrid's 2k-gon are the same object seen
+ * from two sides, so one color scheme should serve both. Jake, 2026-12-07:
+ * *"Wieringa exceptional added a green shell to the A6 thin hex. and the O6
+ * pink like now."*
+ *
+ * The green is matched to the pink in weight rather than picked for itself —
+ * luma 190 against 185 — so neither hexagon reads as the more important one.
  */
-const SINGULAR_HEX = "#e3a0cb";
-const SINGULAR_BIG = "#b48ec4";
+const SINGULAR_HEX_122 = "#e3a0cb";   // O₆, thick hexagon — pink, as it was
+const SINGULAR_HEX_113 = "#9ed3ab";   // A₆, thin hexagon — green
+const SINGULAR_BIG = "#b48ec4";       // F₂₀ and the octagon — lavender
 /** One per Wieringa level. Penrose uses four; the index is taken modulo. */
 /**
  * The height ramp's strength: wieringa-roof's `shadeColor` moves a color by
@@ -2121,18 +2141,42 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
      *
      * The family census needs its own, looser figure. `cluster` decides which
      * families pass through a reported point, and on a sliver the perpendicular
-     * miss runs a small multiple of the inradius, so at 1e-4 a few points came
+     * miss runs a small multiple of the inradius, so at 1e-4 some points come
      * back naming two families — which `resolveConcurrency` would build a rhomb
-     * from instead of a 2k-gon. 3x clears it: 0 of 2507 under-counted, where 1x
-     * gave 3 and 2x, by merging more points onto one representative, gave 24.
+     * from instead of a 2k-gon.
+     *
+     * 5x, and the number only became stable once `scanRegions` started taking
+     * the cluster MEAN as its representative instead of the first point found:
+     * before that the census was measured from an arbitrary corner of the
+     * residual triangle, 3x looked clean on a small sample and was not, and 2x
+     * was somehow worse than 1x. With the mean it is monotonic, which is what a
+     * tolerance should be — over 1200 snaps and 15598 reported points:
+     *
+     *     1x   35 under-counted      3x    6
+     *     2x   16                    4x    5
+     *                                5x    0      6x  0
+     *
+     * So 5x is not on a cliff edge, and every point resolved at every factor.
      */
     const SNAP_TOL = 1e-4;
-    const SNAP_CLUSTER = 3 * SNAP_TOL;
+    const SNAP_CLUSTER = 5 * SNAP_TOL;
 
     let smallRegions: SmallRegion[] = [];
     let concurrencies: Concurrency[] = [];
     let resolutionCache: Resolution[] | null = null;
     let stackedCache: Set<string> | null = null;
+
+    /**
+     * How near two crossings must be to count as the same point.
+     *
+     * Not a free parameter: it has to be the figure that decides what a
+     * concurrency IS, and under snap that is `SNAP_TOL`. The default 1e-6 is
+     * the precision the quantized key used to assume — three crossings of an
+     * exact concurrency are solved from three different family pairs, so they
+     * agree to the last few bits and not bit-for-bit, which is why there has
+     * to be a tolerance here at all.
+     */
+    const coincidenceTol = () => (gammaSet.snapping() ? SNAP_TOL : 1e-6);
 
     /**
      * Rhombs that are superposed on a concurrency, by their own crossing.
@@ -2142,15 +2186,52 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
      * is the real one — and the construction picks none. The arc asserts a shared
      * edge to join across, and inside a stack there is no shared edge. Vertices
      * and edges are different: they give the thing structure, so they stay.
+     *
+     * CLUSTERED, not quantized — PLAN §20.6. This counted rhombs sharing a
+     * `toFixed(6)` key, which is a grid and not a neighborhood: two crossings
+     * can be a thousandth of the cell apart and still fall either side of a
+     * boundary. It held up only because an exact concurrency agrees to six
+     * decimals however the rounding goes. A snapped γ leaves the three up to
+     * 1.7e-5 apart, every one in its own cell, so nothing was stacked and the
+     * tiling drew three overlapping rhombs where the hexagon belonged — Jake:
+     * *"when I reach a singularity in the thousandths mode, I don't see the
+     * spokes displayed."*
+     *
+     * So the cells are now buckets of the tolerance and each point is compared
+     * against the nine around it, which no pair within the tolerance can
+     * escape. The keys put IN the set are still each rhomb's own, so callers
+     * look up exactly as before.
      */
     function stackedCrossings(): Set<string> {
         if (stackedCache) return stackedCache;
-        const counts = new Map<string, number>();
-        for (const r of currentRhombs()) {
-            const key = `${r.x0.toFixed(6)},${r.y0.toFixed(6)}`;
-            counts.set(key, (counts.get(key) ?? 0) + 1);
+        const tol = coincidenceTol();
+        const rhombs = currentRhombs();
+        const key = (r: Rhomb) => `${r.x0.toFixed(6)},${r.y0.toFixed(6)}`;
+        const cell = (v: number) => Math.round(v / tol);
+        const buckets = new Map<string, Rhomb[]>();
+        for (const r of rhombs) {
+            const b = `${cell(r.x0)},${cell(r.y0)}`;
+            const at = buckets.get(b);
+            if (at) at.push(r); else buckets.set(b, [r]);
         }
-        stackedCache = new Set([...counts].filter(([, n]) => n > 1).map(([k]) => k));
+        const out = new Set<string>();
+        for (const r of rhombs) {
+            const cx = cell(r.x0), cy = cell(r.y0);
+            let piled = false;
+            for (let dx = -1; dx <= 1 && !piled; dx++) {
+                for (let dy = -1; dy <= 1 && !piled; dy++) {
+                    for (const o of buckets.get(`${cx + dx},${cy + dy}`) ?? []) {
+                        if (o === r) continue;
+                        if (Math.hypot(o.x0 - r.x0, o.y0 - r.y0) <= tol) {
+                            piled = true;
+                            break;
+                        }
+                    }
+                }
+            }
+            if (piled) out.add(key(r));
+        }
+        stackedCache = out;
         return stackedCache;
     }
 
@@ -3125,7 +3206,10 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
             || tileStyle.nextPenta) {
             return NO_GROUP;
         }
-        return r.families.length === 3 ? SINGULAR_HEX : SINGULAR_BIG;
+        if (r.families.length !== 3) return SINGULAR_BIG;
+        // The angle code names the shape, so it is what the color follows —
+        // not the family count, which only says it is a hexagon.
+        return r.code === "113" ? SINGULAR_HEX_113 : SINGULAR_HEX_122;
     }
 
     /**
@@ -7161,17 +7245,53 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         updatePenroseStatus();
     }
 
-    /** The three facts in the Penrose heading. Refreshed with every draw. */
+    /**
+     * The three facts in the Penrose heading. Refreshed with every draw.
+     *
+     * The singular flag is COLORED and carries its count — PLAN §20.7. Jake:
+     * *"I would like to see a colored indication in the sum text indicating
+     * that we have detected one."* This line is the only place the sum is
+     * written as text, so it is where the indication goes; it is already
+     * rewritten on every draw, so it needs no plumbing and cannot go stale.
+     *
+     * The count is shown because it varies and the variation is the useful
+     * part: along one drag the configurations carry anywhere from 2 to 19
+     * concurrencies, and the rich ones are the ones worth stopping at. A bare
+     * tick hides that. The shapes are named in the hover, by the roof's
+     * A₆/O₆ names, so the two projects can be read against each other.
+     */
     function updatePenroseStatus() {
         if (!penroseStatus) return;
         const sum = gammaSet.getSum();
         const ok = penroseCondition(sum, model.n);
-        const singular = currentResolutions().length > 0;
+        const found = currentResolutions();
         const tick = (on: boolean) => (on ? "\u2713" : "\u2013");
         penroseStatus.textContent = model.n === 5
-            ? ` ${tick(ok === true)} Σγ≡0 · LI ${describeSum(sum, false, false, model.n)}`
-                + ` · ${tick(singular)} singular`
-            : ` ${tick(singular)} singular`;
+            ? ` ${tick(ok === true)} Σγ≡0 · LI ${describeSum(sum, false, false, model.n)} · `
+            : " ";
+
+        // A span of its own, so the color lands on the verdict and the LI class
+        // beside it keeps the panel's own ink.
+        const flag = document.createElement("span");
+        flag.className = "singular-flag" + (found.length ? " on" : "");
+        if (found.length === 0) {
+            flag.textContent = `${tick(false)} singular`;
+        } else {
+            const tally = new Map<string, number>();
+            for (const r of found) {
+                const name = r.families.length !== 3 ? `K${r.code}`
+                    : r.code === "113" ? "A₆" : "O₆";
+                tally.set(name, (tally.get(name) ?? 0) + 1);
+            }
+            const parts = [...tally.entries()].sort((a, b) => b[1] - a[1])
+                .map(([name, n]) => `${n}×${name}`);
+            flag.textContent = `${tick(true)} singular ${found.length}`;
+            flag.title = `${found.length} concurrencies in view: ${parts.join(", ")}.`
+                + " A₆ is the thin hexagon (green), O₆ the thick one (pink)"
+                + (gammaSet.snapping()
+                   ? ", detected at the snap tolerance of 1e-4." : ".");
+        }
+        penroseStatus.appendChild(flag);
     }
 
     // ── Loupe ─────────────────────────────────────────────────────────
