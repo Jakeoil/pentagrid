@@ -96,6 +96,13 @@
 .sumstrip.warn .ss-bed { fill: #f6d0d4; }
 .sumstrip.warn .ss-marker { stroke: #e63946; }
 .sumstrip.warn .ss-sigma, .sumstrip.warn .ss-readout { fill: #e63946; }
+/* Stopped on a singularity -- Jake, 2026-12-07: "I expect the sum to show a
+   warning color indicating that it's stopping and smelling the roses." The
+   hexagon's own hue, not the refusal red above: `warn` means the push was
+   turned down and this means the opposite, that the wheel found something and
+   held. Bold as well as colored, so it reads without a legend. */
+.ss-readout.singular { fill: var(--singular, #c2185b); font-weight: bold; }
+.sumstrip.singular .ss-bed { fill: var(--singular-bed, #f6e3ec); }
 .reticulum[data-warn] .ret-axis.dependent .ret-grid { stroke: #e63946; opacity: 0.9; }
 .reticulum[data-warn] .ret-label.dependent { fill: #e63946; }
 /* `restore` in the preset popup: looks like a preset, is not one — it pulls the

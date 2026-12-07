@@ -281,7 +281,7 @@ The hand-written one listed eight of nineteen sections for months.
 
 </details>
 
-<details><summary><a href="#20-snap-to-singularity-jake-2026-12-06--built">20. Snap to singularity (Jake, 2026-12-06) — BUILT</a> &mdash; 10 sections</summary>
+<details><summary><a href="#20-snap-to-singularity-jake-2026-12-06--built">20. Snap to singularity (Jake, 2026-12-06) — BUILT</a> &mdash; 11 sections</summary>
 
 - [20.1 The solve is exact, and linear](#201-the-solve-is-exact-and-linear)
 - [20.2 Why the window is not optional](#202-why-the-window-is-not-optional)
@@ -293,6 +293,7 @@ The hand-written one listed eight of nineteen sections for months.
 - [20.8 The catalog, and why the list has structure](#208-the-catalog-and-why-the-list-has-structure)
 - [20.9 Two layout asks (Jake, 2026-12-07)](#209-two-layout-asks-jake-2026-12-07)
 - [20.10 Symmetric mode with the sum floating is a path, not a step](#2010-symmetric-mode-with-the-sum-floating-is-a-path-not-a-step)
+- [20.11 The notch is where the roses are — and Jake was right twice](#2011-the-notch-is-where-the-roses-are--and-jake-was-right-twice)
 
 </details>
 <!-- plantoc:end -->
@@ -12798,6 +12799,85 @@ mixed, roughly 3 O₆ to 2 A₆ (§20.8), and on it the thick one never appears.
 classes freely — at γ = 40.32 the sum is ≈ 201.6 thousandths, which is no
 class in particular. That is what releasing the total means, and it is the
 opposite extreme from the held case, where Σγ cannot move at all.
+
+
+### 20.11 The notch is where the roses are — and Jake was right twice
+
+Jake, 2026-12-07, on 21:47:25 locally:
+
+> You're telling me there are too many separate events going on to stop and
+> look at one root. I'm saying that all these intersections happen at the same
+> settings… I can see them flipping on alternating hexes. I expect to see
+> colored hexagons on those locations, I expect the sum (40 times 5 or
+> whatever) to show a warning color indicating that it's stopping and smelling
+> the roses, then, when I go forward, I expect either 41 * 5 in the sum or
+> another (unlikely) singularity.
+
+**He was right about the simultaneity, and I had argued the opposite.** I said
+the window holds too many roots to stop at the one he was watching. It does not:
+the measurement in §20.10 says there is **one** root between 40 and 41, and the
+30 concurrency points it carries all belong to it. The intersections do all
+happen at the same setting; the five-fold symmetry sees to it. What I had
+offered as an explanation was a misreading of my own numbers.
+
+**And he was testing with the wheel, which I had exempted from the snap.** That
+was the actual fault. §20.5 said a notch is "a deliberate step onto a round
+offset" and so should not be bent — true, and not a reason to pass through a
+singularity. The rule wanted was already written in `ui/wheel.ts` for the
+thirds:
+
+> a detent is taken only when it falls strictly between where you are and where
+> the plain step would have put you: sitting on one, the next notch leaves it.
+
+So a notch now asks for the first root **in the direction of travel**, in a
+window that opens just ahead of here and closes at the plain step. One-sided, by
+the same `nearestConcurrency` the drag uses — the root nearest zero inside a
+one-sided window IS the first root ahead, so no second mechanism was needed.
+Nothing in the window and the notch lands where it meant to.
+
+"Just ahead" is **one whole numerator**, not an epsilon. A γ parked on a
+singularity is the nearest representable value to it, up to half a numerator
+away, so a hairline window would rediscover the root underfoot and the wheel
+would seize. Real gaps are a thousand numerators wide, so nothing is stepped
+over.
+
+**Two things followed that were not asked for but are the same bug.**
+
+The fine notch was a plain increment, `cur + 1/1000`. That was right while γ was
+always already on the thousandths grid — adding a thousandth kept it there. A
+detent breaks the assumption: stop at 40.3333 and plain increments give 41.3333,
+42.3333, off the grid forever. Jake asked for *41*, not 41.33. Both notches now
+land on the next multiple of their unit, which on an on-grid value is the same
++unit it always was.
+
+And the sum says so. `.ss-readout.singular` takes `var(--singular)` — the
+hexagon's hue, bold, with the bed tinted behind it. Not the `warn` red beside
+it, which means a push was refused; this means the opposite, that the wheel
+found something and held. The strip **asks** rather than being told, because the
+answer depends on γ and the window together and only the view sees both: the
+view reports its count onto the set while drawing, and because the view
+registers its γ listener before any control does, the number the strip reads is
+the one just drawn.
+
+The sequence, measured, from γ = 40 × 5:
+
+| notch | γ (units) | Σγ | concurrencies |
+|---|---|---|---|
+| — | 40.0000 | 200.00 | 0 |
+| 1 | **40.3333** | 201.67 | **10** |
+| 2 | 41.0000 | **205.00** | 0 |
+| 3 | 42.0000 | 210.00 | 0 |
+| 4 | 43.0000 | 215.00 | 0 |
+
+Which is what he said he expected, line for line.
+
+**On "maybe you have to test this on Q(φ)".** Fair, and the answer is that the
+solve already is exact — the root is found in Q(φ) by division, not searched for
+(§20.1). What cannot be exact is *storing* it: 40.3252 is not representable over
+30000 and becomes 40.3333, one third of a thousandth off. That is the whole of
+§20.3 and the reason the display tolerance is loosened. The 10 concurrencies in
+the table above are reported from the stored, rounded γ — so the chain holds end
+to end, exact where it can be and measured where it cannot.
 
 <!-- plantoc:back -->
 <sub>[&uarr; contents](#contents)</sub>

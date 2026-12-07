@@ -91,6 +91,16 @@ export interface SumStripOptions {
     onChange: (sum: number) => void;
     /** The Σ symbol was pressed: make the total the dependent member. */
     onRelease?: () => void;
+    /**
+     * Whether the grid is sitting on a singularity — PLAN §20.11.
+     *
+     * Asked rather than told, because it is derived from γ AND the visible
+     * window and only the view can see both. Jake wanted the sum itself to say
+     * so: *"I expect the sum to show a warning color indicating that it's
+     * stopping and smelling the roses."* The strip is where the number he is
+     * reading lives, so it is where the color goes.
+     */
+    singular?: () => boolean;
 }
 
 /** How long the refusal shows for. */
@@ -235,12 +245,16 @@ export function createSumStrip(opts: SumStripOptions): SumStrip {
         readout.textContent = third === undefined
             ? plain
             : plain.slice(0, digits - 1) + "*";
+        const stopped = opts.singular?.() ?? false;
         if (!warnTimer) {
-            svg.setAttribute("class", "sumstrip" + (s.released ? " released" : ""));
+            svg.setAttribute("class", "sumstrip" + (s.released ? " released" : "")
+                             + (stopped ? " singular" : ""));
         }
+        readout.setAttribute("class", "ss-readout" + (stopped ? " singular" : ""));
         // The unwrapped total still decides which Penrose representative you have,
         // so it is a hover away rather than gone.
         const t = `Σγ = ${s.sum.toFixed(4)} · phase ${readout.textContent}`
+            + (stopped ? " — SINGULAR: lines concurrent in view" : "")
             + (third === undefined ? ""
                : ` — exactly ${third === THIRDS[0] ? "1/3" : "2/3"}, which deflation`
                  + " holds and inflation swaps for the other");

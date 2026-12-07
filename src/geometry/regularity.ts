@@ -215,19 +215,26 @@ export interface SnapHit {
  * one — a concurrency off screen shows nothing, so it is not a place to stop.
  * Only crossings that land inside it are offered.
  *
- * `reach` caps how far the path may be pulled, in turns. Nothing in reach is a
- * null, and the caller leaves γ where the drag put it.
+ * `window` is how far the path may be pulled, in turns — a number for the
+ * symmetric ±n a drag wants, or `{lo, hi}` for a ONE-SIDED search, which is
+ * what a wheel notch wants: the root nearest zero inside a window that starts
+ * just ahead of here is the FIRST root ahead, so one mechanism serves both.
+ * Nothing in the window is a null, and the caller leaves γ where it was put.
  *
  * Pure: `pg` is read, never written, and `gamma` overrides `pg.gamma` so a
  * proposed position can be asked about before it is committed.
  */
+export interface SnapWindow { lo: number; hi: number }
+
 export function nearestConcurrency(
     pg: Pentagrid,
     gamma: readonly number[],
     dir: readonly number[],
     vis: ViewRect,
-    reach = 0.05,
+    window: number | SnapWindow = 0.05,
 ): SnapHit | null {
+    const { lo, hi } = typeof window === "number"
+        ? { lo: -window, hi: window } : window;
     const at = (t: number): Pentagrid => ({
         ...pg,
         gamma: gamma.map((g, j) => g + t * (dir[j] ?? 0)),
@@ -257,7 +264,7 @@ export function nearestConcurrency(
                         // other is further along the path by a whole line.
                         for (const nc of [Math.floor(d0), Math.ceil(d0)]) {
                             const t = (nc - d0) / slope;
-                            if (Math.abs(t) > reach) continue;
+                            if (t < lo || t > hi) continue;
                             if (best && Math.abs(t) >= Math.abs(best.t)) continue;
                             const Pt = solveIntersection(at(t), a, b, na, nb);
                             if (!Pt) continue;

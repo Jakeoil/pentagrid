@@ -355,19 +355,86 @@ test("the class is held, so staying in Penrose costs nothing", () => {
     assert.ok(frac < 1e-9 || frac > 1 - 1e-9, `left LI class 0: Σγ = ${set.getSum()}`);
 });
 
-test("a wheel notch is left alone: it is a step onto a round offset", () => {
-    const set = penroseSet([0, 0.2, 0.2, 0.2]);
-    let asked = 0;
-    set.setSnapProvider((g, dir) => { asked++; return 0.013; });
+test("a notch stops at a singularity in its way, and leaves it on the next one", () => {
+    // Jake, 2026-12-07: "I expect the sum to show a warning color indicating
+    // that it's stopping and smelling the roses, then, when I go forward, I
+    // expect either 41 * 5 in the sum or another (unlikely) singularity."
+    //
+    // This is `snapStepWith` applied to singularities -- the rule already
+    // written for the thirds in ui/wheel.ts. I had excluded notches outright,
+    // which made the mode untestable the way Jake was testing it: wheeling one
+    // thousandth at a time and watching the hexes flip.
+    const set = penroseSet();
+    const seen = [];
+    set.setSnapProvider((g, dir, window) => {
+        seen.push(window);
+        return nearestConcurrency(set.model, g, dir, VIS, window)?.t ?? null;
+    });
     set.setSnapping(true);
     const { hit } = mounted(set);
     hit.on.pointerdown[0](ev(400, 400));
     hit.on.pointerup[0](ev(400, 400));
-    const live = set.values().slice();
     hit.on.wheel[0]({ deltaY: -100, clientX: 400, clientY: 400,
                       preventDefault() {}, stopPropagation() {} });
-    assert.equal(asked, 0, "a wheel notch was sent through the snap");
-    assert.notDeepEqual(set.values(), live, "the notch did nothing at all");
+    assert.equal(seen.length, 1, "the notch did not consult the snap");
+    // ONE-SIDED, which is what makes it a tour and not a magnet.
+    const w = seen[0];
+    assert.ok(w && typeof w === "object", `the window was not a range: ${w}`);
+    assert.ok(w.lo > 0, `the window reaches backwards: lo = ${w.lo}`);
+    assert.ok(w.lo >= 1 / set.denominator - 1e-15,
+              "the window starts inside the rounding of the value underfoot, "
+              + "so the wheel could rediscover the root it is parked on");
+});
+
+test("the dead zone is a whole numerator, so a parked wheel still advances", () => {
+    // The hazard the window's `lo` exists for. A γ sitting on a singularity is
+    // the nearest REPRESENTABLE value to it, up to half a numerator away, so a
+    // hairline window would find that same root again and the wheel would
+    // seize. Real gaps are a thousand numerators wide (§20.8, §20.10).
+    const set = penroseSet();
+    set.setSnapProvider((g, dir, window) =>
+        nearestConcurrency(set.model, g, dir, VIS, window)?.t ?? null);
+    set.setSnapping(true);
+    // Park it exactly on one.
+    const t = nearestConcurrency(set.model, set.values(), dragDir(1), VIS).t;
+    set.setValue(1, set.values()[1] + t);
+    const parked = set.values()[1];
+    assert.ok(scan(set.model, { concurrentTol: SNAP_TOL, cluster: SNAP_CLUSTER })
+              .concurrencies.length > 0, "the setup is not on a singularity");
+
+    const before = set.exact().join(",");
+    const { hit } = mounted(set);
+    // The center selects axis 0 -- every axis is zero distance from it -- so
+    // the wheel drives that one. Which axis does not matter here: what matters
+    // is that a wheel sitting on a singularity is not stuck on it.
+    hit.on.pointerdown[0](ev(400, 400));
+    hit.on.pointerup[0](ev(400, 400));
+    for (let i = 0; i < 3; i++) {
+        hit.on.wheel[0]({ deltaY: -100, clientX: 400, clientY: 400,
+                          preventDefault() {}, stopPropagation() {} });
+    }
+    assert.notEqual(set.exact().join(","), before,
+                    `three notches moved nothing: still ${before}`);
+    void parked;
+});
+
+test("a notch with nothing in its way lands on the round offset it meant to", () => {
+    // The other half of the contract: the detent must not cost the notch its
+    // own job. With no provider installed -- the same as nothing in reach --
+    // the wheel lands exactly where it always did.
+    const plain = penroseSet();
+    const snapOn = penroseSet();
+    snapOn.setSnapping(true);
+    snapOn.setSnapProvider(() => null);          // nothing in reach, ever
+    for (const set of [plain, snapOn]) {
+        const { hit } = mounted(set);
+        hit.on.pointerdown[0](ev(400, 400));
+        hit.on.pointerup[0](ev(400, 400));
+        hit.on.wheel[0]({ deltaY: -100, clientX: 400, clientY: 400,
+                          preventDefault() {}, stopPropagation() {} });
+    }
+    assert.deepEqual(snapOn.exact(), plain.exact(),
+                     "snapping changed where an uncaught notch landed");
 });
 
 test("symmetric mode with the sum FLOATING is snapped — it is a path", () => {
@@ -618,4 +685,64 @@ test("the sum text flags a detected singularity, colored and counted", () => {
     assert.match(after.textContent, /singular \d+/,
                  `the count is missing: ${after.textContent}`);
     assert.match(after.title, /A₆|O₆/, `the hover does not name the shapes: ${after.title}`);
+});
+
+test("Jake's sequence: 40 stops at the root, then 41 × 5 on the nose", () => {
+    // The whole thing end to end, as he described wanting it: "I expect the
+    // sum to show a warning color indicating that it's stopping and smelling
+    // the roses, then, when I go forward, I expect either 41 * 5 in the sum or
+    // another (unlikely) singularity."
+    const h = createPentagrid({
+        container: sizedHost(), panel: sizedHost(), controls: sizedHost(),
+        features: { penroseTiles: true, gridLines: true },
+    });
+    const set = h.gamma;
+    const container = makeStub({ children: [] });
+    container.appendChild = (c) => { container.children.push(c); return c; };
+    mountReticulum(set, container, { colors: ["#0", "#1", "#2", "#3", "#4"] });
+    let hit = null, sigma = null, sym = null;
+    const walk = (n) => {
+        if (!n || !n.children) return;
+        for (const c of n.children) {
+            const cl = c.getAttribute?.("class") || c.className || "";
+            if (cl === "ret-hit") hit = c;
+            if (cl === "ss-sigma") sigma = c;
+            if (cl === "ret-check" && !sym) {
+                const i = c.children.find((x) => x.type === "checkbox");
+                if (i) sym = i;
+            }
+            walk(c);
+        }
+    };
+    walk(container);
+
+    sym.checked = true;
+    sym.on.change[0]({});                              // symmetric
+    sigma.on.pointerdown[0]({ stopPropagation() {}, preventDefault() {} });  // sum floats
+    set.setSnapping(true);
+    set.setValues([0.04, 0.04, 0.04, 0.04, 0.04]);     // γ = 40 × 5, Σγ = 200
+    hit.on.pointerdown[0](ev(400, 400));
+    hit.on.pointerup[0](ev(400, 400));
+
+    const units = () => Math.round(set.values()[0] * 1e6) / 1e3;
+    const sum = () => Math.round(set.getSum() * 1e5) / 1e2;
+    const notch = () => {
+        hit.on.wheel[0]({ deltaY: -100, shiftKey: true, clientX: 400, clientY: 400,
+                          preventDefault() {}, stopPropagation() {} });
+        h.redraw();
+    };
+
+    notch();
+    assert.ok(Math.abs(units() - 40.3333) < 0.001,
+              `the first notch went to ${units()}, not the root at 40.333`);
+    assert.ok(set.concurrencies() > 0,
+              "stopped off a singularity, so the sum would not color");
+
+    notch();
+    assert.equal(units(), 41, `the second notch went to ${units()}, not 41`);
+    assert.equal(sum(), 205, `Σγ is ${sum()}, not 41 × 5`);
+    assert.equal(set.concurrencies(), 0, "41 × 5 is singular, which it should not be");
+
+    notch();
+    assert.equal(units(), 42, `and then ${units()}, not 42`);
 });

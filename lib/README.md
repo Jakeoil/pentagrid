@@ -83,18 +83,18 @@ and the TypeScript behind them. Do not edit between the markers.
 
 | dist module | source | lines | DOM | what it is |
 |---|---|---|---|---|
-| `dist/geometry/gamma.js` | `src/geometry/gamma.ts` | 665 | no | The γ cluster: everything that decides *which* pentagrid you are looking at. |
-| `dist/geometry/regularity.js` | `src/geometry/regularity.ts` | 275 | no | Regularity: decided exactly, and the float scan for how small things get. |
+| `dist/geometry/gamma.js` | `src/geometry/gamma.ts` | 686 | no | The γ cluster: everything that decides *which* pentagrid you are looking at. |
+| `dist/geometry/regularity.js` | `src/geometry/regularity.ts` | 282 | no | Regularity: decided exactly, and the float scan for how small things get. |
 | `dist/geometry/hunt.js` | `src/geometry/hunt.ts` | 301 | no | Hunting singularities: which ones a phase vector has, decided exactly. |
 | `dist/state/baseline.js` | `src/state/baseline.ts` | 87 | no | A page's baseline, and the reset to it — PLAN §9.6, step 3 of §9.10. |
 | `dist/geometry/growth.js` | `src/geometry/growth.ts` | 171 | no | The growth law: where the tiling's points are at a partial grow and fold. |
 | `dist/geometry/roof.js` | `src/geometry/roof.ts` | 91 | no | The Wieringa lift: the tiling stood up into golden rhombi. |
 | `dist/geometry/pentagrid.js` | `src/geometry/pentagrid.ts` | 383 | no | The construction itself: directions, crossings, K-tuples, rhombs. |
-| `dist/view/pentagrid.js` | `src/view/pentagrid.ts` | 8355 | yes | Re-exported where they have always been imported from. |
+| `dist/view/pentagrid.js` | `src/view/pentagrid.ts` | 8358 | yes | Re-exported where they have always been imported from. |
 | `dist/state/defaults.js` | `src/state/defaults.ts` | 122 | no | The defaults literals, in a module of their own. |
-| `dist/view/controls.js` | `src/view/controls.ts` | 1247 | yes | Sliders wired to a view's state. |
-| `dist/ui/reticulum.js` | `src/ui/reticulum.ts` | 505 | yes | The reticulum: n grid directions inside a regular decagon. |
-| `dist/ui/sumstrip.js` | `src/ui/sumstrip.ts` | 254 | yes | Sigma's handle: one turn of phase, laid out flat. |
+| `dist/view/controls.js` | `src/view/controls.ts` | 1299 | yes | Sliders wired to a view's state. |
+| `dist/ui/reticulum.js` | `src/ui/reticulum.ts` | 513 | yes | The reticulum: n grid directions inside a regular decagon. |
+| `dist/ui/sumstrip.js` | `src/ui/sumstrip.ts` | 268 | yes | Sigma's handle: one turn of phase, laid out flat. |
 | `dist/ui/dials.js` | `src/ui/dials.ts` | 233 | yes | A bank of linked sliders, one of which is computed from the others. |
 | `dist/ui/floating.js` | `src/ui/floating.ts` | 277 | yes | A floating panel: drag it by the bar, collapse it, close it, and it remembers where you left it. |
 | `dist/ui/loupe.js` | `src/ui/loupe.ts` | 193 | yes | A pinned magnifier panel: an inset view of a small thing, at whatever magnification it takes to make it workable. |

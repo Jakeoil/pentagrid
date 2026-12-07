@@ -347,13 +347,21 @@ export function createReticulum(opts: ReticulumOptions): Reticulum {
         if (d === 0) return;
         if (!gate(e)) return;                 // the rest of a trackpad burst
         if (refuses(j)) { refuse(); return; }
-        if (Math.abs(d) === step) {
-            // Coarse: land on the next multiple of the step, not current + step.
-            const cur = current[j] ?? 0;
-            drive(j, snapStep(cur, step, d) - cur, "notch");
-            return;
-        }
-        drive(j, d, "notch");
+        // Land on the next multiple of the unit, not current + unit — for the
+        // FINE notch as well as the coarse one.
+        //
+        // The fine one used to be a plain increment, and that was right while γ
+        // was always already on the thousandths grid: adding a thousandth kept
+        // it there. Singularity detents broke that assumption. A notch stopped
+        // at a root sits at 40.3333, and from there a plain increment gives
+        // 41.3333, 42.3333 … off the grid forever. Jake, 2026-12-07: *"when I
+        // go forward, I expect either 41 * 5 in the sum or another (unlikely)
+        // singularity"* — 41, not 41.33. Snapping to the unit gives exactly
+        // that, and on a value already on the grid it is the same + unit it
+        // always was.
+        const unit = Math.abs(d) === step ? step : fine;
+        const cur = current[j] ?? 0;
+        drive(j, snapStep(cur, unit, d) - cur, "notch");
     }, { passive: false });
 
     hit.addEventListener("pointerdown", (ev) => {

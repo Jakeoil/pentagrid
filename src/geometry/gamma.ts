@@ -227,7 +227,22 @@ export interface GammaSet {
      * provider has been installed — in all three cases the caller leaves the
      * value where the drag put it.
      */
-    snapAlong: (gamma: readonly number[], dir: readonly number[]) => number | null;
+    snapAlong: (
+        gamma: readonly number[], dir: readonly number[],
+        window?: number | { lo: number; hi: number },
+    ) => number | null;
+
+    /**
+     * How many concurrencies the view can see, reported BY the view.
+     *
+     * Derived from γ and the window, and only the view owns the window — so it
+     * is pushed in rather than computed here. It deliberately does NOT notify:
+     * the view sets it while drawing, and a listener here would call the draw
+     * again. Readers get it on the next γ change, which is after the draw that
+     * set it, because the view registers its listener before any control does.
+     */
+    reportConcurrencies: (n: number) => void;
+    concurrencies: () => number;
 
     onChange: (cb: () => void) => void;
 }
@@ -238,8 +253,10 @@ export interface GammaSet {
  * The path is γ + t·dir and the answer is t. Signed: a drag that has just
  * passed a crossing is pulled back to it.
  */
-export type SnapProvider =
-    (gamma: readonly number[], dir: readonly number[]) => number | null;
+export type SnapProvider = (
+    gamma: readonly number[], dir: readonly number[],
+    window?: number | { lo: number; hi: number },
+) => number | null;
 
 const SUB = "₀₁₂₃₄₅₆₇₈₉";
 const sub = (k: number) => String(k).split("").map((d) => SUB[+d]).join("");
@@ -355,6 +372,7 @@ export function createGammaSet(options: GammaSetOptions = {}): GammaSet {
     let didNudge = false;
     let snapping = false;
     let snapProvider: SnapProvider | null = null;
+    let concurrent = 0;
     /** Hills for dales: the lift read as 5 − s. A convention, carried. §17.9. */
     let heightFlip = false;
     // Whether the offsets are all equal — Lutfalla's Gn(r). Tracked rather than
@@ -559,7 +577,10 @@ export function createGammaSet(options: GammaSetOptions = {}): GammaSet {
         },
         snapping: () => snapping,
         setSnapProvider: (fn) => { snapProvider = fn; },
-        snapAlong: (g, dir) => (snapping && snapProvider ? snapProvider(g, dir) : null),
+        snapAlong: (g, dir, window) =>
+            (snapping && snapProvider ? snapProvider(g, dir, window) : null),
+        reportConcurrencies: (k) => { concurrent = k; },
+        concurrencies: () => concurrent,
         setHeightFlip: (on) => {
             if (on === heightFlip) return;
             heightFlip = on;

@@ -20,6 +20,9 @@
     /* The singular verdict in the Penrose heading — PLAN §20.7. The hue is the
        pink hexagon's, carried over so the word and the region agree. */
     --singular: #c2185b;
+    /* The sum strip's bed while it is stopped on one: the same hue, at the
+       weight a background can carry. */
+    --singular-bed: #f6e3ec;
 }
 :root[data-theme="dark"] {
     color-scheme: dark;
@@ -35,4 +38,5 @@
     --hover: #26262e;
     /* A hue, so it lifts rather than reflects — §19.3. */
     --singular: #f06292;
+    --singular-bed: #3a2230;
 }

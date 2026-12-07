@@ -517,14 +517,62 @@ export function mountReticulum(
         return t === null ? v : v + t * dir[j];
     }
 
+    /**
+     * A NOTCH, caught by a singularity on its way — PLAN §20.11.
+     *
+     * Jake, 2026-12-07: *"I expect the sum to show a warning color indicating
+     * that it's stopping and smelling the roses, then, when I go forward, I
+     * expect either 41 * 5 in the sum or another (unlikely) singularity."*
+     *
+     * That is `snapStepWith` applied to singularities, and the shape of it was
+     * already written for the thirds in `ui/wheel.ts`: *"a detent is taken only
+     * when it falls strictly between where you are and where the plain step
+     * would have put you: sitting on one, the next notch leaves it."* Stepping
+     * γ by a thousandth with a singularity in between should stop at the
+     * singularity and leave it on the next notch.
+     *
+     * I had excluded notches from the snap outright, on the reasoning that a
+     * notch is a deliberate step onto a round offset. That is true and it is
+     * not a reason to pass through a singularity — the thirds make exactly the
+     * same trade on the sum strip and stop. It also made the mode untestable
+     * the way Jake was testing it, which is by wheeling one thousandth at a
+     * time and watching the hexes flip.
+     *
+     * ONE-SIDED, which is what makes it a tour rather than a magnet: the window
+     * opens just ahead of here and closes at the plain step, so the root found
+     * is the FIRST one in the direction of travel. Nothing in it and the notch
+     * lands where it meant to.
+     *
+     * "Just ahead" is one whole numerator of the denominator, not an epsilon.
+     * A γ parked on a singularity is the nearest REPRESENTABLE value to it, up
+     * to half a numerator away, so a hairline window would rediscover the root
+     * underfoot and the wheel would seize. Real gaps are a thousand numerators
+     * wide (§20.8, §20.10), so there is no risk of stepping over one.
+     */
+    function notched(j: number, v: number): number {
+        const dir = dragDir(j);
+        if (!dir) return v;
+        const cur = set.values();
+        const span = v - (cur[j] ?? 0);
+        if (span === 0) return v;
+        const past = 1 / set.denominator;
+        if (Math.abs(span) <= past) return v;       // shorter than the dead zone
+        const window = span > 0
+            ? { lo: past, hi: span }
+            : { lo: span, hi: -past };
+        const t = set.snapAlong(cur, dir, window);
+        return t === null ? v : (cur[j] ?? 0) + t * dir[j];
+    }
+
     const ret = createReticulum({
         count: n,
         directions: set.model.directions as readonly (readonly [number, number])[],
         colors: opts.colors,
         onChange: (j, raw, how) => {
-            // A notch is a deliberate step onto a round offset; only a drag is
-            // the continuous sweep the snap is for.
-            const v = how === "drag" ? snapped(j, raw) : raw;
+            // A drag takes the nearest singularity either way; a notch takes
+            // the first one between here and where it was going, and otherwise
+            // lands on the round offset it meant to.
+            const v = how === "drag" ? snapped(j, raw) : notched(j, raw);
             if (symmetric) {
                 const c = set.values()[j] ?? 0;
                 // Floating, γ goes wherever it is dragged and Σγ follows it.
@@ -562,6 +610,10 @@ export function mountReticulum(
     // the bottom, which made the wheel dead downwards at the default Σγ = 0.
     const strip = createSumStrip({
         count: n,
+        // Read at sync time, not pushed: the view reports the count while it
+        // draws, and the view's γ listener is registered before this one, so
+        // by the time `render` runs the number is the one just drawn.
+        singular: () => set.snapping() && set.concurrencies() > 0,
         onChange: (v) => set.setSum(v, true),
         onRelease: () => {
             if (symmetric) { sumFloat = true; render(); return; }

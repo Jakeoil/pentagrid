@@ -1189,8 +1189,8 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
      * gridlines, and a target outside the window would snap γ to a singularity
      * with nothing on screen to show for it.
      */
-    gammaSet.setSnapProvider((g, dir) => {
-        const hit = nearestConcurrency(model, g, dir, gridVisibleRect());
+    gammaSet.setSnapProvider((g, dir, window) => {
+        const hit = nearestConcurrency(model, g, dir, gridVisibleRect(), window);
         return hit ? hit.t : null;
     });
 
@@ -7265,6 +7265,9 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         const sum = gammaSet.getSum();
         const ok = penroseCondition(sum, model.n);
         const found = currentResolutions();
+        // The sum strip wants to color itself on this and only the view can
+        // see it, so it goes back onto the set for whoever asks.
+        gammaSet.reportConcurrencies(found.length);
         const tick = (on: boolean) => (on ? "\u2713" : "\u2013");
         penroseStatus.textContent = model.n === 5
             ? ` ${tick(ok === true)} Σγ≡0 · LI ${describeSum(sum, false, false, model.n)} · `
