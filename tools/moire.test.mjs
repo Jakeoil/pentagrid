@@ -784,3 +784,90 @@ test("a moiré image link is the whole page plus which canvas", () => {
     click(toggle());
     click(reset);
 });
+
+// ── sync: one γ on both sides ─────────────────────────────────────
+
+const syncBtn = (id = "moire-a-caption") => headBtn(id, "head-sync");
+const press = (el) => (el.on?.click ?? []).forEach((fn) => fn());
+
+test("sync is on both headers, and either one sets the state for both", () => {
+    // Jake, 2026-12-08: "Add a sync button on the header which will cause both
+    // reticulums to behave identically. When it's active, it will be active on
+    // both."
+    const a = syncBtn("moire-a-caption"), b = syncBtn("moire-b-caption");
+    assert.ok(a && b, "sync is missing from one of the headers");
+    assert.equal(a.textContent, "sync");
+    assert.equal(b.textContent, "sync");
+    // It keeps its word in both states, unlike merge/split, and says whether
+    // it is on with a class instead.
+    assert.equal(String(a.className).includes("on"), false, "sync starts on");
+
+    press(b);                                  // pressed on B
+    assert.ok(String(a.className).includes("on"), "A's copy did not light");
+    assert.ok(String(b.className).includes("on"), "B's copy did not light");
+    // aria-pressed is set too, but the stub's getAttribute does not record
+    // arbitrary attributes, so the class is what can be asserted here.
+    press(a);                                  // and off from A
+    assert.equal(String(a.className).includes("on"), false);
+    assert.equal(String(b.className).includes("on"), false);
+});
+
+test("while synced, a change to either side carries the whole γ state across", () => {
+    const a = syncBtn("moire-a-caption");
+    if (String(a.className).includes("on")) press(a);
+
+    // Put the two sides somewhere plainly different first.
+    page.sideA.gamma.setLocked(-1);
+    page.sideA.gamma.setValues([0.11, 0.23, 0.31, 0.17, -0.82]);
+    page.sideB.gamma.setLocked(-1);
+    page.sideB.gamma.setValues([0.4, 0.4, 0.4, 0.4, 0.4]);
+    page.sideB.gamma.setGeneration(-1);
+    assert.notEqual(page.sideB.gamma.exact().join(","),
+                    page.sideA.gamma.exact().join(","));
+
+    press(a);                                   // sync on: A is the authority
+    assert.equal(page.sideB.gamma.exact().join(","),
+                 page.sideA.gamma.exact().join(","), "B did not adopt A's γ");
+    assert.equal(page.sideB.gamma.getGeneration(), page.sideA.gamma.getGeneration(),
+                 "the generation did not travel, so the two are a tiling and "
+                 + "its deflation rather than the same tiling");
+
+    // And it is live in both directions afterwards.
+    page.sideA.gamma.setValues([0.2, 0.1, 0.3, 0.15, -0.75]);
+    assert.equal(page.sideB.gamma.exact().join(","),
+                 page.sideA.gamma.exact().join(","), "A → B is not live");
+    page.sideB.gamma.setValues([0.05, 0.25, 0.35, 0.1, -0.75]);
+    assert.equal(page.sideA.gamma.exact().join(","),
+                 page.sideB.gamma.exact().join(","), "B → A is not live");
+
+    // The snap mode travels too -- it is how a reticulum behaves, which is
+    // what "behave identically" was asking for.
+    page.sideA.gamma.setSnapping(true);
+    page.sideA.gamma.setValues([0.21, 0.11, 0.31, 0.16, -0.79]);
+    assert.equal(page.sideB.gamma.snapping(), true, "snapping did not travel");
+    page.sideA.gamma.setSnapping(false);
+    press(a);
+});
+
+test("unsynced, the two sides are free again", () => {
+    const a = syncBtn("moire-a-caption");
+    if (String(a.className).includes("on")) press(a);
+    page.sideA.gamma.setValues([0.11, 0.23, 0.31, 0.17, -0.82]);
+    page.sideB.gamma.setValues([0.4, 0.4, 0.4, 0.4, 0.4]);
+    assert.notEqual(page.sideB.gamma.exact().join(","),
+                    page.sideA.gamma.exact().join(","),
+                    "the sides are still tied together with sync off");
+});
+
+test("the mirror does not loop: one change is one copy", () => {
+    // restoreGamma fires the far side's listeners and one of them points back
+    // this way. Without the guard the two hand γ to each other forever.
+    const a = syncBtn("moire-a-caption");
+    if (!String(a.className).includes("on")) press(a);
+    let runs = 0;
+    page.sideB.gamma.onChange(() => { runs++; });
+    page.sideA.gamma.setValues([0.12, 0.24, 0.32, 0.18, -0.86]);
+    assert.ok(runs > 0, "B never heard about A's change");
+    assert.ok(runs < 40, `B's listeners ran ${runs} times for one change`);
+    press(a);
+});

@@ -281,7 +281,7 @@ The hand-written one listed eight of nineteen sections for months.
 
 </details>
 
-<details><summary><a href="#20-snap-to-singularity-jake-2026-12-06--built">20. Snap to singularity (Jake, 2026-12-06) — BUILT</a> &mdash; 13 sections</summary>
+<details><summary><a href="#20-snap-to-singularity-jake-2026-12-06--built">20. Snap to singularity (Jake, 2026-12-06) — BUILT</a> &mdash; 14 sections</summary>
 
 - [20.1 The solve is exact, and linear](#201-the-solve-is-exact-and-linear)
 - [20.2 Why the window is not optional](#202-why-the-window-is-not-optional)
@@ -296,6 +296,7 @@ The hand-written one listed eight of nineteen sections for months.
 - [20.11 The notch is where the roses are — and Jake was right twice](#2011-the-notch-is-where-the-roses-are--and-jake-was-right-twice)
 - [20.12 Holes in the tiling: the stacked set was derived twice](#2012-holes-in-the-tiling-the-stacked-set-was-derived-twice)
 - [20.13 The blank triangle: the probe has to clear the residual](#2013-the-blank-triangle-the-probe-has-to-clear-the-residual)
+- [20.14 `sync`: the two reticula as one (Jake, 2026-12-08) — BUILT](#2014-sync-the-two-reticula-as-one-jake-2026-12-08--built)
 
 </details>
 <!-- plantoc:end -->
@@ -12997,6 +12998,46 @@ snapped γ is *near* a singularity, and every piece of machinery written for an
 Four of them, all invisible while γ was exact, all exposed the moment it was
 only close. The pattern is worth remembering before adding anything else that
 reads a concurrency.
+
+
+### 20.14 `sync`: the two reticula as one (Jake, 2026-12-08) — BUILT
+
+> Add a sync button on the header which will cause both reticulums to behave
+> identically. When it's active, it will be active on both. It will allow
+> viewing of different layers side by side and have them match.
+
+A toggle on each canvas header, beside `merge`. It is the deliberate exception
+to §12's standing arrangement — *"the sides are otherwise independent, two free
+reticula, each with its own Σγ"* — and not a retreat from it. With one γ on
+both sides the moiré is gone **by construction**; what the pair becomes instead
+is one tiling seen two ways. Put the grid on the left and the tiling on the
+right, or the friends against the Ammann bars, and they line up, because they
+are the same object.
+
+**The whole γ state travels, not just the offsets.** `captureGamma` is the same
+snapshot the session and the slot already carry, so symmetry, the lock, the
+generation and the normalization all come along — they have to, since two sides
+at different generations are a tiling and its *deflation*, which is the one
+thing "identical" cannot mean. `snapping` goes with them too: it is how a
+reticulum behaves, and behaving identically is what was asked for. A is the
+authority, as it already is for the merged view and for the register.
+
+Turning it on re-pairs the scales and puts B back in register, because adopting
+A's generation moves λ and λ is what the two sides convert their views through.
+
+**Two details worth their lines.** The mirror carries a reentrancy flag:
+`restoreGamma` fires the far side's listeners and one of them is the mirror
+pointing back, so without it the two hand γ to each other forever. And the
+button keeps its word in both states, unlike `merge`. "merge" and "split" are
+both things you can do, so naming the other state reads as an instruction;
+"unsync" is not a word anyone wants, so this one says what it is and lights
+when it is on — `.head-btn.on`, in the accent. Both copies light together,
+which is the whole of *"it will be active on both"*.
+
+**Not in the link.** `copy link` writes both γ, so a shared link reproduces the
+picture exactly; what it does not carry is the button's state, so the recipient
+gets two sides that happen to agree rather than two sides tied together. Worth
+adding to the query beside `merge` if it ever matters.
 
 <!-- plantoc:back -->
 <sub>[&uarr; contents](#contents)</sub>

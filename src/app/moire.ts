@@ -17,6 +17,7 @@ import { convertView } from "../view/register.js";
 import { pageQuery, queryFor } from "../state/query.js";
 import { SHOW_PARAM } from "../view/present.js";
 import { BUILD_ID } from "../build-id.js";
+import { captureGamma, restoreGamma } from "../state/baseline.js";
 
 const byId = (id: string) => document.getElementById(id) ?? undefined;
 
@@ -418,6 +419,19 @@ if (aHost && bHost && bar && grid) {
             cap("moire-a-caption", "A", a, sa);
         }
         cap("moire-b-caption", "B", b, sb);
+        for (const t of syncs) {
+            t.classList.toggle("on", synced);
+            t.setAttribute("aria-pressed", String(synced));
+            t.title = synced
+                ? "Both reticula are one: γ, the lock, the symmetry and the "
+                + "generation are shared, so the two canvases are the same "
+                + "tiling and differ only in which layers they show. Click to "
+                + "let them go their own ways again."
+                : "Make both reticula behave identically — one γ on both sides, "
+                + "so the two canvases show the same tiling and you can put "
+                + "different layers side by side and have them match. A's "
+                + "settings are the ones that travel.";
+        }
         for (const t of toggles) {
             t.textContent = merged ? "split" : "merge";
             t.title = merged
@@ -451,6 +465,21 @@ if (aHost && bHost && bar && grid) {
     for (const id of ["moire-a-caption", "moire-b-caption"]) {
         const t = headButton(id, "head-merge", () => setMerged(!merged));
         if (t) toggles.push(t);
+    }
+
+    /**
+     * And the sync toggle, one on each header.
+     *
+     * Unlike merge it keeps its word in both states. "merge" and "split" are
+     * both things you can do, so naming the other state reads as an
+     * instruction; "unsync" is not a word anyone wants, so this says what it
+     * is and shows whether it is on. Jake: *"When it's active, it will be
+     * active on both"* — one state, two buttons, either of which sets it.
+     */
+    const syncs: HTMLButtonElement[] = [];
+    for (const id of ["moire-a-caption", "moire-b-caption"]) {
+        const t = headButton(id, "head-sync", () => setSynced(!synced));
+        if (t) { t.textContent = "sync"; syncs.push(t); }
     }
 
     /**
@@ -512,8 +541,59 @@ if (aHost && bHost && bar && grid) {
         }, ["svg"]);
     }
 
-    A.gamma.onChange(say);
-    B.gamma.onChange(say);
+    // ── Sync ──────────────────────────────────────────────────────────
+    //
+    // Jake, 2026-12-08: *"Add a sync button on the header which will cause
+    // both reticulums to behave identically. When it's active, it will be
+    // active on both. It will allow viewing of different layers side by side
+    // and have them match."*
+    //
+    // The page's standing arrangement is two free reticula — §12's "the sides
+    // are otherwise independent" — and this is the deliberate exception, not a
+    // retreat from it: with one γ on both sides the moiré is gone by
+    // construction, and what the pair becomes is ONE tiling seen two ways. Put
+    // the grid on the left and the tiling on the right, or the friends against
+    // the Ammann bars, and they line up because they are the same object.
+    //
+    // The whole γ state travels, not just the offsets — `captureGamma` is the
+    // same snapshot the session and the slot carry, so symmetry, the lock, the
+    // generation and the normalization all come along. They have to: two sides
+    // at different generations are a tiling and its deflation, which is the
+    // one thing "identical" cannot mean. `snapping` goes too, since it is how
+    // a reticulum behaves and that is what was asked for.
+    //
+    // A is the authority, as it is for the merged view and the register.
+    let synced = false;
+    let mirroring = false;
+    const mirror = (from: PentagridHandle, to: PentagridHandle) => {
+        if (!synced || mirroring) return;
+        // `restoreGamma` fires `to`'s listeners, and one of them is the mirror
+        // pointing back this way. The flag is what stops the two of them
+        // handing γ to each other forever.
+        mirroring = true;
+        try {
+            restoreGamma(to.gamma, captureGamma(from.gamma));
+            to.gamma.setSnapping(from.gamma.snapping());
+        } finally {
+            mirroring = false;
+        }
+    };
+
+    const setSynced = (on: boolean) => {
+        synced = on;
+        if (on) {
+            mirror(A, B);
+            // A generation may have moved, and λ is what the two sides convert
+            // their views through — so the scales are re-paired and B is put
+            // back in register rather than left where its old λ had it.
+            pairScales();
+            relay(() => b, () => a)(A.getView());
+        }
+        say();
+    };
+
+    A.gamma.onChange(() => { mirror(A, B); say(); });
+    B.gamma.onChange(() => { mirror(B, A); say(); });
 
     // ── Merge ─────────────────────────────────────────────────────────
     //
