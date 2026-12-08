@@ -920,3 +920,80 @@ test("the default probe is still the tight one, for callers with an exact γ", (
     assert.match(src, /const PROBE = 1e-4;/, "the default probe moved");
     assert.match(src, /probe: number = PROBE/, "the probe is not a parameter");
 });
+
+// ── concurrency dots on the grid — PLAN §20.15 ────────────────────
+
+/** Every arc filled on the dots layer, with its radius and color. */
+function dotsOn(h) {
+    const L = h.stack.get("dots");
+    const got = [];
+    let r = 0;
+    const ra = L.ctx.arc, rf = L.ctx.fill, rs = L.ctx.stroke;
+    L.ctx.arc = (x, y, rad) => { r = rad; };
+    L.ctx.fill = () => { got.push({ r, style: String(L.ctx.fillStyle) }); };
+    L.ctx.stroke = () => {};
+    h.redraw();
+    L.ctx.arc = ra; L.ctx.fill = rf; L.ctx.stroke = rs;
+    return { plain: got.filter((d) => d.r <= 3), big: got.filter((d) => d.r > 3) };
+}
+
+const dotView = () => createPentagrid({
+    container: sizedHost(), panel: sizedHost(), controls: sizedHost(),
+    features: { intersectionDots: true, gridLines: true },
+});
+
+test("a regular γ marks no dot; the star at Σγ = 0 marks every concurrency", () => {
+    // Jake, 2026-12-08: "Grid intersection dots are all one color. Highlight
+    // them when the intersection dots are a singularity 3 or more."
+    const plainGrid = dotView();
+    plainGrid.gamma.setLocked(4);
+    plainGrid.gamma.setValues([0.11, 0.23, 0.31, 0.17, -0.82]);
+    const regular = dotsOn(plainGrid);
+    assert.ok(regular.plain.length > 100, "the dots layer drew almost nothing");
+    assert.equal(regular.big.length, 0, "a regular γ marked a dot as singular");
+
+    const star = dotView();
+    star.gamma.setSum(0, true);
+    const sing = dotsOn(star);
+    assert.ok(sing.big.length > 20, `only ${sing.big.length} marked at Σγ = 0`);
+});
+
+test("the mark is the K-gon's own color, so the grid says what the tiling has", () => {
+    // Worth more than a generic warning dot, and it is what moiré's `sync` is
+    // for: grid on one side, tiling on the other, reading the same thing.
+    const star = dotView();
+    star.gamma.setSum(0, true);
+    const used = new Set(dotsOn(star).big.map((d) => d.style));
+    assert.ok(used.has("#e3a0cb"), `no O₆ pink among ${[...used].join(" ")}`);
+    assert.ok(used.has("#9ed3ab"), `no A₆ green among ${[...used].join(" ")}`);
+    // Σγ = 0 puts all five families through the origin: one decagon, lavender,
+    // and drawn larger than a hexagon's mark.
+    const big = dotsOn(star).big.filter((d) => d.style === "#b48ec4");
+    assert.equal(big.length, 1, `${big.length} lavender marks, expected the one decagon`);
+    assert.ok(big[0].r > 6, "the decagon's mark is not larger than a hexagon's");
+});
+
+test("each marked point is drawn once, not once per pair through it", () => {
+    // Every pair of the k families draws the same point, so marking it where
+    // it is found would stack C(k,2) translucent discs and the decagon would
+    // come out nearly black. They are collected and drawn in one pass.
+    const star = dotView();
+    star.gamma.setSum(0, true);
+    const { big } = dotsOn(star);
+    const lavender = big.filter((d) => d.style === "#b48ec4").length;
+    assert.equal(lavender, 1,
+                 `the 5-line point was drawn ${lavender} times, not once`);
+});
+
+test("the scan runs when the dots are the only thing that wants it", () => {
+    // The dots are often all that is on -- grid and nothing else, which is how
+    // you look at a pentagrid -- and the scan used to bail unless the tiling,
+    // the meter or the loupe asked for it.
+    const h = createPentagrid({
+        container: sizedHost(),
+        features: { intersectionDots: true, gridLines: true },
+    });
+    h.gamma.setSum(0, true);
+    assert.ok(dotsOn(h).big.length > 20,
+              "with no meter, no loupe and no tiling, nothing was marked");
+});

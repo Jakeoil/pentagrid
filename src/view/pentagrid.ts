@@ -1141,7 +1141,11 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         // resolutions were drawn only on pages that happened to want the meter —
         // everywhere else a singularity silently fell back to superposed rhombs.
         const tilingNeedsIt = features.penroseTiles || features.penroseEdges;
-        if (!loupeEnabled && !showsMeter && !tilingNeedsIt) {
+        // The dots read it too — a dot at a concurrency is drawn as one
+        // (PLAN §20.15) — and they are often the ONLY thing on, with the
+        // tiling off and no meter, which is exactly how you look at a grid.
+        const dotsNeedIt = features.intersectionDots;
+        if (!loupeEnabled && !showsMeter && !tilingNeedsIt && !dotsNeedIt) {
             // Nothing would read the result, and this is the expensive call in
             // the file — it was running twice per frame on the paired views.
             smallRegions = [];
@@ -2267,19 +2271,55 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
      * Derived, not stored: the scan finds the points, and this says what each one
      * stands for. Cleared whenever the scan reruns.
      */
+    /**
+     * The 2k-gon at a concurrency, by that concurrency's GRID position.
+     *
+     * `Resolution.x,y` is in tiling coordinates, so it cannot be looked up
+     * from the grid side — and the grid side is where the dots are. Built
+     * alongside `currentResolutions` rather than by resolving twice.
+     */
+    let resolutionAt: Map<string, Resolution> | null = null;
+    const concKey = (x: number, y: number) => `${x.toFixed(4)},${y.toFixed(4)}`;
+
     function currentResolutions(): Resolution[] {
         if (resolutionCache) return resolutionCache;
         const out: Resolution[] = [];
+        resolutionAt = new Map();
         for (const c of concurrencies) {
             // The probe has to clear the residual, and under snap there is
             // one: a hundred times the tolerance is 0.3° of angular error
             // where 1e-4 was 29°, and still a hundredth of the line spacing.
             const r = resolveConcurrency(model, c,
                 gammaSet.snapping() ? 100 * SNAP_TOL : undefined);
-            if (r) out.push(r);
+            if (r) { out.push(r); resolutionAt.set(concKey(c.x, c.y), r); }
         }
         resolutionCache = out;
         return out;
+    }
+
+    /**
+     * How a crossing should be drawn: as a plain pair, or as a concurrency.
+     *
+     * The COLOR is the 2k-gon's own, so a dot on the grid says which figure
+     * the tiling has there — green for A₆, pink for O₆, lavender for the
+     * octagon and the decagon. That is the pentagrid and its dual agreeing
+     * about the same point, which is worth more than a generic warning mark,
+     * and it is what the moiré page's `sync` was asked for: grid on one side,
+     * tiling on the other, reading the same thing.
+     */
+    function concurrencyDot(px: number, py: number): { fill: string; k: number } | null {
+        if (concurrencies.length === 0) return null;
+        const tol = coincidenceTol();
+        for (const c of concurrencies) {
+            if (c.lines < 3) continue;
+            if (Math.abs(c.x - px) > tol || Math.abs(c.y - py) > tol) continue;
+            if (Math.hypot(c.x - px, c.y - py) > tol) continue;
+            const r = (currentResolutions(), resolutionAt?.get(concKey(c.x, c.y)));
+            const fill = c.lines !== 3 ? SINGULAR_BIG
+                : r?.code === "113" ? SINGULAR_HEX_113 : SINGULAR_HEX_122;
+            return { fill, k: c.lines };
+        }
+        return null;
     }
 
 
@@ -2843,6 +2883,8 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
             Math.abs(vis.yMin), Math.abs(vis.yMax),
         );
         const maxN = Math.min(Math.ceil(maxCoord) + 3, 50);
+        const singles = new Map<string,
+            { sx: number; sy: number; fill: string; k: number }>();
 
         // A crossing is two lines, so it shows when both of them do.
         for (let j = 0; j < model.n; j++) {
@@ -2860,12 +2902,41 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                         if (px < vis.xMin || px > vis.xMax ||
                             py < vis.yMin || py > vis.yMax) continue;
                         const [sx, sy] = mathToScreen(px, py, cx, cy);
+                        // A crossing where a third line also passes is not a
+                        // crossing of this pair, it is a singularity — Jake,
+                        // 2026-12-08: *"Grid intersection dots are all one
+                        // color. Highlight them when the intersection dots
+                        // are a singularity 3 or more."* Collected rather
+                        // than drawn here: every pair through the point draws
+                        // it, so drawing it big three times would stack three
+                        // translucent discs and read as a darker dot than any
+                        // other. One pass, one disc.
+                        const sing = concurrencyDot(px, py);
+                        if (sing) {
+                            singles.set(`${sx.toFixed(2)},${sy.toFixed(2)}`,
+                                        { sx, sy, ...sing });
+                            continue;
+                        }
                         tc.beginPath();
                         tc.arc(sx, sy, 3, 0, 2 * Math.PI);
                         tc.fill();
                     }
                 }
             }
+        }
+
+        // The singularities last, over the ordinary dots, each one once.
+        // Bigger, opaque, and ringed: the ring is what makes it read as a
+        // marked point rather than a dot that happens to be another color,
+        // and it carries on the dark ground as well as the light one.
+        for (const d of singles.values()) {
+            tc.beginPath();
+            tc.arc(d.sx, d.sy, d.k > 3 ? 6.5 : 5.5, 0, 2 * Math.PI);
+            tc.fillStyle = ink(d.fill);
+            tc.fill();
+            tc.lineWidth = 1.2;
+            tc.strokeStyle = ink("#333");
+            tc.stroke();
         }
     }
 
@@ -7288,13 +7359,16 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
      * A₆/O₆ names, so the two projects can be read against each other.
      */
     function updatePenroseStatus() {
+        // BEFORE the guard. The sum strip colors itself on this count and only
+        // the view can see it, so it goes back onto the set for whoever asks —
+        // and a page with no Penrose section has no `penroseStatus`, which was
+        // leaving the number stale on exactly the pages that show a grid and
+        // nothing else.
+        const found = currentResolutions();
+        gammaSet.reportConcurrencies(found.length);
         if (!penroseStatus) return;
         const sum = gammaSet.getSum();
         const ok = penroseCondition(sum, model.n);
-        const found = currentResolutions();
-        // The sum strip wants to color itself on this and only the view can
-        // see it, so it goes back onto the set for whoever asks.
-        gammaSet.reportConcurrencies(found.length);
         const tick = (on: boolean) => (on ? "\u2713" : "\u2013");
         penroseStatus.textContent = model.n === 5
             ? ` ${tick(ok === true)} Σγ≡0 · LI ${describeSum(sum, false, false, model.n)} · `

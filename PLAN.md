@@ -281,7 +281,7 @@ The hand-written one listed eight of nineteen sections for months.
 
 </details>
 
-<details><summary><a href="#20-snap-to-singularity-jake-2026-12-06--built">20. Snap to singularity (Jake, 2026-12-06) — BUILT</a> &mdash; 14 sections</summary>
+<details><summary><a href="#20-snap-to-singularity-jake-2026-12-06--built">20. Snap to singularity (Jake, 2026-12-06) — BUILT</a> &mdash; 15 sections</summary>
 
 - [20.1 The solve is exact, and linear](#201-the-solve-is-exact-and-linear)
 - [20.2 Why the window is not optional](#202-why-the-window-is-not-optional)
@@ -297,6 +297,7 @@ The hand-written one listed eight of nineteen sections for months.
 - [20.12 Holes in the tiling: the stacked set was derived twice](#2012-holes-in-the-tiling-the-stacked-set-was-derived-twice)
 - [20.13 The blank triangle: the probe has to clear the residual](#2013-the-blank-triangle-the-probe-has-to-clear-the-residual)
 - [20.14 `sync`: the two reticula as one (Jake, 2026-12-08) — BUILT](#2014-sync-the-two-reticula-as-one-jake-2026-12-08--built)
+- [20.15 Concurrency dots (Jake, 2026-12-08) — BUILT](#2015-concurrency-dots-jake-2026-12-08--built)
 
 </details>
 <!-- plantoc:end -->
@@ -13051,6 +13052,48 @@ it's active, it will be active on both"*.
 picture exactly; what it does not carry is the button's state, so the recipient
 gets two sides that happen to agree rather than two sides tied together. Worth
 adding to the query beside `merge` if it ever matters.
+
+
+### 20.15 Concurrency dots (Jake, 2026-12-08) — BUILT
+
+> Grid intersection dots are all one color. Highlight them when the
+> intersection dots are a singularity 3 or more.
+
+A dot where three or more gridlines pass is not a crossing of the pair that
+drew it — it is a singularity — so it is drawn as one: larger, opaque, ringed,
+and **in the 2k-gon's own color**. Green for A₆, pink for O₆, lavender for the
+octagon and the decagon, the decagon's mark larger again.
+
+The color is the point rather than decoration. A dot on the grid then says
+which figure the dual has at that point, which is the pentagrid and its tiling
+agreeing about the same place — and it is exactly what §20.14's `sync` was
+asked for: grid on one side, tiling on the other, reading the same thing. At
+Σγ = 0 the census is 28 O₆, 14 A₆ and one lavender decagon, the five families
+through the origin.
+
+**Collected, then drawn once.** Every pair of the k families through a point
+draws that point, so marking it where it is found would stack C(k,2)
+translucent discs — six of them on a decagon, which would come out nearly
+black and read as a different kind of mark. They go into a map keyed by screen
+position and are drawn in one pass over the ordinary dots.
+
+**Two things had to change behind it.**
+
+`scanSmallRegions` bailed out unless the tiling, the meter or the loupe wanted
+the scan — and the dots are often the only thing on, since a grid with dots
+and nothing else is how you look at a pentagrid. `features.intersectionDots`
+now counts as a reason to run it.
+
+And `reportConcurrencies` sat *behind* `updatePenroseStatus`'s
+`if (!penroseStatus) return`, so on any page without a Penrose section the
+count the sum strip colors itself from was never refreshed. Found while
+measuring the dots, fixed where it was: the count is reported before the
+guard, since it is for whoever asks and not for the heading.
+
+`Resolution.x,y` is in tiling coordinates and the dots are in grid
+coordinates, so the 2k-gon cannot be looked up from the grid side.
+`resolutionAt` is built alongside `currentResolutions`, keyed by the
+concurrency's own grid position, rather than resolving everything twice.
 
 <!-- plantoc:back -->
 <sub>[&uarr; contents](#contents)</sub>
