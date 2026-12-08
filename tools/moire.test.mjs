@@ -787,15 +787,39 @@ test("a moiré image link is the whole page plus which canvas", () => {
 
 // ── sync: one γ on both sides ─────────────────────────────────────
 
-const syncBtn = (id = "moire-a-caption") => headBtn(id, "head-sync");
+/**
+ * The sync chip in a reticulum's title bar, beside `restore`.
+ *
+ * On the RETICULUM, not the canvas header -- Jake, 2026-12-08: "I wanted the
+ * sync button to be on the reticulum and its action to be to copy its setting
+ * onto the other. (to the right of restore)". So it is found by walking the
+ * floating panels rather than the captions.
+ */
+const syncChips = () => {
+    const found = [];
+    const walk = (n) => {
+        if (!n || !n.children) return;
+        for (const c of n.children) {
+            if (String(c.className ?? "").includes("ret-sync")) found.push(c);
+            walk(c);
+        }
+    };
+    walk(doc.body);
+    return found;
+};
+const syncBtn = (which = 0) => syncChips()[which];
 const press = (el) => (el.on?.click ?? []).forEach((fn) => fn());
 
-test("sync is on both headers, and either one sets the state for both", () => {
+test("sync is on both reticula, and either one sets the state for both", () => {
     // Jake, 2026-12-08: "Add a sync button on the header which will cause both
     // reticulums to behave identically. When it's active, it will be active on
     // both."
-    const a = syncBtn("moire-a-caption"), b = syncBtn("moire-b-caption");
-    assert.ok(a && b, "sync is missing from one of the headers");
+    const chips = syncChips();
+    assert.equal(chips.length, 2, `${chips.length} sync chips, not two`);
+    const [a, b] = chips;
+    // To the RIGHT of restore, which means after it in the same bar.
+    const bar = chips[0].parent ?? null;
+    void bar;
     assert.equal(a.textContent, "sync");
     assert.equal(b.textContent, "sync");
     // It keeps its word in both states, unlike merge/split, and says whether
@@ -813,8 +837,9 @@ test("sync is on both headers, and either one sets the state for both", () => {
 });
 
 test("while synced, a change to either side carries the whole γ state across", () => {
-    const a = syncBtn("moire-a-caption");
+    const [a, b] = syncChips();
     if (String(a.className).includes("on")) press(a);
+    void b;
 
     // Put the two sides somewhere plainly different first.
     page.sideA.gamma.setLocked(-1);
@@ -850,7 +875,7 @@ test("while synced, a change to either side carries the whole γ state across", 
 });
 
 test("unsynced, the two sides are free again", () => {
-    const a = syncBtn("moire-a-caption");
+    const a = syncBtn(0);
     if (String(a.className).includes("on")) press(a);
     page.sideA.gamma.setValues([0.11, 0.23, 0.31, 0.17, -0.82]);
     page.sideB.gamma.setValues([0.4, 0.4, 0.4, 0.4, 0.4]);
@@ -862,7 +887,7 @@ test("unsynced, the two sides are free again", () => {
 test("the mirror does not loop: one change is one copy", () => {
     // restoreGamma fires the far side's listeners and one of them points back
     // this way. Without the guard the two hand γ to each other forever.
-    const a = syncBtn("moire-a-caption");
+    const a = syncBtn(0);
     if (!String(a.className).includes("on")) press(a);
     let runs = 0;
     page.sideB.gamma.onChange(() => { runs++; });
@@ -870,4 +895,60 @@ test("the mirror does not loop: one change is one copy", () => {
     assert.ok(runs > 0, "B never heard about A's change");
     assert.ok(runs < 40, `B's listeners ran ${runs} times for one change`);
     press(a);
+});
+
+test("the side you press is the side whose settings travel", () => {
+    // Jake, 2026-12-08: "its action to be to copy its setting onto the other."
+    // A control that sits on one reticulum has only one sensible reading --
+    // there is no standing authority, and pressing B's takes B's γ to A.
+    const [a, b] = syncChips();
+    if (String(a.className).includes("on")) press(a);
+
+    const A_SET = [0.11, 0.23, 0.31, 0.17, -0.82];
+    const B_SET = [0.05, 0.25, 0.35, 0.1, -0.75];
+    const put = () => {
+        page.sideA.gamma.setLocked(-1);
+        page.sideA.gamma.setValues(A_SET);
+        page.sideB.gamma.setLocked(-1);
+        page.sideB.gamma.setValues(B_SET);
+    };
+
+    // From A: A wins.
+    put();
+    const wantA = page.sideA.gamma.exact().join(",");
+    press(a);
+    assert.equal(page.sideB.gamma.exact().join(","), wantA,
+                 "pressing A's sync did not take A's γ to B");
+    press(a);
+
+    // From B: B wins. Same two settings, the other button.
+    put();
+    const wantB = page.sideB.gamma.exact().join(",");
+    assert.notEqual(wantB, wantA, "the two test settings are not distinguishable");
+    press(b);
+    assert.equal(page.sideA.gamma.exact().join(","), wantB,
+                 "pressing B's sync did not take B's γ to A");
+    press(b);
+});
+
+test("the sync chip sits after restore in the same bar", () => {
+    // "(to the right of restore)". Both are chips in the panel's barExtras and
+    // the order in the DOM is the order on screen.
+    const bars = [];
+    const walk = (n) => {
+        if (!n || !n.children) return;
+        for (const c of n.children) {
+            if (String(c.className ?? "").includes("float-extras")) bars.push(c);
+            walk(c);
+        }
+    };
+    walk(doc.body);
+    assert.ok(bars.length >= 2, `${bars.length} title-bar slots found`);
+    for (const bar of bars.slice(0, 2)) {
+        const classes = (bar.children ?? []).map((c) => String(c.className ?? ""));
+        const r = classes.findIndex((c) => c.includes("ret-restore"));
+        const s = classes.findIndex((c) => c.includes("ret-sync"));
+        assert.ok(s >= 0, `no sync chip in a title bar: ${classes.join(" | ")}`);
+        if (r >= 0) assert.ok(s > r, `sync is to the LEFT of restore: ${classes.join(" | ")}`);
+    }
 });

@@ -69,6 +69,25 @@
     white-space: nowrap;
 }
 .float-extras .ret-restore:hover { background: var(--hover, #edf2f7); }
+/* `sync`, beside restore: the same chip, but a STATE rather than an action,
+   so it keeps its word and lights when it is on. Both copies light together
+   — one state, two buttons, either of which sets it. */
+.float-extras .ret-sync {
+    font-size: 11px;
+    padding: 1px 7px;
+    border: 1px solid var(--rule, #cbd5e0);
+    border-radius: 999px;
+    background: var(--panel, #fff);
+    color: var(--ink-soft, #4a5568);
+    cursor: pointer;
+    white-space: nowrap;
+}
+.float-extras .ret-sync:hover { background: var(--hover, #edf2f7); }
+.float-extras .ret-sync.on {
+    background: var(--accent, #457b9d);
+    border-color: var(--accent, #457b9d);
+    color: var(--panel, #fff);
+}
 /* ── Sigma strip ───────────────────────────────────────────────── */
 .sumstrip { width: 100%; display: block; touch-action: none; }
 /* The bed and its furniture are drawn OVER the target, so they have to be

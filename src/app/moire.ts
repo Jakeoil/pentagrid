@@ -419,19 +419,7 @@ if (aHost && bHost && bar && grid) {
             cap("moire-a-caption", "A", a, sa);
         }
         cap("moire-b-caption", "B", b, sb);
-        for (const t of syncs) {
-            t.classList.toggle("on", synced);
-            t.setAttribute("aria-pressed", String(synced));
-            t.title = synced
-                ? "Both reticula are one: γ, the lock, the symmetry and the "
-                + "generation are shared, so the two canvases are the same "
-                + "tiling and differ only in which layers they show. Click to "
-                + "let them go their own ways again."
-                : "Make both reticula behave identically — one γ on both sides, "
-                + "so the two canvases show the same tiling and you can put "
-                + "different layers side by side and have them match. A's "
-                + "settings are the ones that travel.";
-        }
+        paintSyncs();
         for (const t of toggles) {
             t.textContent = merged ? "split" : "merge";
             t.title = merged
@@ -467,20 +455,6 @@ if (aHost && bHost && bar && grid) {
         if (t) toggles.push(t);
     }
 
-    /**
-     * And the sync toggle, one on each header.
-     *
-     * Unlike merge it keeps its word in both states. "merge" and "split" are
-     * both things you can do, so naming the other state reads as an
-     * instruction; "unsync" is not a word anyone wants, so this says what it
-     * is and shows whether it is on. Jake: *"When it's active, it will be
-     * active on both"* — one state, two buttons, either of which sets it.
-     */
-    const syncs: HTMLButtonElement[] = [];
-    for (const id of ["moire-a-caption", "moire-b-caption"]) {
-        const t = headButton(id, "head-sync", () => setSynced(!synced));
-        if (t) { t.textContent = "sync"; syncs.push(t); }
-    }
 
     /**
      * One SVG of the composite: A's document with B's layers laid into it,
@@ -562,7 +536,8 @@ if (aHost && bHost && bar && grid) {
     // one thing "identical" cannot mean. `snapping` goes too, since it is how
     // a reticulum behaves and that is what was asked for.
     //
-    // A is the authority, as it is for the merged view and the register.
+    // There is no standing authority: the button lives on a reticulum, so the
+    // one you press is the side whose settings travel.
     let synced = false;
     let mirroring = false;
     const mirror = (from: PentagridHandle, to: PentagridHandle) => {
@@ -579,10 +554,50 @@ if (aHost && bHost && bar && grid) {
         }
     };
 
-    const setSynced = (on: boolean) => {
+    /**
+     * Turn it on FROM a side — Jake, 2026-12-08: *"I wanted the sync button to
+     * be on the reticulum and its action to be to copy its setting onto the
+     * other."*
+     *
+     * So there is no standing authority. The button you press is the one whose
+     * γ survives, which is the only reading of a control that sits on a
+     * particular reticulum: pressing B's takes B's settings to A. After that
+     * the two move together in both directions, and unsyncing lets them go.
+     */
+    /**
+     * The sync buttons, one in each reticulum's title bar.
+     *
+     * Beside `restore`, in `barExtras`, which `mountFloatingReticulum` has
+     * already put restore into — appended after, so it lands to its right.
+     * The panel's bar is a public slot for exactly this, so the generic mount
+     * needs to know nothing about a page that has two of them.
+     *
+     * The word does not change with the state. "merge" and "split" are both
+     * things you can do, so naming the other one reads as an instruction;
+     * "unsync" is not a word anyone wants. It lights instead, and both copies
+     * light together — Jake: *"When it's active, it will be active on both."*
+     */
+    const syncs: HTMLButtonElement[] = [];
+    const paintSyncs = () => {
+        for (const t of syncs) {
+            t.classList.toggle("on", synced);
+            t.setAttribute("aria-pressed", String(synced));
+            t.title = synced
+                ? "The two reticula are one: γ, the lock, the symmetry and the "
+                + "generation are shared, so both canvases show the same tiling "
+                + "and differ only in the layers on each. Click to let them work "
+                + "independently again."
+                : "Copy this reticulum's settings onto the other and keep the two "
+                + "together, so both canvases show the same tiling and you can "
+                + "put different layers side by side and have them match.";
+        }
+    };
+
+    const setSynced = (on: boolean, from: PentagridHandle = A) => {
         synced = on;
         if (on) {
-            mirror(A, B);
+            const to = from === A ? B : A;
+            mirror(from, to);
             // A generation may have moved, and λ is what the two sides convert
             // their views through — so the scales are re-paired and B is put
             // back in register rather than left where its old λ had it.
@@ -693,6 +708,19 @@ if (aHost && bHost && bar && grid) {
     // reset."* `resetPlace` raises as well as places, so the one reset LAST
     // ends up on top. A is the side you read first and the one B is compared
     // against, so A is the one that should be whole.
+    // The buttons themselves, now that both panels exist. In `barExtras`,
+    // appended after `restore` so they sit to its right.
+    for (const [ret, side] of [[aRet, A], [bRet, B]] as const) {
+        const t = document.createElement("button");
+        t.type = "button";
+        t.className = "ret-sync";
+        t.textContent = "sync";
+        t.addEventListener("click", () => setSynced(!synced, side));
+        ret.panel.barExtras.appendChild(t);
+        syncs.push(t);
+    }
+    paintSyncs();
+
     findRet.addEventListener("click", () => {
         bRet.panel.resetPlace();
         aRet.panel.resetPlace();

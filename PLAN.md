@@ -13006,7 +13006,7 @@ reads a concurrency.
 > identically. When it's active, it will be active on both. It will allow
 > viewing of different layers side by side and have them match.
 
-A toggle on each canvas header, beside `merge`. It is the deliberate exception
+A chip in each reticulum's title bar, beside `restore`. It is the deliberate exception
 to §12's standing arrangement — *"the sides are otherwise independent, two free
 reticula, each with its own Σγ"* — and not a retreat from it. With one γ on
 both sides the moiré is gone **by construction**; what the pair becomes instead
@@ -13019,8 +13019,20 @@ snapshot the session and the slot already carry, so symmetry, the lock, the
 generation and the normalization all come along — they have to, since two sides
 at different generations are a tiling and its *deflation*, which is the one
 thing "identical" cannot mean. `snapping` goes with them too: it is how a
-reticulum behaves, and behaving identically is what was asked for. A is the
-authority, as it already is for the merged view and for the register.
+reticulum behaves, and behaving identically is what was asked for.
+
+**The side you press is the side that wins.** Jake, correcting the first
+attempt: *"I wanted the sync button to be on the reticulum and its action to be
+to copy its setting onto the other. (to the right of restore)"* — which settles
+both the place and the direction. I had put it on the canvas headers and made A
+a standing authority; a control that sits on one particular reticulum has only
+one honest reading, and pressing B's takes B's settings to A. After that the
+two move together in both directions, and unsyncing lets them go.
+
+Nothing in `view/controls.ts` had to change for the move. `FloatingPanel`
+already exposes `barExtras` as a public slot — it is where
+`mountFloatingReticulum` puts `restore` — so the page appends its own chip
+after it and that is "to the right of restore".
 
 Turning it on re-pairs the scales and puts B back in register, because adopting
 A's generation moves λ and λ is what the two sides convert their views through.
@@ -13031,8 +13043,9 @@ pointing back, so without it the two hand γ to each other forever. And the
 button keeps its word in both states, unlike `merge`. "merge" and "split" are
 both things you can do, so naming the other state reads as an instruction;
 "unsync" is not a word anyone wants, so this one says what it is and lights
-when it is on — `.head-btn.on`, in the accent. Both copies light together,
-which is the whole of *"it will be active on both"*.
+when it is on — `.ret-sync.on`, in the accent, the same chip shape as
+`restore` beside it. Both copies light together, which is the whole of *"when
+it's active, it will be active on both"*.
 
 **Not in the link.** `copy link` writes both γ, so a shared link reproduces the
 picture exactly; what it does not carry is the button's state, so the recipient
