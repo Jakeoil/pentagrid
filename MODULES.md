@@ -380,7 +380,7 @@ field takes its default — so an older embed meets a newer page without
 rotting. An attribute that is absent is a default too, which is why
 `copy setup` emits only what differs from the page's own baseline.
 
-**100 fields** in all: 71 booleans, 10 enums, 19 numbers.
+**102 fields** in all: 73 booleans, 10 enums, 19 numbers.
 
 ### Features — which layers exist
 
@@ -441,6 +441,8 @@ The Penrose side's dressings: colors, the decorations, the shading.
 | `data-group-penta-edge` | present / `false` | `false` |
 | `data-group-inlay-face` | present / `false` | `false` |
 | `data-group-inlay-edge` | present / `false` | `false` |
+| `data-stars-face` | present / `false` | `false` |
+| `data-stars-edge` | present / `false` | `false` |
 | `data-friend0` | present / `false` | `false` |
 | `data-friend1` | present / `false` | `false` |
 | `data-friend2` | present / `false` | `false` |

@@ -59,6 +59,7 @@ export const TILE_DEFAULTS: TileStyle = {
     // per group rather than one per tile, so the three kinds read as three
     // shapes. §11.18.
     groupInlayFace: false, groupInlayEdge: false,
+    starsFace: false, starsEdge: false,
     // The five friend tilings, one switch each — Figure 9, and Figure 8's ten
     // pairs are two of these at a time. `friend0` is the tiling on screen. §17.7.
     friend0: false, friend1: false, friend2: false,

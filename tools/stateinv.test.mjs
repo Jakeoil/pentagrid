@@ -31,7 +31,7 @@ test("the state is the size PLAN 9.2 says it is", () => {
     }
     const say = (c) => `${c.bool} bool, ${c.enum} enum, ${c.number} number`;
     assert.equal(say(by.features), "19 bool, 0 enum, 0 number");
-    assert.equal(say(by.tileStyle), "39 bool, 7 enum, 9 number");
+    assert.equal(say(by.tileStyle), "41 bool, 7 enum, 9 number");
     assert.equal(say(by.grid), "0 bool, 0 enum, 2 number");
     assert.equal(say(by.growth), "13 bool, 3 enum, 8 number");
 
@@ -71,13 +71,18 @@ test("the state is the size PLAN 9.2 says it is", () => {
     // de Bruijn's dots on their own switch rather than as one of arrowStyle's
     // three renderings, because one dot is a true AR tile and two is an
     // ambiguous one — a different question from what the arrows answer
-    // (section 17.16).
+    // (section 17.16). `starsFace` and `starsEdge` followed on 2026-12-08:
+    // a full star on every rhomb group, in the group's own color -- the boat
+    // and the diamond being a star with two and three points missing, this
+    // draws the star each would be if nothing were (section 21). Under the
+    // rhomb-groups system beside the pentaplex fold, and unlike it NOT clipped
+    // to the group, since the completed points are the content.
     const bits = FIELDS.filter((f) => f.kind === "bool").length;
-    assert.equal(bits, 71, `${bits} booleans, not 71`);
-    assert.equal(Math.ceil(bits / 6), 12);
+    assert.equal(bits, 73, `${bits} booleans, not 73`);
+    assert.equal(Math.ceil(bits / 6), 13);
     assert.equal(FIELDS.filter((f) => f.kind === "enum").length, 10, "ten enums");
     assert.equal(FIELDS.filter((f) => f.kind === "number").length, 19, "nineteen numbers");
-    assert.equal(FIELDS.length, 100, `${FIELDS.length} fields, not 100`);
+    assert.equal(FIELDS.length, 102, `${FIELDS.length} fields, not 102`);
 });
 
 test("the read side PLAN 9.1 asks for is on the handle, paired with every setter", () => {

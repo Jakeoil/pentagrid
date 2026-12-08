@@ -303,6 +303,14 @@ The hand-written one listed eight of nineteen sections for months.
 - [20.15 Concurrency dots (Jake, 2026-12-08) — BUILT](#2015-concurrency-dots-jake-2026-12-08--built)
 
 </details>
+
+<details><summary><a href="#21-stars-a-full-star-on-every-rhomb-group-jake-2026-12-08--built">21. Stars: a full star on every rhomb group (Jake, 2026-12-08) — BUILT</a> &mdash; 3 sections</summary>
+
+- [21.1 What it draws](#211-what-it-draws)
+- [21.2 The center and the turn](#212-the-center-and-the-turn)
+- [21.3 Where it lives](#213-where-it-lives)
+
+</details>
 <!-- plantoc:end -->
 
 ---
@@ -13258,6 +13266,75 @@ guard, since it is for whoever asks and not for the heading.
 coordinates, so the 2k-gon cannot be looked up from the grid side.
 `resolutionAt` is built alongside `currentResolutions`, keyed by the
 concurrency's own grid position, rather than resolving everything twice.
+
+<!-- plantoc:back -->
+<sub>[&uarr; contents](#contents)</sub>
+
+## 21. Stars: a full star on every rhomb group (Jake, 2026-12-08) — BUILT
+
+> We're going to make a new pentaplex decoration for groups/pentaplex. It will
+> be multiplex. It's called stars. It is an overlay decoration on (hopefully)
+> the three rhomb groups. Replace the p1 boat in the boat rhomb with a full
+> star with the correct "center", the diamond in the diamond rhomb with a full
+> star. and the star in the star rhomb with a star. Make them the group colors.
+> have a separate edge and face control. (it's own entry in system: Stars.
+
+### 21.1 What it draws
+
+The three rhomb groups are the three ways a P1 figure sits at an extreme-index
+vertex — **Pe5** five thick rhombs, **Pe3** three thick and a thin, **Pe1** one
+thick and two thin — and those are the star, the boat and the diamond. The boat
+is a star with two points missing and the diamond a star with three. `stars`
+draws the star all three *would* be if nothing were missing: same center, same
+turn, the group's own color from `CLUSTER_FILL`.
+
+So it is **not clipped to its group**, which is the one thing separating it
+from the `pentaplex` fold beside it. The completed points reach into the
+neighbors and the stars overlap. Jake: *"It will be multiplex."* That is the
+content, not a side effect.
+
+### 21.2 The center and the turn
+
+Both come from the fact `p1Pentagons` is already built on, which is why the
+figure lands on the group rather than near it: **a group's center is its
+extreme-index vertex, and the rhomb edges leave that vertex along +vⱼ at a
+minimum-index center and −vⱼ at a maximum.** With `u = −sign·v`:
+
+- the five **inner** points are `c + uⱼ`, where the member rhombs' own edges end;
+- the five **tips** are `c + uⱼ + uⱼ₊₁`, the far corner of the thick rhomb those
+  two edges span, at distance |u + u′| = 2cos36° = **φ**.
+
+Ten vertices alternating radius 1 and φ — five thick rhombs about a point,
+which is what a star is, and at a Pe5 it coincides with the group exactly.
+
+**The sign needed its own test, and that is worth saying.** Outer/inner is φ
+whichever way the star is turned, so measuring the ratio cannot catch a 36°
+error — it would have passed on a star rotated off its own group. What catches
+it: a Pe5 group *is* five thick rhombs about its center, so the star's five
+inner points must be **vertices of that group's own rhombs**. Measured: all 10
+Pe5 groups land on all five, and the reversed sign lands on 0 of 405.
+
+Across the patch 289 of 405 inner points fall on their group's own rhombs. The
+116 that do not are exactly the points the boats and diamonds are missing,
+which is the figure doing its job.
+
+### 21.3 Where it lives
+
+A second `<details>` fold under the **groups** system, beside `pentaplex`, with
+`face` and `edge` of its own — `starsFace` and `starsEdge`, which the inventory
+derives from `TILE_DEFAULTS` and so reach attributes, the query, the session
+and `reset` with no further edit. It hangs under that system for the same
+reason the pentaplex fold does: it **is** the rhomb groups, read as one shape
+apiece instead of as a fill.
+
+Measured on a generic Penrose patch: 119 stars — 18 Pe5, 37 Pe3, 64 Pe1 — every
+one with outer/inner = φ to 1e-6, and the edge pass drawing the same 119.
+Silent off the Penrose class, where `findClusters` gives up and the groups do
+not exist.
+
+The faces take `tileStyle.opacity`, which is the existing control for seeing
+through a pile; no opacity of its own was added, since the ask was for two
+switches and the stack already has that question answered.
 
 <!-- plantoc:back -->
 <sub>[&uarr; contents](#contents)</sub>
