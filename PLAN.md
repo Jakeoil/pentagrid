@@ -204,7 +204,7 @@ The hand-written one listed eight of nineteen sections for months.
 
 </details>
 
-<details><summary><a href="#14-the-dissection-lab-jake-2026-10-29--planned-nothing-built">14. The dissection lab (Jake, 2026-10-29) — PLANNED, nothing built</a> &mdash; 16 sections</summary>
+<details><summary><a href="#14-the-dissection-lab-jake-2026-10-29--planned-nothing-built">14. The dissection lab (Jake, 2026-10-29) — PLANNED, nothing built</a> &mdash; 17 sections</summary>
 
 - [14.1 Why it does not fit — MEASURED](#141-why-it-does-not-fit--measured)
 - [14.1a The two shapes, and what they are made of — MEASURED](#141a-the-two-shapes-and-what-they-are-made-of--measured)
@@ -222,6 +222,7 @@ The hand-written one listed eight of nineteen sections for months.
 - [14.4 Order of work](#144-order-of-work)
 - [14.5 Open](#145-open)
 - [14.2 The union of innie and outie edges IS the dissection — MEASURED](#142-the-union-of-innie-and-outie-edges-is-the-dissection--measured)
+- [14.2a The dissection IS forced — PROVED from the measured angles](#142a-the-dissection-is-forced--proved-from-the-measured-angles)
 
 </details>
 
@@ -9331,11 +9332,56 @@ rightly, because the construction is a fact about class 0 and fails off it.
 turns out to be, though a fan of three thick rhombs rather than a singularity's
 2k-gon.
 
-**What is still open.** Whether the 5-fan and 3-fan faces are forced or merely
-what this patch happens to show; whether the break at class 1/2 is sharp or
-graded with the class, which the measurement above does not distinguish on one
-sample; and whether the four faces, taken as a tile set with the arrangement's
-own edge matching, generate anything beyond what they were cut from.
+### 14.2a The dissection IS forced — PROVED from the measured angles
+
+Jake, on seeing the above: *"It is a decoration on a class(0) tiling. But it
+**is** a brand new aperiodic rhomb tiling. Someone did a paper on this tiling,
+calling it P3\*. I'm just disappointed we didn't crack the dissection. It's
+very elegant."*
+
+The disappointment is unwarranted — the faces leave no choice at all, and the
+measured angles are what show it. With the walk's orientation undone:
+
+| face | interior angles | sum |
+|---|---|---|
+| star (10-gon) | 72° ×5, 216° ×5 | 1440 = (10−2)·180 ✓ |
+| octagon (8-gon) | 72° ×3, 108° ×2, 216° ×3 | 1080 = (8−2)·180 ✓ |
+
+**1. No thin rhomb can appear inside either face.** The star's area is exactly
+5·sin72, and `a·sin36 + b·sin72 = 5·sin72` has the single whole solution
+`a = 0, b = 5`, because φ is irrational. Likewise the octagon at 3·sin72 gives
+`a = 0, b = 3`. The bill is unique before any geometry is considered.
+
+**2. The sharp corners then place the thick rhombs.** A 72° corner admits only
+a thick rhomb's sharp corner once thin tiles are excluded — the alternative,
+two thin rhombs meeting at 36° + 36°, is gone by step 1. The star has exactly
+five such corners and needs exactly five thick rhombs; the octagon exactly
+three and three.
+
+**3. They cannot overlap.** Each lies inside its face and their areas already
+sum to the whole of it, so an overlap would leave a gap requiring more area
+than the face has. Disjoint, and therefore a tiling.
+
+So **every face has exactly one rhombic dissection**, and the union determines
+a unique rhomb tiling with no choice left anywhere. §14.1b's 62 readings per
+decagon never arise: the arrangement's own edges cut each decagon into faces
+whose dissections are forced. The satisfiability question was not sidestepped
+after all — it was dissolved.
+
+Fully dissected, reach 10: **1240 thick to 835 thin**, a ratio of 1.485
+against φ = 1.618. Whether that converges to φ from below or is simply not φ,
+one patch cannot say, and it should not be claimed either way.
+
+**P3\*.** Jake reports a paper naming this tiling. Not identified here, and not
+guessed at; what would be worth having from it is whether the two fans — 5 and
+3 thick rhombs about a point — are *proved* to be the only multi-rhomb faces,
+which the measurement above only observes.
+
+**What is still open.** Whether the 5-fan and 3-fan are the only faces possible
+or merely the only ones these patches show; whether the break at class 1/2 is
+sharp or graded with the class, which one sample cannot distinguish; and
+whether the four faces, taken as a tile set with the arrangement's own edge
+matching, generate anything beyond what they were cut from.
 
 <!-- plantoc:back -->
 <sub>[&uarr; contents](#contents)</sub>

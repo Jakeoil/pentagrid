@@ -136,7 +136,7 @@ for (const [k,ns] of adj) for (const n of ns) {
 }
 // area and classification
 const PHI=(1+Math.sqrt(5))/2;
-const tally=new Map(); let outer=0;
+const tally=new Map(); let outer=0; const angBags=new Map();
 // The walk's orientation makes the OUTER face the positive one here, so the
 // bounded faces are the rest; the single largest by |area| is the boundary.
 const areas = faces.map(f => { const pts=f.map(k=>nodes.get(k));
@@ -165,6 +165,24 @@ for (let fi=0; fi<faces.length; fi++) {
     const s0=sides[0], r=A/(s0*s0);
     label = `${n}-gon` + (equi ? " equilateral" : "") + `  area/s² = ${r.toFixed(4)}`;
   }
+  // The interior angles, which is what decides whether a face's own rhombic
+  // dissection is FORCED: a 72° corner can only be the sharp corner of a thick
+  // rhomb, and a 36° corner only a thin one.
+  if (n === 10 || n === 8) {
+    const angs = [];
+    for (let i=0;i<n;i++) {
+      const prev=pts[(i+n-1)%n], cur=pts[i], nxt=pts[(i+1)%n];
+      const a1=Math.atan2(prev[1]-cur[1], prev[0]-cur[0]);
+      const a2=Math.atan2(nxt[1]-cur[1], nxt[0]-cur[0]);
+      let d=(a1-a2)*180/Math.PI; while(d<0)d+=360; while(d>=360)d-=360;
+      angs.push(Math.round(d));
+    }
+    const key=`${n}-gon angles`;
+    const bag=angBags.get(key) ?? new Map();
+    const sig=angs.slice().sort((x,y)=>x-y).join(" ");
+    bag.set(sig,(bag.get(sig)??0)+1);
+    angBags.set(key,bag);
+  }
   // where it sits, so boundary artifacts can be told from interior facts
   let cx=0, cy=0; for (const q of pts){cx+=q[0];cy+=q[1];}
   cx/=pts.length; cy/=pts.length;
@@ -180,4 +198,9 @@ for (const [k,v] of [...tally].sort((a,b)=>b[1].n-a[1].n))
   console.log("  ", String(v.n).padStart(5), k.padEnd(44),
     " r", v.minR.toFixed(2)+"-"+v.maxR.toFixed(2),
     v.minR > INNER ? "  (boundary only)" : "");
+for (const [k,bag] of angBags) {
+  console.log("\n"+k+" (sorted multiset -> count):");
+  for (const [sig,c] of [...bag].sort((a,b)=>b[1]-a[1]))
+    console.log("   ", String(c).padStart(4), sig);
+}
 console.log("\nSTAR area/s² should be 5·sin72 =", (5*Math.sin(2*Math.PI/5)).toFixed(4));
