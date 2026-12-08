@@ -204,7 +204,7 @@ The hand-written one listed eight of nineteen sections for months.
 
 </details>
 
-<details><summary><a href="#14-the-dissection-lab-jake-2026-10-29--planned-nothing-built">14. The dissection lab (Jake, 2026-10-29) — PLANNED, nothing built</a> &mdash; 17 sections</summary>
+<details><summary><a href="#14-the-dissection-lab-jake-2026-10-29--planned-nothing-built">14. The dissection lab (Jake, 2026-10-29) — PLANNED, nothing built</a> &mdash; 18 sections</summary>
 
 - [14.1 Why it does not fit — MEASURED](#141-why-it-does-not-fit--measured)
 - [14.1a The two shapes, and what they are made of — MEASURED](#141a-the-two-shapes-and-what-they-are-made-of--measured)
@@ -223,6 +223,7 @@ The hand-written one listed eight of nineteen sections for months.
 - [14.5 Open](#145-open)
 - [14.2 The union of innie and outie edges IS the dissection — MEASURED](#142-the-union-of-innie-and-outie-edges-is-the-dissection--measured)
 - [14.2a The dissection IS forced — PROVED from the measured angles](#142a-the-dissection-is-forced--proved-from-the-measured-angles)
+- [14.2b It is P3\*, and the paper's construction is this one](#142b-it-is-p3-and-the-papers-construction-is-this-one)
 
 </details>
 
@@ -9372,10 +9373,59 @@ Fully dissected, reach 10: **1240 thick to 835 thin**, a ratio of 1.485
 against φ = 1.618. Whether that converges to φ from below or is simply not φ,
 one patch cannot say, and it should not be claimed either way.
 
-**P3\*.** Jake reports a paper naming this tiling. Not identified here, and not
-guessed at; what would be worth having from it is whether the two fans — 5 and
-3 thick rhombs about a point — are *proved* to be the only multi-rhomb faces,
-which the measurement above only observes.
+### 14.2b It is P3\*, and the paper's construction is this one
+
+Jake supplied the reference. Nobuhisa Fujita and Komajiro Niizeki, *A novel
+variant of rhombic Penrose tiling*, [arXiv:2505.14013](https://arxiv.org/abs/2505.14013),
+published as *Structural insights into a rhombic Penrose tiling variant
+abundant in five-petaled flower motifs*,
+[Sci. Rep. **15**, 41523 (2025)](https://www.nature.com/articles/s41598-025-25284-x)
+([PMC](https://pmc.ncbi.nlm.nih.gov/articles/PMC12644897/)). They call it
+**P3\*** or the Pentas tiling.
+
+Their construction, in their words:
+
+> replacing each edge of the P1 tiling with a thin rhombus, with the acute
+> corners aligned at the ends of the edge. The remaining gaps are then
+> **uniquely filled with three distinct configurations, comprising one, three
+> and five thick rhombuses**.
+
+**One, three and five thick rhombuses** — which is exactly §14.2's three thick
+faces, found here by measuring an arrangement rather than by following a
+recipe: the single thick rhomb, the 3-fan octagon, the 5-fan star. And their
+*"uniquely filled"* is §14.2a's forcing, arrived at from the area bill and the
+sharp corners.
+
+**The first half was already in §14.1a and went unrecognized.** That section
+measured *"the XOR is five thin rhombs — one straddling each pentagon edge,
+with the innie's apex and the outie's apex as its two opposite corners"*,
+which IS "replace each edge of P1 with a thin rhombus". It sat there as a
+curiosity about how innie and outie differ instead of as step one of a
+construction. Jake's union does both steps at once, which is why it produces
+the whole tiling rather than half of it.
+
+Three things from the paper that this project should carry:
+
+- **P3\* is MLD with P1, P2 and P3** — the same mutual-local-derivability
+  class. Jake: *"It is a decoration on a class(0) tiling. But it **is** a brand
+  new aperiodic rhomb tiling."* Both halves are right, and the paper's
+  derivation back is the clean statement of the first: the edges of P1 are the
+  **long diagonals of P3\*'s thin rhombuses**.
+- **The result the paper exists for is hyperuniformity.** P3\* has slightly
+  *higher* hyperuniform order than P3, which had been the highest among the
+  generalized rhombic Penrose tilings.
+- **"A dual grid pattern with folded lines."** They build it from a dual grid
+  whose lines are FOLDED — which is a pentagrid with bent gridlines, and so is
+  this project's own machinery. **That is the obvious next thing to try here:**
+  bend the gridlines and let the existing dual map produce P3\* directly,
+  instead of arriving at it by decorating P1.
+
+Two cautions. Their six prototiles — three thick (a, b, c) and three thin
+(d, e, f) — are colorings by inflation role, and should NOT be assumed to be
+§14.1d's six bend-words without checking; the counts agreeing at six is not an
+argument. And their tile frequencies come from the inflation matrix's leading
+eigenvector and are therefore exact, where §14.2a's 1.485 thick:thin is a
+finite-patch estimate with boundary in it. Theirs supersedes it.
 
 **What is still open.** Whether the 5-fan and 3-fan are the only faces possible
 or merely the only ones these patches show; whether the break at class 1/2 is
