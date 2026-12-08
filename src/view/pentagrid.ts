@@ -2271,7 +2271,11 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         if (resolutionCache) return resolutionCache;
         const out: Resolution[] = [];
         for (const c of concurrencies) {
-            const r = resolveConcurrency(model, c);
+            // The probe has to clear the residual, and under snap there is
+            // one: a hundred times the tolerance is 0.3° of angular error
+            // where 1e-4 was 29°, and still a hundredth of the line spacing.
+            const r = resolveConcurrency(model, c,
+                gammaSet.snapping() ? 100 * SNAP_TOL : undefined);
             if (r) out.push(r);
         }
         resolutionCache = out;

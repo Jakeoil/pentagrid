@@ -22,6 +22,7 @@ import { nearestConcurrency, scanRegions } from "../dist/geometry/regularity.js"
 import { resolveConcurrency } from "../dist/geometry/resolve.js";
 import { mountReticulum } from "../dist/view/controls.js";
 import { createPentagrid } from "../dist/view/pentagrid.js";
+import { readFileSync } from "node:fs";
 
 const VIS = { xMin: -5, xMax: 5, yMin: -5, yMax: 5 };
 // Must track view/pentagrid.ts. Loosening them is the design, not an oversight,
@@ -852,4 +853,70 @@ test("the K-gons that appear include octagons, not only hexagons", () => {
         oct += tileShapes(h).oct;
     }
     assert.ok(oct > 0, "twenty uniform-ray snaps produced no octagon");
+});
+
+test("a snapped K-gon has the same corners as the exact one", () => {
+    // Jake, 2026-12-07: "White isoceles triangle. You saw. Like a side was
+    // missed on. The hexagon leaving a blank triangle. Kind of rare" -- on
+    // green hexes, which is the tell: `113` has the narrowest sectors.
+    //
+    // resolveConcurrency samples each sector at a fixed radius and reads the
+    // K-tuple there. At an exact concurrency any radius inside the sector
+    // gives the same answer. At a snapped one the lines are displaced by up to
+    // ~5e-5, which a probe at radius d sees as about ε/d of angle: at 1e-4
+    // that is 29° against an 18° half-sector, so the probe crosses into the
+    // next sector and the corner lands one whole generator out. 162 of 750
+    // before the fix, every one a 113.
+    const vis = { xMin: -8, xMax: 8, yMin: -8, yMax: 8 };
+    const uni = (c) => {
+        const s = createGammaSet({ sum: 0 });
+        s.setLocked(-1);
+        s.setValues([c, c, c, c, c]);
+        return s;
+    };
+    let seed = 5;
+    const rnd = () => (seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296;
+    let compared = 0, deformed = 0, worst = 0;
+    for (let i = 0; i < 8; i++) {
+        const base = uni(0.02 + rnd() * 0.4);
+        const hit = nearestConcurrency(base.model, base.values(), [1, 1, 1, 1, 1], vis, 0.5);
+        if (!hit) continue;
+        const c0 = base.values()[0] + hit.t;
+        const exact = { ...base.model, gamma: [c0, c0, c0, c0, c0] };
+        const snap = uni(c0);
+        const E = scanRegions(exact, vis, { candidate: 24, concurrentTol: 1e-9, scale: 60 });
+        const S = scanRegions(snap.model, vis,
+            { candidate: 24, concurrentTol: SNAP_TOL, cluster: SNAP_CLUSTER, scale: 60 });
+        for (const cs of S.concurrencies) {
+            const ce = E.concurrencies.find((p) => Math.hypot(p.x - cs.x, p.y - cs.y) < 1e-3);
+            if (!ce) continue;
+            const re = resolveConcurrency(exact, ce);
+            const rs = resolveConcurrency(snap.model, cs, 100 * SNAP_TOL);
+            if (!re || !rs) continue;
+            compared++;
+            if (re.outline.length !== rs.outline.length) { deformed++; continue; }
+            let off = 0;
+            for (const p of re.outline) {
+                let best = Infinity;
+                for (const q of rs.outline) {
+                    best = Math.min(best, Math.hypot(p[0] - q[0], p[1] - q[1]));
+                }
+                off = Math.max(off, best);
+            }
+            worst = Math.max(worst, off);
+            if (off > 0.01) deformed++;
+        }
+    }
+    assert.ok(compared > 300, `only ${compared} K-gons compared`);
+    assert.equal(deformed, 0,
+                 `${deformed} of ${compared} K-gons deformed; worst corner off by ${worst}`);
+});
+
+test("the default probe is still the tight one, for callers with an exact γ", () => {
+    // The parameter defaults to what it always was: growth.ts and anything
+    // else resolving an exactly singular γ keeps the smaller probe, which is
+    // less likely to meet a fourth line on its way out.
+    const src = readFileSync("src/geometry/resolve.ts", "utf8");
+    assert.match(src, /const PROBE = 1e-4;/, "the default probe moved");
+    assert.match(src, /probe: number = PROBE/, "the probe is not a parameter");
 });

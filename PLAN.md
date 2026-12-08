@@ -281,7 +281,7 @@ The hand-written one listed eight of nineteen sections for months.
 
 </details>
 
-<details><summary><a href="#20-snap-to-singularity-jake-2026-12-06--built">20. Snap to singularity (Jake, 2026-12-06) — BUILT</a> &mdash; 12 sections</summary>
+<details><summary><a href="#20-snap-to-singularity-jake-2026-12-06--built">20. Snap to singularity (Jake, 2026-12-06) — BUILT</a> &mdash; 13 sections</summary>
 
 - [20.1 The solve is exact, and linear](#201-the-solve-is-exact-and-linear)
 - [20.2 Why the window is not optional](#202-why-the-window-is-not-optional)
@@ -295,6 +295,7 @@ The hand-written one listed eight of nineteen sections for months.
 - [20.10 Symmetric mode with the sum floating is a path, not a step](#2010-symmetric-mode-with-the-sum-floating-is-a-path-not-a-step)
 - [20.11 The notch is where the roses are — and Jake was right twice](#2011-the-notch-is-where-the-roses-are--and-jake-was-right-twice)
 - [20.12 Holes in the tiling: the stacked set was derived twice](#2012-holes-in-the-tiling-the-stacked-set-was-derived-twice)
+- [20.13 The blank triangle: the probe has to clear the residual](#2013-the-blank-triangle-the-probe-has-to-clear-the-residual)
 
 </details>
 <!-- plantoc:end -->
@@ -12942,6 +12943,60 @@ notch detent of §20.11 makes the **coarse** wheel a tour as well — every
 singularity between here and the next tenth is stopped at in turn. That is the
 mode working better than specified, and it is the reason to leave the detent on
 both notch sizes rather than only the fine one.
+
+
+### 20.13 The blank triangle: the probe has to clear the residual
+
+Jake, 2026-12-07, on 22:33:17 from Pages:
+
+> I still see quite a few holes… White diagonal holes (light mode) on repeated
+> green hexes. White isoceles triangle. Like a side was missed on. The hexagon
+> leaving a blank triangle. Kind of rare
+
+§20.12 fixed *which rhombs* get suppressed. This is the other half: the 2k-gon
+drawn in their place was the wrong shape.
+
+`resolveConcurrency` builds its outline by walking the 2k sectors around the
+point, sampling each one at a fixed radius and reading the K-tuple there. At an
+**exact** concurrency the three lines meet at a point, so any radius inside the
+sector gives the same answer and the radius is arbitrary — `PROBE = 1e-4`,
+chosen only to be small against the line spacing of 1.
+
+At a **snapped** concurrency the lines miss each other by up to ~5e-5. A probe
+at radius d sees that displacement as an angular error of about ε/d:
+
+| probe | ε/d at ε = 5e-5 | against an 18° half-sector |
+|---|---|---|
+| 1e-4 | 0.5 rad = **29°** | crosses into the next sector |
+| 1e-2 | 0.005 rad = **0.3°** | safe by a factor of sixty |
+
+So the probe stepped over a line, read a K off by one in one family, and that
+corner landed **one whole generator** away. Measured: **162 of 750 K-gons had a
+corner off by exactly 1.0000**, and every single one was a `113`. That is why
+Jake only ever saw it on the green hexes — the thin hexagon has the narrowest
+sectors and so the least angular margin — and why a displaced corner reads as
+a missing side with a triangle behind it.
+
+The probe is now a parameter. The default stays 1e-4, so `growth.ts` and
+anything else resolving an exactly singular γ keeps the tighter radius, which
+is less likely to meet a fourth line on its way out; the view passes 100 ×
+`SNAP_TOL` while snapping is on. Snapped outlines are then **bit-identical to
+the exact ones** — 0 deformed of 750, worst corner error 0.00000.
+
+#### Why there were two bugs and not one
+
+Both are the same oversight in different places, and worth naming together: a
+snapped γ is *near* a singularity, and every piece of machinery written for an
+*exact* one has a tolerance hiding in it somewhere.
+
+- `stackedCrossings` hid one in a `toFixed(6)` key (§20.6).
+- `scanRegions` hid one in keeping the first point of a cluster (§20.3).
+- The suppression and the scan hid one in using different regions (§20.12).
+- `resolveConcurrency` hid one in a probe radius (§20.13).
+
+Four of them, all invisible while γ was exact, all exposed the moment it was
+only close. The pattern is worth remembering before adding anything else that
+reads a concurrency.
 
 <!-- plantoc:back -->
 <sub>[&uarr; contents](#contents)</sub>

@@ -108,7 +108,28 @@ export function angleCode(pg: Pentagrid, families: readonly number[]): AngleCode
     return gaps.map((g) => Math.round(g / unit)).sort((p, q) => p - q).join("");
 }
 
-/** How far into a sector to sample. Small against the line spacing of 1. */
+/**
+ * How far into a sector to sample. Small against the line spacing of 1.
+ *
+ * AND LARGE AGAINST THE RESIDUAL, which is the half of it that was missing —
+ * PLAN §20.13. At an exact concurrency the three lines meet at a point and any
+ * probe inside the sector reads the same K-tuple. At a NEAR one — a γ snapped
+ * onto a concurrency it cannot represent — the lines are displaced by up to
+ * ~5e-5, and a probe at radius d sees that as an angular error of about ε/d.
+ * At 1e-4 that is half a radian, 29°, against an 18° half-sector: the probe
+ * crosses into the next sector, reads a K off by one in one family, and the
+ * corner lands one whole generator away.
+ *
+ * Measured before the fix: 162 of 750 K-gons had a corner off by exactly
+ * 1.0000, every one of them a `113` — the thin hexagon has the narrowest
+ * sectors and so the least margin. Jake saw precisely that: *"White isoceles
+ * triangle… Like a side was missed on. The hexagon leaving a blank triangle"*,
+ * on green hexes.
+ *
+ * So the caller says how far out to go when it knows γ is only near. 1e-2
+ * against a 5e-5 residual is 0.3° of error, and still a hundredth of the line
+ * spacing.
+ */
 const PROBE = 1e-4;
 
 /**
@@ -116,7 +137,9 @@ const PROBE = 1e-4;
  *
  * `c.families` says which lines meet; everything else follows from the pentagrid.
  */
-export function resolveConcurrency(pg: Pentagrid, c: Concurrency): Resolution | null {
+export function resolveConcurrency(
+    pg: Pentagrid, c: Concurrency, probe: number = PROBE,
+): Resolution | null {
     const fams = [...c.families].sort((p, q) => p - q);
     const k = fams.length;
     if (k < 2) return null;
@@ -144,8 +167,8 @@ export function resolveConcurrency(pg: Pentagrid, c: Concurrency): Resolution | 
         const lo = bounds[i];
         const hi = i + 1 < bounds.length ? bounds[i + 1] : bounds[0] + TAU;
         const mid = (lo + hi) / 2;
-        const px = c.x + PROBE * Math.cos(mid);
-        const py = c.y + PROBE * Math.sin(mid);
+        const px = c.x + probe * Math.cos(mid);
+        const py = c.y + probe * Math.sin(mid);
         const K = computeKTuple(pg, px, py);
         outlineK.push(K);
         outline.push(dualVertex(pg, K));
