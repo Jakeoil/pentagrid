@@ -313,6 +313,13 @@ The hand-written one listed eight of nineteen sections for months.
 - [21.5 What is in the gaps — MEASURED](#215-what-is-in-the-gaps--measured)
 
 </details>
+
+<details><summary><a href="#22-pool-balls-reading-a-non-penrose-class-jake-2026-12-09--built">22. Pool balls: reading a non-Penrose class (Jake, 2026-12-09) — BUILT</a> &mdash; 2 sections</summary>
+
+- [22.1 `outlinePairs` — four colors, and the count is the class](#221-outlinepairs--four-colors-and-the-count-is-the-class)
+- [22.2 `veBalls` — a ball on every non-Penrose vertex](#222-veballs--a-ball-on-every-non-penrose-vertex)
+
+</details>
 <!-- plantoc:end -->
 
 ---
@@ -13437,6 +13444,82 @@ about the sun's center; whether the pf\* are themselves tileable by the same
 pentagon in only one way, as the St\* turned out to be (§14.2a); and whether
 the pf\* and St\* together tile the plane exactly, which the whole-number areas
 make worth asking.
+
+<!-- plantoc:back -->
+<sub>[&uarr; contents](#contents)</sub>
+
+## 22. Pool balls: reading a non-Penrose class (Jake, 2026-12-09) — BUILT
+
+> I need more clarity for non zero classes. As you know, they use index 1
+> through 5, We have settings to look at outline 12, 23, 34, and 45. Add a
+> mode to assign 5 colors to those outlines. You can borrow the pool ball
+> colors for this purpose. I also want a setting to put any non-penrose VE
+> pool ball on the non-penrose vertices. […] I'm particularly interested in 23
+> and 34 outlines for obvious reasons.
+
+Two instruments for the same job, sharing one palette — `POOL`, the solids 1–8
+and the first stripe. One borrowing, one table, and a reader who knows the
+balls can read either picture without a legend.
+
+### 22.1 `outlinePairs` — four colors, and the count is the class
+
+A rhomb edge always joins **consecutive** indexes, so there are four pairs and
+not five: 12, 23, 34, 45. No 01, and no same-index edge. (Jake listed 01 and
+withdrew it in the next message; the geometry agrees.)
+
+| pair | ball | |
+|---|---|---|
+| 12 | 1 | yellow |
+| **23** | **2** | **blue** |
+| **34** | **3** | **red** |
+| 45 | 4 | purple |
+
+23 and 34 are the pair Jake named — §17.17's two terrace families, *3–4
+terraces of class c = 2–3 terraces of class −c* — and blue against red is the
+strongest contrast in the four.
+
+The five index switches are unchanged; this only decides how the edges they
+select are inked. Off, the one heavy near-black as before. The implementation
+collects segments per pair and strokes once each, because a canvas path takes
+a single color: four passes over the edges rather than four over the tiles.
+
+**The number of colors that appears is itself a reading of the class.**
+Measured with all five switches lit:
+
+| | index levels | pairs drawn |
+|---|---|---|
+| class 0 | 4 | **3** — yellow, blue, red |
+| class 1/2 | 5 | **4** — and purple |
+
+### 22.2 `veBalls` — a ball on every non-Penrose vertex
+
+`vertexenv.ts` classifies every whole vertex star as one of sixteen letters and
+names seven of them Penrose — D, Q, K, J, S, T, V. The other nine are what only
+a generalized tiling shows, and each gets a ball:
+
+```
+L 1   M 2   R 3   U 4   W 5   X 6   Y 7   Z 8   * 9
+```
+
+`*` is the ten-fold vertex — ten thin corners, the singularity's own
+environment — and it takes ball 9, the stripe.
+
+**On a class-0 patch this draws nothing**, which is the whole point of it as a
+detective tool: anything that appears is off the class. Measured at class 1/2,
+94 balls on one patch — **L 47, M 27, R 7, U 6, Y 4, \* 3** — six of the nine
+present and three of them rare.
+
+Rim and superposed stars are left bare. A vertex missing arms is evidence of
+the patch edge, not of a rare environment, and `vertexStars` already draws that
+distinction.
+
+The letters were chosen for this, before there was anything to draw them on —
+`vertexenv.ts`: *"`ST` is written `*`: it is the only two-character code in the
+set, and a pool ball has room for one glyph."*
+
+**Where they live.** `pairs` sits in the outlines fold with the switches it
+modifies; `VE balls` in `misc` beside `off Penrose`, because it is an LI-class
+instrument rather than a rendering of the correspondence table's vertices.
 
 <!-- plantoc:back -->
 <sub>[&uarr; contents](#contents)</sub>

@@ -16,6 +16,7 @@ import { vertexIndex } from "../dist/geometry/roof.js";
 import { NO_FEATURES } from "../dist/state/defaults.js";
 import { createGammaSet } from "../dist/geometry/gamma.js";
 import { findClusters, p1Pentagons } from "../dist/geometry/clusters.js";
+import { PENROSE_CODES, VE_CODE } from "../dist/geometry/vertexenv.js";
 
 function host(w = 800, h = 600) {
     const el = makeStub({
@@ -3551,11 +3552,16 @@ test("the ammann switch sits before curves, and draws red bars over the faces", 
                                                 .map((s) => s.label);
     assert.deepEqual(rowOf("next-rhomb"), ["edge", "face"]);
     assert.deepEqual(rowOf("kites"), ["edge", "face"]);
-    // ammann immediately before curves, as Jake asked, and the two general
-    // switches after them.
+    // ammann immediately before curves, as Jake asked, and the general
+    // switches after them. `VE balls` joined on 2026-12-09 (PLAN §22) -- an
+    // LI-class instrument, so it sits with `off Penrose` rather than with the
+    // vertex marks.
     const misc = rowOf("misc");
-    assert.deepEqual(misc, ["ammann", "curves", "face edges", "off Penrose"],
+    assert.deepEqual(misc,
+                     ["ammann", "curves", "face edges", "VE balls", "off Penrose"],
                      `misc reads ${misc.join(" ")}`);
+    assert.equal(misc.indexOf("curves"), misc.indexOf("ammann") + 1,
+                 "ammann is no longer immediately before curves");
 
     const layer = h.stack.get("penrose-tiles");
     const log = [];
@@ -4891,4 +4897,92 @@ test("stars: a pentagram per rhomb group, two orientations, class 0 only", () =>
     h.gamma.setValues([0.0817, 0.3391, -0.2234, 0.1109, 0.1917]);   // class 1/2
     assert.equal(tilePaths(h, { starsFace: true }, 10).length, 0,
                  "stars drew off the Penrose class");
+});
+
+// ── Pool balls: outline pairs and non-Penrose VEs — PLAN §22 ─────
+
+test("outline pairs: one color per index pair, and the count is the class", () => {
+    // Jake, 2026-12-09: "Add a mode to assign 5 colors to those outlines. You
+    // can borrow the pool ball colors." A rhomb edge joins CONSECUTIVE
+    // indexes, so there are four pairs and not five -- 12, 23, 34, 45, no 01.
+    // Which means the number of colors that appear is itself a reading of the
+    // class: a Penrose patch has four index levels and so three pairs, and
+    // five levels off it gives four.
+    const h = createPentagrid({
+        container: sizedHost(800, 800),
+        features: { penroseTiles: true, penroseEdges: true },
+    });
+    const lit = { outline1: true, outline2: true, outline3: true,
+                  outline4: true, outline5: true };
+    const strokes = (style) => {
+        const layer = h.stack.get("penrose-outlines");
+        const seen = [];
+        const real = layer.ctx.stroke;
+        layer.ctx.stroke = function () { seen.push(String(this.strokeStyle)); };
+        h.setTileStyle(style);
+        h.redraw();
+        layer.ctx.stroke = real;
+        return seen;
+    };
+    const POOL = ["#f0c419", "#1049a0", "#cc2229", "#5c2d8e"];
+
+    h.gamma.setLocked(-1);
+    h.gamma.setValues([0.11, 0.23, 0.31, 0.17, 0.18]);        // class 0
+    const off0 = strokes({ ...lit, outlinePairs: false });
+    assert.ok(off0.length > 0, "the outlines drew nothing with all five lit");
+    assert.deepEqual([...new Set(off0)], [...new Set(off0)].slice(0, 1),
+                     "with the mode off the outlines are not one color");
+
+    const on0 = strokes({ ...lit, outlinePairs: true });
+    assert.equal(on0.length, off0.length, "the mode changed how many passes run");
+    const c0 = [...new Set(on0)];
+    assert.equal(c0.length, 3,
+                 `${c0.length} colors on a Penrose patch; four levels is three pairs`);
+    assert.deepEqual(c0, POOL.slice(0, 3), "the first three pool balls, in order");
+
+    // Off the class there is a fifth level, so a fourth pair.
+    h.gamma.setValues([0.0817, 0.3391, -0.2234, 0.1109, 0.1917]);   // class 1/2
+    const c1 = [...new Set(strokes({ ...lit, outlinePairs: true }))];
+    assert.equal(c1.length, 4, `${c1.length} colors off the class; five levels is four pairs`);
+    assert.deepEqual(c1, POOL, "the four pool balls, in order");
+});
+
+test("VE balls mark the non-Penrose environments and nothing else", () => {
+    // Jake: "a setting to put any non-penrose VE pool ball on the non-penrose
+    // vertices." Seven of vertexenv's sixteen are Penrose, so on a class-0
+    // patch this must draw NOTHING -- which is what makes it a detective
+    // tool: anything that appears is off the class.
+    const h = createPentagrid({
+        container: sizedHost(800, 800),
+        features: { penroseTiles: true },
+    });
+    const letters = () => {
+        const layer = h.stack.get("penrose-vertices");
+        const seen = [];
+        const real = layer.ctx.fillText;
+        layer.ctx.fillText = (t) => { seen.push(t); };
+        h.redraw();
+        layer.ctx.fillText = real;
+        return seen;
+    };
+    h.gamma.setLocked(-1);
+
+    h.setTileStyle({ veBalls: true });
+    h.gamma.setValues([0.11, 0.23, 0.31, 0.17, 0.18]);        // class 0
+    assert.deepEqual(letters(), [],
+                     "a Penrose patch showed a non-Penrose environment");
+
+    h.gamma.setValues([0.0817, 0.3391, -0.2234, 0.1109, 0.1917]);   // class 1/2
+    const off = letters();
+    assert.ok(off.length > 20, `only ${off.length} balls off the class`);
+    for (const code of new Set(off)) {
+        assert.ok(!PENROSE_CODES.includes(code),
+                  `${code} is one of Penrose's seven and should not be balled`);
+        assert.ok(Object.keys(VE_CODE).some((w) => VE_CODE[w] === code),
+                  `${code} is not one of the sixteen`);
+    }
+
+    // And the switch is what turns it on.
+    h.setTileStyle({ veBalls: false });
+    assert.deepEqual(letters(), [], "the balls drew with the switch off");
 });

@@ -31,7 +31,7 @@ test("the state is the size PLAN 9.2 says it is", () => {
     }
     const say = (c) => `${c.bool} bool, ${c.enum} enum, ${c.number} number`;
     assert.equal(say(by.features), "19 bool, 0 enum, 0 number");
-    assert.equal(say(by.tileStyle), "41 bool, 7 enum, 9 number");
+    assert.equal(say(by.tileStyle), "43 bool, 7 enum, 9 number");
     assert.equal(say(by.grid), "0 bool, 0 enum, 2 number");
     assert.equal(say(by.growth), "13 bool, 3 enum, 8 number");
 
@@ -76,13 +76,17 @@ test("the state is the size PLAN 9.2 says it is", () => {
     // and the diamond being a star with two and three points missing, this
     // draws the star each would be if nothing were (section 21). Under the
     // rhomb-groups system beside the pentaplex fold, and unlike it NOT clipped
-    // to the group, since the completed points are the content.
+    // to the group, since the completed points are the content. `outlinePairs`
+    // and `veBalls` followed on 2026-12-09, both for reading a non-Penrose
+    // class: the outlines colored by the index PAIR their edge joins, four
+    // pool balls for 12/23/34/45, and a pool ball on every vertex whose
+    // environment is not one of Penrose's seven (section 22).
     const bits = FIELDS.filter((f) => f.kind === "bool").length;
-    assert.equal(bits, 73, `${bits} booleans, not 73`);
+    assert.equal(bits, 75, `${bits} booleans, not 75`);
     assert.equal(Math.ceil(bits / 6), 13);
     assert.equal(FIELDS.filter((f) => f.kind === "enum").length, 10, "ten enums");
     assert.equal(FIELDS.filter((f) => f.kind === "number").length, 19, "nineteen numbers");
-    assert.equal(FIELDS.length, 102, `${FIELDS.length} fields, not 102`);
+    assert.equal(FIELDS.length, 104, `${FIELDS.length} fields, not 104`);
 });
 
 test("the read side PLAN 9.1 asks for is on the handle, paired with every setter", () => {

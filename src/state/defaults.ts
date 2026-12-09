@@ -85,6 +85,7 @@ export const TILE_DEFAULTS: TileStyle = {
     // How those edges are drawn: a heavy line, or §11.16's circular cut lines.
     // The width is SIGNED and in tiling units — negative is the concave band,
     // 0 is the pinch at the inscribed circle, positive is the convex lens.
+    outlinePairs: false, veBalls: false,
     outlineCut: false, cutWidth: -0.12,
     // And how the band is painted: one of Figure 7's five friend colors, with
     // the fill and the arcs on their own switches. Fill alone is that figure's

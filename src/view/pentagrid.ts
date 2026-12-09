@@ -39,7 +39,7 @@ export { NO_FEATURES, TILE_DEFAULTS, GRID_DEFAULTS } from "../state/defaults.js"
 import type { GammaSnapshot } from "../state/baseline.js";
 import { extremeCorner, rhombArcs, rhombArrows, rhombPentagons, rhombDeflation, rhombKitesDarts, dressingReadings, PHI, PENTA_R } from "../geometry/decor.js";
 import { drawIndexMark } from "./pool.js";
-import { vertexStars } from "../geometry/vertexenv.js";
+import { vertexStars, PENROSE_CODES } from "../geometry/vertexenv.js";
 import { rhombAmmann, ammannBars } from "../geometry/ammann.js";
 import { lighten } from "../ui/reticulum.js";
 import { LayerStack } from "./layers.js";
@@ -114,6 +114,31 @@ const KOWALEWSKI_FILLS = ["#e4a05c", "#7fbf9b", "#8e9bd4", "#d98ba8", "#b5b35c"]
  * index: 1.5. One number, so it stays easy to turn.
  */
 const ARROW_GAP = 1.5;
+
+/**
+ * The pool balls, borrowed for two jobs — PLAN §22. Jake: *"You can borrow the
+ * pool ball colors for this purpose."*
+ *
+ * Solids 1–8 and the first stripe. Numbers 1–4 name the four outline pairs,
+ * 12/23/34/45; 1–9 name the nine non-Penrose vertex environments. They are
+ * one table because they are one borrowing, and because a reader who knows
+ * the balls can read either picture without a legend.
+ */
+const POOL = [
+    "#f0c419",   // 1 yellow
+    "#1049a0",   // 2 blue
+    "#cc2229",   // 3 red
+    "#5c2d8e",   // 4 purple
+    "#e8700f",   // 5 orange
+    "#17742f",   // 6 green
+    "#7d1f22",   // 7 maroon
+    "#1b1b1b",   // 8 black
+    "#f0c419",   // 9 yellow stripe — drawn with a band, see `poolBall`
+] as const;
+/** Which ball a non-Penrose VE wears, in `VE_CODE`'s own order. */
+const VE_BALL: Readonly<Record<string, number>> = {
+    L: 1, M: 2, R: 3, U: 4, W: 5, X: 6, Y: 7, Z: 8, "*": 9,
+};
 
 /**
  * A 2k-gon is neither thick nor thin — it is a stack of both — so it gets its
@@ -606,6 +631,42 @@ export interface TileStyle {
      * side, and the shape between them is the edge. Figure 6 of the starfish /
      * ivy-leaf / hexagon paper, fourth panel.
      */
+    /**
+     * Color each outline by the INDEX PAIR its edge joins — PLAN §22.
+     *
+     * Jake, 2026-12-09: *"We have settings to look at outline 12, 23, 34, and
+     * 45. Add a mode to assign 5 colors to those outlines. You can borrow the
+     * pool ball colors for this purpose."* And: *"I'm particularly interested
+     * in 23 and 34 outlines for obvious reasons"* — §17.17's two terrace
+     * families, 2–3 and 3–4, which are the same object at class c and −c.
+     *
+     * A rhomb edge always joins CONSECUTIVE indexes, so there are four pairs
+     * and not five — 12, 23, 34, 45, no 01 and no same-index edge. Light all
+     * five switches with this on and the four come out in four colors at
+     * once, which the single dark stroke could not show.
+     *
+     * Off, the outlines are the one heavy near-black they always were.
+     */
+    outlinePairs: boolean;
+    /**
+     * A pool ball on every NON-PENROSE vertex environment — PLAN §22.
+     *
+     * Jake, 2026-12-09: *"I also want a setting to put any non-penrose VE pool
+     * ball on the non-penrose vertices."*
+     *
+     * `vertexenv.ts` classifies every whole vertex star as one of sixteen
+     * letters and names seven of them Penrose — D, Q, K, J, S, T, V. The other
+     * nine are what only a generalized tiling shows: **L M R U W X Y Z \***.
+     * Each gets a ball, colored by `VE_BALL` and lettered with its own code,
+     * so a glance at a patch is its non-Penrose census.
+     *
+     * The letters were chosen for this: *"`ST` is written `*`: it is the only
+     * two-character code in the set, and a pool ball has room for one glyph."*
+     *
+     * Rim and superposed stars get nothing — a vertex missing arms is not
+     * evidence of a rare environment, it is evidence of the patch edge.
+     */
+    veBalls: boolean;
     outlineCut: boolean;
     /**
      * The cut band's width at its middle, SIGNED, in tiling units.
@@ -2035,9 +2096,12 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         id: "penrose-vertices", label: "Vertices", z: PENROSE_Z_FRONT + 3, group: "Penrose",
         // Also runs when only the hover wants vertices, because it populates the
         // pick list; `show` decides whether anything is actually painted.
-        visible: () => features.penroseVertices || features.hoverVertex,
+        visible: () => features.penroseVertices || features.hoverVertex
+            || tileStyle.veBalls,
         draw: (c) => {
             drawDualVertices(c.ctx, currentRhombs(), c.cx, c.cy, features.penroseVertices);
+            // Over the marks, since a ball replaces what the mark would say.
+            if (tileStyle.veBalls) drawVeBalls(c.ctx, currentRhombs(), c.cx, c.cy);
         },
     });
 
@@ -4587,7 +4651,6 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         const { lo } = indexRange();
         const shown = (K: readonly number[]) => vertexIndex(K) - lo + 1;
         tc.save();
-        tc.strokeStyle = ink("#141414");
         // A LITERAL, like every other stroke here. `tools/stateinv.test.mjs`
         // holds the premise: PLAN §5.99 route B applies one export scale in
         // the recording context, which only works while no call site has
@@ -4595,20 +4658,107 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         tc.lineWidth = 3.2;
         tc.lineCap = "round";
         tc.lineJoin = "round";
-        tc.beginPath();
+
+        // By PAIR when the mode is on, else the one near-black — PLAN §22.
+        // Collected per pair and stroked once each, because a canvas path has
+        // a single stroke color: four passes over the edges rather than four
+        // over the tiles.
+        const pairs = new Map<number, [number, number][][]>();
         for (const r of rhombs) {
             for (let i = 0; i < 4; i++) {
                 const j = (i + 1) % 4;
-                if (!outlineOn(shown(r.kTuples[i]))) continue;
-                if (!outlineOn(shown(r.kTuples[j]))) continue;
+                const mi = shown(r.kTuples[i]), mj = shown(r.kTuples[j]);
+                if (!outlineOn(mi) || !outlineOn(mj)) continue;
+                // The lower of the two names the pair: 1 is 12, 2 is 23, and
+                // so on. An edge joins consecutive indexes, so this is exact.
+                const key = Math.min(mi, mj);
                 const a = mathToScreen(r.vertices[i][0], r.vertices[i][1], cx, cy);
                 const b = mathToScreen(r.vertices[j][0], r.vertices[j][1], cx, cy);
+                const at = pairs.get(key);
+                if (at) at.push([a, b]); else pairs.set(key, [[a, b]]);
+            }
+        }
+        for (const [key, segs] of [...pairs].sort((p, q) => p[0] - q[0])) {
+            tc.strokeStyle = tileStyle.outlinePairs
+                ? ink(POOL[Math.min(Math.max(key, 1), POOL.length) - 1])
+                : ink("#141414");
+            tc.beginPath();
+            for (const [a, b] of segs) {
                 tc.moveTo(a[0], a[1]);
                 tc.lineTo(b[0], b[1]);
             }
+            tc.stroke();
         }
-        tc.stroke();
         tc.restore();
+    }
+
+    /**
+     * A pool ball, drawn — PLAN §22.
+     *
+     * Ball 9 is the first STRIPE and is drawn as one: the yellow disc with a
+     * white band across it. It falls to `*`, the ten-fold vertex, which is the
+     * singularity's own environment and the one worth telling apart at a
+     * glance.
+     */
+    function poolBall(
+        tc: CanvasRenderingContext2D, sx: number, sy: number, r: number,
+        ball: number, glyph: string,
+    ) {
+        const hue = POOL[Math.min(Math.max(ball, 1), POOL.length) - 1];
+        tc.save();
+        tc.beginPath();
+        tc.arc(sx, sy, r, 0, 2 * Math.PI);
+        tc.fillStyle = ink(hue);
+        tc.fill();
+        if (ball > 8) {
+            // The stripe: a white band, clipped to the ball.
+            tc.save();
+            tc.clip();
+            tc.fillStyle = ink("#f7f7f7");
+            tc.fillRect(sx - r, sy - r * 0.42, r * 2, r * 0.84);
+            tc.restore();
+        }
+        tc.lineWidth = 1;
+        tc.strokeStyle = ink("#1b1b1b");
+        tc.stroke();
+        // The glyph sits on a white spot, as it does on a real ball, which is
+        // also what keeps it readable on the black 8 and the dark maroon.
+        tc.beginPath();
+        tc.arc(sx, sy, r * 0.62, 0, 2 * Math.PI);
+        tc.fillStyle = ink("#f7f7f7");
+        tc.fill();
+        tc.fillStyle = ink("#1b1b1b");
+        tc.font = `bold ${Math.round(r * 1.05)}px system-ui, sans-serif`;
+        tc.textAlign = "center";
+        tc.textBaseline = "middle";
+        tc.fillText(glyph, sx, sy);
+        tc.restore();
+    }
+
+    /**
+     * A ball on every non-Penrose vertex environment — PLAN §22.
+     *
+     * `vertexStars` does the classifying; this only decides which letters are
+     * worth marking and where. Seven of the sixteen are Penrose and are left
+     * bare, so on a class-0 patch this draws NOTHING — which is the point of
+     * it as a detective tool: anything that appears is off the class.
+     */
+    function drawVeBalls(
+        tc: CanvasRenderingContext2D, rhombs: readonly Rhomb[], cx: number, cy: number,
+    ) {
+        const stars = vertexStars(rhombs);
+        // Big enough for a letter, and it does not grow without bound on a
+        // deep zoom: the ball marks a point, it is not a tile.
+        const r = Math.max(7, Math.min(16, scale * 0.17));
+        for (const v of stars.values()) {
+            if (!v.complete || !v.code) continue;
+            if (PENROSE_CODES.includes(v.code)) continue;
+            const ball = VE_BALL[v.code];
+            if (!ball) continue;
+            const [sx, sy] = mathToScreen(v.x, v.y, cx, cy);
+            if (sx < -20 || sy < -20 || sx > canvas.w + 20 || sy > canvas.h + 20) continue;
+            poolBall(tc, sx, sy, r, ball, v.code);
+        }
     }
 
     /**
@@ -6892,6 +7042,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                 const oRow = dressFold("outlines",
                     () => [...INDEXES.filter((m) => tileStyle[outlineKey(m)])
                         .map((m) => String(m)),
+                        ...(tileStyle.outlinePairs ? ["pairs"] : []),
                         ...(tileStyle.outlineCut ? ["cut"] : []),
                         ...FRIEND_NAMES.filter((_, k) => friendOn(k))]);
                 for (const m of INDEXES) {
@@ -6912,6 +7063,22 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                         + " edges running between those two levels and nothing else.";
                     panelSyncs.push(() => { box.checked = tileStyle[outlineKey(m)]; });
                 }
+
+                // The pair colors — PLAN §22. Beside the index switches
+                // because it is about the same edges, and after them because
+                // it only means anything once some are lit.
+                const pairBox = checkbox(oRow, "pairs", tileStyle.outlinePairs, (v) => {
+                    tileStyle.outlinePairs = v;
+                    syncPanel();
+                    draw();
+                });
+                pairBox.title = "Color each outline by the two indexes its edge joins, in "
+                    + "pool-ball colors: 12 yellow, 23 blue, 34 red, 45 purple. A rhomb "
+                    + "edge always joins consecutive indexes, so there are four pairs and "
+                    + "no 01. Light all five switches and the four come out at once — "
+                    + "which is how 2–3 and 3–4 can be told apart, the two terrace "
+                    + "families of §17.17. Off: the one heavy near-black.";
+                panelSyncs.push(() => { pairBox.checked = tileStyle.outlinePairs; });
 
                 // How those edges are drawn — PLAN §11.16. On its own line
                 // under the index switches, because it is about the treatment
@@ -7156,7 +7323,8 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
 
                 const mRow = dressFold("misc",
                     () => onOf(["ammann", "ammann"], ["curves", "curves"],
-                               ["faceEdges", "face edges"], ["offPenrose", "off Penrose"]));
+                               ["faceEdges", "face edges"], ["veBalls", "VE balls"],
+                               ["offPenrose", "off Penrose"]));
                 dress(mRow, "ammann", "ammann", "Ammann bars: five families of lines parallel "
                     + "to the gridlines, spaced in Conway's musical sequence — the Fibonacci "
                     + "word, gaps of √5/2 and φ√5/2. Five chords a tile, one per family, and "
@@ -7171,6 +7339,24 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                 });
                 fe.title = "Outline each face from the tile layer, so the edges can be seen "
                     + "with the edge layer off — which is what examining penta or kites wants.";
+                // The non-Penrose vertex environments, as pool balls — PLAN
+                // §22. Here rather than beside the vertex marks because it is
+                // an LI-class instrument, like `off Penrose` next to it, and
+                // not a rendering of the correspondence table's vertices.
+                const veb = checkbox(mRow, "VE balls", tileStyle.veBalls, (v) => {
+                    tileStyle.veBalls = v;
+                    syncPanel();
+                    draw();
+                });
+                veb.title = "A pool ball on every vertex whose environment is NOT one of "
+                    + "Penrose's seven — L, M, R, U, W, X, Y, Z and *, lettered and colored "
+                    + "1 to 9. On a class-0 patch it draws nothing, which is the point: "
+                    + "anything that appears is off the class. * is the ten-fold vertex, "
+                    + "the singularity's own environment, and wears the stripe. Rim and "
+                    + "superposed stars are left bare — a vertex missing arms is evidence "
+                    + "of the patch edge, not of a rare environment.";
+                panelSyncs.push(() => { veb.checked = tileStyle.veBalls; });
+
                 const offP = checkbox(mRow, "off Penrose", tileStyle.offPenrose, (v) => {
                     tileStyle.offPenrose = v;
                     syncPanel();
