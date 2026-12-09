@@ -304,12 +304,13 @@ The hand-written one listed eight of nineteen sections for months.
 
 </details>
 
-<details><summary><a href="#21-stars-the-st-at-each-rhomb-group-completed-jake-2026-12-08--built">21. Stars: the st\* at each rhomb group, completed (Jake, 2026-12-08) — BUILT</a> &mdash; 4 sections</summary>
+<details><summary><a href="#21-stars-the-st-at-each-rhomb-group-completed-jake-2026-12-08--built">21. Stars: the st\* at each rhomb group, completed (Jake, 2026-12-08) — BUILT</a> &mdash; 5 sections</summary>
 
 - [21.1 What it draws](#211-what-it-draws)
 - [21.2 The size, taken off the real St5](#212-the-size-taken-off-the-real-st5)
 - [21.2a Why it is right, in one sentence](#212a-why-it-is-right-in-one-sentence)
 - [21.3 Four wrong anchors, and what they cost](#213-four-wrong-anchors-and-what-they-cost)
+- [21.5 What is in the gaps — MEASURED](#215-what-is-in-the-gaps--measured)
 
 </details>
 <!-- plantoc:end -->
@@ -13390,6 +13391,52 @@ something adjacent that IS an object — the pentaplex pentagon — and take the
 dimension off that. Jake: *"The problem was that the st\*'s were a negative
 shape, a base or fill. The surrounding pentagons drew them."* When a figure is
 defined by what surrounds it, measure the surroundings.
+
+
+### 21.5 What is in the gaps — MEASURED
+
+Jake: *"Examine the gaps and tell me what you see. I see spaces for
+pentaflakes. pf5, pf3 and pf1. There's also a couple of double pentas and
+some rhombs."*
+
+Measured by building the planar arrangement of every star's edges, walking it
+into faces, and billing each face's area. **The stars do not overlap each
+other** — every face inside a star is inside exactly one — so the gaps are
+genuine regions and not leftovers of a pile. On the sun, faces within r = 7:
+
+| face | count | area | in pentagons | Jake's name |
+|---|---|---|---|---|
+| 20-gon | 5 | 5.4491 | **6.000** | **pf5** |
+| 14-gon | 5 | 3.6327 | **4.000** | **pf3** |
+| 8-gon | 15 | 1.8164 | **2.000** | **pf1** / double penta |
+| 4-gon | 70 | 0.5020 | 1 thick rhomb | **rhombs** |
+
+**Every gap is an exact whole number of pentagons**, and every face is
+equilateral with side **0.7265** — the group pentaplex pentagon's side, the
+same length as the stars' own edges. Nothing is left over and nothing is
+fractional.
+
+Two patterns fall out, and the second is the answer to what the pf names mean.
+
+**The vertex count is 3k + 2 for k pentagons** — 8, 14, 20 for 2, 4, 6. Each
+extra pentagon adds three sides.
+
+**And the pentagon counts are 2, 4, 6 = n + 1 for n = 1, 3, 5.** A pentaflake
+of n lobes is n lobes about one center, so **pf_n is n + 1 pentagons** — pf1
+two, pf3 four, pf5 six. Which puts the gaps in exact parallel with the figures
+that made them: the stars are St5, St3, St1 with **five, three and one
+points**, and the gaps are pf5, pf3, pf1 with **five, three and one lobes**.
+Jake read that off the picture; the arrangement says it in whole numbers.
+
+The 8-gon is the one with two names — two pentagons is both pf1 and the
+"double penta" — and it is also much the commonest of the three, 15 against 5
+and 5 on this patch.
+
+**Open.** Whether the 5/5/15/70 census is a constant of the class or a fact
+about the sun's center; whether the pf\* are themselves tileable by the same
+pentagon in only one way, as the St\* turned out to be (§14.2a); and whether
+the pf\* and St\* together tile the plane exactly, which the whole-number areas
+make worth asking.
 
 <!-- plantoc:back -->
 <sub>[&uarr; contents](#contents)</sub>
