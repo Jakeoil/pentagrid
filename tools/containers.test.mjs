@@ -10,12 +10,12 @@ import { handlers, makeStub } from "./domstub.mjs";
 import { createGrowthView } from "../dist/view/growth.js";
 import { createRegionPanel } from "../dist/view/region-panel.js";
 import { polygonArea, pointInPolygon, convexBoundary } from "../dist/geometry/acceptance.js";
-import { rhombDeflation } from "../dist/geometry/decor.js";
+import { rhombDeflation, rhombPentagons, dressingReadings } from "../dist/geometry/decor.js";
 import { collectRhombs, makeDirections } from "../dist/geometry/pentagrid.js";
 import { vertexIndex } from "../dist/geometry/roof.js";
 import { NO_FEATURES } from "../dist/state/defaults.js";
 import { createGammaSet } from "../dist/geometry/gamma.js";
-import { findClusters } from "../dist/geometry/clusters.js";
+import { findClusters, p1Pentagons } from "../dist/geometry/clusters.js";
 
 function host(w = 800, h = 600) {
     const el = makeStub({
@@ -4775,132 +4775,120 @@ test("the group inlay is one pentaplex figure per rhomb group, clipped to the gr
                     "the group inlay is drawing `penta` with the cuts moved");
 });
 
-// ── Stars: a full star on every rhomb group — PLAN §21 ────────────
+// ── Stars: the st* at each rhomb group, completed — PLAN §21 ─────
 
-test("stars draws one ten-pointed figure per group, in the group's color", () => {
-    // Jake, 2026-12-08: "Replace the p1 boat in the boat rhomb with a full
-    // star with the correct 'center', the diamond in the diamond rhomb with a
-    // full star. and the star in the star rhomb with a star. Make them the
-    // group colors."
+/** Fills or strokes on the tiles layer with exactly `sides` vertices. */
+function tilePaths(h, style, sides) {
+    const layer = h.stack.get("penrose-tiles");
+    let cur = [];
+    const out = [];
+    const rm = layer.ctx.moveTo, rl = layer.ctx.lineTo;
+    const rf = layer.ctx.fill, rs = layer.ctx.stroke;
+    layer.ctx.moveTo = (x, y) => { cur = [[x, y]]; };
+    layer.ctx.lineTo = (x, y) => { cur.push([x, y]); };
+    layer.ctx.fill = function () {
+        if (cur.length === sides) out.push({ pts: cur.slice(), style: String(this.fillStyle) });
+    };
+    layer.ctx.stroke = function () {
+        if (cur.length === sides) out.push({ pts: cur.slice(), style: String(this.strokeStyle) });
+    };
+    h.setTileStyle({ starsFace: false, starsEdge: false, pentaFace: false, ...style });
+    h.redraw();
+    layer.ctx.moveTo = rm; layer.ctx.lineTo = rl; layer.ctx.fill = rf; layer.ctx.stroke = rs;
+    return out;
+}
+
+test("every vertex of every star is a real pentaplex pentagon corner", () => {
+    // Jake, 2026-12-09: "Let the star surrounded by pentagons in the star
+    // rhomb group be your guide. That's the size I want." So the test is not
+    // that the star resembles the St5 but that it IS it: all ten of its
+    // vertices are corners of the pentaplex pentagons that draw it.
+    //
+    // This is the check that settles size and turn together, and it fails on
+    // every wrong version §21.3 lists -- the two sizes, both signs, and the
+    // three wrong anchors.
+    const set = createGammaSet({ sum: 0 });
+    set.setLocked(-1);
+    set.setValues([0.2, 0.2, 0.2, 0.2, 0.2]);                 // the sun
+    const rh = collectRhombs(set.model, { xMin: -7, xMax: 7, yMin: -7, yMax: 7 });
+    let lo = Infinity, hi = -Infinity;
+    for (const r of rh) {
+        for (const K of r.kTuples) {
+            const m = vertexIndex(K);
+            if (m < lo) lo = m;
+            if (m > hi) hi = m;
+        }
+    }
+    const corners = [];
+    for (const r of rh) {
+        for (const { extAt } of dressingReadings(r, lo, hi - lo + 1)) {
+            const parts = rhombPentagons(r, lo, hi - lo + 1, extAt);
+            for (const o of parts.orange) for (const q of o) corners.push(q);
+            if (parts.yellow) for (const q of parts.yellow) corners.push(q);
+        }
+    }
+    assert.ok(corners.length > 2000, `only ${corners.length} pentaplex corners`);
+
+    const found = findClusters(rh);
+    assert.ok(found.defined, "no rhomb groups to test against");
+    const dirs = set.model.directions.map(([x, y]) => [x, y])
+        .sort((a, b) => Math.atan2(a[1], a[0]) - Math.atan2(b[1], b[0]));
+    const PHI = (1 + Math.sqrt(5)) / 2;
+    const PHI3 = PHI * PHI * PHI;
+    const on = (x, y) => corners.some((q) => Math.hypot(q[0] - x, q[1] - y) < 1e-9);
+
+    let checked = 0;
+    for (const c of found.clusters) {
+        if (!c.kind || Math.hypot(c.x, c.y) > 4) continue;
+        const s = c.index === lo ? -1 : 1;        // p1Pentagons' own sign
+        for (let j = 0; j < 5; j++) {
+            const a = dirs[j], b = dirs[(j + 1) % 5];
+            assert.ok(on(c.x + s * a[0], c.y + s * a[1]),
+                      `a ${c.kind} star's tip is not a pentaplex corner`);
+            assert.ok(on(c.x + s * (a[0] + b[0]) / PHI3, c.y + s * (a[1] + b[1]) / PHI3),
+                      `a ${c.kind} star's inner vertex is not a pentaplex corner`);
+        }
+        checked++;
+    }
+    assert.ok(checked > 10, `only ${checked} groups checked`);
+});
+
+test("stars: a pentagram per rhomb group, two orientations, class 0 only", () => {
     const h = createPentagrid({
         container: sizedHost(800, 800),
         features: { penroseTiles: true },
     });
-    h.gamma.setLocked(4);
-    h.gamma.setValues([0.11, 0.23, 0.31, 0.17, -0.82]);
+    h.gamma.setLocked(-1);
+    h.gamma.setValues([0.11, 0.23, 0.31, 0.17, 0.18]);       // generic, Σγ = 1
 
-    const layer = h.stack.get("penrose-tiles");
-    let cur = [], shapes = [];
-    const realMove = layer.ctx.moveTo, realLine = layer.ctx.lineTo;
-    layer.ctx.moveTo = (x, y) => { cur = [[x, y]]; };
-    layer.ctx.lineTo = (x, y) => { cur.push([x, y]); };
-    layer.ctx.fill = function () {
-        shapes.push({ n: cur.length, style: String(this.fillStyle), pts: cur.slice() });
-    };
-    layer.ctx.stroke = function () {
-        shapes.push({ n: cur.length, style: String(this.strokeStyle),
-                      pts: cur.slice(), stroke: true });
-    };
-    const run = (style) => {
-        h.setTileStyle({ starsFace: false, starsEdge: false, ...style });
-        shapes = [];
-        h.redraw();
-        return shapes;
-    };
-    void realMove; void realLine;
-
-    const CLUSTER = { Pe5: "#9292e3", Pe3: "#e6e68e", Pe1: "#eec09b" };
-    const tens = (list) => list.filter((s) => s.n === 10);
-
-    assert.equal(tens(run({})).length, 0, "stars drew with both switches off");
-
-    const face = tens(run({ starsFace: true }));
+    assert.equal(tilePaths(h, {}, 10).length, 0, "stars drew with both switches off");
+    const face = tilePaths(h, { starsFace: true }, 10);
     assert.ok(face.length > 50, `only ${face.length} stars`);
-    assert.ok(face.every((s) => !s.stroke), "the face pass stroked");
-    const colors = new Set(face.map((s) => s.style));
-    for (const [kind, hex] of Object.entries(CLUSTER)) {
-        assert.ok(colors.has(hex), `no ${kind} star among ${[...colors].join(" ")}`);
-    }
-    assert.equal(colors.size, 3, `${colors.size} colors, not the three group ones`);
 
-    // Ten vertices alternating radius 1 and φ about the center: five thick
-    // rhombs about a point, which is what a star IS.
     const PHI = (1 + Math.sqrt(5)) / 2;
+    const ups = new Set();
     for (const s of face) {
         let cx = 0, cy = 0;
         for (const p of s.pts) { cx += p[0]; cy += p[1]; }
         cx /= 10; cy /= 10;
-        const rs = s.pts.map((p) => Math.hypot(p[0] - cx, p[1] - cy));
+        const r = s.pts.map((p) => Math.hypot(p[0] - cx, p[1] - cy));
         const mean = (a) => a.reduce((x, y) => x + y, 0) / a.length;
-        const inner = mean(rs.filter((_, i) => i % 2 === 0));
-        const outer = mean(rs.filter((_, i) => i % 2 === 1));
-        assert.ok(Math.abs(outer / inner - PHI) < 1e-6,
-                  `a star's outer/inner is ${outer / inner}, not φ`);
+        // Vertex 0 is a TIP, so the even ones are the outer radius.
+        const ratio = mean(r.filter((_, i) => i % 2 === 0))
+                    / mean(r.filter((_, i) => i % 2 === 1));
+        assert.ok(Math.abs(ratio - PHI * PHI) < 1e-6,
+                  `outer/inner is ${ratio}, not φ² -- the points are not 36°`);
+        const t = s.pts[0];
+        ups.add(Math.round((Math.atan2(-(t[1] - cy), t[0] - cx) * 180 / Math.PI + 720) % 72));
     }
+    // Jake: "There are two star shapes. pointed up and pointed down."
+    assert.equal(ups.size, 2, `${ups.size} orientations, not two`);
 
-    const edge = tens(run({ starsEdge: true }));
-    assert.equal(edge.length, face.length,
-                 "the outlines and the faces are not the same set of stars");
-    assert.ok(edge.every((s) => s.stroke), "the edge pass filled");
+    const edge = tilePaths(h, { starsEdge: true }, 10);
+    assert.equal(edge.length, face.length, "the outlines are not the same set");
+    assert.match(edge[0].style, /rgba\(38, ?28, ?18/, "the edges are not the P1 black");
 
-    // A GROUP figure, so silent where the groups are undefined. The lock has
-    // to be released first, or index 4 is recomputed to hold Σγ = 0 and the
-    // patch is still Penrose -- which is a way to write a test that passes
-    // for the wrong reason.
-    h.gamma.setLocked(-1);
     h.gamma.setValues([0.0817, 0.3391, -0.2234, 0.1109, 0.1917]);   // class 1/2
-    assert.ok(Math.abs(((h.gamma.getSum() % 1) + 1) % 1 - 0.5) < 1e-6,
-              `Σγ is ${h.gamma.getSum()}, not class 1/2`);
-    assert.equal(tens(run({ starsFace: true })).length, 0,
-                 "stars drew off the Penrose class, where there are no groups");
-});
-
-test("the star is turned onto its own group, not 36° off it", () => {
-    // The shape has outer/inner = φ whichever way it is turned, so the ratio
-    // test above cannot catch a sign error. What can: a Pe5 group IS five
-    // thick rhombs about its center, so the star's five INNER points have to
-    // be vertices of that group's own rhombs. Measured on the geometry rather
-    // than the canvas, since this is a fact about the tiling.
-    const set = createGammaSet({ sum: 0 });
-    set.setLocked(4);
-    set.setValues([0.11, 0.23, 0.31, 0.17, -0.82]);
-    const rh = collectRhombs(set.model, { xMin: -6, xMax: 6, yMin: -6, yMax: 6 });
-    const found = findClusters(rh);
-    assert.ok(found.defined, "no groups to test against");
-    let lo = Infinity;
-    for (const r of rh) {
-        for (const K of r.kTuples) {
-            let m = 0;
-            for (const k of K) m += k;
-            if (m < lo) lo = m;
-        }
-    }
-    const dirs = set.model.directions.map(([x, y]) => [x, y])
-        .sort((a, b) => Math.atan2(a[1], a[0]) - Math.atan2(b[1], b[0]));
-
-    // `-sign·v`, the rule p1Pentagons is built on: at a minimum-index center
-    // the rhombs leave along +v, at a maximum along −v.
-    const landed = (flip) => {
-        let whole = 0, pe5 = 0;
-        for (const c of found.clusters) {
-            if (c.kind !== "Pe5") continue;
-            pe5++;
-            const sign = flip * (c.index === lo ? -1 : 1);
-            const verts = [];
-            for (const i of c.rhombs) for (const v of (rh[i]?.vertices ?? [])) verts.push(v);
-            let on = 0;
-            for (let j = 0; j < 5; j++) {
-                const ix = c.x - sign * dirs[j][0], iy = c.y - sign * dirs[j][1];
-                if (verts.some((v) => Math.hypot(v[0] - ix, v[1] - iy) < 1e-9)) on++;
-            }
-            if (on === 5) whole++;
-        }
-        return { whole, pe5 };
-    };
-    const right = landed(+1), wrong = landed(-1);
-    assert.ok(right.pe5 > 5, `only ${right.pe5} Pe5 groups in the patch`);
-    assert.equal(right.whole, right.pe5,
-                 `${right.whole} of ${right.pe5} Pe5 stars sit on their own rhombs`);
-    assert.equal(wrong.whole, 0,
-                 "the other turn also lands, so this test proves nothing");
+    assert.equal(tilePaths(h, { starsFace: true }, 10).length, 0,
+                 "stars drew off the Penrose class");
 });

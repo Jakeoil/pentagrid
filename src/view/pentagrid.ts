@@ -392,22 +392,19 @@ export interface TileStyle {
     groupInlayFace: boolean;
     groupInlayEdge: boolean;
     /**
-     * STARS: a full star in every rhomb group — PLAN §21.
+     * STARS: every St* of the P1 tiling completed to five points — PLAN §21.
      *
-     * Jake, 2026-12-08: *"Replace the p1 boat in the boat rhomb with a full
-     * star with the correct 'center', the diamond in the diamond rhomb with a
-     * full star. and the star in the star rhomb with a star."*
+     * Jake, 2026-12-08: *"The st* has 1, 3 or 5 points, just complete the
+     * stars symmetric to the labeled centers."*
      *
-     * The three rhomb groups are the three ways a P1 figure sits at an extreme
-     * vertex — five thick rhombs at a Pe5, three thick and a thin at a Pe3, one
-     * thick and two thin at a Pe1 — and they are the star, the boat and the
-     * diamond. The boat IS a star with two points missing and the diamond a
-     * star with three. This draws the star all three of them would be if
-     * nothing were missing, at the same center, in the group's own color.
+     * P1's star, boat and diamond are **St5, St3 and St1** — one figure with
+     * five points, three, and one, each symmetric about a center of its own.
+     * This draws all of them as the five-pointed star they are part of, and
+     * no pentagons. The centers are the two MIDDLE index levels, where the
+     * pentagons take the two extremes; see `drawGroupStars`.
      *
-     * So it is NOT clipped to its group, which is what separates it from
-     * `groupInlay` next to it: the completed points reach into the neighbors.
-     * Jake: *"It will be multiplex."* Overlapping is the content.
+     * Class 0 only, and overlapping by nature — a completed point reaches
+     * into whatever is next door. Jake: *"It will be multiplex."*
      */
     starsFace: boolean;
     starsEdge: boolean;
@@ -4222,77 +4219,95 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
     }
 
     /**
-     * STARS: the full star of every rhomb group — PLAN §21.
+     * STARS: the st\* at each rhomb group's center, completed — PLAN §21.
      *
-     * Jake, 2026-12-08: *"Replace the p1 boat in the boat rhomb with a full
-     * star with the correct 'center', the diamond in the diamond rhomb with a
-     * full star. and the star in the star rhomb with a star. Make them the
-     * group colors."*
+     * Jake, 2026-12-09: *"The figures at the center of the three rhomb groups
+     * are parts of stars surrounded by pentagons. The centers of these star
+     * parts lie on indexes. I want to trace the completed stars. The sides of
+     * the stars match the pentagons in pentaplex."*
      *
-     * THE CENTER AND THE TURN both come from the same fact `p1Pentagons` is
-     * built on, which is why the shape lands on the group rather than near it:
-     * a group's center is its extreme-index vertex, and the rhomb edges leave
-     * that vertex along **+vⱼ at a minimum-index center and −vⱼ at a maximum**.
-     * So with `u = −sign·v`, the five inner points of the star are `c + uⱼ`
-     * — where the member rhombs' own edges end — and the five tips are
-     * `c + uⱼ + uⱼ₊₁`, the far corner of the thick rhomb those two edges span.
-     * Ten vertices, alternating radius 1 and φ, which is a star of five thick
-     * rhombs and so exactly what a Pe5 group already is.
+     * So: one star per rhomb group, centered on the group's own center — which
+     * is an extreme-index vertex, Jake's *"lie on indexes"* — and §11.17 said
+     * it all along: *"Every rhomb group has a matching pentaplex st\* in its
+     * center."* What sits there is St5, St3 or St1, a star with five points,
+     * three or one, and this traces the whole star each is part of.
      *
-     * At a Pe3 or a Pe1 the same star is drawn over a group that has only
-     * three of those rhombs, or one: the boat and the diamond completed. That
-     * is the point, and it is why this is NOT clipped to the group the way
-     * `drawGroupInlay` is. Jake: *"It will be multiplex."*
+     * THE SIZE IS THE REAL St5's, measured. Jake: *"Let the star surrounded by
+     * pentagons in the star rhomb group be your guide."* Taking the base
+     * pentaplex's pentagons and reading off the corners around a Pe5 center:
      *
-     * Pentagrid only, and silent off a Penrose patch, since the groups are
-     * what it is drawn on and they are undefined there.
+     *     5 corners at 1/φ² = 0.38197, in directions 54 + 72k
+     *     5 corners at 1                in directions 18 + 72k
+     *
+     * — ratio φ², the pentagram, with its tips at **radius 1** and its inner
+     * vertices at **1/φ²**. Nothing had to be inferred from a pentagon side;
+     * the figure itself was there to measure, once there was a way to isolate
+     * it (the radial march escapes through the corridors that join the gaps,
+     * so it is the CORNERS that answer, not the profile).
+     *
+     *     tip     c + sign·vⱼ                radius 1
+     *     inner   c + sign·(vⱼ + vⱼ₊₁)/φ³    |vⱼ + vⱼ₊₁| = φ, so radius 1/φ²
+     *
+     * `sign` is **`p1Pentagons`' own**: −1 at a minimum-index center, +1 at a
+     * maximum. Measured the same way and unambiguous — a pentagon corner sits
+     * at c + vⱼ for all five at every `hi` center, and at c − vⱼ for all five
+     * at every `lo` one. So a star points the way the P1 pentagon sharing its
+     * center does, and NOT the way the group's rhomb edges leave, which is
+     * the opposite and is what turned an earlier build over. Jake: *"Your
+     * stars are upside down, each one."* Two orientations, which is *"pointed
+     * up and pointed down."*
+     *
+     * Nothing is clipped and no pentagons are drawn; a completed point reaches
+     * into the neighbors, which is *"it will be multiplex."* Penrose class 0
+     * only.
      */
     function drawGroupStars(
         tc: CanvasRenderingContext2D, rhombs: readonly Rhomb[],
         cx: number, cy: number, part: "face" | "edge",
     ) {
         if (model.n !== 5) return;
+        if (penroseCondition(gammaSet.getSum(), model.n) !== true) return;
         const laid = rhombs.filter((r) => !isStacked(r));
         const found = findClusters(laid);
         if (!found.defined) return;
 
-        // The patch minimum, read the way p1Pentagons reads it: the sign of
-        // the turn is which extreme the group's center sits at.
         let lo = Infinity;
         for (const r of laid) {
             for (const K of r.kTuples) {
-                let m = 0;
-                for (const k of K) m += k;
+                const m = vertexIndex(K);
                 if (m < lo) lo = m;
             }
         }
-        // In angular order, so consecutive pairs are the 72° ones — the thick
-        // rhomb. The model's own order is already that, but sorting says so
-        // rather than assuming it, and `setSymmetry` turns the whole star.
         const dirs = model.directions
             .map(([x, y]) => [x, y] as Vec2)
             .sort((a, b) => Math.atan2(a[1], a[0]) - Math.atan2(b[1], b[0]));
+        const PHI3 = PHI * PHI * PHI;
 
         tc.save();
         tc.globalAlpha = tileStyle.opacity;
         tc.lineJoin = "round";
         for (const c of found.clusters) {
             if (!c.kind) continue;                  // cut by the patch edge
-            const sign = c.index === lo ? -1 : 1;
+            const s = c.index === lo ? -1 : 1;      // p1Pentagons' own sign
             tc.beginPath();
             for (let j = 0; j < 5; j++) {
-                const u = dirs[j], w = dirs[(j + 1) % 5];
-                const ix = c.x - sign * u[0], iy = c.y - sign * u[1];
-                const tx = ix - sign * w[0], ty = iy - sign * w[1];
-                const [sx, sy] = mathToScreen(ix, iy, cx, cy);
-                if (j === 0) tc.moveTo(sx, sy); else tc.lineTo(sx, sy);
-                const [px, py] = mathToScreen(tx, ty, cx, cy);
-                tc.lineTo(px, py);
+                const a = dirs[j], b = dirs[(j + 1) % 5];
+                const [tx, ty] = mathToScreen(c.x + s * a[0], c.y + s * a[1], cx, cy);
+                if (j === 0) tc.moveTo(tx, ty); else tc.lineTo(tx, ty);
+                const [ix, iy] = mathToScreen(
+                    c.x + s * (a[0] + b[0]) / PHI3,
+                    c.y + s * (a[1] + b[1]) / PHI3, cx, cy);
+                tc.lineTo(ix, iy);
             }
             tc.closePath();
-            const hue = ink(CLUSTER_FILL[c.kind]);
-            if (part === "face") { tc.fillStyle = hue; tc.fill(); }
-            else { tc.strokeStyle = hue; tc.lineWidth = 1.4; tc.stroke(); }
+            if (part === "face") {
+                tc.fillStyle = p1Ground();
+                tc.fill();
+            } else {
+                tc.strokeStyle = PENTA_EDGE();     // Jake: "edges are black."
+                tc.lineWidth = 1.4;
+                tc.stroke();
+            }
         }
         tc.globalAlpha = 1;
         tc.restore();
@@ -6469,13 +6484,12 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                     sd.className = "row-fold group-fold";
                     const ss = document.createElement("summary");
                     ss.textContent = "stars";
-                    ss.title = "A full star on every rhomb group, in the group's "
-                        + "own color. The boat is a star with two points missing "
-                        + "and the diamond one with three, so this draws the star "
-                        + "each group would be if nothing were missing — same "
-                        + "center, same turn. Not clipped to the group, so the "
-                        + "completed points reach into the neighbors and the stars "
-                        + "overlap. Silent where the groups are undefined.";
+                    ss.title = "Every P1 star, boat and diamond completed to five "
+                        + "points. They are St5, St3 and St1 — one figure with five, "
+                        + "three and one point — so each is drawn as the whole star "
+                        + "it belongs to, about its own center. No pentagons. The "
+                        + "completed points reach into whatever is next door, so the "
+                        + "stars overlap. Penrose class 0 only.";
                     sd.appendChild(ss);
                     const sbody = document.createElement("div");
                     sbody.className = "panel-row";
@@ -6485,16 +6499,18 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                         syncPanel();
                         draw();
                     });
-                    stF.title = "Fill each star, in its group's color — blue-purple "
-                        + "Pe5, olive Pe3, orange-tan Pe1. They overlap; the tile "
-                        + "opacity is what lets you see through the pile.";
+                    stF.title = "Fill each star in the P1 ground — the color a star, "
+                        + "a boat and a diamond are painted in, and it follows the P1 "
+                        + "palette. They overlap; the tile opacity is what lets you "
+                        + "see through the pile.";
                     const stE = checkbox(sbody, "edge", tileStyle.starsEdge, (v) => {
                         tileStyle.starsEdge = v;
                         syncPanel();
                         draw();
                     });
-                    stE.title = "The same stars as outlines and nothing else, which "
-                        + "is where the overlapping reads.";
+                    stE.title = "The same stars as outlines, in the pentaplex "
+                        + "black rather than the group's color — which is where "
+                        + "the overlapping reads.";
                     sBody.appendChild(sd);
                     panelSyncs.push(() => {
                         stF.checked = tileStyle.starsFace;

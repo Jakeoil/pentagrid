@@ -304,11 +304,12 @@ The hand-written one listed eight of nineteen sections for months.
 
 </details>
 
-<details><summary><a href="#21-stars-a-full-star-on-every-rhomb-group-jake-2026-12-08--built">21. Stars: a full star on every rhomb group (Jake, 2026-12-08) — BUILT</a> &mdash; 3 sections</summary>
+<details><summary><a href="#21-stars-the-st-at-each-rhomb-group-completed-jake-2026-12-08--built">21. Stars: the st\* at each rhomb group, completed (Jake, 2026-12-08) — BUILT</a> &mdash; 4 sections</summary>
 
 - [21.1 What it draws](#211-what-it-draws)
-- [21.2 The center and the turn](#212-the-center-and-the-turn)
-- [21.3 Where it lives](#213-where-it-lives)
+- [21.2 The size, taken off the real St5](#212-the-size-taken-off-the-real-st5)
+- [21.2a Why it is right, in one sentence](#212a-why-it-is-right-in-one-sentence)
+- [21.3 Four wrong anchors, and what they cost](#213-four-wrong-anchors-and-what-they-cost)
 
 </details>
 <!-- plantoc:end -->
@@ -13270,71 +13271,125 @@ concurrency's own grid position, rather than resolving everything twice.
 <!-- plantoc:back -->
 <sub>[&uarr; contents](#contents)</sub>
 
-## 21. Stars: a full star on every rhomb group (Jake, 2026-12-08) — BUILT
+## 21. Stars: the st\* at each rhomb group, completed (Jake, 2026-12-08) — BUILT
 
-> We're going to make a new pentaplex decoration for groups/pentaplex. It will
-> be multiplex. It's called stars. It is an overlay decoration on (hopefully)
-> the three rhomb groups. Replace the p1 boat in the boat rhomb with a full
-> star with the correct "center", the diamond in the diamond rhomb with a full
-> star. and the star in the star rhomb with a star. Make them the group colors.
-> have a separate edge and face control. (it's own entry in system: Stars.
+> The figures at the center of the three rhomb groups are parts of stars
+> surrounded by pentagons. The centers of these star parts lie on indexes. I
+> want to trace the completed stars. **The sides of the stars match the
+> pentagons in pentaplex.** […] There are two star shapes. pointed up and
+> pointed down. […] This is a penrose class 0 only thing.
 
 ### 21.1 What it draws
 
-The three rhomb groups are the three ways a P1 figure sits at an extreme-index
-vertex — **Pe5** five thick rhombs, **Pe3** three thick and a thin, **Pe1** one
-thick and two thin — and those are the star, the boat and the diamond. The boat
-is a star with two points missing and the diamond a star with three. `stars`
-draws the star all three *would* be if nothing were missing: same center, same
-turn, the group's own color from `CLUSTER_FILL`.
+One five-pointed star per rhomb group, centered on the group's own center.
+What sits there is St5, St3 or St1 — a star with five points, three or one,
+*"surrounded by pentagons"* — and this traces the whole star each is part of.
+§11.17 had said it from the start: *"Every rhomb group has a matching
+pentaplex st\* in its center."*
 
-So it is **not clipped to its group**, which is the one thing separating it
-from the `pentaplex` fold beside it. The completed points reach into the
-neighbors and the stars overlap. Jake: *"It will be multiplex."* That is the
-content, not a side effect.
+A second fold under the groups system beside `pentaplex`, face and edge:
+`starsFace` and `starsEdge`, derived into the inventory from `TILE_DEFAULTS`
+so attributes, query, session and reset carry them.
 
-### 21.2 The center and the turn
+### 21.2 The size, taken off the real St5
 
-Both come from the fact `p1Pentagons` is already built on, which is why the
-figure lands on the group rather than near it: **a group's center is its
-extreme-index vertex, and the rhomb edges leave that vertex along +vⱼ at a
-minimum-index center and −vⱼ at a maximum.** With `u = −sign·v`:
+Jake, after two wrong sizes: *"Let the star surrounded by pentagons in the
+star rhomb group be your guide. That's the size I want."* So it is measured
+off the figure itself rather than inferred from a pentagon's side. Taking the
+base pentaplex's pentagons and reading the corners around a Pe5 center:
 
-- the five **inner** points are `c + uⱼ`, where the member rhombs' own edges end;
-- the five **tips** are `c + uⱼ + uⱼ₊₁`, the far corner of the thick rhomb those
-  two edges span, at distance |u + u′| = 2cos36° = **φ**.
+| | radius | directions |
+|---|---|---|
+| inner | **1/φ² = 0.38197** | 54 + 72k |
+| tip | **1** | 18 + 72k |
 
-Ten vertices alternating radius 1 and φ — five thick rhombs about a point,
-which is what a star is, and at a Pe5 it coincides with the group exactly.
+Ratio φ², the pentagram. The radial profile is no use here — the gaps are
+joined by corridors and the march escapes through them — so it is the
+**corners** that answer.
 
-**The sign needed its own test, and that is worth saying.** Outer/inner is φ
-whichever way the star is turned, so measuring the ratio cannot catch a 36°
-error — it would have passed on a star rotated off its own group. What catches
-it: a Pe5 group *is* five thick rhombs about its center, so the star's five
-inner points must be **vertices of that group's own rhombs**. Measured: all 10
-Pe5 groups land on all five, and the reversed sign lands on 0 of 405.
+```
+tip     c + sign·vⱼ               radius 1
+inner   c + sign·(vⱼ + vⱼ₊₁)/φ³   |vⱼ + vⱼ₊₁| = φ, so radius 1/φ²
+```
 
-Across the patch 289 of 405 inner points fall on their group's own rhombs. The
-116 that do not are exactly the points the boats and diamonds are missing,
-which is the figure doing its job.
+**`sign` is `p1Pentagons`' own** — −1 at a minimum-index center, +1 at a
+maximum — and that too is measured, not reasoned: a pentaplex corner sits at
+`c + vⱼ` for all five at every `hi` center and at `c − vⱼ` for all five at
+every `lo` one. A star points the way the P1 pentagon sharing its center does,
+and **not** the way the group's rhomb edges leave, which is the opposite and
+is what turned one build over. Jake: *"Your stars are upside down, each one."*
 
-### 21.3 Where it lives
+### 21.2a Why it is right, in one sentence
 
-A second `<details>` fold under the **groups** system, beside `pentaplex`, with
-`face` and `edge` of its own — `starsFace` and `starsEdge`, which the inventory
-derives from `TILE_DEFAULTS` and so reach attributes, the query, the session
-and `reset` with no further edit. It hangs under that system for the same
-reason the pentaplex fold does: it **is** the rhomb groups, read as one shape
-apiece instead of as a fill.
+**The star is the pentagram of the P1 pentagon that shares the rhomb group's
+center.** `p1Pentagons` puts a pentagon of circumradius 1 at every group
+center with its corners at `c + sign·vⱼ`; the star's five tips are those same
+five corners — 99 of 99, exactly, by construction now — and a pentagram drawn
+on a pentagon of circumradius R has its inner vertices at R/φ², which is the
+0.38197 measured off the tiling.
 
-Measured on a generic Penrose patch: 119 stars — 18 Pe5, 37 Pe3, 64 Pe1 — every
-one with outer/inner = φ to 1e-6, and the edge pass drawing the same 119.
-Silent off the Penrose class, where `findClusters` gives up and the groups do
-not exist.
+So every number in §21.2 follows from one fact rather than being three
+separate measurements that happen to agree: the radius is 1 because the
+pentagon's circumradius is 1, the inner radius is 1/φ² because that is what a
+pentagram does, and the sign is `p1Pentagons`' because it IS `p1Pentagons`'
+pentagon. The figure Jake wanted traced is the one you get by joining every
+second corner of the P1 pentagon already sitting there.
 
-The faces take `tileStyle.opacity`, which is the existing control for seeing
-through a pile; no opacity of its own was added, since the ask was for two
-switches and the stack already has that question answered.
+**The check that settles everything at once.** Not that the star resembles the
+St5 but that it **is** it: all ten of its vertices are corners of the
+pentaplex pentagons that draw it. Measured — 5 tips and 5 inner vertices, on
+real corners, for **Pe5, Pe3 and Pe1 alike**, every group in the patch. That
+single assertion fails on both wrong sizes, on the wrong sign, and on all
+three wrong anchors, and it is now the test.
+
+Two orientations, which is *"pointed up and pointed down"*; measured, exactly
+2. 119 stars on a generic Σγ = 1 patch, all at ratio φ², **0** at class 1/2.
+Face takes the P1 ground and follows the palette; edges are `PENTA_EDGE`, the
+pentaplex near-black.
+
+### 21.3 Four wrong anchors, and what they cost
+
+Kept because the pattern is the lesson.
+
+1. **The rhomb groups with the wrong figure** — a star of five THICK rhombs,
+   72° points, radius φ. Right centers, wrong shape and scale.
+2. **The same, with only the ink fixed.** The measurement that seemed to
+   confirm it — Pe5 has 5 spikes, Pe3 3, Pe1 1 — is true and beside the point:
+   **every candidate reading predicts 5/3/1**, so it was no evidence at all.
+3. **The base tiling's middle-index vertices.** A gap holds several of those,
+   so this drew 150 overlapping pentagrams where there are ~119 stars — the
+   web of edges in Jake's screenshot.
+4. **The group pentaplex's own st\* gaps**, one generation up. Closer, and
+   still not the thing: those are the gaps of the inflation, not the figures
+   at the rhomb group centers.
+5. **The right centers, turned over.** The turn was taken from the group's
+   rhomb edges rather than from the pentagon sharing the center — the
+   opposite — so every star was upside down.
+6. **The right centers and turn, φ too small.** *"The sides of the stars
+   match the pentagons in pentaplex"* has two readings, the base pentaplex's
+   and the group's, and this took the wrong one.
+
+**The lesson is in how 6 was finally settled.** Five attempts inferred the
+figure from something adjacent — a group, a gap, a pentagon's side. The sixth
+measured **the figure itself**, which had been sitting there the whole time:
+the St5 in a star rhomb group, whose corners are pentaplex corners and can
+simply be read off. Jake named it in one sentence and it took one measurement.
+When a shape is hard to pin down, the question to ask is not "what is it like?"
+but "where is an instance of it I can measure?"
+
+**The centers were right in attempt 1**, and only the figure on them was
+ever in question. Three rounds went on re-deriving them
+because *"forget about groups"* was read as "the groups are the wrong anchor"
+when it meant "do not clip to them or color by them". The size was the real
+unknown throughout, and one sentence — *the sides match the pentagons in
+pentaplex* — settled it in a single measurement.
+
+**What would have caught it sooner.** A negative shape has no object to
+measure, so the question "how big is it?" had no handle; the fix was to find
+something adjacent that IS an object — the pentaplex pentagon — and take the
+dimension off that. Jake: *"The problem was that the st\*'s were a negative
+shape, a base or fill. The surrounding pentagons drew them."* When a figure is
+defined by what surrounds it, measure the surroundings.
 
 <!-- plantoc:back -->
 <sub>[&uarr; contents](#contents)</sub>
