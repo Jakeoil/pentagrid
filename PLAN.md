@@ -346,6 +346,15 @@ The hand-written one listed eight of nineteen sections for months.
 </details>
 
 - [26. The grid and view sections fold (Jake, 2026-12-11)](#26-the-grid-and-view-sections-fold-jake-2026-12-11)
+<details><summary><a href="#27-general-and-penrose-mld-the-panel-split-jake-2026-12-11--planned">27. GENERAL and Penrose MLD: the panel split (Jake, 2026-12-11) — PLANNED</a> &mdash; 5 sections</summary>
+
+- [27.1 The criterion](#271-the-criterion)
+- [27.2 What goes where](#272-what-goes-where)
+- [27.3 The outlines, which are the awkward part](#273-the-outlines-which-are-the-awkward-part)
+- [27.4 Order of execution](#274-order-of-execution)
+- [27.5 Not yet decided](#275-not-yet-decided)
+
+</details>
 <!-- plantoc:end -->
 
 ---
@@ -13827,6 +13836,115 @@ subset of rows takes its section heading with it" read the heading as
 the same lesson `tools/floating.test.mjs` already carries in its own helper:
 *"By class, not by position. Counting children broke the moment the bar grew
 a third child."*
+
+<!-- plantoc:back -->
+<sub>[&uarr; contents](#contents)</sub>
+
+## 27. GENERAL and Penrose MLD: the panel split (Jake, 2026-12-11) — PLANNED
+
+> I want to create two sections, a general section that applies to all LI
+> classes […] Then a Penrose MLD section that deals with finer orientation
+> (arrows) Pentaplex for tiles and groups, kites, next-gen. I'll start with a
+> blank GENERAL fold and add stuff in piece by piece.
+
+### 27.1 The criterion
+
+**The arcs draw both; the arrows choose.**
+
+`rhombArcs` reads `r.j`, `r.k` and vertices 0 and 2 — no index, no `lo`, no
+`extremeCorner`. It anchors an arc at each of the two candidate corners and
+draws them both, so it needs no patch and works at any class and any n.
+`extremeCorner` is the choosing: which of v0 and v2 is at a patch extreme. On
+the class every tile has exactly one; off it the middle (2,3,4,3) tiles have
+none, and `off Penrose` draws both candidates at half alpha instead.
+
+So the line is not "uses the index" — almost everything does — it is
+**whether it has to pick one of the two**. That also says how Jake's coming
+arrow tiles generalize: by not picking, which is what `arrowDots` already
+does.
+
+### 27.2 What goes where
+
+**GENERAL** — the class display moves here, since it is a statement about γ
+and not about any Penrose figure.
+
+| group | holds | note |
+|---|---|---|
+| objects | vertices, edges, faces, the three hovers | |
+| **height / elevation** | face shade, isoglosses, **arcs** | Jake's grouping; arcs qualify outright |
+| **color** | thick/thin, **Kowalewski + bands together** | *"the two dimensional colors of bands make 10 colors that can be remapped"* |
+| edges | bold, **circular cut**, the outline filter | *"Make edges as agnostic as possible"* |
+| vertex | mark dropdown, VE balls | already folded |
+| **singularities** | pseudo edges, the four k-gons | *"will be expanded, reference work in roof. That is by no means the solution."* |
+| misc | ammann, face edges | |
+
+**PENROSE MLD**
+
+| group | holds |
+|---|---|
+| — | `off Penrose`, at the top: the licence to draw these off the class |
+| orientation | arrows, dots — *until* the LI arrow tiles land |
+| tiles | pentaplex, next-rhomb, kites |
+| **groups** | the catchall for the larger entities: the group coloring, group pentaplex, big-rhombs, stars, group inlay |
+| friends | deca, sun, star, star′, sun′, weave |
+
+**`system` stops being a classification.** Jake: *"Get rid of system as a
+classification."* Its three members disperse — thick/thin and Kowalewski into
+GENERAL's color group, `groups` into MLD's groups catchall — and the fold
+itself goes. It was a 2026-11-21 construction (*"make dropdown
+system/kowalewski a fold"*) that stopped earning its name once `pair` was
+retired and `groups` turned out to be the only Penrose-only member.
+
+### 27.3 The outlines, which are the awkward part
+
+Jake: *"The special outline edges are awkward right now. 1) it can be a
+filter, it assigns agnostic edge colorings."*
+
+Read as two things rather than one, it stops being awkward:
+
+1. **A filter** — which edges to draw, selected by the index pair their ends
+   join (12, 23, 34, 45). Agnostic: every class has indexes, and §22 already
+   colors by pair.
+2. **An edge treatment** — heavy, or the circular cut, or a pair coloring.
+   Agnostic too, and the same kind of thing as `bold`.
+
+So the fold splits along that seam: the filter and its coloring belong with
+the edges in GENERAL, and only the **friends** — which ride in the same fold
+today for historical reasons — go to MLD.
+
+### 27.4 Order of execution
+
+Each step ships on its own and reverts on its own.
+
+1. Blank `GENERAL` section, folded, between `grid` and `Penrose`. Invisible
+   until step 2, because `applyRowVisibility` hides an empty section.
+2. The **class display** moves to GENERAL's heading. A section can only carry
+   one `penroseStatus`.
+3. Whole rows that need no splitting: objects, hovers, face shade, vertex,
+   singularities, band.
+4. `misc` splits: ammann + face edges to GENERAL, `off Penrose` to the MLD
+   header, curves to MLD.
+5. `system` dissolves: thick/thin + Kowalewski join bands in GENERAL's color
+   group; `groups` and its pentaplex and stars folds go to MLD's groups.
+6. `outlines` splits per §27.3.
+7. `edge style` splits: bold + circular cut to GENERAL, arrows/dots to MLD.
+8. Rename `Penrose` → `Penrose MLD`.
+
+**What breaks, each time.** `SECTIONS` is the single source of order and
+membership, but **row keys are public**: `moire.ts`'s `ROWS`, `split.ts`,
+`exposeRows` and a dozen tests name rows by string. Steps 5–7 create new rows,
+so those lists need the new names — the `vertex style` → `vertex` rename cost
+four places last week.
+
+### 27.5 Not yet decided
+
+- **Remapping the ten band colors** is a feature, not a move; it should land
+  after the regrouping rather than inside it.
+- **The singularities expansion** is referenced to the roof work and is not
+  designed here.
+- **The arrows will move twice** — to MLD now, to GENERAL when the LI arrow
+  tiles for the phase flips and the W/X/Y/Z/M vertex types exist. Worth
+  knowing before investing in their placement.
 
 <!-- plantoc:back -->
 <sub>[&uarr; contents](#contents)</sub>
