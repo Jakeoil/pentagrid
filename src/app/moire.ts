@@ -36,7 +36,8 @@ const grid = byId("moire-grid");
 
 /** The rows a side keeps. Everything else is behind the reticulum and settings. */
 const ROWS = [
-    "View", "Pentagrid", "Penrose", "system", "face shade",
+    // `objects` was `Penrose` until PLAN §27.4 step 3 moved it to GENERAL.
+    "View", "Pentagrid", "objects", "system", "face shade",
     "edge style", "vertex",
     // The dressing folds. They were left out at first and so never showed:
     // they are one line each while shut and flow together onto one, so they

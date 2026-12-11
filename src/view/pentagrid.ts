@@ -6192,9 +6192,17 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
     const SECTIONS: {
         title: string;
         rows: readonly string[];
-        fold?: { on: () => string[] };
+        fold?: { on: () => string[]; open?: boolean };
         /** Carries `penroseStatus` in its heading. At most one section may. */
         status?: boolean;
+        /**
+         * Which panel the section goes in when `panelP` exists — split.html.
+         * `"P"` is the dual's side. The question is not which LI classes a
+         * control holds for, which is what the GENERAL/Penrose cut is about,
+         * but which PICTURE it changes: `general`'s rows all dress the
+         * tiling, so they belong beside the tiling.
+         */
+        side?: "P";
     }[] = [
         // `ribbons` is addressed in GRID terms — family j, line n — and its
         // state lives on the GammaSet with the rest of the grid, so Jake wants
@@ -6235,29 +6243,57 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                 },
             },
         },
-        // Blank on arrival, by design: step 1 of PLAN §27.4 is the fold
-        // itself, so the rows can move in one at a time and each move can be
-        // looked at. What it carries from the first step is the class
-        // display, which is agnostic in the strongest sense — it is the
-        // readout that says WHICH LI class you are in, so it belongs to the
-        // section that holds for all of them rather than the one that holds
-        // for class 0.
+        // What holds at EVERY γ. It carries the class display — the readout
+        // that says WHICH LI class you are in, so it belongs to the section
+        // that holds for all of them rather than the one that holds for class
+        // 0 — and, since PLAN §27.4 step 3, the rows that moved whole:
+        //
+        //   objects      vertices, edges, faces — the dual's three objects,
+        //                drawn from K-tuples and nothing else
+        //   face shade   the height ramp, which is Σγ-relative and so is a
+        //                statement about the index window at any class
+        //   band         the ten band colors; Kowalewski joins it at step 5
+        //   vertex       the mark dropdown and the VE balls, which §22 built
+        //                FOR the non-Penrose classes
+        //   singularities the four k-gons, agnostic outright
+        //
+        // The three hover rows are listed under objects in §27.2 and are not
+        // here: §28 parked them inside `settings` the same day, so they are
+        // in no section at all. Moving them would resurrect them.
         {
             title: "general",
-            rows: [],
+            rows: ["objects", "face shade", "band", "vertex", "singularities"],
             status: true,
-            fold: { on: () => [] },
+            side: "P",
+            fold: {
+                // Open on arrival, unlike `grid` and `view`. Those two fold
+                // because their rows are the ones NOT usually being changed;
+                // GENERAL's are the opposite — face shade, the bands, the
+                // vertex marks — so the same reason says leave it up.
+                open: true,
+                on: () => {
+                    const lit: string[] = [];
+                    for (const [key, text] of [
+                        ["penroseVertices", "vertices"],
+                        ["penroseEdges", "edges"], ["penroseTiles", "faces"],
+                    ] as const) {
+                        if (features[key]) lit.push(text);
+                    }
+                    return lit;
+                },
+            },
         },
         {
             title: "Penrose",
-            rows: ["Penrose", "system", "face shade", "pentaplex",
-                   "next-rhomb", "kites", "misc", "band", "for groups",
-                   "edge style", "outlines", "vertex", "singularities"],
+            rows: ["system", "pentaplex", "next-rhomb", "kites", "misc",
+                   "for groups", "edge style", "outlines"],
+            side: "P",
         },
     ];
     /**
      * Which panel a row belongs in. One panel is the usual case; with `panelP`
-     * the Penrose rows — the P side of the G/P split — go there instead.
+     * the rows that dress the dual — the P side of the G/P split — go there
+     * instead.
      *
      * **Derived from `SECTIONS`, not listed twice.** This was a `P_ROWS` set
      * naming the same fourteen rows the last section already names, and the
@@ -6266,9 +6302,21 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
      * P_ROWS is a candidate for retirement."* The section list is the one that
      * has to be right — it decides the reading order — so the panel question
      * asks it instead of answering alongside it.
+     *
+     * It asks for `side: "P"` rather than "the last section", which was the
+     * same answer while there was one Penrose section and the wrong one from
+     * the moment PLAN §27 split it in two: `general`'s rows dress the dual as
+     * much as the MLD ones do, and so does its heading's class display.
      */
-    const pSide = (): ReadonlySet<string> =>
-        new Set(SECTIONS[SECTIONS.length - 1].rows);
+    const pSide = (): ReadonlySet<string> => {
+        const out = new Set<string>();
+        for (const spec of SECTIONS) {
+            if (spec.side === "P") for (const r of spec.rows) out.add(r);
+        }
+        return out;
+    };
+    const panelOf = (spec: { side?: "P" }): HTMLElement =>
+        config.panelP && spec.side === "P" ? config.panelP : layerPanelDiv;
     function panelFor(title: string): HTMLElement {
         return config.panelP && pSide().has(title) ? config.panelP : layerPanelDiv;
     }
@@ -6289,10 +6337,13 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                     .filter((label) => panelFor(label) === panel)
                     .filter((label) => panelRows.has(label));
                 // A section with no rows of its own is a deliberate heading
-                // — `general` while PLAN §27.4 fills it — and lives in the
-                // main panel, so the split does not build it twice and leave
-                // `penroseStatus` pointing at the copy nobody can see.
-                if (!mine.length && !(spec.rows.length === 0 && panel === layerPanelDiv)) continue;
+                // and builds once, on its own side — or the split would build
+                // it twice and leave `penroseStatus` pointing at the copy
+                // nobody can see. Nothing is rowless today; `general` was,
+                // between PLAN §27.4 steps 2 and 3.
+                if (!mine.length && !(spec.rows.length === 0 && panel === panelOf(spec))) {
+                    continue;
+                }
                 const box = document.createElement("div");
                 box.className = "panel-section";
                 // What the patch IS, beside the heading of the section whose
@@ -6333,6 +6384,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                     const body = document.createElement("div");
                     body.className = "section-body";
                     det.appendChild(body);
+                    det.open = spec.fold.open === true;
                     box.appendChild(det);
                     into = body;
                     const paint = () => {
@@ -6693,7 +6745,13 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         // synchronizes.
         corrRow("Pentagrid", (c) => c.grid);
         corrRow("Hover", (c) => [c.gridHover, "hover"] as const);
-        corrRow("Penrose", (c) => c.pen);
+        // `objects`, not `Penrose`: a correspondence row is named by its
+        // section heading rather than by a label of its own, and this one
+        // moved to GENERAL at PLAN §27.4 step 3 — vertices, edges and faces
+        // are read off K-tuples and hold at every class. Leaving the key as
+        // "Penrose" would have put a row called Penrose under GENERAL, next
+        // to a section still called Penrose.
+        corrRow("objects", (c) => c.pen);
         corrRow("Penrose hover", (c) => [c.penHover, "hover"] as const);
 
         // K-labels belong with the regions rather than on their own row.

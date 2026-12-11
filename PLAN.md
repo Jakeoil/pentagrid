@@ -346,7 +346,7 @@ The hand-written one listed eight of nineteen sections for months.
 </details>
 
 - [26. The grid and view sections fold (Jake, 2026-12-11)](#26-the-grid-and-view-sections-fold-jake-2026-12-11)
-<details><summary><a href="#27-general-and-penrose-mld-the-panel-split-jake-2026-12-11--steps-1-2-done">27. GENERAL and Penrose MLD: the panel split (Jake, 2026-12-11) — STEPS 1-2 DONE</a> &mdash; 6 sections</summary>
+<details><summary><a href="#27-general-and-penrose-mld-the-panel-split-jake-2026-12-11--steps-1-3-done">27. GENERAL and Penrose MLD: the panel split (Jake, 2026-12-11) — STEPS 1-3 DONE</a> &mdash; 8 sections</summary>
 
 - [27.1 The criterion](#271-the-criterion)
 - [27.2 What goes where](#272-what-goes-where)
@@ -354,6 +354,8 @@ The hand-written one listed eight of nineteen sections for months.
 - [27.4 Order of execution](#274-order-of-execution)
 - [27.5 Not yet decided](#275-not-yet-decided)
 - [27.6 Steps 1 and 2, and the two things they cost](#276-steps-1-and-2-and-the-two-things-they-cost)
+- [27.7 Step 3, and the side a section is on](#277-step-3-and-the-side-a-section-is-on)
+- [27.8 The stub's `<details>` were all open](#278-the-stubs--were-all-open)
 
 </details>
 
@@ -13847,7 +13849,7 @@ a third child."*
 <!-- plantoc:back -->
 <sub>[&uarr; contents](#contents)</sub>
 
-## 27. GENERAL and Penrose MLD: the panel split (Jake, 2026-12-11) — STEPS 1-2 DONE
+## 27. GENERAL and Penrose MLD: the panel split (Jake, 2026-12-11) — STEPS 1-3 DONE
 
 > I want to create two sections, a general section that applies to all LI
 > classes […] Then a Penrose MLD section that deals with finer orientation
@@ -13929,8 +13931,9 @@ Each step ships on its own and reverts on its own.
 2. ~~The **class display** moves to GENERAL's heading. A section can only carry
    one `penroseStatus`.~~ **Done — §27.6.** Shipped together with step 1,
    since a blank section is invisible on its own.
-3. Whole rows that need no splitting: objects, hovers, face shade, vertex,
-   singularities, band.
+3. ~~Whole rows that need no splitting: objects, hovers, face shade, vertex,
+   singularities, band.~~ **Done — §27.7.** The hovers were already out: §28
+   parked them in `settings` the same day.
 4. `misc` splits: ammann + face edges to GENERAL, `off Penrose` to the MLD
    header, curves to MLD.
 5. `system` dissolves: thick/thin + Kowalewski join bands in GENERAL's color
@@ -13991,6 +13994,64 @@ the set of classes the stylesheet styles nowhere, and `panel-section-name`
 joined it. Worth noting that the test fired on the attempt that was already
 wrong for another reason — it is checking that new classes are deliberate,
 and the class was not.
+
+### 27.7 Step 3, and the side a section is on
+
+GENERAL now holds five rows, in §27.2's order:
+
+| row | why it is agnostic |
+|---|---|
+| `objects` | vertices, edges and faces are read off K-tuples; no index, no `lo` |
+| `face shade` | the height ramp is Σγ-relative — §24 made it one absolute ramp |
+| `band` | the ten band colors; Kowalewski joins it at step 5 |
+| `vertex` | the mark dropdown and the VE balls, which §22 built FOR the non-Penrose classes |
+| `singularities` | the four k-gons, agnostic outright |
+
+**The hovers did not move.** §27.2 lists the three hover rows under
+`objects`, but §28 — the same day, after this plan was written — parked
+`Hover` and `Penrose hover` inside the `settings` fold, so they are in no
+section at all. Moving them to GENERAL would have resurrected two rows Jake
+had just asked to hide. Step 3's list was written before step §28 existed;
+the plan loses to the later instruction.
+
+**`Penrose` → `objects`.** A correspondence row has no label of its own — it
+is named by its section heading — so moving the row keyed `"Penrose"` into
+GENERAL would have put a row called Penrose under the GENERAL heading, next
+to a section still called Penrose. The key is public, so the rename touched
+`moire.ts`'s `ROWS` and four assertions, which is the cost §27.4 predicted.
+
+**Which side a section is on is a different question from which classes it
+holds for.** `pSide()` read `SECTIONS[last].rows` — the right answer while
+there was one Penrose section and the wrong one the moment §27 split it in
+two. Steps 1–2 had pinned the rowless GENERAL to the main panel, which put
+the class display on the LEFT of split.html, where it had never been. The
+fix is an explicit `side: "P"` on both GENERAL and Penrose, because:
+
+> the GENERAL/Penrose cut is about which LI classes a control holds for; the
+> panel question is which PICTURE it changes.
+
+Every GENERAL row dresses the dual, so every one of them belongs beside the
+dual. `view` and `grid` have no `side` and stay left.
+
+**GENERAL opens by default**, unlike `grid` and `view`. Those fold because
+their rows are the ones not usually being changed (§26); GENERAL's are the
+opposite, so the same reason says leave it up.
+
+### 27.8 The stub's `<details>` were all open
+
+Setting `det.open` outright — one line, so a section can declare its default
+— turned one test red, and the reason is worth keeping. The DOM stub builds
+elements from a Proxy that answers any unknown property with a fresh stub,
+which is truthy, so `details.open` read as OPEN on an element nobody had
+opened. Every fold-summary test was reading the open branch while a browser
+showed the shut one: the panel order test expected `== grid` and a browser
+has always rendered `GRID · GRIDLINES`.
+
+`domstub.mjs` already carried the same fix for three properties — *"`disabled`
+has to be a real false. Left to the Proxy it comes back as a stub, which is
+truthy, so any test asking 'is this control enabled?' silently gets the wrong
+answer."* `open` is now a real `false` beside them, and the order test strips
+what is lit before comparing, since it is about order and membership.
 
 <!-- plantoc:back -->
 <sub>[&uarr; contents](#contents)</sub>

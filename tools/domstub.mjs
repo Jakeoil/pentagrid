@@ -122,7 +122,11 @@ function makeStub(extra = {}) {
         // `disabled` has to be a real false. Left to the Proxy it comes back as
         // a stub, which is truthy, so any test asking "is this control enabled?"
         // silently gets the wrong answer.
-        value: "0", checked: false, disabled: false,
+        // `open` likewise: a <details> is SHUT until something opens it, and
+        // left to the Proxy it came back as a truthy stub -- so every fold
+        // summary read its open branch here while a browser showed the shut
+        // one. Found when PLAN §27.4 step 3 started setting `open` outright.
+        value: "0", checked: false, disabled: false, open: false,
         textContent: "", innerHTML: "", dataset: {},
         ...extra,
     });

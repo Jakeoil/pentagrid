@@ -1305,13 +1305,15 @@ test("the panel separates what the tiling IS from how it is drawn", () => {
     assert.deepEqual(rows.get("Pentagrid").map((c) => c.label),
                      ["regions", "segments", "intersections"]);
     assert.deepEqual(rows.get("Hover").map((c) => c.label), ["hover", "hover", "hover"]);
-    assert.deepEqual(rows.get("Penrose").map((c) => c.label),
+    // `objects`, since PLAN §27.4 step 3 moved the dual's three objects to
+    // GENERAL -- they are read off K-tuples and hold at every class.
+    assert.deepEqual(rows.get("objects").map((c) => c.label),
                      ["vertices", "edges", "faces"]);
     assert.deepEqual(rows.get("Penrose hover").map((c) => c.label),
                      ["hover", "hover", "hover"]);
 
     // the columns line up because each cell is its own fixed-width box
-    for (const label of ["Pentagrid", "Hover", "Penrose", "Penrose hover"]) {
+    for (const label of ["Pentagrid", "Hover", "objects", "Penrose hover"]) {
         assert.equal(rows.get(label).length, 3, `${label} is not three columns`);
     }
 });
@@ -1520,8 +1522,11 @@ test("split: the Penrose group draws in the second container, the axes in both, 
     // the panel: G rows left, P rows right
     const gRows = [...panelRows(gPanel).keys()], pRows = [...panelRows(pPanel).keys()];
     for (const r of ["Pentagrid", "style"]) assert.ok(gRows.includes(r), `${r} should be on the G side`);
-    for (const r of ["Penrose", "system", "pentaplex", "misc",
-                     "edge style"]) {
+    // GENERAL's rows are on the P side too: the GENERAL/Penrose cut is about
+    // which LI classes a control holds for, and the panel question is which
+    // PICTURE it changes -- `objects` and the rest dress the dual.
+    for (const r of ["objects", "face shade", "band", "vertex", "singularities",
+                     "system", "pentaplex", "misc", "edge style"]) {
         assert.ok(pRows.includes(r), `${r} should be on the P side`);
     }
     for (const r of pRows) assert.ok(!gRows.includes(r), `${r} is on both sides`);
@@ -2047,7 +2052,12 @@ test("the panel reads in four sections, and split puts the last on the right", (
         const out = [];
         const walk = (el) => {
             for (const c of el.children ?? []) {
-                if (c.className === "panel-section-title") out.push(`== ${c.textContent}`);
+                // A shut fold's heading reads "grid · gridlines"; the
+                // section's NAME is the part before the dot. This test is
+                // about order and membership, not about what is lit.
+                if (c.className === "panel-section-title") {
+                    out.push(`== ${c.textContent.split(" · ")[0]}`);
+                }
                 else if (c.dataset?.row) out.push(c.dataset.row);
                 walk(c);
             }
@@ -2057,17 +2067,20 @@ test("the panel reads in four sections, and split puts the last on the right", (
     };
     // The two hover rows sit INSIDE settings since 2026-12-11 (PLAN §28), so
     // they come after it in document order and before the grid heading.
-    // `general` is a heading with no rows under it yet — step 1 of PLAN §27.4
-    // is the fold itself, so the rows can move in one at a time. It still
-    // renders, because what it carries is the class display in its summary.
     const GRID = ["== view", "View", "ribbons", "settings",
                   "Hover", "Penrose hover", "== grid",
-                  "Pentagrid", "style", "== general"];
+                  "Pentagrid", "style"];
     // `Penrose hover` left on 2026-12-11 (PLAN §28) -- hidden in `settings`
     // with the grid one, unused for a while and resurrectable.
-    const PEN = ["== Penrose", "Penrose", "system", "face shade",
-                 "pentaplex", "next-rhomb", "kites", "misc", "band", "for groups",
-                 "edge style", "outlines", "vertex", "singularities"];
+    //
+    // GENERAL holds what every LI class has, Penrose what only class 0 does
+    // (PLAN §27.4 step 3). Both are on the P side of a split, because the
+    // panel question is which PICTURE a row changes and they all dress the
+    // dual.
+    const PEN = ["== general", "objects", "face shade", "band", "vertex",
+                 "singularities",
+                 "== Penrose", "system", "pentaplex", "next-rhomb", "kites",
+                 "misc", "for groups", "edge style", "outlines"];
 
     const panel = sizedHost(800, 200);
     createPentagrid({ container: sizedHost(800, 800), panel });
@@ -2078,8 +2091,7 @@ test("the panel reads in four sections, and split puts the last on the right", (
         container: sizedHost(800, 800), containerP: sizedHost(800, 800),
         panel: left, panelP: right,
     });
-    assert.deepEqual(read(left), GRID,
-                     "split: view, the grid and the general heading on the left");
+    assert.deepEqual(read(left), GRID, "split: view and the grid on the left");
     assert.deepEqual(read(right), PEN, "split: the Penrose rows on the right");
 });
 
@@ -2117,11 +2129,10 @@ test("exposing a subset of rows takes its section heading with it", () => {
         walk(panel);
         return out;
     };
-    // `general` stays: a heading that never had rows is a heading that IS the
-    // content — it carries the class display — so it is not "over nothing".
     h.exposeRows(["View"]);
-    assert.deepEqual(live(), ["view", "general"],
-                     "a heading over nothing is worse than no heading");
+    assert.deepEqual(live(), ["view"], "a heading over nothing is worse than no heading");
+    h.exposeRows(["View", "band"]);
+    assert.deepEqual(live(), ["view", "general"], "a row takes its new heading with it");
     h.exposeRows(null);
     assert.deepEqual(live(), ["view", "grid", "general", "Penrose"]);
 });
@@ -5224,7 +5235,7 @@ test("the height ramp is one absolute scale, five levels wide", () => {
               `off-class used ${offClass.size} shades and Penrose ${onClass.size}`);
 });
 
-test("the grid and view sections fold to one line and name what is lit", () => {
+test("the grid, view and general sections fold to one line and name what is lit", () => {
     // Jake, 2026-12-11: "Fold the GRID onto it's own line", then "Do the same
     // with the view and it's settings." Their rows are the ones not usually
     // being changed, now that the Penrose side folds its dressings. Shut,
@@ -5294,6 +5305,10 @@ test("the grid and view sections fold to one line and name what is lit", () => {
     // `general` folds and still shows penroseStatus — the readout that must
     // never be behind a click lives in the SUMMARY, so shut, it is the line.
     const gFold = folds.find((f) => named(f) === "general");
+    const gBody = (gFold.children ?? []).find((c) => String(c.className) === "section-body");
+    assert.deepEqual((gBody.children ?? []).map((r) => r.dataset?.row),
+                     ["objects", "face shade", "band", "vertex", "singularities"],
+                     "the general rows are not inside the fold");
     const gSum = (gFold.children ?? []).find((c) => c.tagName === "summary");
     const stateOf = () => (gSum.children ?? [])
         .find((c) => String(c.className ?? "").includes("panel-section-state"));
@@ -5302,7 +5317,9 @@ test("the grid and view sections fold to one line and name what is lit", () => {
     // back with it, exactly once -- in a real DOM that write drops children.
     gFold.open = false;
     h.setTileStyle({});
-    assert.equal(gSum.textContent, "general", `a shut general reads "${gSum.textContent}"`);
+    // It names what is drawn like the other two: this view has faces on.
+    assert.equal(gSum.textContent, "general · faces",
+                 `a shut general reads "${gSum.textContent}"`);
     assert.equal((gSum.children ?? []).filter(
         (c) => String(c.className ?? "").includes("panel-section-state")).length, 1,
                  "repainting the summary duplicated or dropped the class display");
