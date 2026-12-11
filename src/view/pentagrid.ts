@@ -2627,8 +2627,13 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         for (const [label, el] of panelRows) {
             el.hidden = !(exposedRows === null || exposedRows.includes(label));
         }
-        // A section with nothing left in it would be a heading over a gap.
-        for (const sec of sectionEls) sec.el.hidden = sec.rows.every((r) => r.hidden);
+        // A section with nothing LEFT in it would be a heading over a gap.
+        // One that never had rows is the other thing: a heading that IS the
+        // content — `general` carrying the class display while PLAN §27.4
+        // fills it — so `every` over an empty list must not hide it.
+        for (const sec of sectionEls) {
+            sec.el.hidden = sec.rows.length > 0 && sec.rows.every((r) => r.hidden);
+        }
     }
 
     function exposeRows(labels: readonly string[] | null) {
@@ -6150,15 +6155,21 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
     const featureBoxes: { key: keyof Features; cb: HTMLInputElement }[] = [];
 
     /**
-     * The panel's reading order, in three sections.
+     * The panel's reading order.
      *
      * A row is built where its code lives, which is not the order anyone wants
      * to read it in, so the order is declared here and applied once at the end
-     * of the build. The three sections are the page's own argument: what you
-     * are looking at, then the grid, then its dual. With `panelP` the third
-     * section is the whole of the right panel and the first two are the left —
-     * which is split.html's layout, and now method.html's order as well, so the
-     * two pages cannot drift apart.
+     * of the build. The sections are the page's own argument: what you are
+     * looking at, then the grid, then what holds for EVERY γ, then what only
+     * Penrose has. With `panelP` the last section is the whole of the right
+     * panel and the rest are the left — which is split.html's layout, and now
+     * method.html's order as well, so the two pages cannot drift apart.
+     *
+     * The `general` / `Penrose` line is the one Jake drew, 2026-12-11: *"I
+     * want to create two sections, a general section that applies to all LI
+     * classes ... Then a Penrose MLD section that deals with finer
+     * orientation (arrows)."* It starts blank and fills in a row at a time —
+     * PLAN §27.4 — so this is a cut, not a rewrite.
      */
     /**
      * A section may FOLD — PLAN §26. Jake, 2026-12-11: *"Fold the GRID onto
@@ -6172,14 +6183,18 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
      *
      * `view` folds too (Jake, same day: *"Do the same with the view and it's
      * settings"*), which takes its `settings` row — the buttons, the export
-     * and the reticulum's own settings — down with it. `Penrose` does not:
-     * it carries `penroseStatus`, the one readout that must never be behind
-     * a click, and its rows already fold individually.
+     * and the reticulum's own settings — down with it. `general` folds as
+     * well (*"I'll start with a blank GENERAL fold"*) and still shows its
+     * `status`, which lives in the summary rather than behind it: shut, the
+     * class readout is the line. `Penrose` does not fold — its rows already
+     * fold one at a time.
      */
     const SECTIONS: {
         title: string;
         rows: readonly string[];
         fold?: { on: () => string[] };
+        /** Carries `penroseStatus` in its heading. At most one section may. */
+        status?: boolean;
     }[] = [
         // `ribbons` is addressed in GRID terms — family j, line n — and its
         // state lives on the GammaSet with the rest of the grid, so Jake wants
@@ -6220,6 +6235,19 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                 },
             },
         },
+        // Blank on arrival, by design: step 1 of PLAN §27.4 is the fold
+        // itself, so the rows can move in one at a time and each move can be
+        // looked at. What it carries from the first step is the class
+        // display, which is agnostic in the strongest sense — it is the
+        // readout that says WHICH LI class you are in, so it belongs to the
+        // section that holds for all of them rather than the one that holds
+        // for class 0.
+        {
+            title: "general",
+            rows: [],
+            status: true,
+            fold: { on: () => [] },
+        },
         {
             title: "Penrose",
             rows: ["Penrose", "system", "face shade", "pentaplex",
@@ -6246,7 +6274,11 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
     }
 
     const sectionEls: { el: HTMLElement; rows: HTMLElement[] }[] = [];
-    /** The Penrose heading, which carries the state of the patch beside its name. */
+    /**
+     * The `general` heading, which carries the state of the patch beside its
+     * name — the section flagged `status` in `SECTIONS`, which was `Penrose`
+     * until PLAN §27.4 cut the panel in two.
+     */
     let penroseStatus: HTMLElement | null = null;
 
     /** Lay the built rows out in SECTIONS order, in whichever panel each is in. */
@@ -6256,22 +6288,37 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                 const mine = spec.rows
                     .filter((label) => panelFor(label) === panel)
                     .filter((label) => panelRows.has(label));
-                if (!mine.length) continue;
+                // A section with no rows of its own is a deliberate heading
+                // — `general` while PLAN §27.4 fills it — and lives in the
+                // main panel, so the split does not build it twice and leave
+                // `penroseStatus` pointing at the copy nobody can see.
+                if (!mine.length && !(spec.rows.length === 0 && panel === layerPanelDiv)) continue;
                 const box = document.createElement("div");
                 box.className = "panel-section";
-                const head = document.createElement("div");
-                head.className = "panel-section-title";
-                head.textContent = spec.title;
-                if (spec.title === "Penrose") {
-                    // What the patch IS, beside the heading of the section that
-                    // draws it: whether Σγ meets de Bruijn's condition, which
-                    // local-isomorphism class that puts it in, and whether any
-                    // lines are concurrent in view. Three facts about γ that
-                    // every control below depends on and none of them states.
-                    penroseStatus = document.createElement("span");
-                    penroseStatus.className = "panel-section-state";
-                    head.appendChild(penroseStatus);
+                // What the patch IS, beside the heading of the section whose
+                // controls all hold regardless: whether Σγ meets de Bruijn's
+                // condition, which local-isomorphism class that puts it in,
+                // and whether any lines are concurrent in view. Three facts
+                // about γ that every control below depends on and none of
+                // them states.
+                const state = spec.status ? document.createElement("span") : null;
+                if (state) {
+                    state.className = "panel-section-state";
+                    penroseStatus = state;
                 }
+                // The heading's NAME is the heading's own textContent, not a
+                // child span: everything that reads a heading — the panel
+                // tests, the method page — reads textContent, and writing the
+                // name into a child would make every one of them read blank.
+                // A folded heading rewrites that text as switches go on and
+                // off, which in a real DOM drops the state span with it, so
+                // the span goes back after each write.
+                const relabel = (el: HTMLElement, text: string) => {
+                    el.textContent = text;
+                    if (state && Array.prototype.indexOf.call(el.children, state) < 0) {
+                        el.appendChild(state);
+                    }
+                };
                 // A folded section puts its rows inside a <details> whose
                 // summary IS the heading, so shut it is one line — PLAN §26.
                 // The heading keeps its class either way, so the section rule
@@ -6290,13 +6337,16 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                     into = body;
                     const paint = () => {
                         const lit = det.open ? [] : spec.fold!.on();
-                        sum.textContent = lit.length
-                            ? `${spec.title} · ${lit.join(" ")}` : spec.title;
+                        relabel(sum, lit.length
+                            ? `${spec.title} · ${lit.join(" ")}` : spec.title);
                     };
                     det.addEventListener("toggle", paint);
                     panelSyncs.push(paint);
                     paint();
                 } else {
+                    const head = document.createElement("div");
+                    head.className = "panel-section-title";
+                    relabel(head, spec.title);
                     box.appendChild(head);
                 }
                 const rows: HTMLElement[] = [];
@@ -7934,7 +7984,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
     }
 
     /**
-     * The three facts in the Penrose heading. Refreshed with every draw.
+     * The three facts in the `general` heading. Refreshed with every draw.
      *
      * The singular flag is COLORED and carries its count — PLAN §20.7. Jake:
      * *"I would like to see a colored indication in the sum text indicating

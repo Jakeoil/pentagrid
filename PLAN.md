@@ -346,13 +346,14 @@ The hand-written one listed eight of nineteen sections for months.
 </details>
 
 - [26. The grid and view sections fold (Jake, 2026-12-11)](#26-the-grid-and-view-sections-fold-jake-2026-12-11)
-<details><summary><a href="#27-general-and-penrose-mld-the-panel-split-jake-2026-12-11--planned">27. GENERAL and Penrose MLD: the panel split (Jake, 2026-12-11) — PLANNED</a> &mdash; 5 sections</summary>
+<details><summary><a href="#27-general-and-penrose-mld-the-panel-split-jake-2026-12-11--steps-1-2-done">27. GENERAL and Penrose MLD: the panel split (Jake, 2026-12-11) — STEPS 1-2 DONE</a> &mdash; 6 sections</summary>
 
 - [27.1 The criterion](#271-the-criterion)
 - [27.2 What goes where](#272-what-goes-where)
 - [27.3 The outlines, which are the awkward part](#273-the-outlines-which-are-the-awkward-part)
 - [27.4 Order of execution](#274-order-of-execution)
 - [27.5 Not yet decided](#275-not-yet-decided)
+- [27.6 Steps 1 and 2, and the two things they cost](#276-steps-1-and-2-and-the-two-things-they-cost)
 
 </details>
 
@@ -13846,7 +13847,7 @@ a third child."*
 <!-- plantoc:back -->
 <sub>[&uarr; contents](#contents)</sub>
 
-## 27. GENERAL and Penrose MLD: the panel split (Jake, 2026-12-11) — PLANNED
+## 27. GENERAL and Penrose MLD: the panel split (Jake, 2026-12-11) — STEPS 1-2 DONE
 
 > I want to create two sections, a general section that applies to all LI
 > classes […] Then a Penrose MLD section that deals with finer orientation
@@ -13922,10 +13923,12 @@ today for historical reasons — go to MLD.
 
 Each step ships on its own and reverts on its own.
 
-1. Blank `GENERAL` section, folded, between `grid` and `Penrose`. Invisible
-   until step 2, because `applyRowVisibility` hides an empty section.
-2. The **class display** moves to GENERAL's heading. A section can only carry
-   one `penroseStatus`.
+1. ~~Blank `GENERAL` section, folded, between `grid` and `Penrose`. Invisible
+   until step 2, because `applyRowVisibility` hides an empty section.~~ **Done
+   — §27.6.**
+2. ~~The **class display** moves to GENERAL's heading. A section can only carry
+   one `penroseStatus`.~~ **Done — §27.6.** Shipped together with step 1,
+   since a blank section is invisible on its own.
 3. Whole rows that need no splitting: objects, hovers, face shade, vertex,
    singularities, band.
 4. `misc` splits: ammann + face edges to GENERAL, `off Penrose` to the MLD
@@ -13951,6 +13954,43 @@ four places last week.
 - **The arrows will move twice** — to MLD now, to GENERAL when the LI arrow
   tiles for the phase flips and the W/X/Y/Z/M vertex types exist. Worth
   knowing before investing in their placement.
+
+### 27.6 Steps 1 and 2, and the two things they cost
+
+The section itself is three lines of `SECTIONS` — `title: "general"`,
+`rows: []`, `status: true`, `fold` — and the title is lowercase because
+`.panel-section-title` is `text-transform: uppercase`, so it reads GENERAL
+beside VIEW and GRID without being spelled differently from them.
+
+Two mechanisms had to give way, and both were load-bearing:
+
+**An empty section is a heading over a gap — except when it isn't.**
+`applyRowVisibility` hid any section whose rows were all hidden, and
+`[].every(…)` is `true`, so a blank GENERAL was hidden the moment it was
+built. The fix distinguishes the two cases by which they are: a section with
+rows, all hidden, is a heading over a gap; a section that never had rows is a
+heading that **is** the content. So the test is `rows.length > 0 &&
+rows.every(hidden)`. `sectionPanel` needed the matching clause — a rowless
+section builds in the main panel only, or `panelP` would build a second copy
+and `penroseStatus` would point at the one nobody can see.
+
+**The heading's name has to stay its own `textContent`.** The first attempt
+put the name in a `<span class="panel-section-name">` so that `paint` — the
+folded summary's repaint, which rewrites the text as switches go on and off —
+could rewrite the name without disturbing the state span beside it. That
+broke three tests at once, all reading `heading.textContent`, because the DOM
+stub's `textContent` is a plain property and does not aggregate children: in
+a real browser the headings read "GRID", in the tests they read "". The
+answer is `relabel(el, text)` — write `textContent`, then re-append the state
+span if it is no longer among the children. That is correct in both: the real
+DOM drops children on a `textContent` write and the stub does not, and the
+`indexOf` guard covers either.
+
+A fourth test caught the span on a different axis: `surface.test.mjs` keeps
+the set of classes the stylesheet styles nowhere, and `panel-section-name`
+joined it. Worth noting that the test fired on the attempt that was already
+wrong for another reason — it is checking that new classes are deliberate,
+and the class was not.
 
 <!-- plantoc:back -->
 <sub>[&uarr; contents](#contents)</sub>

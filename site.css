@@ -377,7 +377,8 @@ button.preset.not-penrose::after { content: " *"; color: #e0894f; }
     align-items: center;
     gap: 12px;
 }
-/* The state of the patch, beside the heading of the section that draws it. */
+/* The state of the patch, beside the heading of the section whose controls
+   all hold regardless of it — `general` since PLAN §27.4. */
 .panel-section-state {
     font-weight: normal;
     letter-spacing: 0;

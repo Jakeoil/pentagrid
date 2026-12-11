@@ -2039,9 +2039,10 @@ test("roof: a reading seats the tiles inside a 2k-gon", () => {
     assert.notEqual(where.join("|"), first, "the reading does not move the tiles");
 });
 
-test("the panel reads in three sections, and split puts the third on the right", () => {
-    // What you are looking at, then the grid, then its dual. One column on
-    // method, two on split — same order either way, so the pages cannot drift.
+test("the panel reads in four sections, and split puts the last on the right", () => {
+    // What you are looking at, then the grid, then what holds for every γ,
+    // then what only Penrose has. One column on method, two on split — same
+    // order either way, so the pages cannot drift.
     const read = (panel) => {
         const out = [];
         const walk = (el) => {
@@ -2056,9 +2057,12 @@ test("the panel reads in three sections, and split puts the third on the right",
     };
     // The two hover rows sit INSIDE settings since 2026-12-11 (PLAN §28), so
     // they come after it in document order and before the grid heading.
+    // `general` is a heading with no rows under it yet — step 1 of PLAN §27.4
+    // is the fold itself, so the rows can move in one at a time. It still
+    // renders, because what it carries is the class display in its summary.
     const GRID = ["== view", "View", "ribbons", "settings",
                   "Hover", "Penrose hover", "== grid",
-                  "Pentagrid", "style"];
+                  "Pentagrid", "style", "== general"];
     // `Penrose hover` left on 2026-12-11 (PLAN §28) -- hidden in `settings`
     // with the grid one, unused for a while and resurrectable.
     const PEN = ["== Penrose", "Penrose", "system", "face shade",
@@ -2067,14 +2071,15 @@ test("the panel reads in three sections, and split puts the third on the right",
 
     const panel = sizedHost(800, 200);
     createPentagrid({ container: sizedHost(800, 800), panel });
-    assert.deepEqual(read(panel), [...GRID, ...PEN], "method: one column, three sections");
+    assert.deepEqual(read(panel), [...GRID, ...PEN], "method: one column, four sections");
 
     const left = sizedHost(800, 200), right = sizedHost(800, 200);
     createPentagrid({
         container: sizedHost(800, 800), containerP: sizedHost(800, 800),
         panel: left, panelP: right,
     });
-    assert.deepEqual(read(left), GRID, "split: view and the grid on the left");
+    assert.deepEqual(read(left), GRID,
+                     "split: view, the grid and the general heading on the left");
     assert.deepEqual(read(right), PEN, "split: the Penrose rows on the right");
 });
 
@@ -2112,10 +2117,13 @@ test("exposing a subset of rows takes its section heading with it", () => {
         walk(panel);
         return out;
     };
+    // `general` stays: a heading that never had rows is a heading that IS the
+    // content — it carries the class display — so it is not "over nothing".
     h.exposeRows(["View"]);
-    assert.deepEqual(live(), ["view"], "a heading over nothing is worse than no heading");
+    assert.deepEqual(live(), ["view", "general"],
+                     "a heading over nothing is worse than no heading");
     h.exposeRows(null);
-    assert.deepEqual(live(), ["view", "grid", "Penrose"]);
+    assert.deepEqual(live(), ["view", "grid", "general", "Penrose"]);
 });
 
 test("method shows the whole panel on every step", () => {
@@ -5237,7 +5245,7 @@ test("the grid and view sections fold to one line and name what is lit", () => {
     walk(panel);
     const named = (f) => (f.children ?? []).find((c) => c.tagName === "summary")
         .textContent.split(" · ")[0];
-    assert.deepEqual(folds.map(named).sort(), ["grid", "view"],
+    assert.deepEqual(folds.map(named).sort(), ["general", "grid", "view"],
                      `the folded sections are ${folds.map(named).join(", ")}`);
     const fold = folds.find((f) => named(f) === "grid");
 
@@ -5279,8 +5287,24 @@ test("the grid and view sections fold to one line and name what is lit", () => {
     h.setFeatures({ axes: false, center: false }, { merge: true });
     assert.equal(vShut(), "view");
 
-    // Penrose does NOT fold: it carries penroseStatus, the one readout that
-    // must never be behind a click, and its rows already fold one at a time.
+    // Penrose does NOT fold: its rows already fold one at a time.
     assert.ok(!folds.map(named).includes("Penrose"),
-              "the Penrose section folded, hiding the singular flag");
+              "the Penrose section folded, hiding rows that already fold");
+
+    // `general` folds and still shows penroseStatus — the readout that must
+    // never be behind a click lives in the SUMMARY, so shut, it is the line.
+    const gFold = folds.find((f) => named(f) === "general");
+    const gSum = (gFold.children ?? []).find((c) => c.tagName === "summary");
+    const stateOf = () => (gSum.children ?? [])
+        .find((c) => String(c.className ?? "").includes("panel-section-state"));
+    assert.ok(stateOf(), "the class display is not in the general summary");
+    // Repainting the summary rewrites its text; the state span has to come
+    // back with it, exactly once -- in a real DOM that write drops children.
+    gFold.open = false;
+    h.setTileStyle({});
+    assert.equal(gSum.textContent, "general", `a shut general reads "${gSum.textContent}"`);
+    assert.equal((gSum.children ?? []).filter(
+        (c) => String(c.className ?? "").includes("panel-section-state")).length, 1,
+                 "repainting the summary duplicated or dropped the class display");
+    assert.match(stateOf().textContent, /LI /, "the class display is blank");
 });
