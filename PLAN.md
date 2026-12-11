@@ -13882,7 +13882,7 @@ and not about any Penrose figure.
 
 | group | holds |
 |---|---|
-| — | `off Penrose`, at the top: the licence to draw these off the class |
+| — | `off Penrose`, at the top: the license to draw these off the class |
 | orientation | arrows, dots — *until* the LI arrow tiles land |
 | tiles | pentaplex, next-rhomb, kites |
 | **groups** | the catchall for the larger entities: the group coloring, group pentaplex, big-rhombs, stars, group inlay |
