@@ -6160,7 +6160,26 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
      * which is split.html's layout, and now method.html's order as well, so the
      * two pages cannot drift apart.
      */
-    const SECTIONS: { title: string; rows: readonly string[] }[] = [
+    /**
+     * A section may FOLD — PLAN §26. Jake, 2026-12-11: *"Fold the GRID onto
+     * it's own line."*
+     *
+     * Only `grid` does. Its three rows are the two correspondence rows and
+     * the grid's own style, and once the Penrose side grew its dressing folds
+     * the grid block was the tallest thing on the panel that is not usually
+     * being changed. Shut it reads as one line; the summary names whichever
+     * of its switches are up, so folding it does not hide what is drawn —
+     * the same bargain the dressing folds make.
+     *
+     * `view` is not folded (it is two rows and one of them is the buttons)
+     * and `Penrose` is not (it carries `penroseStatus`, and its own rows
+     * already fold individually).
+     */
+    const SECTIONS: {
+        title: string;
+        rows: readonly string[];
+        fold?: { on: () => string[] };
+    }[] = [
         // `ribbons` is addressed in GRID terms — family j, line n — and its
         // state lives on the GammaSet with the rest of the grid, so Jake wants
         // it up here with the view rather than down among the Penrose
@@ -6169,7 +6188,23 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         // rather than all of ℤ, which is the same generalization Ammann bars
         // want (PLAN §7.4). When that exists this row is a case of it.
         { title: "view", rows: ["View", "ribbons", "settings"] },
-        { title: "grid", rows: ["Pentagrid", "Hover", "style"] },
+        {
+            title: "grid",
+            rows: ["Pentagrid", "Hover", "style"],
+            fold: {
+                on: () => {
+                    const lit: string[] = [];
+                    for (const [key, text] of [
+                        ["kRegions", "K-regions"], ["gridLines", "gridlines"],
+                        ["intersectionDots", "intersections"],
+                        ["kLabels", "K-labels"], ["ammannGrid", "ammann"],
+                    ] as const) {
+                        if (features[key]) lit.push(text);
+                    }
+                    return lit;
+                },
+            },
+        },
         {
             title: "Penrose",
             rows: ["Penrose", "Penrose hover", "system", "face shade", "pentaplex",
@@ -6222,7 +6257,33 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                     penroseStatus.className = "panel-section-state";
                     head.appendChild(penroseStatus);
                 }
-                box.appendChild(head);
+                // A folded section puts its rows inside a <details> whose
+                // summary IS the heading, so shut it is one line — PLAN §26.
+                // The heading keeps its class either way, so the section rule
+                // and the uppercase styling do not care which it is.
+                let into: HTMLElement = box;
+                if (spec.fold) {
+                    const det = document.createElement("details");
+                    det.className = "row-fold section-fold";
+                    const sum = document.createElement("summary");
+                    sum.className = "panel-section-title";
+                    det.appendChild(sum);
+                    const body = document.createElement("div");
+                    body.className = "section-body";
+                    det.appendChild(body);
+                    box.appendChild(det);
+                    into = body;
+                    const paint = () => {
+                        const lit = det.open ? [] : spec.fold!.on();
+                        sum.textContent = lit.length
+                            ? `${spec.title} · ${lit.join(" ")}` : spec.title;
+                    };
+                    det.addEventListener("toggle", paint);
+                    panelSyncs.push(paint);
+                    paint();
+                } else {
+                    box.appendChild(head);
+                }
                 const rows: HTMLElement[] = [];
                 for (const label of mine) {
                     const el = panelRows.get(label)!;
@@ -6230,7 +6291,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                     // the DOM would move it, a stub would not, and a test that
                     // walks the panel has to see one of each.
                     rowParent.get(label)?.removeChild(el);
-                    box.appendChild(el);
+                    into.appendChild(el);
                     rows.push(el);
                 }
                 panel.appendChild(box);

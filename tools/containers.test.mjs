@@ -2053,12 +2053,30 @@ test("the panel reads in three sections, and split puts the third on the right",
 test("exposing a subset of rows takes its section heading with it", () => {
     const panel = sizedHost(800, 200);
     const h = createPentagrid({ container: sizedHost(800, 800), panel });
+    // The heading BY CLASS, not by position: a folded section (grid, PLAN
+    // §26) puts its heading in the <details>'s summary, so children[0] is the
+    // fold rather than the title.
+    const headOf = (sec) => {
+        let hit = null;
+        const find = (el) => {
+            for (const c of el.children ?? []) {
+                if (String(c.className ?? "").includes("panel-section-title") && !hit) {
+                    hit = c;
+                }
+                find(c);
+            }
+        };
+        find(sec);
+        // Shut, a folded heading reads "grid · gridlines"; the section's NAME
+        // is the part before the dot.
+        return (hit?.textContent ?? "").split(" · ")[0];
+    };
     const live = () => {
         const out = [];
         const walk = (el) => {
             for (const c of el.children ?? []) {
                 if (c.className === "panel-section" && c.hidden !== true) {
-                    out.push(c.children[0].textContent);
+                    out.push(headOf(c));
                 }
                 walk(c);
             }
@@ -5168,4 +5186,62 @@ test("the height ramp is one absolute scale, five levels wide", () => {
               "Penrose and off-class share no shade at all; the scale is not shared");
     assert.ok(offClass.size >= onClass.size,
               `off-class used ${offClass.size} shades and Penrose ${onClass.size}`);
+});
+
+test("the grid section folds to one line and names what is lit", () => {
+    // Jake, 2026-12-11: "Fold the GRID onto it's own line." Its three rows --
+    // the two correspondence rows and the grid's own style -- are the tallest
+    // block on the panel that is not usually being changed, now that the
+    // Penrose side folds its dressings. Shut it is one line, and the summary
+    // names whichever switches are up so folding does not hide what is drawn.
+    const panel = sizedHost(800, 200);
+    const h = createPentagrid({
+        container: sizedHost(800, 800), panel,
+        features: { penroseTiles: true, gridLines: true },
+    });
+    let fold = null;
+    const walk = (n) => {
+        for (const c of n.children ?? []) {
+            if (String(c.className ?? "").includes("section-fold")) fold = c;
+            walk(c);
+        }
+    };
+    walk(panel);
+    assert.ok(fold, "the grid section does not fold");
+
+    const summary = (fold.children ?? []).find((c) => c.tagName === "summary");
+    const body = (fold.children ?? []).find((c) => String(c.className) === "section-body");
+    assert.ok(summary && body, "the fold has no summary or no body");
+    // The summary IS the heading, so it keeps the class the section rule and
+    // the uppercase styling key off.
+    assert.ok(String(summary.className).includes("panel-section-title"),
+              `the summary is ${summary.className}, not the section heading`);
+    assert.deepEqual((body.children ?? []).map((r) => r.dataset?.row),
+                     ["Pentagrid", "Hover", "style"],
+                     "the grid rows are not inside the fold");
+
+    const shut = () => { fold.open = false; h.setTileStyle({}); return summary.textContent; };
+    assert.equal(shut(), "grid · gridlines");
+    h.setFeatures({ gridLines: true, kLabels: true, ammannGrid: true }, { merge: true });
+    assert.equal(shut(), "grid · gridlines K-labels ammann");
+    h.setFeatures({ gridLines: false, kLabels: false, ammannGrid: false,
+                    kRegions: false, intersectionDots: false }, { merge: true });
+    assert.equal(shut(), "grid", "a shut fold with nothing on should be the bare name");
+
+    // Open, the name stands alone -- the switches themselves are showing.
+    fold.open = true;
+    (fold.on?.toggle ?? []).forEach((fn) => fn());
+    assert.equal(summary.textContent, "grid");
+
+    // And only grid folds: view carries the buttons and Penrose carries the
+    // status flag, and the Penrose rows already fold one at a time.
+    let folds = 0;
+    const count = (n) => {
+        for (const c of n.children ?? []) {
+            if (String(c.className ?? "").includes("section-fold")) folds++;
+            count(c);
+        }
+    };
+    count(panel);
+    assert.equal(folds, 1, `${folds} folded sections, not one`);
 });
