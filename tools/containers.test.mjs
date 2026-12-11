@@ -5053,3 +5053,119 @@ test("vertexMark none paints nothing but keeps the hover's pick list", () => {
     assert.ok(both.texts > 20,
               `none + VE balls drew ${both.texts} letters; the balls should ignore the mark`);
 });
+
+// ── The index window is derived, not measured — PLAN §24 ─────────
+
+test("a vertex keeps its index however the view moves", () => {
+    // Jake, 2026-12-11: "While moving and zooming in a non-penrose screen,
+    // the indexes jump and the height shading changes." `indexRange` measured
+    // lo and hi off the VISIBLE rhombs, and off the class the extreme level's
+    // density decays to zero as Σγ nears an integer -- 0.174% at his 171×5,
+    // one vertex in 574. A window of half-width 12 held none and one of 18
+    // held some, so a single rare vertex entering view dropped lo from 2 to 1
+    // and relabeled the whole patch.
+    const h = createPentagrid({
+        container: sizedHost(800, 800),
+        features: { penroseTiles: true, penroseVertices: true },
+    });
+    h.gamma.setLocked(-1);
+    h.setTileStyle({ vertexMark: "numbers" });
+
+    const labels = (v) => {
+        h.setView(v);
+        const layer = h.stack.get("penrose-vertices");
+        const seen = new Set();
+        const real = layer.ctx.fillText;
+        layer.ctx.fillText = (t) => { seen.add(Number(t)); };
+        h.redraw();
+        layer.ctx.fillText = real;
+        return seen;
+    };
+    const VIEWS = [];
+    for (const scale of [40, 60, 120, 200, 320]) {
+        for (const [x, y] of [[0, 0], [2, 1], [-3, 2.5], [0.4, -0.6]]) {
+            VIEWS.push({ scale, x, y });
+        }
+    }
+
+    // 171 × 5 -- the γ that showed it. The visible SET may differ between
+    // views, because the rare level comes and goes; what must not differ is
+    // the number any one vertex wears, which is what a shifting `lo` broke.
+    const c = 0.171;
+    h.gamma.setValues([c, c, c, c, c]);
+    const seen = VIEWS.map(labels);
+    const union = new Set(seen.flatMap((s) => [...s]));
+    assert.deepEqual([...union].sort((a, b) => a - b), [1, 2, 3, 4, 5],
+                     "the five levels are not all reachable at Σγ = 0.855");
+    // Every view's labels are a CONTIGUOUS RUN ending at 5, never renumbered
+    // to start at 1 -- which is the signature of the old normalization.
+    for (const s of seen) {
+        const v = [...s].sort((a, b) => a - b);
+        assert.equal(v[v.length - 1], 5,
+                     `a view read ${v.join(",")}; the top level should be 5`);
+        for (let i = 1; i < v.length; i++) {
+            assert.equal(v[i], v[i - 1] + 1, `${v.join(",")} is not contiguous`);
+        }
+    }
+
+    // On the class it is 1..4 at every view, and off it the window is fixed.
+    h.gamma.setValues([0.2, 0.2, 0.2, 0.2, 0.2]);                 // Σγ = 1
+    for (const v of VIEWS) {
+        assert.deepEqual([...labels(v)].sort((a, b) => a - b), [1, 2, 3, 4],
+                         "a Penrose view did not read 1..4");
+    }
+});
+
+test("the height ramp is one absolute scale, five levels wide", () => {
+    // Jake: "Should there be a single height ramp brightnesswise? 1 to 5".
+    // It was (index − lo) / (hi − lo), so 2/3 of the range per level on a
+    // Penrose patch and 2/4 off it -- the same index a different gray
+    // depending on the class. Now −1 at lo and +1 at lo+4 always, so a
+    // Penrose patch reaches only +½ because it genuinely lacks the top band.
+    const src = readFileSync("src/view/pentagrid.ts", "utf8");
+    const at = src.indexOf("function rampT");
+    assert.ok(at > 0, "rampT is gone");
+    // A fixed slice, not up to the first `}` -- the destructuring on the
+    // first line closes one and the body would be cut there.
+    const body = src.slice(at, at + 400);
+    assert.ok(/\(index - lo - 2\) \/ 2/.test(body),
+              `rampT no longer spans the five-level window: ${body.trim()}`);
+    assert.ok(!/hi - lo/.test(body),
+              "rampT is dividing by the measured span again");
+
+    // And the shades themselves: the ramp paints GRADIENTS, so fillStyle
+    // stringifies the same for all of them and the stops are what to read.
+    const h = createPentagrid({
+        container: sizedHost(800, 800),
+        features: { penroseTiles: true },
+    });
+    h.gamma.setLocked(-1);
+    h.setTileStyle({ ramp: 1 });
+    const stops = () => {
+        const layer = h.stack.get("penrose-tiles");
+        const seen = new Set();
+        const real = layer.ctx.createLinearGradient;
+        layer.ctx.createLinearGradient = (...a) => {
+            const g = real ? real.apply(layer.ctx, a) : {};
+            return { ...g, addColorStop: (_at, color) => { seen.add(String(color)); } };
+        };
+        h.redraw();
+        layer.ctx.createLinearGradient = real;
+        return seen;
+    };
+    h.gamma.setValues([0.2, 0.2, 0.2, 0.2, 0.2]);                 // Σγ = 1
+    const onClass = stops();
+    h.gamma.setValues([0.1, 0.1, 0.1, 0.1, 0.1]);                 // Σγ = 0.5
+    const offClass = stops();
+    assert.ok(onClass.size > 1 && offClass.size > 1,
+              `the ramp produced ${onClass.size} and ${offClass.size} stops; `
+              + "it is not shading at all");
+    // The off-class patch reaches a band the Penrose one cannot, so what
+    // Penrose uses is a SUBSET -- which is what one shared scale means. On
+    // the old relative ramp the two sets were the same size and disjoint.
+    const shared = [...onClass].filter((c) => offClass.has(c)).length;
+    assert.ok(shared > 0,
+              "Penrose and off-class share no shade at all; the scale is not shared");
+    assert.ok(offClass.size >= onClass.size,
+              `off-class used ${offClass.size} shades and Penrose ${onClass.size}`);
+});

@@ -1580,25 +1580,58 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
     let rhombCacheKey = "";
 
     /**
-     * The patch's index range, for the height ramp.
+     * The patch's index range — DERIVED from Σγ, not measured — PLAN §24.
      *
-     * Absolute across the patch rather than normalized per tile — wieringa-roof's
-     * rule, and for the same reason: otherwise a rhomb rising 1->3 draws
-     * identically to one rising 2->4, and the shading says only which way a face
-     * tilts, never how high it sits. Four levels on a Penrose patch, five when
-     * the total is off the integers; the ramp does not care which.
+     * Absolute across the patch rather than normalized per tile, which is
+     * wieringa-roof's rule and for the same reason: otherwise a rhomb rising
+     * 1→3 draws identically to one rising 2→4, and the shading says only
+     * which way a face tilts, never how high it sits.
+     *
+     * **It used to be measured off the visible rhombs, and that was a bug.**
+     * Jake, 2026-12-11: *"While moving and zooming in a non-penrose screen,
+     * the indexes jump and the height shading changes."* The fifth level
+     * never disappears off the class — its density decays continuously to
+     * zero as Σγ approaches an integer:
+     *
+     *     Σγ 0.500   3–4%        Σγ 0.855   0.174%   ← Jake's 171×5
+     *     Σγ 0.800   0.52%       Σγ 0.950   0.023%
+     *
+     * At 0.174% that is one vertex in 574, so at his γ a window of half-width
+     * 12 contained none and one of 18 contained some. A single rare vertex
+     * entering view dropped `lo` from 2 to 1 — relabeling every vertex,
+     * flipping `levels` 4→5 and so the dressing policy, and changing the ramp
+     * denominator 3→4. Measuring a tail is a sampling question, not a
+     * property of the tiling.
+     *
+     * Derived instead, from §23's window. ΣK ∈ [Σγ, Σγ + 5), and
+     *
+     *     lo = ⌊Σγ⌋ + 1           both on the class and off it
+     *     hi = lo + 3 on Penrose, lo + 4 otherwise
+     *
+     * `Math.round` rather than `Math.floor` when the class test passes, so a
+     * Σγ that is 1 − 1e-12 is not read as 0.
+     *
+     * No reduction is needed for Σγ > 5: `lo` tracks the actual offsets, and
+     * everything downstream normalizes by it, so Σγ = 6 and Σγ = 1 produce
+     * the same labels (§23.2).
+     *
+     * Off the pentagrid there is no such theory, so n ≠ 5 still measures.
      */
     let indexRangeCache: { lo: number; hi: number } | null = null;
     function indexRange(): { lo: number; hi: number } {
         if (indexRangeCache) return indexRangeCache;
+        const sum = gammaSet.getSum();
+        const penrose = penroseCondition(sum, model.n);
+        if (penrose !== null) {
+            const m = penrose ? Math.round(sum) : Math.floor(sum);
+            const lo = m + 1;
+            indexRangeCache = { lo, hi: lo + (penrose ? 3 : 4) };
+            return indexRangeCache;
+        }
+        // n ≠ 5: measure, as this always did. Over the tiling proper — the
+        // rhombs not stacked in a 2k-gon, since a stack's fan can carry a
+        // GHOST vertex, a tuple of a region with no area.
         let lo = Infinity, hi = -Infinity;
-        // Over the tiling proper — the rhombs not stacked in a 2k-gon. A stack's
-        // fan can carry a GHOST vertex, a tuple of a region with no area
-        // (PLAN.md, the ghost lines): at Γ = 0 the decagon's center is f(K0)
-        // with index 0, one below the tiling's real 1..4, so the whole patch
-        // read 2..5 — index 5 everywhere, and the index-placed dressings gone —
-        // until the smallest nudge dissolved the decagon. Jake: "the 5's
-        // surprised me." The real tiling decides the range.
         const all = currentRhombs();
         const laid = all.filter((r) => !isStacked(r));
         for (const r of laid.length ? laid : all) {
@@ -1840,10 +1873,25 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         return groupPentaCache;
     }
 
-    /** wieringa-roof's `t`: -1 at the patch's lowest vertex, +1 at its highest. */
+    /**
+     * wieringa-roof's `t`, on ONE absolute scale — PLAN §24.
+     *
+     * −1 at `lo` and +1 at `lo + 4`: the five-level window, whether or not
+     * the patch uses all of it. Jake, 2026-12-11: *"Should there be a single
+     * height ramp brightnesswise? 1 to 5"* — yes, and it was not. Dividing by
+     * `hi − lo` gave 2/3 of the range per level on a Penrose patch and 2/4
+     * off it, so the same index was a different gray depending on the class,
+     * and on whether that one rare vertex happened to be on screen.
+     *
+     * A Penrose patch runs `lo … lo+3` and so reaches only +½: it genuinely
+     * lacks the top band, and now looks like it. The gain is that a gray
+     * means one height everywhere — across classes, across moiré's two
+     * canvases under `sync`, and in agreement with `vertexHeight`, which is
+     * `RISE · vertexIndex` and has always been absolute.
+     */
     function rampT(index: number): number {
-        const { lo, hi } = indexRange();
-        const t = ((index - lo) / (hi - lo) - 0.5) * 2;
+        const { lo } = indexRange();
+        const t = (index - lo - 2) / 2;
         // Hills for dales — §17.9. The shading inverts with the convention;
         // the isoglosses do not move, being contours of the same function.
         return gammaSet.getHeightFlip() ? -t : t;

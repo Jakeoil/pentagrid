@@ -329,6 +329,14 @@ The hand-written one listed eight of nineteen sections for months.
 - [23.3 `reduce()` — where the adjustment is, and where it is not](#233-reduce--where-the-adjustment-is-and-where-it-is-not)
 
 </details>
+
+<details><summary><a href="#24-the-index-window-derived-not-measured-jake-2026-12-11--built">24. The index window: derived, not measured (Jake, 2026-12-11) — BUILT</a> &mdash; 3 sections</summary>
+
+- [24.1 It was sampling, not detection](#241-it-was-sampling-not-detection)
+- [24.2 Derived from Σγ](#242-derived-from-σγ)
+- [24.3 One absolute ramp](#243-one-absolute-ramp)
+
+</details>
 <!-- plantoc:end -->
 
 ---
@@ -13638,6 +13646,98 @@ Jake, 2026-12-11: *"Don't change it, just document that."* Noted, and the
 reason to leave it is concrete: calling `reduce()` from `settle()` would
 renumber the indices under anyone who had deliberately set a large Σγ, and the
 raw number is occasionally the thing being looked at.
+
+<!-- plantoc:back -->
+<sub>[&uarr; contents](#contents)</sub>
+
+## 24. The index window: derived, not measured (Jake, 2026-12-11) — BUILT
+
+> While moving and zooming in a non-penrose screen, the indexes jump and the
+> height shading changes. This is obviously caused by some local penrose
+> detection. […] Should there be a single height ramp brightnesswise? 1 to 5
+> […] testing at `171 * 5` (symmetric). At certain positions and zooms patch
+> displays penrose (1 to 4 visible) and it shifts to off-penrose (2 to 5
+> visible)
+
+### 24.1 It was sampling, not detection
+
+`indexRange()` measured `lo` and `hi` off the **visible rhombs**, and three
+things keyed on the answer: `shown = raw − lo + 1` (the labels),
+`levels = hi − lo + 1` (the Penrose test and so the dressing policy), and
+`rampT`'s denominator (the shading).
+
+**The fifth level never disappears off the class.** Its density decays
+continuously to zero as Σγ approaches an integer — measured on a radius-40
+patch:
+
+| Σγ | lowest level's share |
+|---|---|
+| 0.500 | 3–4% |
+| 0.800 | 0.52% |
+| 0.850 | 0.38% |
+| **0.855** — Jake's 171×5 | **0.174%** |
+| 0.950 | 0.023% |
+
+0.174% is **one vertex in 574**, so at his γ:
+
+| window half-width | 3 | 5 | 8 | 12 | 18 | 26 | 40 |
+|---|---|---|---|---|---|---|---|
+| raw | 2..5 | 2..5 | 2..5 | 2..5 | 1..5 | 1..5 | 1..5 |
+| levels | 4 | 4 | 4 | 4 | 5 | 5 | 5 |
+
+One rare vertex entering view dropped `lo` from 2 to 1, which relabeled every
+vertex on screen, flipped `levels` 4→5 and with it the dressing policy, and
+moved the ramp denominator 3→4. **Measuring a tail is a sampling question,
+not a property of the tiling** — and 171×5 is near the worst case for it: far
+enough from 1.0 that the level exists, close enough that it is rare.
+
+Worth recording against §23, which said the class decides the width: it does
+not, in any way a patch can see. The width is 4 or 5 *in the limit*, and near
+an integer the limit is approached so slowly that no screen-sized window
+reaches it.
+
+### 24.2 Derived from Σγ
+
+```
+lo = ⌊Σγ⌋ + 1            on the class and off it alike
+hi = lo + 3 on Penrose, lo + 4 otherwise
+```
+
+`Math.round` rather than `Math.floor` when `penroseCondition` passes, so a Σγ
+of 1 − 1e-12 is not read as 0. No reduction is needed for Σγ > 5: `lo` tracks
+the actual offsets and everything normalizes by it, so Σγ = 6 and Σγ = 1 give
+the same labels (§23.2). Off the pentagrid there is no such theory, so n ≠ 5
+still measures.
+
+**What this looks like in use.** At 0.855 the visible label SET still changes
+as the rare level comes and goes — {2,3,4,5} in a small window, {1,2,3,4,5}
+in a large one — but **no vertex changes its number**, which is what was
+actually wrong. The old normalization renumbered the whole patch to start at
+1; now 5 is always 5.
+
+### 24.3 One absolute ramp
+
+`rampT` was `((index − lo)/(hi − lo) − ½)·2`: 2/3 of the range per level on a
+Penrose patch and 2/4 off it, so the same index was a different gray
+depending on the class — and on whether that rare vertex was on screen.
+
+Now **−1 at `lo` and +1 at `lo + 4`**, the five-level window, whether or not
+the patch uses all of it:
+
+```
+rampT = (index − lo − 2) / 2
+```
+
+A Penrose patch runs `lo … lo+3` and so reaches only **+½**. It genuinely
+lacks the top band and now looks like it. What is gained: a gray means one
+height everywhere — across classes, across moiré's two canvases under `sync`
+(§20.14), and in agreement with `vertexHeight`, which is `RISE · vertexIndex`
+and has always been absolute. The 2D shading and the 3D roof had disagreed
+about whether height is absolute; they no longer do.
+
+The cost is contrast on Penrose patches, which now use four fifths of the
+range instead of all of it. Jake chose it knowing that: *"A plus the absolute
+ramp."*
 
 <!-- plantoc:back -->
 <sub>[&uarr; contents](#contents)</sub>
