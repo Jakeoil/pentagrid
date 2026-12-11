@@ -363,7 +363,7 @@ test("the dressing folds are actually on screen, not merely built", () => {
     // same day.
     for (const id of ["moire-a-panel", "moire-b-panel"]) {
         const rows = shown(id);
-        for (const name of ["pentaplex", "next-rhomb", "kites", "misc", "band",
+        for (const name of ["pentaplex", "next-rhomb", "kites", "misc", "color",
                             "for groups", "outlines"]) {
             assert.ok(rows.includes(name), `${name} is not showing in ${id}: ${rows.join(" ")}`);
         }
@@ -468,7 +468,7 @@ test("every row this page names is a row the panel builds", () => {
         .split("\n").filter((l) => !l.trimStart().startsWith("//")).join("\n");
     const named = [...(mine.match(/const ROWS = \[([\s\S]*?)\n\];/)?.[1] ?? "")
         .matchAll(/"([^"]+)"/g)].map((m) => m[1]);
-    assert.ok(named.includes("system"), "the ROWS list did not parse");
+    assert.ok(named.includes("color"), "the ROWS list did not parse");
 
     const built = new Set();
     const walk = (el) => {
@@ -483,7 +483,7 @@ test("every row this page names is a row the panel builds", () => {
     }
     // And the dressing folds are all here, which is the thing that was missed
     // the first time: they are one line each while shut.
-    for (const r of ["pentaplex", "next-rhomb", "kites", "misc", "band",
+    for (const r of ["pentaplex", "next-rhomb", "kites", "misc", "color",
                      "for groups", "outlines"]) {
         assert.ok(named.includes(r), `moire does not expose "${r}"`);
     }

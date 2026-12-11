@@ -346,7 +346,7 @@ The hand-written one listed eight of nineteen sections for months.
 </details>
 
 - [26. The grid and view sections fold (Jake, 2026-12-11)](#26-the-grid-and-view-sections-fold-jake-2026-12-11)
-<details><summary><a href="#27-general-and-penrose-mld-the-panel-split-jake-2026-12-11--steps-1-3-done">27. GENERAL and Penrose MLD: the panel split (Jake, 2026-12-11) — STEPS 1-3 DONE</a> &mdash; 8 sections</summary>
+<details><summary><a href="#27-general-and-penrose-mld-the-panel-split-jake-2026-12-11--steps-1-3-5-done">27. GENERAL and Penrose MLD: the panel split (Jake, 2026-12-11) — STEPS 1-3, 5 DONE</a> &mdash; 9 sections</summary>
 
 - [27.1 The criterion](#271-the-criterion)
 - [27.2 What goes where](#272-what-goes-where)
@@ -356,6 +356,7 @@ The hand-written one listed eight of nineteen sections for months.
 - [27.6 Steps 1 and 2, and the two things they cost](#276-steps-1-and-2-and-the-two-things-they-cost)
 - [27.7 Step 3, and the side a section is on](#277-step-3-and-the-side-a-section-is-on)
 - [27.8 The stub's `<details>` were all open](#278-the-stubs--were-all-open)
+- [27.9 Step 5: `system` dissolves into `color` and `for groups`](#279-step-5-system-dissolves-into-color-and-for-groups)
 
 </details>
 
@@ -13849,7 +13850,7 @@ a third child."*
 <!-- plantoc:back -->
 <sub>[&uarr; contents](#contents)</sub>
 
-## 27. GENERAL and Penrose MLD: the panel split (Jake, 2026-12-11) — STEPS 1-3 DONE
+## 27. GENERAL and Penrose MLD: the panel split (Jake, 2026-12-11) — STEPS 1-3, 5 DONE
 
 > I want to create two sections, a general section that applies to all LI
 > classes […] Then a Penrose MLD section that deals with finer orientation
@@ -13936,8 +13937,11 @@ Each step ships on its own and reverts on its own.
    parked them in `settings` the same day.
 4. `misc` splits: ammann + face edges to GENERAL, `off Penrose` to the MLD
    header, curves to MLD.
-5. `system` dissolves: thick/thin + Kowalewski join bands in GENERAL's color
-   group; `groups` and its pentaplex and stars folds go to MLD's groups.
+5. ~~`system` dissolves: thick/thin + Kowalewski join bands in GENERAL's color
+   group; `groups` and its pentaplex and stars folds go to MLD's groups.~~
+   **Done — §27.9.** Out of order, ahead of step 4: nothing in it depends on
+   the `misc` split. Jake: *"What about the general thick/thin and kawalewski
+   and bands."*
 6. `outlines` splits per §27.3.
 7. `edge style` splits: bold + circular cut to GENERAL, arrows/dots to MLD.
 8. Rename `Penrose` → `Penrose MLD`.
@@ -14052,6 +14056,64 @@ has to be a real false. Left to the Proxy it comes back as a stub, which is
 truthy, so any test asking 'is this control enabled?' silently gets the wrong
 answer."* `open` is now a real `false` beside them, and the order test strips
 what is lit before comparing, since it is about order and membership.
+
+### 27.9 Step 5: `system` dissolves into `color` and `for groups`
+
+Jake, after step 3 landed: *"What about the general thick/thin and kawalewski
+and bands."* The color group was a third built — `band` had moved and the
+other two were still two of the three lines inside `system`, over in PENROSE.
+
+**`system` is now `color`, in GENERAL**, holding the two agnostic systems and
+the bands:
+
+```
+color · thick/thin 100%
+  thick/thin   [face] [100]
+  Kowalewski   [face] [100]
+  bands        width ──── 0%   opacity ──── 100%
+```
+
+The bands keep two **sliders** where the others have a checkbox and a box,
+because width is their switch: 0 is off, and above it the number asks
+something the other two have no analog for — how much of the tile the ribbons
+cover, as against how strongly they are painted. They also join the summary
+on the same terms, named by width.
+
+**`rhomb groups` went to `for groups`**, and the two figure folds that hung
+under it came with it:
+
+```
+for groups · rhomb groups 40%
+  rhomb groups [face] [40]
+  inlay  stars  pentaplex  big-rhombs
+```
+
+The fold order is by generation: `inlay` and `stars` are this one, `pentaplex`
+and `big-rhombs` the one above (§11.17/§11.18). The coloring leads the row
+because every fold below it decorates the groups that fill shows you.
+
+**The one rename this forced.** The moved group-inlay fold was called
+`pentaplex`, and `for groups` already had a fold by that name for the
+generation ABOVE. Two folds called pentaplex in one row is not a thing a row
+can have, so it is `inlay` now — which is what §27.2 already called it when
+it listed *"group pentaplex […] and group inlay"* as two things.
+
+**Where it is declared.** `SYSTEMS` gained an `in` field — `"color"` or
+`"groups"` — beside the `at` it already had, for the reason `at` is there:
+*`in` and `at`, not a second list.* The loop body became a `systemLine(into,
+sys)` function, since the three lines no longer go in one row, and one
+builder means a line reads and syncs the same wherever it sits.
+
+**The criterion, applied.** `thick/thin` is `at: "any"` and agnostic
+outright. `Kowalewski` reads the rhomb's own axis (j, k) and nothing else —
+agnostic as to LI CLASS, which is what §27.1 asks, though still `at: "five"`,
+because there is no Kowalewski coloring on a heptagrid. `rhomb groups` goes
+through `groupOf` → `findClusters`, which needs the class: it has to pick, so
+it is MLD.
+
+A side effect worth having: a heptagrid's `color` fold now offers thick/thin
+AND bands in one place. Before step 5 it showed a `system` fold with one line
+and a `band` row somewhere else.
 
 <!-- plantoc:back -->
 <sub>[&uarr; contents](#contents)</sub>

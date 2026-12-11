@@ -1199,8 +1199,9 @@ test("tile style is a setting, not a feature flag", () => {
         }
     };
     walk(panel);
-    // `system` became a fold on 2026-11-21, so its name is the summary rather
-    // than a label span -- the same shape pentaplex and the dressings have.
+    // `color` became a fold on 2026-11-21 -- as `system`, renamed at PLAN
+    // §27.4 step 5 -- so its name is the summary rather than a label span,
+    // the same shape pentaplex and the dressings have.
     const rowNames = [];
     const walkRows = (n) => {
         if (!n.children) return;
@@ -1210,8 +1211,9 @@ test("tile style is a setting, not a feature flag", () => {
         }
     };
     walkRows(panel);
-    assert.ok(rowNames.includes("system"), `rows: ${rowNames.join(", ")}`);
-    assert.ok(!labels.includes("system"), "the system row took a label span back");
+    assert.ok(rowNames.includes("color"), `rows: ${rowNames.join(", ")}`);
+    assert.ok(!labels.includes("color"), "the color row took a label span back");
+    assert.ok(!rowNames.includes("system"), "`system` stopped being a row at step 5");
     h2.redraw();
 });
 
@@ -1525,8 +1527,8 @@ test("split: the Penrose group draws in the second container, the axes in both, 
     // GENERAL's rows are on the P side too: the GENERAL/Penrose cut is about
     // which LI classes a control holds for, and the panel question is which
     // PICTURE it changes -- `objects` and the rest dress the dual.
-    for (const r of ["objects", "face shade", "band", "vertex", "singularities",
-                     "system", "pentaplex", "misc", "edge style"]) {
+    for (const r of ["objects", "face shade", "color", "vertex", "singularities",
+                     "pentaplex", "misc", "edge style"]) {
         assert.ok(pRows.includes(r), `${r} should be on the P side`);
     }
     for (const r of pRows) assert.ok(!gRows.includes(r), `${r} is on both sides`);
@@ -1699,8 +1701,8 @@ test("the multigrid: createPentagrid at n = 8 builds, the reticulum has sixteen 
     let fills = 0; tiles.ctx.fill = () => { fills++; };
     h.redraw();
     assert.ok(fills > 100, `tiles drawn at n = 8 (${fills})`);
-    // The systems: a fold with a line each since 2026-11-21, and off the
-    // pentagrid only the two that mean anything there -- rhomb groups and
+    // The colorings: a fold with a line each since 2026-11-21, and off the
+    // pentagrid only the ones that mean anything there -- rhomb groups and
     // Kowalewski are pentagrid facts, and the list says so with its own `at`.
     const names = [];
     const walk = (node) => {
@@ -1712,15 +1714,17 @@ test("the multigrid: createPentagrid at n = 8 builds, the reticulum has sixteen 
     };
     walk(panel);
     // `families` was the only other one off the pentagrid, and it is retired:
-    // the band row carries that coloring now, and is here at every n.
-    assert.deepEqual(names, ["thick/thin"],
-                     `the system fold offers ${names.join(", ")}`);
+    // the bands carry that coloring now, and are a line in this same fold at
+    // every n since PLAN §27.4 step 5.
+    assert.deepEqual(names, ["thick/thin", "bands"],
+                     `the color fold offers ${names.join(", ")}`);
     const rows = panelRows(panel);
     assert.ok(!rows.get("edge style").some((c) => c.label === "arrows"), "no arrows off the pentagrid");
     assert.ok(!rows.has("pentaplex"), "no penta off the pentagrid");
     assert.ok(!rows.has("misc"), "no index-placed dressings off the pentagrid");
     assert.ok(!rows.has("for groups"), "and no rhomb groups to place them on");
-    assert.ok(rows.has("band"), "the bands draw at every n and must be switchable");
+    assert.ok(!rows.has("band"), "`band` stopped being a row at step 5");
+    assert.ok(rows.has("color"), "the bands draw at every n and must be switchable");
     assert.equal(rows.get("ribbons").length, 8, `eight family controls: ${rows.get("ribbons").map((c) => c.label)}`);
 });
 
@@ -2077,9 +2081,9 @@ test("the panel reads in four sections, and split puts the last on the right", (
     // (PLAN §27.4 step 3). Both are on the P side of a split, because the
     // panel question is which PICTURE a row changes and they all dress the
     // dual.
-    const PEN = ["== general", "objects", "face shade", "band", "vertex",
+    const PEN = ["== general", "objects", "face shade", "color", "vertex",
                  "singularities",
-                 "== Penrose", "system", "pentaplex", "next-rhomb", "kites",
+                 "== Penrose", "pentaplex", "next-rhomb", "kites",
                  "misc", "for groups", "edge style", "outlines"];
 
     const panel = sizedHost(800, 200);
@@ -2131,7 +2135,7 @@ test("exposing a subset of rows takes its section heading with it", () => {
     };
     h.exposeRows(["View"]);
     assert.deepEqual(live(), ["view"], "a heading over nothing is worse than no heading");
-    h.exposeRows(["View", "band"]);
+    h.exposeRows(["View", "color"]);
     assert.deepEqual(live(), ["view", "general"], "a row takes its new heading with it");
     h.exposeRows(null);
     assert.deepEqual(live(), ["view", "grid", "general", "Penrose"]);
@@ -3347,7 +3351,9 @@ test("a shut dressing fold names what is switched on; open it is just the name",
     walk(panel);
     const head = (f) => (f.children ?? []).find((c) => c.tagName === "summary");
     const named = Object.fromEntries(folds.map((f) => [head(f).textContent, f]));
-    for (const name of ["pentaplex", "next-rhomb", "kites", "misc", "band",
+    // `band` left the list at PLAN §27.4 step 5 -- the bands are a line in
+    // GENERAL's `color` fold now, not a dress fold of their own.
+    for (const name of ["pentaplex", "next-rhomb", "kites", "misc",
                         "for groups", "height", "outlines", "vertex"]) {
         assert.ok(name in named, `no ${name} fold: saw ${Object.keys(named)}`);
     }
@@ -3361,7 +3367,7 @@ test("a shut dressing fold names what is switched on; open it is just the name",
 
     h.setTileStyle({ pentaEdge: true, kitesFace: true, ammann: true, offPenrose: true });
     assert.deepEqual(summary(),
-                     ["band", "for groups", "height", "kites · face",
+                     ["for groups", "height", "kites · face",
                       "misc · ammann off Penrose", "next-rhomb", "outlines",
                       "pentaplex · edge", "vertex"].sort(),
                      `shut folds read ${summary().join(" | ")}`);
@@ -3423,7 +3429,7 @@ test("a shut dressing fold names what is switched on; open it is just the name",
         (f.on?.toggle ?? []).forEach((fn) => fn());
     }
     assert.deepEqual(summary(),
-                     ["band", "for groups", "height", "kites", "misc",
+                     ["for groups", "height", "kites", "misc",
                       "next-rhomb", "outlines", "pentaplex", "vertex"]);
     for (const f of folds) {
         assert.equal(rowOfFold(f).classList.contains("fold-open"), true,
@@ -3524,11 +3530,12 @@ test("scrolling a slider nudges it, on the step and inside the ends", () => {
         }
     };
     walk(panel);
-    // the ribbon width lives in the `band` fold and is labeled `width` there
-    bars.band = bars["band/width"];
+    // The ribbon width is labeled `width`, and lives in the `color` row since
+    // PLAN §27.4 step 5 -- it was the `band` row's own fold before that.
+    bars.band = bars["color/width"];
     bars.opacity = bars["Penrose/opacity"] ?? bars["face shade/opacity"]
         ?? Object.entries(bars).find(([k]) => k.endsWith("/opacity")
-            && !k.startsWith("band/"))?.[1];
+            && !k.startsWith("color/"))?.[1];
     for (const name of ["band", "opacity"]) assert.ok(bars[name], `no ${name} bar`);
 
     const spin = (bar, n, dir) => {
@@ -4696,11 +4703,16 @@ test("the outlines draw between switched-on indexes, and nothing else", () => {
     assert.equal(drawn(new Set([1, 3])), 0, "indexes two apart drew an edge");
 });
 
-test("the systems are a fold of faces that stack, not a dropdown of alternatives", () => {
+test("the colorings are faces that stack, not a dropdown of alternatives -- in the two rows they belong to", () => {
     // Jake, 2026-11-21: "make dropdown system/kowalewski a fold. give it a
     // face checkmark, and a separate opacity box, 0 to 100... Do similar with
     // rhomb groups... That leaves thin and thick. do the same with that. ...
     // the opacity boxes are scrollable."
+    //
+    // They stack as they always did. What changed at PLAN §27.4 step 5 is
+    // WHERE each line is: the two agnostic ones are in GENERAL's `color`
+    // beside the bands, and `rhomb groups` is in Penrose's `for groups`,
+    // because `groupOf` runs through `findClusters` and that needs the class.
     const panel = sizedHost(800, 200);
     const h = createPentagrid({
         container: sizedHost(800, 800), panel,
@@ -4709,21 +4721,33 @@ test("the systems are a fold of faces that stack, not a dropdown of alternatives
     h.gamma.setLocked(-1);
     h.gamma.setValues([0.0817, 0.3391, -0.2234, 0.1109, -0.3083]);
 
-    // No dropdown left: the systems were its only contents.
-    let fold = null;
-    const names = [], boxes = [];
-    const walk = (el) => {
+    // No dropdown left: the systems were its only contents. Lines are read
+    // with the row they are in, by class and not by position.
+    let fold = null, gFold = null;
+    const lines = {}, boxes = [];
+    const walk = (el, inRow = null) => {
         for (const c of el.children ?? []) {
+            const here = c.dataset?.row ?? inRow;
             if (String(c.className).includes("system-fold")) fold = c;
-            if (String(c.className) === "system-name") names.push(c.textContent);
+            if (String(c.className) === "system-name") {
+                (lines[here] ??= []).push(c.textContent);
+            }
             if (String(c.className) === "pct-box") boxes.push(c);
-            walk(c);
+            if (here === "for groups" && String(c.className).includes("dress-fold")) {
+                gFold = c;
+            }
+            walk(c, here);
         }
     };
     walk(panel);
-    assert.ok(fold, "the system row is not a fold");
-    assert.deepEqual(names, ["thick/thin", "rhomb groups", "Kowalewski"],
-                     `the fold offers ${names.join(", ")}`);
+    assert.ok(fold, "the color row is not a fold");
+    assert.ok(gFold, "the for-groups row is not a fold");
+    assert.deepEqual(lines.color, ["thick/thin", "Kowalewski", "bands"],
+                     `color offers ${(lines.color ?? []).join(", ")}`);
+    assert.deepEqual(lines["for groups"], ["rhomb groups"],
+                     `for groups offers ${(lines["for groups"] ?? []).join(", ")}`);
+    // Three boxes, not four: the bands' line is two sliders, because width is
+    // their switch and no checkbox can ask how wide.
     assert.equal(boxes.length, 3, "one opacity box per system");
     for (const b of boxes) {
         assert.equal(b.min, "0");
@@ -4733,9 +4757,13 @@ test("the systems are a fold of faces that stack, not a dropdown of alternatives
     // Shut, the summary names what is on and how strongly -- `open` has to be
     // assigned, since the stub's Proxy reads an untouched property as truthy.
     fold.open = false;
+    gFold.open = false;
     const summary = () => (fold.children ?? [])[0].textContent;
+    const gSummary = () => (gFold.children ?? []).find((c) => c.tagName === "summary")
+        .textContent;
     h.setTileStyle({});
-    assert.equal(summary(), "system · thick/thin 100%", "thick/thin is not the default face");
+    assert.equal(summary(), "color · thick/thin 100%", "thick/thin is not the default face");
+    assert.equal(gSummary(), "for groups", "nothing is placed by a group yet");
 
     // THEY STACK: two on paint two fills per tile, each at its own alpha.
     const layer = h.stack.get("penrose-tiles");
@@ -4747,7 +4775,10 @@ test("the systems are a fold of faces that stack, not a dropdown of alternatives
     };
     const one = paint().length;
     h.setTileStyle({ groupsFace: true, groupsOpacity: 0.4 });
-    assert.equal(summary(), "system · thick/thin 100%  rhomb groups 40%");
+    // The two summaries split with the two lines: `color` keeps its own and
+    // the groups coloring is named by the row that now carries it.
+    assert.equal(summary(), "color · thick/thin 100%");
+    assert.equal(gSummary(), "for groups · rhomb groups 40%");
     const two = paint();
     assert.equal(two.length, 2 * one, "two systems should paint two fills a tile");
     const alphas = new Set(two.map(([, a]) => a.toFixed(2)));
@@ -4758,7 +4789,8 @@ test("the systems are a fold of faces that stack, not a dropdown of alternatives
     // could not say.
     h.setTileStyle({ typeFace: false, groupsFace: false });
     assert.equal(paint().length, 0, "something is still painting a face");
-    assert.equal(summary(), "system");
+    assert.equal(summary(), "color");
+    assert.equal(gSummary(), "for groups");
 
     // The boxes take the wheel. Jake: "the opacity boxes are scrollable."
     h.setTileStyle({ typeFace: true, typeOpacity: 1 });
@@ -5307,7 +5339,7 @@ test("the grid, view and general sections fold to one line and name what is lit"
     const gFold = folds.find((f) => named(f) === "general");
     const gBody = (gFold.children ?? []).find((c) => String(c.className) === "section-body");
     assert.deepEqual((gBody.children ?? []).map((r) => r.dataset?.row),
-                     ["objects", "face shade", "band", "vertex", "singularities"],
+                     ["objects", "face shade", "color", "vertex", "singularities"],
                      "the general rows are not inside the fold");
     const gSum = (gFold.children ?? []).find((c) => c.tagName === "summary");
     const stateOf = () => (gSum.children ?? [])

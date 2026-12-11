@@ -3601,13 +3601,26 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
      * the other n, which is what the dropdown used to say by offering
      * different options at different n.
      */
+    //
+    // `in` says which panel row carries the line — PLAN §27.4 step 5, where
+    // `system` stopped being a classification and its three members went to
+    // the two places they belong. Declared here beside `at` for the same
+    // reason `at` is: one list, so the panel cannot hold a second that drifts.
+    //
+    // `thick/thin` and `Kowalewski` are agnostic and go to GENERAL's `color`;
+    // `rhomb groups` goes to Penrose's `for groups`, because `groupOf` runs
+    // through `findClusters` and that needs the class. Note that agnostic
+    // means "at any LI CLASS", not "at any n": Kowalewski is still `five`,
+    // and says the same thing at every class it applies to.
     const SYSTEMS = [
         {
             key: "type" as const, label: "thick/thin", at: "any" as const,
+            in: "color" as const,
             fill: (r: Rhomb) => classFill(r.cls),
         },
         {
             key: "groups" as const, label: "rhomb groups", at: "five" as const,
+            in: "groups" as const,
             fill: (r: Rhomb) => {
                 const kind = groupOf(r);
                 return kind ? CLUSTER_FILL[kind] : NO_GROUP;
@@ -3615,6 +3628,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         },
         {
             key: "kowalewski" as const, label: "Kowalewski", at: "five" as const,
+            in: "color" as const,
             fill: (r: Rhomb) => KOWALEWSKI_FILLS[kowalewski(r.j, r.k)],
         },
         // `families` was here, the two ribbons blended — retired 2026-11-21.
@@ -6252,7 +6266,9 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         //                drawn from K-tuples and nothing else
         //   face shade   the height ramp, which is Σγ-relative and so is a
         //                statement about the index window at any class
-        //   band         the ten band colors; Kowalewski joins it at step 5
+        //   color        how a bare tile is painted: thick/thin, Kowalewski
+        //                and the bands, which were three separate things in
+        //                two rows until step 5 put them in one
         //   vertex       the mark dropdown and the VE balls, which §22 built
         //                FOR the non-Penrose classes
         //   singularities the four k-gons, agnostic outright
@@ -6262,7 +6278,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         // in no section at all. Moving them would resurrect them.
         {
             title: "general",
-            rows: ["objects", "face shade", "band", "vertex", "singularities"],
+            rows: ["objects", "face shade", "color", "vertex", "singularities"],
             status: true,
             side: "P",
             fold: {
@@ -6285,7 +6301,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         },
         {
             title: "Penrose",
-            rows: ["system", "pentaplex", "next-rhomb", "kites", "misc",
+            rows: ["pentaplex", "next-rhomb", "kites", "misc",
                    "for groups", "edge style", "outlines"],
             side: "P",
         },
@@ -6772,17 +6788,28 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
 
         // ── Penrose: the system, then the dressings over it ───────────
         {
-            // The systems, a fold with a line each. Jake, 2026-11-21: "make
-            // dropdown system/kowalewski a fold. give it a face checkmark, and
-            // a separate opacity box, 0 to 100. remove from dropdown and put
-            // in next line under system. Do similar with rhomb groups... That
-            // leaves thin and thick. do the same with that."
+            // The agnostic color systems, a fold with a line each. Jake,
+            // 2026-11-21: "make dropdown system/kowalewski a fold. give it a
+            // face checkmark, and a separate opacity box, 0 to 100. remove
+            // from dropdown and put in next line under system. Do similar
+            // with rhomb groups... That leaves thin and thick. do the same
+            // with that."
             //
             // So the dropdown is gone and nothing is exclusive any more: each
             // system has a face of its own and an opacity of its own, and they
             // stack in SYSTEMS order. The summary names what is on and at what
             // strength, the way the dressing folds name their switches.
-            const sRow = row(panelFor("system"), "system", "");
+            //
+            // It is `color`, not `system`, since PLAN §27.4 step 5. Jake:
+            // *"Get rid of system as a classification"* and *"Kawalewsi and
+            // bands can probably be generalised together... Just put them
+            // together."* So the row holds the two agnostic systems and the
+            // bands, which are a third way of coloring a bare tile and were a
+            // row of their own; `rhomb groups` left for `for groups`, which
+            // is where everything placed BY a group now lives. What is left
+            // is not a classification of tiles — it is how a tile is painted
+            // when nothing is placed on it, at any LI class.
+            const sRow = row(panelFor("color"), "color", "");
             for (const kid of Array.from(sRow.children)) {
                 if ((kid as HTMLElement).className === "panel-label") {
                     sRow.removeChild(kid);
@@ -6796,12 +6823,12 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
             sBody.className = "system-lines";
             sFold.appendChild(sBody);
             sRow.appendChild(sFold);
-            sRow.title = "How a bare tile is classified — the palettes are assignable, "
-                + "the distinction is the point. They are not alternatives: each has "
-                + "its own face and its own opacity, and they paint in the order "
-                + "listed, so two at half strength show where the two classifications "
-                + "agree. A 2k-gon follows rhomb groups and families the same way. "
-                + "The dressings are separate switches below.";
+            sRow.title = "How a bare tile is painted, at every LI class — the palettes "
+                + "are assignable, the distinction is the point. They are not "
+                + "alternatives: each has its own face and its own opacity, and they "
+                + "paint in the order listed, so two at half strength show where the "
+                + "two classifications agree. The bands are the third, over both. "
+                + "What is placed BY a rhomb group is in `for groups` instead.";
 
             /** 0 to 100 in the box, 0 to 1 underneath. Scrollable. */
             const percentBox = (
@@ -6832,8 +6859,16 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                 return box;
             };
 
-            for (const sys of SYSTEMS) {
-                if (!systemHere(sys.at)) continue;       // `at`, not a second list
+            /**
+             * One system's line: its name, a face switch and an opacity.
+             *
+             * A function rather than the body of a loop since PLAN §27.4 step
+             * 5, because the three lines no longer go in one row — the two
+             * agnostic ones are GENERAL's `color` and `rhomb groups` is in
+             * `for groups`, built further down. One builder, so a line reads
+             * and syncs the same wherever it is.
+             */
+            const systemLine = (into: HTMLElement, sys: typeof SYSTEMS[number]) => {
                 const line = document.createElement("div");
                 line.className = "system-line";
                 const nm = document.createElement("span");
@@ -6852,101 +6887,84 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                 const pct = percentBox(line, tileStyle[opKey],
                     `How strongly ${sys.label} is painted, 0 to 100. Scroll it.`,
                     (v) => { tileStyle[opKey] = v; syncPanel(); draw(); });
-                sBody.appendChild(line);
+                into.appendChild(line);
                 panelSyncs.push(() => {
                     box.checked = tileStyle[faceKey];
                     const want = String(Math.round(tileStyle[opKey] * 100));
                     if (pct.value !== want) pct.value = want;
                 });
+                return line;
+            };
 
-                // The rhomb groups carry a figure as well as a color — PLAN
-                // §11.18. Jake, 2026-11-30: "under system rhomb-groups put a
-                // pentaplex fold with face and edge. This will display the
-                // correct inlay in each of the three rhombgroups." It hangs
-                // under this system rather than beside it because it IS this
-                // system, read as shapes instead of as a fill.
-                if (sys.key === "groups") {
-                    const det = document.createElement("details");
-                    det.className = "row-fold group-fold";
-                    const sum = document.createElement("summary");
-                    sum.textContent = "pentaplex";
-                    sum.title = "The pentaplex figure each rhomb group carries — the "
-                        + "star's, the boat's, the diamond's. Clipped to the GROUP, so "
-                        + "the pentagons inside one join up and only its own boundary "
-                        + "cuts them; the ordinary penta inlay cuts at every tile edge "
-                        + "instead. Silent where the groups are undefined.";
-                    det.appendChild(sum);
-                    const body = document.createElement("div");
-                    body.className = "panel-row";
-                    det.appendChild(body);
-                    const giF = checkbox(body, "face", tileStyle.groupInlayFace, (v) => {
-                        tileStyle.groupInlayFace = v;
-                        syncPanel();
-                        draw();
-                    });
-                    giF.title = "Fill each group's figure: yellow Pe3 and orange Pe1, "
-                        + "whole across the tile edges inside the group.";
-                    const giE = checkbox(body, "edge", tileStyle.groupInlayEdge, (v) => {
-                        tileStyle.groupInlayEdge = v;
-                        syncPanel();
-                        draw();
-                    });
-                    giE.title = "The same figures as outlines and nothing else.";
-                    sBody.appendChild(det);
-                    panelSyncs.push(() => {
-                        giF.checked = tileStyle.groupInlayFace;
-                        giE.checked = tileStyle.groupInlayEdge;
-                    });
-
-                    // And the STARS, beside it — PLAN §21. Jake, 2026-12-08:
-                    // "it's own entry in system: Stars." Under the same
-                    // system and for the same reason the pentaplex fold is:
-                    // it is the rhomb groups read as one shape apiece rather
-                    // than as a fill.
-                    const sd = document.createElement("details");
-                    sd.className = "row-fold group-fold";
-                    const ss = document.createElement("summary");
-                    ss.textContent = "stars";
-                    ss.title = "Every P1 star, boat and diamond completed to five "
-                        + "points. They are St5, St3 and St1 — one figure with five, "
-                        + "three and one point — so each is drawn as the whole star "
-                        + "it belongs to, about its own center. No pentagons. The "
-                        + "completed points reach into whatever is next door, so the "
-                        + "stars overlap. Penrose class 0 only.";
-                    sd.appendChild(ss);
-                    const sbody = document.createElement("div");
-                    sbody.className = "panel-row";
-                    sd.appendChild(sbody);
-                    const stF = checkbox(sbody, "face", tileStyle.starsFace, (v) => {
-                        tileStyle.starsFace = v;
-                        syncPanel();
-                        draw();
-                    });
-                    stF.title = "Fill each star in the P1 ground — the color a star, "
-                        + "a boat and a diamond are painted in, and it follows the P1 "
-                        + "palette. They overlap; the tile opacity is what lets you "
-                        + "see through the pile.";
-                    const stE = checkbox(sbody, "edge", tileStyle.starsEdge, (v) => {
-                        tileStyle.starsEdge = v;
-                        syncPanel();
-                        draw();
-                    });
-                    stE.title = "The same stars as outlines, in the pentaplex "
-                        + "black rather than the group's color — which is where "
-                        + "the overlapping reads.";
-                    sBody.appendChild(sd);
-                    panelSyncs.push(() => {
-                        stF.checked = tileStyle.starsFace;
-                        stE.checked = tileStyle.starsEdge;
-                    });
-                }
+            for (const sys of SYSTEMS) {
+                // `in` and `at`, not a second list.
+                if (sys.in !== "color" || !systemHere(sys.at)) continue;
+                systemLine(sBody, sys);
             }
 
+            // ── The bands, the third coloring in the row ──────────
+            //
+            // The ribbons were a `band` row of their own, a dress fold after
+            // `misc`. Jake, 2026-12-11: *"Kawalewsi and bands can probably be
+            // generalised together. the two dimensional colors of bands make
+            // 10 colors that can be remapped. Just put them together."* So
+            // they are a line here beside the other two, which is what they
+            // always were: a way of painting a bare tile, over the faces and
+            // under the outlines.
+            //
+            // At every n, like `thick/thin`. The drawing always worked off the
+            // pentagrid — `pairColors` is built for every n — but until
+            // 2026-11-21 the control sat in with the Penrose dressings, so a
+            // heptagrid drew bands nobody could switch on. That gap is why
+            // `families` existed as a face system: it was the only way to the
+            // family coloring off the pentagrid. It is not, and `families` is
+            // retired.
+            //
+            // The line keeps two SLIDERS where the others have a checkbox and
+            // a box, because width is the switch: 0 is off, and above it the
+            // number asks something the other systems have no analog for —
+            // how much of the tile the ribbons cover, as against how strongly
+            // they are painted.
+            const bandLine = document.createElement("div");
+            bandLine.className = "system-line";
+            const bandName = document.createElement("span");
+            bandName.className = "system-name";
+            bandName.textContent = "bands";
+            bandLine.appendChild(bandName);
+            sBody.appendChild(bandLine);
+            slider(bandLine, "width",
+                "Width of each gridline's band across the tile, as a fraction of "
+                + "the edge — and the switch for the bands themselves. 0 is none; "
+                + "above it the families2 ribbons lie over every face and under "
+                + "every outline, 100% covering the tile. At 100% the composite "
+                + "square covers the tile and it reads as the two gridline colors "
+                + "blended — which is what the `families` system used to be. A "
+                + "2k-gon takes none: a stack has no one pair of families to color.",
+                { min: 0, max: 1, step: 0.02 }, tileStyle.band,
+                (v) => `${Math.round(v * 100)}%`,
+                (v) => { tileStyle.band = v; syncPanel(); draw(); });
+            slider(bandLine, "opacity",
+                "How strongly the bands are painted, over whatever face is under "
+                + "them. The width says how much of the tile they cover and this "
+                + "says how much of it shows through — the two questions the one "
+                + "number could not ask apart.",
+                { min: 0, max: 1, step: 0.05 }, tileStyle.bandOpacity,
+                (v) => `${Math.round(v * 100)}%`,
+                (v) => { tileStyle.bandOpacity = v; syncPanel(); draw(); });
+
+
             const sSync = () => {
-                const on = SYSTEMS.filter((x) => systemHere(x.at) && tileStyle[`${x.key}Face` as const])
+                const on = SYSTEMS
+                    .filter((x) => x.in === "color" && systemHere(x.at)
+                                   && tileStyle[`${x.key}Face` as const])
                     .map((x) => `${x.label} ${Math.round(tileStyle[`${x.key}Opacity` as const] * 100)}%`);
+                // The bands are the third coloring in the row, so they belong
+                // in its summary on the same terms. Width is their switch.
+                if (tileStyle.band > 0) {
+                    on.push(`bands ${Math.round(tileStyle.band * 100)}%`);
+                }
                 sHead.textContent = sFold.open || !on.length
-                    ? "system" : `system · ${on.join("  ")}`;
+                    ? "color" : `color · ${on.join("  ")}`;
             };
             sFold.addEventListener("toggle", sSync);
             panelSyncs.push(sSync);
@@ -7046,45 +7064,6 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                 sync();
                 return body;
             };
-
-            // ── The bands, at every n ─────────────────────────────
-            //
-            // The ribbons get a fold like the dressings they lie over, and sit
-            // after them. Jake: "move the band (fold it only showing percent
-            // when not zero) after misc."
-            //
-            // OUTSIDE the n = 5 block since 2026-11-21. The drawing always
-            // worked off the pentagrid — `pairColors` is built for every n —
-            // but the control was in with the Penrose dressings, so a
-            // heptagrid drew bands nobody could switch on. That gap is why
-            // `families` existed as a face system: it was the only way to the
-            // family coloring off the pentagrid. With the row here it is not,
-            // and `families` is retired.
-            const bandRow = dressFold("band", () => {
-                if (tileStyle.band <= 0) return [];
-                const w = `${Math.round(tileStyle.band * 100)}%`;
-                return tileStyle.bandOpacity < 1
-                    ? [w, `at ${Math.round(tileStyle.bandOpacity * 100)}%`] : [w];
-            });
-            slider(bandRow, "width",
-                "Width of each gridline's band across the tile, as a fraction of "
-                + "the edge — and the switch for the bands themselves. 0 is none; "
-                + "above it the families2 ribbons lie over every face and under "
-                + "every outline, 100% covering the tile. At 100% the composite "
-                + "square covers the tile and it reads as the two gridline colors "
-                + "blended — which is what the `families` system used to be. A "
-                + "2k-gon takes none: a stack has no one pair of families to color.",
-                { min: 0, max: 1, step: 0.02 }, tileStyle.band,
-                (v) => `${Math.round(v * 100)}%`,
-                (v) => { tileStyle.band = v; syncPanel(); draw(); });
-            slider(bandRow, "opacity",
-                "How strongly the bands are painted, over whatever face is under "
-                + "them. The width says how much of the tile they cover and this "
-                + "says how much of it shows through — the two questions the one "
-                + "number could not ask apart.",
-                { min: 0, max: 1, step: 0.05 }, tileStyle.bandOpacity,
-                (v) => `${Math.round(v * 100)}%`,
-                (v) => { tileStyle.bandOpacity = v; syncPanel(); draw(); });
 
             // penrose face line is every other dressing, in pairs.
             if (model.n === 5) {
@@ -7636,11 +7615,30 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                 // says how a bare tile is colored, and these draw the group
                 // figure over it whatever the tiles underneath are doing. Shut
                 // it is one word, so showing it always costs nothing.
-                const gRow = dressFold("for groups",
-                    () => onOf(["groupPentaFace", "penta face"],
-                               ["groupPentaEdge", "penta edge"],
-                               ["bigRhombsFace", "big face"],
-                               ["bigRhombsGrid", "big edge"]));
+                const gRow = dressFold("for groups", () => [
+                    // The coloring first, named the way `color` names its own
+                    // lines — it is the same kind of switch and came from the
+                    // same list.
+                    ...(tileStyle.groupsFace
+                        ? [`rhomb groups ${Math.round(tileStyle.groupsOpacity * 100)}%`]
+                        : []),
+                    ...onOf(["groupInlayFace", "inlay face"],
+                            ["groupInlayEdge", "inlay edge"],
+                            ["starsFace", "stars face"],
+                            ["starsEdge", "stars edge"],
+                            ["groupPentaFace", "penta face"],
+                            ["groupPentaEdge", "penta edge"],
+                            ["bigRhombsFace", "big face"],
+                            ["bigRhombsGrid", "big edge"]),
+                ]);
+
+                // The rhomb groups' own coloring — the `groups` member of
+                // SYSTEMS, which left `color` at PLAN §27.4 step 5 because
+                // `groupOf` runs through `findClusters` and that needs the
+                // class. It leads the row rather than sitting in it: every
+                // fold below decorates the groups this fill shows you.
+                const groupSys = SYSTEMS.find((x) => x.key === "groups")!;
+                systemLine(gRow, groupSys);
 
                 /**
                  * Two sub-folds, both about the SAME generation — PLAN §11.17.
@@ -7666,6 +7664,65 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                     return body;
                 };
 
+                // ── This generation's figures ─────────────────────
+                //
+                // Both hung under the `groups` system line until PLAN §27.4
+                // step 5, for the reason they still belong beside it: they
+                // are the rhomb groups read as shapes instead of as a fill.
+                // With the system line here, they come with it.
+                //
+                // `inlay`, not `pentaplex`: this row already has a fold by
+                // that name for the generation ABOVE, and two folds called
+                // pentaplex in one row is not a thing a row can have. The
+                // names now say which generation each is — PLAN §11.17/§11.18.
+                const giRow = subFold("inlay",
+                    "The pentaplex figure each rhomb group carries — the "
+                    + "star's, the boat's, the diamond's. Clipped to the GROUP, so "
+                    + "the pentagons inside one join up and only its own boundary "
+                    + "cuts them; the ordinary penta inlay cuts at every tile edge "
+                    + "instead. Silent where the groups are undefined.");
+                const giF = checkbox(giRow, "face", tileStyle.groupInlayFace, (v) => {
+                    tileStyle.groupInlayFace = v;
+                    syncPanel();
+                    draw();
+                });
+                giF.title = "Fill each group's figure: yellow Pe3 and orange Pe1, "
+                    + "whole across the tile edges inside the group.";
+                const giE = checkbox(giRow, "edge", tileStyle.groupInlayEdge, (v) => {
+                    tileStyle.groupInlayEdge = v;
+                    syncPanel();
+                    draw();
+                });
+                giE.title = "The same figures as outlines and nothing else.";
+
+                // And the STARS, beside it — PLAN §21. Jake, 2026-12-08:
+                // "it's own entry in system: Stars."
+                const stRow = subFold("stars",
+                    "Every P1 star, boat and diamond completed to five "
+                    + "points. They are St5, St3 and St1 — one figure with five, "
+                    + "three and one point — so each is drawn as the whole star "
+                    + "it belongs to, about its own center. No pentagons. The "
+                    + "completed points reach into whatever is next door, so the "
+                    + "stars overlap. Penrose class 0 only.");
+                const stF = checkbox(stRow, "face", tileStyle.starsFace, (v) => {
+                    tileStyle.starsFace = v;
+                    syncPanel();
+                    draw();
+                });
+                stF.title = "Fill each star in the P1 ground — the color a star, "
+                    + "a boat and a diamond are painted in, and it follows the P1 "
+                    + "palette. They overlap; the tile opacity is what lets you "
+                    + "see through the pile.";
+                const stE = checkbox(stRow, "edge", tileStyle.starsEdge, (v) => {
+                    tileStyle.starsEdge = v;
+                    syncPanel();
+                    draw();
+                });
+                stE.title = "The same stars as outlines, in the pentaplex "
+                    + "black rather than the group's color — which is where "
+                    + "the overlapping reads.";
+
+                // ── And the generation ABOVE ──────────────────────
                 const gpRow = subFold("pentaplex",
                     "The pentaplex of the generation ABOVE, in register — every "
                     + "rhomb group of this tiling holds one of its stars, because a "
@@ -7704,6 +7761,10 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                 bigG.title = "The same generation above as OUTLINES — the inflated "
                     + "tiling's edges over the patch, and nothing else.";
                 panelSyncs.push(() => {
+                    giF.checked = tileStyle.groupInlayFace;
+                    giE.checked = tileStyle.groupInlayEdge;
+                    stF.checked = tileStyle.starsFace;
+                    stE.checked = tileStyle.starsEdge;
                     gpF.checked = tileStyle.groupPentaFace;
                     gpE.checked = tileStyle.groupPentaEdge;
                     bigF.checked = tileStyle.bigRhombsFace;

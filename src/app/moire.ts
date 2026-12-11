@@ -36,8 +36,10 @@ const grid = byId("moire-grid");
 
 /** The rows a side keeps. Everything else is behind the reticulum and settings. */
 const ROWS = [
-    // `objects` was `Penrose` until PLAN §27.4 step 3 moved it to GENERAL.
-    "View", "Pentagrid", "objects", "system", "face shade",
+    // `objects` was `Penrose` until PLAN §27.4 step 3 moved it to GENERAL,
+    // and `color` was `system` until step 5 dissolved it — which also took
+    // `band` in as a line, so it is no longer a row to list.
+    "View", "Pentagrid", "objects", "color", "face shade",
     "edge style", "vertex",
     // The dressing folds. They were left out at first and so never showed:
     // they are one line each while shut and flow together onto one, so they
@@ -45,7 +47,7 @@ const ROWS = [
     // generations apart. Jake: "I don't see the folded (collapsed?) entries
     // above the canvases." `for groups` still appears only when the system is
     // rhomb groups — that is its own condition, not this list.
-    "pentaplex", "next-rhomb", "kites", "misc", "band", "for groups", "outlines",
+    "pentaplex", "next-rhomb", "kites", "misc", "for groups", "outlines",
     // `settings` carries the two buttons that act on ONE side: copy setup and
     // reset page. It was trimmed away here at first, so each side BUILT all
     // four and then hid them — the page had none of them but the bar's own
