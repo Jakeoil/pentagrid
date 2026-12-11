@@ -5188,26 +5188,30 @@ test("the height ramp is one absolute scale, five levels wide", () => {
               `off-class used ${offClass.size} shades and Penrose ${onClass.size}`);
 });
 
-test("the grid section folds to one line and names what is lit", () => {
-    // Jake, 2026-12-11: "Fold the GRID onto it's own line." Its three rows --
-    // the two correspondence rows and the grid's own style -- are the tallest
-    // block on the panel that is not usually being changed, now that the
-    // Penrose side folds its dressings. Shut it is one line, and the summary
-    // names whichever switches are up so folding does not hide what is drawn.
+test("the grid and view sections fold to one line and name what is lit", () => {
+    // Jake, 2026-12-11: "Fold the GRID onto it's own line", then "Do the same
+    // with the view and it's settings." Their rows are the ones not usually
+    // being changed, now that the Penrose side folds its dressings. Shut,
+    // each is one line, and the summary names whichever switches are up so
+    // folding does not hide what is drawn.
     const panel = sizedHost(800, 200);
     const h = createPentagrid({
         container: sizedHost(800, 800), panel,
         features: { penroseTiles: true, gridLines: true },
     });
-    let fold = null;
+    const folds = [];
     const walk = (n) => {
         for (const c of n.children ?? []) {
-            if (String(c.className ?? "").includes("section-fold")) fold = c;
+            if (String(c.className ?? "").includes("section-fold")) folds.push(c);
             walk(c);
         }
     };
     walk(panel);
-    assert.ok(fold, "the grid section does not fold");
+    const named = (f) => (f.children ?? []).find((c) => c.tagName === "summary")
+        .textContent.split(" · ")[0];
+    assert.deepEqual(folds.map(named).sort(), ["grid", "view"],
+                     `the folded sections are ${folds.map(named).join(", ")}`);
+    const fold = folds.find((f) => named(f) === "grid");
 
     const summary = (fold.children ?? []).find((c) => c.tagName === "summary");
     const body = (fold.children ?? []).find((c) => String(c.className) === "section-body");
@@ -5233,15 +5237,22 @@ test("the grid section folds to one line and names what is lit", () => {
     (fold.on?.toggle ?? []).forEach((fn) => fn());
     assert.equal(summary.textContent, "grid");
 
-    // And only grid folds: view carries the buttons and Penrose carries the
-    // status flag, and the Penrose rows already fold one at a time.
-    let folds = 0;
-    const count = (n) => {
-        for (const c of n.children ?? []) {
-            if (String(c.className ?? "").includes("section-fold")) folds++;
-            count(c);
-        }
-    };
-    count(panel);
-    assert.equal(folds, 1, `${folds} folded sections, not one`);
+    // And the view fold takes its `settings` row -- the buttons, the export
+    // and the reticulum's own settings -- down with it.
+    const vFold = folds.find((f) => named(f) === "view");
+    const vBody = (vFold.children ?? []).find((c) => String(c.className) === "section-body");
+    assert.deepEqual((vBody.children ?? []).map((r) => r.dataset?.row),
+                     ["View", "ribbons", "settings"],
+                     "the view rows are not inside the fold");
+    const vSum = (vFold.children ?? []).find((c) => c.tagName === "summary");
+    const vShut = () => { vFold.open = false; h.setTileStyle({}); return vSum.textContent; };
+    h.setFeatures({ axes: true, center: true }, { merge: true });
+    assert.equal(vShut(), "view · axes center");
+    h.setFeatures({ axes: false, center: false }, { merge: true });
+    assert.equal(vShut(), "view");
+
+    // Penrose does NOT fold: it carries penroseStatus, the one readout that
+    // must never be behind a click, and its rows already fold one at a time.
+    assert.ok(!folds.map(named).includes("Penrose"),
+              "the Penrose section folded, hiding the singular flag");
 });

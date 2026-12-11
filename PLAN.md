@@ -345,7 +345,7 @@ The hand-written one listed eight of nineteen sections for months.
 
 </details>
 
-- [26. The grid section folds (Jake, 2026-12-11)](#26-the-grid-section-folds-jake-2026-12-11)
+- [26. The grid and view sections fold (Jake, 2026-12-11)](#26-the-grid-and-view-sections-fold-jake-2026-12-11)
 <!-- plantoc:end -->
 
 ---
@@ -13797,25 +13797,29 @@ and wandered, you want to come home without losing the magnification.
 <!-- plantoc:back -->
 <sub>[&uarr; contents](#contents)</sub>
 
-## 26. The grid section folds (Jake, 2026-12-11)
+## 26. The grid and view sections fold (Jake, 2026-12-11)
 
-> Fold the GRID onto it's own line.
+> Fold the GRID onto it's own line. […] Do the same with the view and it's
+> settings.
 
-Its three rows — the two correspondence rows and the grid's own style — were
-the tallest block on the panel that is not usually being changed, once the
-Penrose side grew a fold per dressing. Shut, the section is one line.
+Between them they are the panel's whole top half, and the rows not usually
+being changed once the Penrose side grew a fold per dressing. Shut, each is
+one line. The view fold takes its `settings` row — the buttons, the export,
+the reticulum's own settings — down with it.
 
 **The summary IS the heading**, carrying `panel-section-title` so the
 uppercase styling and the rule above it do not care whether a section folds.
-And it names whichever switches are up — `grid · gridlines K-labels ammann` —
+And it names whichever switches are up — `grid · gridlines K-labels ammann`,
+`view · axes center` —
 which is the same bargain the dressing folds make: folding may hide a control
 but it must not hide what is drawn.
 
-A general mechanism used once. `SECTIONS` entries take an optional
-`fold: { on }`, and only `grid` has one: `view` is two rows and one of them is
-the buttons, and `Penrose` carries `penroseStatus` and already folds its own
-rows individually. A test asserts exactly one section folds, so a second one
-is a decision rather than a drift.
+`SECTIONS` entries take an optional `fold: { on }`. **`Penrose` does not get
+one** and should not: it carries `penroseStatus`, which is the one readout
+that must never be behind a click — whether Σγ meets de Bruijn's condition,
+which LI class that is, and whether anything in view is singular — and its
+rows already fold individually. A test asserts which sections fold, so a
+third is a decision rather than a drift.
 
 **One test had to change, and the reason is a recurring one.** "Exposing a
 subset of rows takes its section heading with it" read the heading as

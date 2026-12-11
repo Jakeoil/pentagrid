@@ -6164,16 +6164,17 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
      * A section may FOLD — PLAN §26. Jake, 2026-12-11: *"Fold the GRID onto
      * it's own line."*
      *
-     * Only `grid` does. Its three rows are the two correspondence rows and
-     * the grid's own style, and once the Penrose side grew its dressing folds
-     * the grid block was the tallest thing on the panel that is not usually
-     * being changed. Shut it reads as one line; the summary names whichever
-     * of its switches are up, so folding it does not hide what is drawn —
-     * the same bargain the dressing folds make.
+     * `grid` and `view` do. Their rows are the ones not usually being
+     * changed once the Penrose side grew its dressing folds. Shut, each reads
+     * as one line; the summary names whichever of its switches are up, so
+     * folding does not hide what is DRAWN — the same bargain the dressing
+     * folds make.
      *
-     * `view` is not folded (it is two rows and one of them is the buttons)
-     * and `Penrose` is not (it carries `penroseStatus`, and its own rows
-     * already fold individually).
+     * `view` folds too (Jake, same day: *"Do the same with the view and it's
+     * settings"*), which takes its `settings` row — the buttons, the export
+     * and the reticulum's own settings — down with it. `Penrose` does not:
+     * it carries `penroseStatus`, the one readout that must never be behind
+     * a click, and its rows already fold individually.
      */
     const SECTIONS: {
         title: string;
@@ -6187,7 +6188,21 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         // Properly it is a reticulum extension: a family carrying a line SET
         // rather than all of ℤ, which is the same generalization Ammann bars
         // want (PLAN §7.4). When that exists this row is a case of it.
-        { title: "view", rows: ["View", "ribbons", "settings"] },
+        {
+            title: "view",
+            rows: ["View", "ribbons", "settings"],
+            fold: {
+                on: () => {
+                    const lit: string[] = [];
+                    for (const [key, text] of [
+                        ["axes", "axes"], ["center", "center"],
+                    ] as const) {
+                        if (features[key]) lit.push(text);
+                    }
+                    return lit;
+                },
+            },
+        },
         {
             title: "grid",
             rows: ["Pentagrid", "Hover", "style"],
