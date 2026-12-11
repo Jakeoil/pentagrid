@@ -810,6 +810,15 @@ export interface PentagridConfig {
     containerP?: HTMLElement;
     controls?: HTMLElement;
     panel?: HTMLElement;
+    /**
+     * Whether the View row carries its own `recenter` button. Default true.
+     *
+     * A page with TWO canvases in register wants one button for the pair, not
+     * one each — moiré puts it on the bar and calls `handle.recenter()`, and
+     * turns this off so the panels do not offer a second, narrower answer to
+     * the same question. PLAN §25.
+     */
+    recenterButton?: boolean;
     /** With `containerP`: the Penrose rows of the panel go here instead. */
     panelP?: HTMLElement;
     /** Registered before the first draw, so an exploration gets its own layers
@@ -968,6 +977,13 @@ export interface PentagridHandle {
     setFeatures: (features: Partial<Features>, opts?: { merge?: boolean }) => void;
     /** How strongly the grid shows. Pages fade it as the tiling takes over. */
     setGridAlpha: (alpha: number) => void;
+    /**
+     * Put the origin back in the middle — the PAN only, at whatever scale you
+     * are at. Unlike `setView` this NOTIFIES, so a linked canvas follows;
+     * that is the whole reason it is a method rather than the caller doing
+     * `setView({ ...getView(), x: 0, y: 0 })`. PLAN §25.
+     */
+    recenter: () => void;
     /** Change how the tiles are dressed. Merges; omitted fields stay. */
     setTileStyle: (style: Partial<TileStyle>) => void;
     /**
@@ -1289,6 +1305,24 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
      *  instances cannot bounce updates back and forth. */
     function notifyView() {
         config.onViewChange?.({ scale, x: viewX, y: viewY });
+    }
+
+    /**
+     * The origin back in the middle — the PAN only, at whatever scale you are
+     * at. That is what separates it from double-clicking the canvas, and it
+     * is the useful half: having zoomed in and wandered, you want to come
+     * home without losing the magnification.
+     *
+     * It NOTIFIES, which is why a linked canvas follows and why the handle
+     * carries it rather than leaving the caller to `setView`. `notifyView`
+     * after both numbers, so a relayed canvas is told the whole move at once
+     * rather than one coordinate and then the other.
+     */
+    function recenterView() {
+        viewX = 0;
+        viewY = 0;
+        notifyView();
+        draw();
     }
 
     let viewX = 0;
@@ -6467,20 +6501,19 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         // magnification. `notifyView` after both numbers, so a relayed canvas
         // (split, moiré) is told the whole move at once rather than being
         // handed one coordinate and the other later.
-        const recenter = document.createElement("button");
-        recenter.type = "button";
-        recenter.className = "ret-bump";
-        recenter.textContent = "recenter";
-        recenter.title = "Put the origin back in the middle. The pan only — the "
-            + "scale stays where you have it. (Double-clicking the canvas resets "
-            + "both.)";
-        recenter.addEventListener("click", () => {
-            viewX = 0;
-            viewY = 0;
-            notifyView();
-            draw();
-        });
-        viewRow.appendChild(recenter);
+        // Off on a page that offers one button for a PAIR of canvases — see
+        // `recenterButton` on the config, and moiré's bar.
+        if (config.recenterButton !== false) {
+            const recenter = document.createElement("button");
+            recenter.type = "button";
+            recenter.className = "ret-bump";
+            recenter.textContent = "recenter";
+            recenter.title = "Put the origin back in the middle. The pan only — the "
+                + "scale stays where you have it. (Double-clicking the canvas resets "
+                + "both.)";
+            recenter.addEventListener("click", recenterView);
+            viewRow.appendChild(recenter);
+        }
         const stats = document.createElement("span");
         stats.className = "view-stats";
         viewRow.appendChild(stats);
@@ -8878,6 +8911,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
 
         setFeatures,
         setGridAlpha: (a) => { grid.gridAlpha = a; draw(); },
+        recenter: recenterView,
         // syncPanel as well as draw: the panel is a READING of the state, so
         // a style written from outside — an attribute, the session, a reset,
         // a page's own setup — has to move the controls with it. Without it a

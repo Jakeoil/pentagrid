@@ -239,6 +239,8 @@ if (aHost && bHost && bar && grid) {
             container: host,
             panel,
             gamma: START,
+            // One recenter for the pair, on the bar — see there.
+            recenterButton: false,
             features: {
                 gridLines: false, axes: false, center: true,
                 penroseTiles: true, penroseEdges: true,
@@ -375,6 +377,27 @@ if (aHost && bHost && bar && grid) {
     // is the same button with the same reporting — it just has the whole page
     // to describe rather than one canvas.
     addSetupButtons(bar, { link: () => pageLink() }, ["link"]);
+
+    // `recenter`, for the PAIR — Jake, 2026-12-11: *"Move the recenter button
+    // to the top bar next to the copy-link button."* PLAN §25.
+    //
+    // One button, not one per canvas: the two are in register and that is the
+    // page's whole invariant, so recentring one side and leaving the other is
+    // never what is wanted. `handle.recenter()` notifies, which is what makes
+    // B follow — `onViewChange` relays it through `convertView`, so the two
+    // land on the same world point at their own λ. The per-canvas buttons are
+    // off here (`recenterButton: false`) rather than left to offer a second,
+    // narrower answer to the same question.
+    const home = document.createElement("button");
+    home.type = "button";
+    home.className = "ret-bump";
+    home.textContent = "recenter";
+    home.title = "Put the origin back in the middle on BOTH canvases, keeping "
+        + "them in register. The pan only — each side's scale stays where you "
+        + "have it. (Double-clicking a canvas resets that one's scale too.)";
+    home.addEventListener("click", () => { a?.recenter(); });
+    bar.append(home);
+
     bar.append(note);
 
     /**
@@ -428,10 +451,17 @@ if (aHost && bHost && bar && grid) {
                 : "Stack the two canvases into one of method's size and multiply "
                 + "them together. This is where the moiré is.";
         }
-        // What the next deflation would do to A's class, which is the whole
-        // arithmetic of the page in one line.
+        // What deflating A would do to its class, which is the whole
+        // arithmetic of the page in one line: on the class, deflation is
+        // s ↦ −2s mod 1, since every row of the matrix sums to −2.
+        //
+        // It said "deflate A AGAIN", which dated from the retired link
+        // (§12.9): B was held at "A deflated k times", so "again" meant one
+        // step past what B was already showing. The sides have been
+        // independent since 2026-11-15 and the word referred to nothing.
+        // Jake, 2026-12-11: *"Why does top bar say 'deflate A again'"*.
         const next = (-2 * sa) - Math.floor(-2 * sa);
-        note.textContent = `deflate A again → class ${sayClass(next)}`;
+        note.textContent = `A deflated → class ${sayClass(next)}`;
         // λ moves the view numbers under us — a generation or a normalization
         // rescales a side — so the readout is refreshed here as well as on a
         // gesture.

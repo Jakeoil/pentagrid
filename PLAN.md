@@ -337,6 +337,13 @@ The hand-written one listed eight of nineteen sections for months.
 - [24.3 One absolute ramp](#243-one-absolute-ramp)
 
 </details>
+
+<details><summary><a href="#25-the-moiré-bar-recenter-for-the-pair-and-a-stale-word-jake-2026-12-11">25. The moiré bar: recenter for the pair, and a stale word (Jake, 2026-12-11)</a> &mdash; 2 sections</summary>
+
+- [25.1 "deflate A again" was a leftover](#251-deflate-a-again-was-a-leftover)
+- [25.2 One recenter, for the pair](#252-one-recenter-for-the-pair)
+
+</details>
 <!-- plantoc:end -->
 
 ---
@@ -13738,6 +13745,52 @@ about whether height is absolute; they no longer do.
 The cost is contrast on Penrose patches, which now use four fifths of the
 range instead of all of it. Jake chose it knowing that: *"A plus the absolute
 ramp."*
+
+<!-- plantoc:back -->
+<sub>[&uarr; contents](#contents)</sub>
+
+## 25. The moiré bar: recenter for the pair, and a stale word (Jake, 2026-12-11)
+
+> Move the recenter button to the top bar next to the copy-link button. Why
+> does top bar say "deflate A again"
+
+### 25.1 "deflate A again" was a leftover
+
+It dated from the retired link (§12.9, 2026-11-15). B used to be held at **"A
+deflated k times"** with a stepper, so *again* meant one step past what B was
+already showing. The link went, the sides became independent, and the word
+stopped referring to anything.
+
+What the note reports is the deflation map on A's class alone — **s ↦ −2s mod
+1**, since every row of the deflation matrix sums to −2 — and B is not
+involved. It now reads `A deflated → class …`.
+
+Worth keeping as a case: the readout was correct the whole time and only its
+*preposition* was wrong, which is the kind of thing no test catches and no
+measurement surfaces. It took someone reading the page.
+
+### 25.2 One recenter, for the pair
+
+`recenter` was built in the shared View panel row, so moiré had **two** — one
+per canvas. But the two canvases being in register is the page's whole
+invariant, so recentring one side and leaving the other is never what is
+wanted.
+
+So: one button on the bar beside `copy link`, and `recenterButton: false` on
+both sides so the panels do not offer a second, narrower answer to the same
+question. Every other page keeps its own in the View row; the flag defaults
+to true.
+
+**`handle.recenter()` is a method rather than the caller doing
+`setView({ ...getView(), x: 0, y: 0 })`, and the difference is the point:**
+`setView` deliberately does NOT notify, so two linked instances cannot bounce
+updates at each other. `recenter` does notify, so moiré's `onViewChange`
+relays it through `convertView` and B lands on the same world point at its
+own λ. One call, both canvases, still in register — measured.
+
+The pan only, at whatever scale each side is at. That is what separates it
+from double-clicking a canvas, and it is the useful half: having zoomed in
+and wandered, you want to come home without losing the magnification.
 
 <!-- plantoc:back -->
 <sub>[&uarr; contents](#contents)</sub>

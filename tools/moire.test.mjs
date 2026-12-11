@@ -608,7 +608,9 @@ test("copy link is the page's, once, on the status line", () => {
     // the current canvas headers. they can be removed."
     const onBar = (doc.getElementById("moire-bar").children ?? [])
         .filter((c) => c.tagName === "button").map((c) => c.textContent);
-    assert.deepEqual(onBar, ["reset γ panels", "reset page", "copy link"],
+    // `recenter` joined on 2026-12-11 (PLAN §25): one for the PAIR, since the
+    // two canvases are in register and recentring one alone is never wanted.
+    assert.deepEqual(onBar, ["reset γ panels", "reset page", "copy link", "recenter"],
                      `the status line carries ${onBar.join(", ")}`);
     for (const id of ["moire-a-panel", "moire-b-panel"]) {
         const labels = panelButtons(id);
@@ -951,4 +953,40 @@ test("the sync chip sits after restore in the same bar", () => {
         assert.ok(s >= 0, `no sync chip in a title bar: ${classes.join(" | ")}`);
         if (r >= 0) assert.ok(s > r, `sync is to the LEFT of restore: ${classes.join(" | ")}`);
     }
+});
+
+test("recenter on the bar moves BOTH canvases and keeps them in register", () => {
+    // Jake, 2026-12-11: "Move the recenter button to the top bar next to the
+    // copy-link button." One button for the pair -- the two are in register
+    // and that is the page's whole invariant, so recentring one side alone is
+    // never what is wanted. `handle.recenter()` notifies, which is what makes
+    // B follow through `convertView`.
+    const home = (doc.getElementById("moire-bar").children ?? [])
+        .find((c) => c.tagName === "button" && c.textContent === "recenter");
+    assert.ok(home, "no recenter on the bar");
+
+    page.sideA.setView({ scale: 80, x: 3.5, y: -2.25 });
+    page.sideB.setView({ scale: 80, x: 1.5, y: 4.0 });
+    (home.on?.click ?? []).forEach((fn) => fn());
+
+    const A = page.sideA.getView(), B = page.sideB.getView();
+    assert.ok(Math.abs(A.x) < 1e-9 && Math.abs(A.y) < 1e-9,
+              `A is at ${A.x},${A.y}, not the origin`);
+    assert.ok(Math.abs(B.x) < 1e-9 && Math.abs(B.y) < 1e-9,
+              `B is at ${B.x},${B.y} -- the relay did not carry it home`);
+    // The PAN only: each side keeps the scale it had.
+    assert.equal(A.scale, 80, "A's scale moved");
+});
+
+test("moiré's panels do not carry their own recenter", () => {
+    // `recenterButton: false` on both sides: a second, narrower answer to the
+    // same question is worse than none. Other pages keep theirs in the View
+    // row, which is why the flag defaults to true.
+    for (const id of ["moire-a-panel", "moire-b-panel"]) {
+        assert.ok(!panelButtons(id).includes("recenter"),
+                  `${id} still has its own recenter`);
+    }
+    const src = readFileSync("src/view/pentagrid.ts", "utf8");
+    assert.match(src, /config\.recenterButton !== false/,
+                 "the View row no longer honours the flag");
 });
