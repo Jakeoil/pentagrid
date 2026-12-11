@@ -701,7 +701,7 @@ test("axes are off by default and drawn in front of the grid and the tiling", ()
 /** Every panel switch, as (row label, switch label, checked, input). */
 function panelSwitches(panel) {
     const out = [];
-    const walk = (n, row) => {
+    const walk = (n, row, keyed) => {
         if (!n.children) return;
         for (const c of n.children) {
             const t = typeof c.textContent === "string" ? c.textContent : "";
@@ -710,8 +710,26 @@ function panelSwitches(panel) {
             // label so the summary can sit at the left margin -- so pentaplex
             // and the three dressing folds were being attributed to whatever
             // row happened to come before them.
-            if (typeof c.dataset?.row === "string" && c.dataset.row) row = c.dataset.row;
-            else if (c.className === "panel-label" && t) row = t;
+            //
+            // And once a dataset name is in hand a label INSIDE that row must
+            // not override it: the hover rows kept their keys and gained a
+            // display label when they moved into `settings` (PLAN §28), and
+            // every switch in them was suddenly attributed to "grid hover".
+            //
+            // A `.panel-row` is a SCOPE: its name applies inside it and does
+            // not leak to the next sibling. Without that, an unnamed row
+            // following a named one inherits the name -- which is how
+            // "readout follows pointer", two rows below in `settings`, came
+            // back as a Penrose hover switch.
+            if (String(c.className ?? "").split(" ").includes("panel-row")) {
+                const named = typeof c.dataset?.row === "string" && c.dataset.row;
+                walk(c, named ? c.dataset.row : row, !!named);
+                continue;
+            }
+            if (typeof c.dataset?.row === "string" && c.dataset.row) {
+                row = c.dataset.row;
+                keyed = true;
+            } else if (!keyed && c.className === "panel-label" && t) row = t;
             if (c.className === "layer-toggle") {
                 const box = c.children.find((x) => x.type === "checkbox");
                 const label = c.children
@@ -719,7 +737,7 @@ function panelSwitches(panel) {
                     .map((x) => x.textContent).join("").trim();
                 if (box) out.push({ row, label, box });
             }
-            walk(c, row);
+            walk(c, row, keyed);
         }
     };
     walk(panel, null);
@@ -1248,7 +1266,12 @@ function panelRows(panel) {
                 current = name;
                 if (!rows.has(current)) rows.set(current, []);
             }
-            // The collapsed settings have unlabeled rows; they belong to no row.
+            // The collapsed settings have unlabeled rows; they belong to no
+            // row. An UNNAMED row clears the name for the same reason: since
+            // the hover rows moved into `settings` (PLAN §28) there is a
+            // named row above the unnamed ones, and without this the pad
+            // slider and "readout follows pointer" joined Penrose hover.
+            else if (String(c.className).split(" ").includes("panel-row")) current = null;
             if (c.className === "settings") current = null;
             if (String(c.className).split(" ").includes("layer-toggle") && current) {
                 const label = c.children
@@ -1496,8 +1519,8 @@ test("split: the Penrose group draws in the second container, the axes in both, 
 
     // the panel: G rows left, P rows right
     const gRows = [...panelRows(gPanel).keys()], pRows = [...panelRows(pPanel).keys()];
-    for (const r of ["Pentagrid", "Hover", "style"]) assert.ok(gRows.includes(r), `${r} should be on the G side`);
-    for (const r of ["Penrose", "Penrose hover", "system", "pentaplex", "misc",
+    for (const r of ["Pentagrid", "style"]) assert.ok(gRows.includes(r), `${r} should be on the G side`);
+    for (const r of ["Penrose", "system", "pentaplex", "misc",
                      "edge style"]) {
         assert.ok(pRows.includes(r), `${r} should be on the P side`);
     }
@@ -2031,9 +2054,14 @@ test("the panel reads in three sections, and split puts the third on the right",
         walk(panel);
         return out;
     };
-    const GRID = ["== view", "View", "ribbons", "settings", "== grid",
-                  "Pentagrid", "Hover", "style"];
-    const PEN = ["== Penrose", "Penrose", "Penrose hover", "system", "face shade",
+    // The two hover rows sit INSIDE settings since 2026-12-11 (PLAN §28), so
+    // they come after it in document order and before the grid heading.
+    const GRID = ["== view", "View", "ribbons", "settings",
+                  "Hover", "Penrose hover", "== grid",
+                  "Pentagrid", "style"];
+    // `Penrose hover` left on 2026-12-11 (PLAN §28) -- hidden in `settings`
+    // with the grid one, unused for a while and resurrectable.
+    const PEN = ["== Penrose", "Penrose", "system", "face shade",
                  "pentaplex", "next-rhomb", "kites", "misc", "band", "for groups",
                  "edge style", "outlines", "vertex", "singularities"];
 
@@ -5221,7 +5249,7 @@ test("the grid and view sections fold to one line and name what is lit", () => {
     assert.ok(String(summary.className).includes("panel-section-title"),
               `the summary is ${summary.className}, not the section heading`);
     assert.deepEqual((body.children ?? []).map((r) => r.dataset?.row),
-                     ["Pentagrid", "Hover", "style"],
+                     ["Pentagrid", "style"],
                      "the grid rows are not inside the fold");
 
     const shut = () => { fold.open = false; h.setTileStyle({}); return summary.textContent; };

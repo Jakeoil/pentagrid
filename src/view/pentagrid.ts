@@ -6205,7 +6205,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         },
         {
             title: "grid",
-            rows: ["Pentagrid", "Hover", "style"],
+            rows: ["Pentagrid", "style"],
             fold: {
                 on: () => {
                     const lit: string[] = [];
@@ -6222,7 +6222,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         },
         {
             title: "Penrose",
-            rows: ["Penrose", "Penrose hover", "system", "face shade", "pentaplex",
+            rows: ["Penrose", "system", "face shade", "pentaplex",
                    "next-rhomb", "kites", "misc", "band", "for groups",
                    "edge style", "outlines", "vertex", "singularities"],
         },
@@ -7851,6 +7851,37 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
             show: () => showNow(),
             imageLink: () => imageLinkNow(),
         }, config.setupButtons);
+
+        // THE HOVER ROWS LIVE HERE NOW — PLAN §28. Jake, 2026-12-11: *"find a
+        // place to hide the hover settings. They havent been used for awhile
+        // and it might be useful to resurrect them later."*
+        //
+        // Hidden rather than retired: the six switches, the layers that read
+        // them and the pick lists they drive are all untouched, and a page,
+        // an attribute, a link or a session still reaches them. What goes is
+        // their two lines on the panel, which was the cost of keeping them.
+        //
+        // `settings` is where this belongs — "set once, then forgotten" — and
+        // it is where "force regular" was retired to before them. Lifted
+        // rather than rebuilt: they are correspondence rows and are built
+        // with their object rows so the cells line up, long before `det`
+        // exists, so this moves the elements the way `sectionPanel` does.
+        //
+        // To resurrect: put "Hover" back in the grid section's rows and
+        // "Penrose hover" back in Penrose's, and delete this block.
+        for (const [label, says] of [["Hover", "grid hover"],
+                                     ["Penrose hover", "Penrose hover"]] as const) {
+            const el = panelRows.get(label);
+            if (!el) continue;
+            // They were named by the section heading they sat under, and in
+            // here there is none — three bare "hover" boxes twice says
+            // nothing about which side lights which.
+            const tag = (el.children as unknown as HTMLElement[])[0];
+            if (tag && tag.className === "panel-label") tag.textContent = says;
+            rowParent.get(label)?.removeChild(el);
+            det.appendChild(el);
+            rowParent.set(label, det);
+        }
 
         const sRow = row(det, "");
         // "force regular" used to be here. Off on every page since the presets

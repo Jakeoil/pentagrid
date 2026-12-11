@@ -355,6 +355,12 @@ The hand-written one listed eight of nineteen sections for months.
 - [27.5 Not yet decided](#275-not-yet-decided)
 
 </details>
+
+<details><summary><a href="#28-the-hover-rows-are-hidden-not-retired-jake-2026-12-11">28. The hover rows are hidden, not retired (Jake, 2026-12-11)</a> &mdash; 1 section</summary>
+
+- [28.1 Two test helpers were attributing switches by position](#281-two-test-helpers-were-attributing-switches-by-position)
+
+</details>
 <!-- plantoc:end -->
 
 ---
@@ -13945,6 +13951,58 @@ four places last week.
 - **The arrows will move twice** — to MLD now, to GENERAL when the LI arrow
   tiles for the phase flips and the W/X/Y/Z/M vertex types exist. Worth
   knowing before investing in their placement.
+
+<!-- plantoc:back -->
+<sub>[&uarr; contents](#contents)</sub>
+
+## 28. The hover rows are hidden, not retired (Jake, 2026-12-11)
+
+> Also, find a place to hide the hover settings. They havent been used for
+> awhile and it might be useful to resurrect them later.
+
+The two correspondence hover rows — grid-hover, which takes a grid element and
+lights its Penrose counterpart, and Penrose-hover, which does the reverse —
+move **inside `settings`**. Six switches, two panel lines, reclaimed.
+
+**Hidden, not retired.** The features, the layers that read them, the pick
+lists they drive and the hover readout are all untouched, so a page, an
+attribute, a link or a session still reaches them, and the switches still work
+where they now sit. What goes is their claim on the panel.
+
+`settings` is the right place twice over: it is where *"set once, then
+forgotten"* already lives, and it is where **`force regular`** was retired to
+before them — the same bargain, recorded in that file since 2026-09-18.
+
+They are **lifted** rather than rebuilt. They are correspondence rows, built
+beside their object rows so the three columns line up, long before the
+settings `<details>` exists; moving the elements afterwards is what
+`sectionPanel` already does to every row. They gain a display label on the
+way — in their old homes the section heading named them, and in here three
+bare "hover" boxes twice would say nothing about which side lights which.
+
+**To resurrect:** put `"Hover"` back in the grid section's rows and
+`"Penrose hover"` back in Penrose's, and delete the lift block.
+
+### 28.1 Two test helpers were attributing switches by position
+
+Both broke, and both for the same reason as the heading in §26 — which is now
+three times in two days, so it is worth naming as a pattern.
+
+`panelSwitches` read a row's name from its `.panel-label` when no
+`dataset.row` was in hand, and did not stop doing so once one WAS. The hover
+rows kept their keys and gained a label, so every switch in them came back
+attributed to `grid hover`. Fixed: a dataset name wins for its whole subtree.
+
+Then both helpers let a row's name leak to the NEXT sibling. With a named row
+now above the unnamed ones in `settings`, the compute-pad slider and `readout
+follows pointer` joined Penrose hover. Fixed: a `.panel-row` is a scope, and
+an unnamed one clears the name — which is what `panelRows`' own comment
+already said it wanted (*"The collapsed settings have unlabeled rows; they
+belong to no row"*).
+
+The lesson each time: **find a thing by its key, not by what precedes it.**
+`tools/floating.test.mjs` wrote it down first — *"By class, not by position.
+Counting children broke the moment the bar grew a third child."*
 
 <!-- plantoc:back -->
 <sub>[&uarr; contents](#contents)</sub>
