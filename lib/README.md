@@ -88,7 +88,7 @@ and the TypeScript behind them. Do not edit between the markers.
 | `dist/geometry/hunt.js` | `src/geometry/hunt.ts` | 301 | no | Hunting singularities: which ones a phase vector has, decided exactly. |
 | `dist/state/baseline.js` | `src/state/baseline.ts` | 87 | no | A page's baseline, and the reset to it — PLAN §9.6, step 3 of §9.10. |
 | `dist/geometry/growth.js` | `src/geometry/growth.ts` | 171 | no | The growth law: where the tiling's points are at a partial grow and fold. |
-| `dist/geometry/roof.js` | `src/geometry/roof.ts` | 91 | no | The Wieringa lift: the tiling stood up into golden rhombi. |
+| `dist/geometry/roof.js` | `src/geometry/roof.ts` | 106 | no | The Wieringa lift: the tiling stood up into golden rhombi. |
 | `dist/geometry/pentagrid.js` | `src/geometry/pentagrid.ts` | 383 | no | The construction itself: directions, crossings, K-tuples, rhombs. |
 | `dist/view/pentagrid.js` | `src/view/pentagrid.ts` | 8802 | yes | Re-exported where they have always been imported from. |
 | `dist/state/defaults.js` | `src/state/defaults.ts` | 124 | no | The defaults literals, in a module of their own. |

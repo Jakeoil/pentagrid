@@ -31,7 +31,22 @@ export const ROOF_EDGE = Math.sqrt(5) / 2;
 
 export type Vec3 = [number, number, number];
 
-/** The de Bruijn index of a vertex: the sum of its K-tuple. Always 1..4. */
+/**
+ * The de Bruijn index of a vertex: the sum of its K-tuple.
+ *
+ * **1..4 only when Σγ = 0** — see PLAN §23. The window is
+ * `⌊Σγ⌋+1 … ⌊Σγ⌋+4` on the Penrose class and one wider off it, because
+ * ΣK = Σⱼ⌈x·vⱼ + γⱼ⌉ and the five unit vectors sum to zero, so
+ * Σ(x·vⱼ + γⱼ) = Σγ for every x and each ceiling adds a fraction in [0,1):
+ *
+ *     ΣK ∈ [Σγ, Σγ + 5)
+ *
+ * Integer Σγ puts five integers in that window and de Bruijn's result is that
+ * the lowest never occurs, leaving four levels; a non-integer Σγ uses all
+ * five. So Σγ = 1 gives 2..5 and Σγ = 2 gives 3..6, and it is the WIDTH that
+ * is invariant, not the numbers. Callers normalize against `indexRange().lo`
+ * for exactly this reason.
+ */
 export function vertexIndex(K: readonly number[]): number {
     let s = 0;
     for (const k of K) s += k;

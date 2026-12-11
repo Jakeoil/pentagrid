@@ -320,6 +320,14 @@ The hand-written one listed eight of nineteen sections for months.
 - [22.2 `veBalls` — a ball on every non-Penrose vertex](#222-veballs--a-ball-on-every-non-penrose-vertex)
 
 </details>
+
+<details><summary><a href="#23-the-index-window-and-the-one-gauge-freedom-jake-2026-12-11">23. The index window, and the one gauge freedom (Jake, 2026-12-11)</a> &mdash; 3 sections</summary>
+
+- [23.1 The window — MEASURED](#231-the-window--measured)
+- [23.2 The gauge freedom is the UNIFORM shift, and only that](#232-the-gauge-freedom-is-the-uniform-shift-and-only-that)
+- [23.3 `reduce()` — where the adjustment is, and where it is not](#233-reduce--where-the-adjustment-is-and-where-it-is-not)
+
+</details>
 <!-- plantoc:end -->
 
 ---
@@ -13520,6 +13528,86 @@ set, and a pool ball has room for one glyph."*
 **Where they live.** `pairs` sits in the outlines fold with the switches it
 modifies; `VE balls` in `misc` beside `off Penrose`, because it is an LI-class
 instrument rather than a rendering of the correspondence table's vertices.
+
+<!-- plantoc:back -->
+<sub>[&uarr; contents](#contents)</sub>
+
+## 23. The index window, and the one gauge freedom (Jake, 2026-12-11)
+
+> What are the "raw" index ranges for penrose and non penrose. […] Is there
+> another adjustment when sums get over 5? Technically a gammas range should
+> have a width of 1. either [0..1) or [-1/2..1/2].
+
+### 23.1 The window — MEASURED
+
+ΣK = Σⱼ⌈x·vⱼ + γⱼ⌉, and the five unit vectors sum to zero, so
+Σ(x·vⱼ + γⱼ) = **Σγ** for every x. Each ceiling adds a fraction in [0,1),
+giving
+
+```
+ΣK ∈ [Σγ, Σγ + 5)
+```
+
+Five integers sit in that half-open window either way. Off the class all five
+occur; on it, de Bruijn's result is that the lowest never does.
+
+| Σγ | raw | normalized |
+|---|---|---|
+| 0 | **1,2,3,4** | 1,2,3,4 |
+| 1 | 2,3,4,5 | 1,2,3,4 |
+| 2 | 3,4,5,6 | 1,2,3,4 |
+| 3 | 4,5,6,7 | 1,2,3,4 |
+| 1/2 | **1,2,3,4,5** | 1,2,3,4,5 |
+| 3/2 | 2,3,4,5,6 | 1,2,3,4,5 |
+
+Raw starts at **⌊Σγ⌋ + 1** in every row. **The width is the invariant** — 4 on
+the class, 5 off it — which is why `indexRange()` normalizes and the code
+tests `levels` rather than the numbers. Note Σγ = 0 and Σγ = ½ share a bottom
+end: the fifth level appears on TOP, there is no 0, and the extra level is the
+only tell.
+
+`vertexIndex`'s comment said *"Always 1..4"*, true only at Σγ = 0; corrected
+2026-12-11.
+
+### 23.2 The gauge freedom is the UNIFORM shift, and only that
+
+Jake's instinct that γ wants a width-1 window is right about the class and
+wrong about the offsets, and the difference is worth stating exactly.
+
+**Adding 1 to every γⱼ changes nothing.** Every Kⱼ rises by 1, so
+f(K) = ΣKⱼvⱼ moves by Σvⱼ = **0**. Measured: γ and γ + 𝟙 and γ + 2·𝟙 give
+**bit-identical** tilings, 338 tiles each, with the raw indices at 1..4, 6..9
+and 11..14. Σγ moves by 5 per step and nothing else does.
+
+**Adding 1 to one γⱼ changes everything.** That Kⱼ alone rises, so f moves by
+vⱼ — a translation. Measured: a different tiling, 337 tiles against 338.
+
+So reducing each offset mod 1 would NOT be a no-op; only the common part is
+free. γⱼ is deliberately carried **unwrapped** for a second reason too — the
+reticulum shows the signed representative in [−½, +½) as a display transform
+so that dragging through the boundary stays continuous in the state while the
+picture wraps.
+
+### 23.3 `reduce()` — where the adjustment is, and where it is not
+
+`reduce()` subtracts `k = round(Σq / n·den)` from all five, pulling Σγ back
+toward 0 along exactly the gauge direction above. It is called from
+**`deflate` and `inflate` and nowhere else.**
+
+That is where it is needed: deflation's eigenvalue on the all-ones vector is
+−2, so Σγ doubles every step. Unreduced it ran 0.2 → −0.4 → −0.8 → 1.6 →
+−3.2 → −6.4 → −12.8 with Σγ = −64, outside the band of line indices
+`collectRhombs` searches — 488 tiles at the start, 2 at the end. Every one of
+those γ is the same tiling as its reduced form; the mathematics was fine and
+the numbers were not.
+
+**Setting γ directly is not reduced**, so Σγ = 5 stays 5 and its raw indices
+read 6..9. Nothing downstream breaks, because everything normalizes by `lo`.
+
+Jake, 2026-12-11: *"Don't change it, just document that."* Noted, and the
+reason to leave it is concrete: calling `reduce()` from `settle()` would
+renumber the indices under anyone who had deliberately set a large Σγ, and the
+raw number is occasionally the thing being looked at.
 
 <!-- plantoc:back -->
 <sub>[&uarr; contents](#contents)</sub>
