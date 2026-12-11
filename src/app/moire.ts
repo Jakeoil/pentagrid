@@ -37,7 +37,7 @@ const grid = byId("moire-grid");
 /** The rows a side keeps. Everything else is behind the reticulum and settings. */
 const ROWS = [
     "View", "Pentagrid", "Penrose", "system", "face shade",
-    "edge style", "vertex style",
+    "edge style", "vertex",
     // The dressing folds. They were left out at first and so never showed:
     // they are one line each while shut and flow together onto one, so they
     // cost the panel a single row and are the quickest way to tell two

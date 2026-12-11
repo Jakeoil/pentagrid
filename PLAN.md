@@ -314,10 +314,11 @@ The hand-written one listed eight of nineteen sections for months.
 
 </details>
 
-<details><summary><a href="#22-pool-balls-reading-a-non-penrose-class-jake-2026-12-09--built">22. Pool balls: reading a non-Penrose class (Jake, 2026-12-09) — BUILT</a> &mdash; 2 sections</summary>
+<details><summary><a href="#22-pool-balls-reading-a-non-penrose-class-jake-2026-12-09--built">22. Pool balls: reading a non-Penrose class (Jake, 2026-12-09) — BUILT</a> &mdash; 3 sections</summary>
 
 - [22.1 `outlinePairs` — four colors, and the count is the class](#221-outlinepairs--four-colors-and-the-count-is-the-class)
 - [22.2 `veBalls` — a ball on every non-Penrose vertex](#222-veballs--a-ball-on-every-non-penrose-vertex)
+- [22.3 The vertex fold (Jake, 2026-12-11)](#223-the-vertex-fold-jake-2026-12-11)
 
 </details>
 
@@ -13525,9 +13526,38 @@ The letters were chosen for this, before there was anything to draw them on —
 `vertexenv.ts`: *"`ST` is written `*`: it is the only two-character code in the
 set, and a pool ball has room for one glyph."*
 
-**Where they live.** `pairs` sits in the outlines fold with the switches it
-modifies; `VE balls` in `misc` beside `off Penrose`, because it is an LI-class
-instrument rather than a rendering of the correspondence table's vertices.
+### 22.3 The vertex fold (Jake, 2026-12-11)
+
+> We need a vertex fold where vertex style is. First dropdown is none, dot
+> numbers, poolball, ve. second. Move the ve balls checkbox in misc to the
+> vertex fold.
+
+`VE balls` had gone into `misc` as an LI-class instrument, which is true of it
+and not the most useful thing about it. Two controls about the same object in
+two places is the thing worth fixing, so the `vertex style` row becomes a
+**`vertex` fold** carrying both: the mark dropdown first, `VE balls` second.
+
+The dropdown gains **`none`**. It is not the same as switching the layer off:
+the layer also builds `dualVertices`, which is the vertex hover's pick list,
+and the hover is a separate switch. So `none` skips the PAINTING and not the
+walk — measured, 0 fills and 0 texts with the layer still live — and picking
+it is the one choice that does not switch the layer on, since asking for no
+mark and turning the layer on would be opposite things.
+
+The two are independent by design: `VE balls` ignores the dropdown and needs
+no layer switch, so `none` + balls draws the non-Penrose census on a bare
+tiling. Which is the configuration the LI hunt actually wants, and the reason
+the ball is not simply a sixth value of the dropdown — the dropdown marks
+EVERY vertex one way, and the balls mark only the ones a Penrose patch cannot
+produce.
+
+Shut, the fold names what is not the default: `dot` is the default mark and
+says nothing, `none` is a choice and shows.
+
+**Where they live, as of 2026-12-11.** `pairs` in the outlines fold with the
+switches it modifies; the mark and `VE balls` together in the `vertex` fold.
+The row's key changed from `vertex style` to `vertex`, which `moire.ts` and
+the panel's section list both name.
 
 <!-- plantoc:back -->
 <sub>[&uarr; contents](#contents)</sub>

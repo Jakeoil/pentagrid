@@ -59,7 +59,7 @@ const ENUMS: Record<string, readonly string[]> = {
     "tileStyle.friendPalette": ["reitebuch", "christmas", "patriotic"],
     "tileStyle.cutColor": ["green", "indigo", "blue", "mint", "yellow"],
     "tileStyle.arrowStyle": ["plain", "colored", "dots"],
-    "tileStyle.vertexMark": ["dot", "numbers", "pool", "ve"],
+    "tileStyle.vertexMark": ["none", "dot", "numbers", "pool", "ve"],
     "growth.edgeStyle": ["none", "normal", "bold"],
     "growth.paths": ["high", "low", "both"],
     "growth.indexStyle": ["none", "numbers", "pool"],

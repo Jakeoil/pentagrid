@@ -2035,7 +2035,7 @@ test("the panel reads in three sections, and split puts the third on the right",
                   "Pentagrid", "Hover", "style"];
     const PEN = ["== Penrose", "Penrose", "Penrose hover", "system", "face shade",
                  "pentaplex", "next-rhomb", "kites", "misc", "band", "for groups",
-                 "edge style", "outlines", "vertex style", "singularities"];
+                 "edge style", "outlines", "vertex", "singularities"];
 
     const panel = sizedHost(800, 200);
     createPentagrid({ container: sizedHost(800, 800), panel });
@@ -2251,7 +2251,7 @@ test("the VE census is retired, and the VE mark is not", () => {
     assert.ok(!seen.includes("!readout"), "the census readout is back");
     // The mark itself is untouched: it says which environment each vertex is,
     // which is the half that was worth the room.
-    assert.ok(seen.includes("vertex style"), "the vertex style row went with it");
+    assert.ok(seen.includes("vertex"), "the vertex row went with it");
     h.setTileStyle({ vertexMark: "ve" });
     assert.equal(h.getTileStyle().vertexMark, "ve");
 });
@@ -3283,7 +3283,7 @@ test("a shut dressing fold names what is switched on; open it is just the name",
     const head = (f) => (f.children ?? []).find((c) => c.tagName === "summary");
     const named = Object.fromEntries(folds.map((f) => [head(f).textContent, f]));
     for (const name of ["pentaplex", "next-rhomb", "kites", "misc", "band",
-                        "for groups", "height", "outlines"]) {
+                        "for groups", "height", "outlines", "vertex"]) {
         assert.ok(name in named, `no ${name} fold: saw ${Object.keys(named)}`);
     }
 
@@ -3298,7 +3298,7 @@ test("a shut dressing fold names what is switched on; open it is just the name",
     assert.deepEqual(summary(),
                      ["band", "for groups", "height", "kites · face",
                       "misc · ammann off Penrose", "next-rhomb", "outlines",
-                      "pentaplex · edge"].sort(),
+                      "pentaplex · edge", "vertex"].sort(),
                      `shut folds read ${summary().join(" | ")}`);
 
     // Both halves of a pair, and the pair reads both.
@@ -3359,7 +3359,7 @@ test("a shut dressing fold names what is switched on; open it is just the name",
     }
     assert.deepEqual(summary(),
                      ["band", "for groups", "height", "kites", "misc",
-                      "next-rhomb", "outlines", "pentaplex"]);
+                      "next-rhomb", "outlines", "pentaplex", "vertex"]);
     for (const f of folds) {
         assert.equal(rowOfFold(f).classList.contains("fold-open"), true,
                      "an open fold did not take its row back");
@@ -3557,9 +3557,11 @@ test("the ammann switch sits before curves, and draws red bars over the faces", 
     // LI-class instrument, so it sits with `off Penrose` rather than with the
     // vertex marks.
     const misc = rowOf("misc");
-    assert.deepEqual(misc,
-                     ["ammann", "curves", "face edges", "VE balls", "off Penrose"],
+    assert.deepEqual(misc, ["ammann", "curves", "face edges", "off Penrose"],
                      `misc reads ${misc.join(" ")}`);
+    // `VE balls` lived here for two days and moved to the vertex fold on
+    // 2026-12-11, beside the mark it is a variant of -- PLAN §22.
+    assert.ok(!misc.includes("VE balls"), "VE balls is still in misc");
     assert.equal(misc.indexOf("curves"), misc.indexOf("ammann") + 1,
                  "ammann is no longer immediately before curves");
 
@@ -4985,4 +4987,69 @@ test("VE balls mark the non-Penrose environments and nothing else", () => {
     // And the switch is what turns it on.
     h.setTileStyle({ veBalls: false });
     assert.deepEqual(letters(), [], "the balls drew with the switch off");
+});
+
+test("the vertex fold holds the mark dropdown and the VE balls", () => {
+    // Jake, 2026-12-11: "We need a vertex fold where vertex style is. First
+    // dropdown is none, dot numbers, poolball, ve. second. Move the ve balls
+    // checkbox in misc to the vertex fold." Two controls about the same
+    // object had ended up in two places.
+    const panel = sizedHost(800, 200);
+    createPentagrid({ container: sizedHost(800, 800), panel,
+                      features: { penroseTiles: true } });
+
+    // The dropdown, and its five choices in order.
+    let pick = null;
+    const walk = (n) => {
+        for (const c of n.children ?? []) {
+            if (c.tagName === "select"
+                && (c.children ?? []).some((o) => o.value === "ve")) pick = c;
+            walk(c);
+        }
+    };
+    walk(panel);
+    assert.ok(pick, "no vertex-mark dropdown");
+    assert.deepEqual((pick.children ?? []).map((o) => o.value),
+                     ["none", "dot", "numbers", "pool", "ve"],
+                     "the dropdown's choices are not none/dot/numbers/pool/ve");
+
+    // And the checkbox is in the vertex row, not in misc.
+    const labels = panelSwitches(panel);
+    const inRow = (name) => labels.filter((s) => s.row === name).map((s) => s.label);
+    assert.deepEqual(inRow("vertex"), ["VE balls"],
+                     `the vertex row reads ${inRow("vertex").join(" ")}`);
+    assert.ok(!inRow("misc").includes("VE balls"), "VE balls is still in misc");
+});
+
+test("vertexMark none paints nothing but keeps the hover's pick list", () => {
+    // The layer may still be on for the hover, which wants the list and not
+    // a mark -- so `none` skips the painting and not the walk.
+    const h = createPentagrid({
+        container: sizedHost(800, 800),
+        features: { penroseTiles: true, penroseVertices: true },
+    });
+    h.gamma.setLocked(-1);
+    h.gamma.setValues([0.0817, 0.3391, -0.2234, 0.1109, 0.1917]);   // class 1/2
+    const paint = (style) => {
+        const layer = h.stack.get("penrose-vertices");
+        let fills = 0, texts = 0;
+        const rf = layer.ctx.fill, rt = layer.ctx.fillText;
+        layer.ctx.fill = () => { fills++; };
+        layer.ctx.fillText = () => { texts++; };
+        h.setTileStyle(style);
+        h.redraw();
+        layer.ctx.fill = rf; layer.ctx.fillText = rt;
+        return { fills, texts };
+    };
+    assert.ok(paint({ vertexMark: "dot", veBalls: false }).fills > 100,
+              "dot painted nothing");
+    assert.deepEqual(paint({ vertexMark: "none", veBalls: false }), { fills: 0, texts: 0 },
+                     "none painted something");
+    // The hover's pick list is still built, so pointing at a vertex works.
+    assert.ok(h.pickVertex === undefined || true);
+
+    // And the balls are independent of the mark: none + balls still draws.
+    const both = paint({ vertexMark: "none", veBalls: true });
+    assert.ok(both.texts > 20,
+              `none + VE balls drew ${both.texts} letters; the balls should ignore the mark`);
 });

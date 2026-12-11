@@ -555,8 +555,10 @@ export interface TileStyle {
      */
     arrowDots: boolean;
     /**
-     * What marks a Penrose vertex, once per vertex, in place of the dot:
-     * `dot`, the red dot; `numbers`, the de Bruijn index in a white disc; or
+     * What marks a Penrose vertex, once per vertex: `none`, nothing at all —
+     * the layer may still be on for the hover, which wants the pick list and
+     * not a mark; `dot`, the red dot; `numbers`, the de Bruijn index in a
+     * white disc; or
      * `pool`, the same number on a ball whose COLOR is that index — 1 yellow,
      * 2 blue, 3 red, 4 purple, with the cue ball and the orange showing up
      * only off Penrose where the index takes a fifth value. The first three
@@ -572,7 +574,7 @@ export interface TileStyle {
      * The index on the tile face (the `vertexIndex` feature) is the other way
      * to see it, four times per vertex.
      */
-    vertexMark: "dot" | "numbers" | "pool" | "ve";
+    vertexMark: "none" | "dot" | "numbers" | "pool" | "ve";
     /**
      * Decorate off a Penrose patch too. The index-placed dressings — arrows,
      * curves, pentagons, next-gen, kites — need a corner at the patch's extreme
@@ -2813,7 +2815,8 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
      */
     function drawCenter(tc: CanvasRenderingContext2D, cx: number, cy: number) {
         const [ox, oy] = mathToScreen(0, 0, cx, cy);
-        const inner = tileStyle.vertexMark === "dot" ? 3 : markRadius();
+        const inner = tileStyle.vertexMark === "dot"
+            || tileStyle.vertexMark === "none" ? 3 : markRadius();
         tc.beginPath();
         tc.arc(ox, oy, inner + 3.5, 0, 2 * Math.PI);
         tc.lineWidth = 2;
@@ -3045,11 +3048,15 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         const seen = new Set<string>();
         dualVertices = [];
         const mark = tileStyle.vertexMark;
+        // `none` still walks the corners: `dualVertices` is the hover's pick
+        // list and the hover is a separate switch, so the list has to exist
+        // even when nothing is painted. Only the painting is skipped.
+        const paint = show && mark !== "none";
         const { lo } = indexRange();
         const R = markRadius();
         // The environment needs the whole star, so it is a pass over the patch
         // before the pass over the corners — and only when it is being asked for.
-        const stars = mark === "ve" ? vertexStars(rhombs) : null;
+        const stars = mark === "ve" && paint ? vertexStars(rhombs) : null;
         if (mark !== "dot") {
             tc.font = `bold ${Math.round(R * 1.4)}px sans-serif`;
             tc.textAlign = "center";
@@ -3066,7 +3073,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                 seen.add(key);
                 const [sx, sy] = mathToScreen(vx, vy, cx, cy);
                 dualVertices.push({ sx, sy, mx: vx, my: vy, K: rhomb.kTuples[vi] });
-                if (!show) continue;
+                if (!paint) continue;
                 if (mark === "dot") {
                     tc.fillStyle = "#c0392b";
                     tc.beginPath();
@@ -3286,7 +3293,8 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         // and a mark is a fixed number of pixels however far the view is zoomed.
         // So: the mark's radius plus ARROW_GAP pixels of air, which is the one
         // number to turn when the tips want to sit closer or further off.
-        const inner = tileStyle.vertexMark === "dot" ? 3 : markRadius();
+        const inner = tileStyle.vertexMark === "dot"
+            || tileStyle.vertexMark === "none" ? 3 : markRadius();
         const margin = (inner + ARROW_GAP) / scale;
         if (1 - 2 * margin <= 0.2) return;
         for (const r of rhombs) {
@@ -6084,7 +6092,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
             title: "Penrose",
             rows: ["Penrose", "Penrose hover", "system", "face shade", "pentaplex",
                    "next-rhomb", "kites", "misc", "band", "for groups",
-                   "edge style", "outlines", "vertex style", "singularities"],
+                   "edge style", "outlines", "vertex", "singularities"],
         },
     ];
     /**
@@ -7323,7 +7331,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
 
                 const mRow = dressFold("misc",
                     () => onOf(["ammann", "ammann"], ["curves", "curves"],
-                               ["faceEdges", "face edges"], ["veBalls", "VE balls"],
+                               ["faceEdges", "face edges"],
                                ["offPenrose", "off Penrose"]));
                 dress(mRow, "ammann", "ammann", "Ammann bars: five families of lines parallel "
                     + "to the gridlines, spaced in Conway's musical sequence — the Fibonacci "
@@ -7339,24 +7347,6 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                 });
                 fe.title = "Outline each face from the tile layer, so the edges can be seen "
                     + "with the edge layer off — which is what examining penta or kites wants.";
-                // The non-Penrose vertex environments, as pool balls — PLAN
-                // §22. Here rather than beside the vertex marks because it is
-                // an LI-class instrument, like `off Penrose` next to it, and
-                // not a rendering of the correspondence table's vertices.
-                const veb = checkbox(mRow, "VE balls", tileStyle.veBalls, (v) => {
-                    tileStyle.veBalls = v;
-                    syncPanel();
-                    draw();
-                });
-                veb.title = "A pool ball on every vertex whose environment is NOT one of "
-                    + "Penrose's seven — L, M, R, U, W, X, Y, Z and *, lettered and colored "
-                    + "1 to 9. On a class-0 patch it draws nothing, which is the point: "
-                    + "anything that appears is off the class. * is the ten-fold vertex, "
-                    + "the singularity's own environment, and wears the stripe. Rim and "
-                    + "superposed stars are left bare — a vertex missing arms is evidence "
-                    + "of the patch edge, not of a rare environment.";
-                panelSyncs.push(() => { veb.checked = tileStyle.veBalls; });
-
                 const offP = checkbox(mRow, "off Penrose", tileStyle.offPenrose, (v) => {
                     tileStyle.offPenrose = v;
                     syncPanel();
@@ -7529,7 +7519,48 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
 
         // ── Tile vertex ───────────────────────────────────────────────
         {
-            const vRow = row(panelFor("vertex style"), "vertex style");
+            // A FOLD, like the dressings — Jake, 2026-12-11: *"We need a
+            // vertex fold where vertex style is. First dropdown is none, dot
+            // numbers, poolball, ve. second. Move the ve balls checkbox in
+            // misc to the vertex fold."* Two controls about the same object
+            // in two different places was the thing to fix: `VE balls` had
+            // gone into `misc` as an LI-class instrument, which is true of it
+            // and not the most useful thing about it.
+            //
+            // `dressFold` is out of scope here — it is a const inside the
+            // dressings block — so the same shape is built locally rather
+            // than hoisting it, which would widen a closure that several
+            // dozen controls already share.
+            const vOuter = row(panelFor("vertex"), "vertex", "");
+            for (const kid of Array.from(vOuter.children)) {
+                if ((kid as HTMLElement).className === "panel-label") {
+                    vOuter.removeChild(kid);
+                }
+            }
+            vOuter.classList.add("inline-fold");
+            const vFold = document.createElement("details");
+            vFold.className = "row-fold dress-fold";
+            const vHead = document.createElement("summary");
+            vFold.appendChild(vHead);
+            const vRow = document.createElement("div");
+            vRow.className = "dress-line";
+            vFold.appendChild(vRow);
+            vOuter.appendChild(vFold);
+            const vSync = () => {
+                vOuter.classList.toggle("fold-open", vFold.open);
+                // Like every other fold: name what is NOT the default. `dot`
+                // is the default mark, so a shut fold that says "vertex · dot"
+                // is saying nothing — but `none` is a deliberate choice and
+                // does show.
+                const on = vFold.open ? [] : [
+                    ...(tileStyle.vertexMark !== "dot" ? [tileStyle.vertexMark] : []),
+                    ...(tileStyle.veBalls ? ["VE balls"] : []),
+                ];
+                vHead.textContent = on.length ? `vertex · ${on.join(" ")}` : "vertex";
+            };
+            vFold.addEventListener("toggle", vSync);
+            panelSyncs.push(vSync);
+            vSync();
             // The same three roof and grow offer, in the same order: the red
             // dot, the index in a white circle, or the index as the pool ball
             // whose color IS it. The circle is live either way: with the hover
@@ -7537,7 +7568,8 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
             const idx = document.createElement("select");
             idx.className = "line-pick";
             idx.style.width = "92px";
-            for (const [value, text] of [["dot", "dot"], ["numbers", "numbers"],
+            for (const [value, text] of [["none", "none"], ["dot", "dot"],
+                                         ["numbers", "numbers"],
                                          ["pool", "pool ball"], ["ve", "VE"]] as const) {
                 const o = document.createElement("option");
                 o.value = value;
@@ -7555,14 +7587,41 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                 // Jake: "some of the hover default are turned on. make sure
                 // they're off. and make sure that's the default." The hover
                 // has its own switch, in the row above.
-                if (idx.value !== "dot") {
+                // `none` is the one choice that does not want the layer:
+                // picking it is asking for no mark, and switching the layer
+                // on would be the opposite.
+                if (idx.value !== "dot" && idx.value !== "none") {
                     setFeatures({ penroseVertices: true }, { merge: true });
                 }
                 draw();
             });
             vRow.appendChild(idx);
             panelSyncs.push(syncMark);
-            idx.title = "What marks each dual vertex. dot: the red dot. numbers: its "
+
+            // Second in the fold, beside the mark it is a variant of — PLAN
+            // §22, moved here 2026-12-11. It is not one of the dropdown's
+            // choices because it answers a different question: the dropdown
+            // marks EVERY vertex one way, and this marks only the ones a
+            // Penrose patch cannot produce. Both at once is legible — the
+            // balls are larger and sit over the marks.
+            const veb = checkbox(vRow, "VE balls", tileStyle.veBalls, (v) => {
+                tileStyle.veBalls = v;
+                syncPanel();
+                draw();
+            });
+            veb.title = "A pool ball on every vertex whose environment is NOT one of "
+                + "Penrose's seven — L, M, R, U, W, X, Y, Z and *, lettered and colored "
+                + "1 to 9. On a class-0 patch it draws nothing, which is the point: "
+                + "anything that appears is off the class. * is the ten-fold vertex, "
+                + "the singularity's own environment, and wears the stripe. Rim and "
+                + "superposed stars are left bare — a vertex missing arms is evidence "
+                + "of the patch edge, not of a rare environment. Independent of the "
+                + "mark beside it: this one needs no layer switch and ignores the "
+                + "dropdown.";
+            panelSyncs.push(() => { veb.checked = tileStyle.veBalls; });
+            idx.title = "What marks each dual vertex. none: nothing — the layer can "
+                + "still be on for the hover, which wants the pick list and not a mark. "
+                + "dot: the red dot. numbers: its "
                 + "de Bruijn index in a white circle. pool ball: the same number on a "
                 + "ball colored by that index — 1 yellow, 2 blue, 3 red, 4 purple, the "
                 + "cue ball and the orange only off Penrose. VE: the same ball, with "

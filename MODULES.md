@@ -459,7 +459,7 @@ The Penrose side's dressings: colors, the decorations, the shading.
 | `data-bold-edges` | present / `false` | `false` |
 | `data-arrow-style` | `plain` · `colored` · `dots` | `plain` |
 | `data-arrow-dots` | present / `false` | `false` |
-| `data-vertex-mark` | `dot` · `numbers` · `pool` · `ve` | `dot` |
+| `data-vertex-mark` | `none` · `dot` · `numbers` · `pool` · `ve` | `dot` |
 | `data-off-penrose` | present / `false` | `false` |
 | `data-outline1` | present / `false` | `false` |
 | `data-outline2` | present / `false` | `false` |
