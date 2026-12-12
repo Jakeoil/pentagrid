@@ -928,6 +928,40 @@ export interface PentagridParts {
     withView: (v: ViewState, fn: () => void) => void;
     gridView: () => ViewState;
     redraw: () => void;
+    /**
+     * The singularities in view, each with the rhombs piled on it — PLAN
+     * §20.16c.
+     *
+     * For a host that draws its own tiles. Everything a 2k-gon needs is
+     * already worked out here and nowhere else can get it right:
+     *
+     * - the crossings are the SCAN's, clustered at the coincidence tolerance
+     *   and taken as cluster means. A snapped γ leaves a crossing's rhombs up
+     *   to 1.7e-5 apart, so any key-by-value scheme splits them (§20.6).
+     * - the resolution carries the probe that clears the residual — 100×
+     *   the snap tolerance, where the default 1e-4 is 29° of angular error
+     *   against a 5e-5 residual (§20.13).
+     * - `key` is canonical: every member of one pile answers to the same
+     *   string, which is what a caller keying maps by crossing needs and
+     *   what it cannot build from a rhomb's own coordinates.
+     *
+     * `view/growth.ts` had its own derivation of all three and got all three
+     * wrong, which is §20.12's lesson a second time: derive it once, where
+     * the tolerance lives.
+     */
+    stackSites: () => StackSite[];
+}
+
+/** One singularity, with what is piled on it — see `PentagridParts`. */
+export interface StackSite {
+    /** The crossing, as the scan reports it: a cluster mean in grid space. */
+    c: Concurrency;
+    /** Its 2k-gon, resolved with the probe this γ needs. Null if unresolvable. */
+    res: Resolution | null;
+    /** One string for the whole pile, so every member agrees. */
+    key: string;
+    /** The rhombs superposed there. */
+    members: Rhomb[];
 }
 
 export interface View { scale: number; x: number; y: number; }
@@ -1242,6 +1276,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
             concurrencies = [];
             resolutionCache = null;
             stackedCache = null;
+            stackSiteCache = null;
             scanKey = "";
             return;
         }
@@ -1268,6 +1303,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         concurrencies = found.concurrencies;
         resolutionCache = null;
         stackedCache = null;
+        stackSiteCache = null;
         scanKey = key;
     }
 
@@ -1946,6 +1982,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         if (rhombCache && key === rhombCacheKey) return rhombCache;
         rhombCache = collectRhombs(vis);
         stackedCache = null;
+        stackSiteCache = null;
         indexRangeCache = null;
         groupCache = null;
         p1Cache = null;
@@ -2424,6 +2461,64 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
 
     const isStacked = (r: Rhomb) =>
         stackedCrossings().has(`${r.x0.toFixed(6)},${r.y0.toFixed(6)}`);
+
+    /**
+     * The singularities in view with their piles — PLAN §20.16c.
+     *
+     * The same bucket walk `stackedCrossings` does, keeping WHICH concurrency
+     * each rhomb landed on rather than a yes/no. A host drawing its own tiles
+     * needs that: it has to say which pile a rhomb is in, and a rhomb's own
+     * coordinates cannot tell it — that is the whole of the bug this fixes.
+     *
+     * The key is the first member's own `toFixed(6)` string, so the format is
+     * the one growth's maps already use and only the AGREEMENT changes. Cached
+     * with the resolutions, which clear whenever the scan reruns.
+     */
+    let stackSiteCache: StackSite[] | null = null;
+    function stackSites(): StackSite[] {
+        if (stackSiteCache) return stackSiteCache;
+        const tol = coincidenceTol();
+        currentResolutions();                      // also fills `resolutionAt`
+        const out: StackSite[] = [];
+        if (concurrencies.length === 0) { stackSiteCache = out; return out; }
+        const cell = (v: number) => Math.round(v / tol);
+        const index = new Map<string, number[]>();
+        concurrencies.forEach((c, i) => {
+            const k = `${cell(c.x)},${cell(c.y)}`;
+            const at = index.get(k);
+            if (at) at.push(i); else index.set(k, [i]);
+        });
+        const members: Rhomb[][] = concurrencies.map(() => []);
+        for (const r of currentRhombs()) {
+            const cx = cell(r.x0), cy = cell(r.y0);
+            let best = -1, bestD = Infinity;
+            for (let dx = -1; dx <= 1; dx++) {
+                for (let dy = -1; dy <= 1; dy++) {
+                    for (const i of index.get(`${cx + dx},${cy + dy}`) ?? []) {
+                        const d = Math.hypot(concurrencies[i].x - r.x0,
+                                             concurrencies[i].y - r.y0);
+                        // NEAREST, not first: two concurrencies can be within
+                        // a tolerance of each other near the rect's edge, and
+                        // a rhomb belongs to one pile.
+                        if (d <= tol && d < bestD) { best = i; bestD = d; }
+                    }
+                }
+            }
+            if (best >= 0) members[best].push(r);
+        }
+        concurrencies.forEach((c, i) => {
+            const mine = members[i];
+            if (!mine.length) return;
+            out.push({
+                c,
+                res: resolutionAt?.get(concKey(c.x, c.y)) ?? null,
+                key: `${mine[0].x0.toFixed(6)},${mine[0].y0.toFixed(6)}`,
+                members: mine,
+            });
+        });
+        stackSiteCache = out;
+        return out;
+    }
 
     /**
      * The 2k-gons for the concurrencies in view.
@@ -8872,6 +8967,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         stack, model, currentRhombs, withView, gridView,
         getView: () => ({ scale, x: viewX, y: viewY }),
         redraw: () => draw(),
+        stackSites: () => { scanSmallRegions(); return stackSites(); },
     });
 
     /**

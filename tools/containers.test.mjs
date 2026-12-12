@@ -5111,6 +5111,49 @@ test("VE balls mark the non-Penrose environments and nothing else", () => {
     assert.deepEqual(letters(), [], "the balls drew with the switch off");
 });
 
+test("the roof draws its 2k-gons at a SNAPPED singularity, not only at Gamma = 0", () => {
+    // PLAN §20.16c. Jake, 2026-12-12: "I don't see the green hexes, and only
+    // on the 0,0,0,0,0 sum 000 page."
+    //
+    // growth.ts grouped the superposed rhombs by their own
+    // `${x0.toFixed(6)},${y0.toFixed(6)}` -- a grid, not a neighborhood. The
+    // snap's root is in Q(phi) and not representable over den = 30000, so a
+    // snapped crossing's three rhombs sit up to 1.7e-5 apart: seventeen of
+    // those cells. They landed in three groups, `group.length < 2` threw all
+    // three out, and the roof drew NO 2k-gon. At Gamma = 0 the crossing is
+    // exactly (0, 0), every key agrees, and they appear -- which is the whole
+    // of what Jake saw.
+    //
+    // It reads the pentagrid's own piles now: one clustering, at the
+    // tolerance that owns it. Measured before: 0 drawn against 10 scanned.
+    const v = createGrowthView({ container: host() });
+    v.set({ showResolutions: true });
+    const layer = v.pentagrid.stack.get("resolutions");
+    const drawn = () => {
+        let n = 0;
+        const real = layer.ctx.fill;
+        layer.ctx.fill = () => { n++; };
+        v.redraw();
+        layer.ctx.fill = real;
+        return n;
+    };
+    const g = v.pentagrid.gamma;
+    g.setLocked(4);
+    g.setValues([0.11, 0.23, 0.31, 0.17, -0.82]);
+    g.setSnapping(true);
+    const t = g.snapAlong(g.values(), [0, 1, 0, 0, 0]);
+    assert.ok(typeof t === "number", "no target to snap to");
+    g.setValue(1, g.values()[1] + t);
+    v.redraw();
+
+    const scanned = g.concurrencies();
+    assert.ok(scanned > 0, "the snap landed on nothing");
+    // One 2k-gon per concurrency: the two derivations are now one, so the
+    // counts cannot drift. This is what read 0 against 10.
+    assert.equal(drawn(), scanned,
+                 `${drawn()} 2k-gons drawn for ${scanned} concurrencies scanned`);
+});
+
 test("the roof reports its concurrencies, so the sum readout can go red", () => {
     // PLAN §20.16b. Jake, 2026-12-12: "It looks like it's seeking, but I
     // don't see the red text indicator."

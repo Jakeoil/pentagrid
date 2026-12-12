@@ -12,7 +12,7 @@
 
 import { createPentagrid } from "./pentagrid.js";
 import type { SvgExportOptions, SvgFile } from "../svg/export.js";
-import type { PentagridHandle } from "./pentagrid.js";
+import type { PentagridHandle, StackSite } from "./pentagrid.js";
 import { RISE, vertexIndex } from "../geometry/roof.js";
 import { tileCorner, outlineCorner } from "../geometry/growth.js";
 // The world-to-screen mapping moved out with the growth law it belongs to;
@@ -20,7 +20,9 @@ import { tileCorner, outlineCorner } from "../geometry/growth.js";
 export { projectToScreen } from "../geometry/growth.js";
 import { drawIndexMark } from "./pool.js";
 import { singularWash } from "./singular.js";
-import { resolveConcurrency, angleCode } from "../geometry/resolve.js";
+// resolveConcurrency is NOT imported: the pentagrid resolves, with the
+// probe this γ needs — PLAN §20.16c.
+import { angleCode } from "../geometry/resolve.js";
 import type { Resolution } from "../geometry/resolve.js";
 import { zonohedronOf, zonogonAnchor, popcount } from "../geometry/zonohedron.js";
 import { cascade, faceSeats } from "../geometry/cascade.js";
@@ -404,8 +406,8 @@ export function createGrowthView(config: GrowthConfig): GrowthHandle {
      * difficult to get back without scrolling to the next reading." Its
      * crossing and its two families name it, and both survive a rebuild.
      */
-    const seatKeyOf = (r: Rhomb) =>
-        `${r.x0.toFixed(6)},${r.y0.toFixed(6)}|${r.j},${r.k}`;
+    const seatKeyOf = (r: Rhomb, keyOf: (x: Rhomb) => string = pointKey) =>
+        `${keyOf(r)}|${r.j},${r.k}`;
 
     // The law itself is `geometry/growth.ts`; what belongs to the view is the
     // state it reads and the seat it looks up.
@@ -456,8 +458,8 @@ export function createGrowthView(config: GrowthConfig): GrowthHandle {
         // tiles are collected without necessarily changing how many, and a
         // stale seat map is a tiling drawn in the wrong place. Jake:
         // "refreshing is iffy when I move through viewport."
-        const stackKeys = stacksOf(rhombs)
-            .map((c) => `${c.x.toFixed(6)},${c.y.toFixed(6)}`).sort().join(";");
+        const { sites, keyOf } = stackSites();
+        const stackKeys = sites.map((s) => s.key).sort().join(";");
         const key = `${pg.gamma.map((g) => g.toFixed(9)).join(",")}`
             + `|${state.axis},${state.direction},${state.paths}|${stackKeys}`;
         if (seatCache && key === seatKey) return seatCache;
@@ -465,23 +467,23 @@ export function createGrowthView(config: GrowthConfig): GrowthHandle {
         const out = new Map<string, Seat>();
         const byPoint = new Map<string, Rhomb[]>();
         for (const r of rhombs) {
-            const k = `${r.x0.toFixed(6)},${r.y0.toFixed(6)}`;
+            const k = keyOf(r);
             const at = byPoint.get(k);
             if (at) at.push(r); else byPoint.set(k, [r]);
         }
-        for (const c of stacksOf(rhombs)) {
-            const at = `${c.x.toFixed(6)},${c.y.toFixed(6)}`;
+        for (const s of sites) {
+            const at = s.key;
             const seat = plan.get(at);
             const group = byPoint.get(at);
             if (!seat || !group) continue;
-            const res = resolveConcurrency(pg, c);
+            const res = s.res;
             if (!res) continue;
             const where = faceSeats(pg, {
                 families: res.families, outline: res.outline, outlineK: res.outlineK,
             }, seat.pool[seat.slot], seat.partial);
             for (const r of group) {
                 const p = where.get(r.j < r.k ? `${r.j},${r.k}` : `${r.k},${r.j}`);
-                if (p) out.set(seatKeyOf(r), p);
+                if (p) out.set(seatKeyOf(r, keyOf), p);
             }
         }
         seatCache = out;
@@ -494,26 +496,25 @@ export function createGrowthView(config: GrowthConfig): GrowthHandle {
     ): Map<string, PlanEntry> {
         const held = penroseCondition(
             pg.gamma.reduce((t, g) => t + g, 0), pg.directions.length) === true;
-        const stackKeys = stacksOf(rhombs)
-            .map((c) => `${c.x.toFixed(6)},${c.y.toFixed(6)}`).sort().join(";");
+        const { sites: piles, keyOf } = stackSites();
+        const stackKeys = piles.map((s) => s.key).sort().join(";");
         const key = `${pg.gamma.map((g) => g.toFixed(9)).join(",")}`
             + `|${state.axis},${state.direction},${state.paths}|${held}|${stackKeys}`;
         if (planCache && key === planKey) return planCache;
         const sites: CascadeSite[] = [];
         const at: string[] = [];
-        for (const c of stacksOf(rhombs)) {
-            const res = resolveConcurrency(pg, c);
+        for (const s of piles) {
+            const res = s.res;
             if (!res) continue;
             sites.push({ families: res.families, outline: res.outline, outlineK: res.outlineK });
-            at.push(`${c.x.toFixed(6)},${c.y.toFixed(6)}`);
+            at.push(s.key);
         }
         // The ordinary tiles, as the boundary condition every reading has to
         // meet. A stacked rhomb has no fixed place and is not one of them.
-        const stuck = new Set<string>();
-        for (const c of stacksOf(rhombs)) stuck.add(`${c.x.toFixed(6)},${c.y.toFixed(6)}`);
+        const stuck = new Set<string>(piles.map((s) => s.key));
         const fixed = [];
         for (const r of rhombs) {
-            if (stuck.has(`${r.x0.toFixed(6)},${r.y0.toFixed(6)}`)) continue;
+            if (stuck.has(keyOf(r))) continue;
             const v0 = r.vertices[0], vj = pg.directions[r.j], vk = pg.directions[r.k];
             fixed.push({
                 j: r.j, k: r.k,
@@ -542,23 +543,43 @@ export function createGrowthView(config: GrowthConfig): GrowthHandle {
         return out;
     }
 
-    function stacksOf(rhombs: readonly Rhomb[]): Concurrency[] {
-        const byPoint = new Map<string, Rhomb[]>();
-        for (const r of rhombs) {
-            const key = `${r.x0.toFixed(6)},${r.y0.toFixed(6)}`;
-            const at = byPoint.get(key);
-            if (at) at.push(r); else byPoint.set(key, [r]);
+    /**
+     * The piles in view, and ONE key per pile — PLAN §20.16c.
+     *
+     * This replaced a local derivation that grouped the rhombs by
+     * `` `${r.x0.toFixed(6)},${r.y0.toFixed(6)}` ``, which is a grid and not a
+     * neighborhood. The snap's root lies in Q(φ) and is not representable over
+     * `den = 30000`, so a snapped crossing's three rhombs sit up to 1.7e-5
+     * apart — seventeen of those cells. They landed in three groups, the
+     * `group.length < 2` test threw all three out, and the roof drew no 2k-gon
+     * at all. Jake, 2026-12-12: *"I don't see the green hexes, and only on the
+     * 0,0,0,0,0 sum 000 page"* — at Γ = 0 the crossing is exactly (0, 0),
+     * every key agrees, and they appear.
+     *
+     * It is §20.6 for the third time, and §20.12's cure applies: **read the
+     * scan's list instead of deriving a second one.** The pentagrid clusters
+     * at its own coincidence tolerance, takes the cluster mean, and resolves
+     * with the probe the residual needs (§20.13) — three things this file had
+     * its own version of and got wrong.
+     *
+     * `keyOf` is what a local derivation cannot provide: every member of one
+     * pile answers to the SAME string, so the maps keyed by crossing — the
+     * seats, the reading plan, the ribbons' nodes — match. A rhomb on no pile
+     * keeps its own string, as before.
+     */
+    let siteSource: (() => StackSite[]) | null = null;
+
+    /** A rhomb's own crossing as a string. An address, not an identity. */
+    const pointKey = (r: Rhomb) => `${r.x0.toFixed(6)},${r.y0.toFixed(6)}`;
+
+    function stackSites(): { sites: StackSite[]; keyOf: (r: Rhomb) => string } {
+        const sites = siteSource?.() ?? [];
+        if (!sites.length) return { sites, keyOf: pointKey };
+        const canon = new Map<string, string>();
+        for (const s of sites) {
+            for (const m of s.members) canon.set(pointKey(m), s.key);
         }
-        const out: Concurrency[] = [];
-        for (const group of byPoint.values()) {
-            if (group.length < 2) continue;
-            const fams = new Set<number>();
-            for (const r of group) { fams.add(r.j); fams.add(r.k); }
-            if (fams.size < 3) continue;
-            const families = [...fams].sort((a, b) => a - b);
-            out.push({ x: group[0].x0, y: group[0].y0, lines: families.length, families });
-        }
-        return out;
+        return { sites, keyOf: (r) => canon.get(pointKey(r)) ?? pointKey(r) };
     }
 
     /** A point of the plane in a tile's own (a, b) frame. */
@@ -570,11 +591,11 @@ export function createGrowthView(config: GrowthConfig): GrowthHandle {
     }
 
     /** Which crossings carry a stack of superposed tiles. */
-    function stackKeysOf(rhombs: readonly Rhomb[]): Set<string> {
-        return new Set(stacksOf(rhombs).map((c) => `${c.x.toFixed(6)},${c.y.toFixed(6)}`));
+    function stackKeysOf(_rhombs?: readonly Rhomb[]): Set<string> {
+        return new Set(stackSites().sites.map((s) => s.key));
     }
     const isOnStack = (keys: Set<string>, r: Rhomb) =>
-        keys.has(`${r.x0.toFixed(6)},${r.y0.toFixed(6)}`);
+        keys.has(stackSites().keyOf(r));
 
     /**
      * The patch's index range, with the stacks left out.
@@ -802,18 +823,19 @@ export function createGrowthView(config: GrowthConfig): GrowthHandle {
     /** Ribbons as nodes: tiles, with each stack collapsed to one node. */
     function ribbonsOf(pg: Pentagrid, rhombs: readonly Rhomb[], dirs: readonly Vec2[]) {
         const out: { fam: number; px: number; py: number; nodes: RibbonNode[] }[] = [];
-        // Every concurrency in the patch, keyed by its crossing, resolved once.
+        // Every concurrency in the patch, keyed by its crossing, resolved once
+        // — by the pentagrid, which owns the tolerance and the probe.
+        const { sites, keyOf } = stackSites();
         const resolved = new Map<string, { c: Concurrency; res: Resolution }>();
-        for (const c of stacksOf(rhombs)) {
-            const res = resolveConcurrency(pg, c);
-            if (res) resolved.set(`${c.x.toFixed(6)},${c.y.toFixed(6)}`, { c, res });
+        for (const s of sites) {
+            if (s.res) resolved.set(s.key, { c: s.c, res: s.res });
         }
         for (let fam = 0; fam < dirs.length; fam++) {
             // One node per stack per family, carrying that family's tiles there.
             const stacks = new Map<string, StackNode>();
             for (const r of rhombs) {
                 if (r.j !== fam && r.k !== fam) continue;
-                const key = `${r.x0.toFixed(6)},${r.y0.toFixed(6)}`;
+                const key = keyOf(r);
                 const rs = resolved.get(key);
                 if (!rs) continue;
                 const st = stacks.get(key) ?? { kind: "stack" as const, ...rs, tiles: [] };
@@ -832,7 +854,7 @@ export function createGrowthView(config: GrowthConfig): GrowthHandle {
                 if (!byLine.has(n)) byLine.set(n, l);
                 // A tile on a stack is the stack, once, however many of the
                 // family's tiles are superposed there.
-                const key = `${r.x0.toFixed(6)},${r.y0.toFixed(6)}`;
+                const key = keyOf(r);
                 const st = stacks.get(key);
                 if (st) {
                     const once = `${n}|${key}`;
@@ -932,7 +954,10 @@ export function createGrowthView(config: GrowthConfig): GrowthHandle {
                 state.elevation - dy * TILT_PER_PX));
             handle!.redraw();
         } : undefined,
-        layers: ({ stack, model, currentRhombs, getView }) => {
+        layers: ({ stack, model, currentRhombs, getView, stackSites: sites }) => {
+            // One derivation, in the place that owns the tolerance and the
+            // probe — PLAN §20.16c.
+            siteSource = sites;
             stack.add({
                 // Over the tiles: it is the space they are growing into, so it has
                 // to stay legible once they fill it.
@@ -942,11 +967,12 @@ export function createGrowthView(config: GrowthConfig): GrowthHandle {
                     const v = getView();
                     const dirs = model.directions;
                     const S = (p: Vec3) => toScreen(p, v, cx, cy);
-                    for (const c of stacksOf(currentRhombs())) {
-                        const r = resolveConcurrency(model as Pentagrid, c);
+                    for (const site of stackSites().sites) {
+                        const { c } = site;
+                        const r = site.res;
                         if (!r) continue;
                         ctx.beginPath();
-                        r.outline.forEach((p, i) => {
+                        r.outline.forEach((p: Vec2, i: number) => {
                             const q = S(outlineAt(c, r.outlineK[i], p, dirs));
                             if (i === 0) ctx.moveTo(q.x, q.y); else ctx.lineTo(q.x, q.y);
                         });
@@ -1019,8 +1045,7 @@ export function createGrowthView(config: GrowthConfig): GrowthHandle {
                     // although a clean choice always existed.
                     const plan = readingPlan(model as Pentagrid, currentRhombs());
 
-                    for (const c of stacksOf(currentRhombs())) {
-                        const res = resolveConcurrency(model as Pentagrid, c);
+                    for (const { c, res, key: siteKey } of stackSites().sites) {
                         if (!res) continue;
                         const z = zonohedronOf(dirs, res.families);
 
@@ -1035,7 +1060,7 @@ export function createGrowthView(config: GrowthConfig): GrowthHandle {
                         // grid already says which readings exist.
                         const held = penroseCondition(
                             model.gamma.reduce((t, g) => t + g, 0), dirs.length) === true;
-                        const seat = plan.get(`${c.x.toFixed(6)},${c.y.toFixed(6)}`);
+                        const seat = plan.get(siteKey);
                         const pool = seat ? seat.pool
                             : (held && z.penrose.length ? z.penrose
                                 : z.readings.map((_, i) => i));

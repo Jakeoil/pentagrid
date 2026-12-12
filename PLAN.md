@@ -301,7 +301,7 @@ The hand-written one listed eight of nineteen sections for months.
 - [20.13 The blank triangle: the probe has to clear the residual](#2013-the-blank-triangle-the-probe-has-to-clear-the-residual)
 - [20.14 `sync`: the two reticula as one (Jake, 2026-12-08) — BUILT](#2014-sync-the-two-reticula-as-one-jake-2026-12-08--built)
 - [20.15 Concurrency dots (Jake, 2026-12-08) — BUILT](#2015-concurrency-dots-jake-2026-12-08--built)
-- [20.16 On roof and grow: the seeking is there, the SHOWING is not (Jake, 2026-12-12) — step 1 BUILT, §20.16b open](#2016-on-roof-and-grow-the-seeking-is-there-the-showing-is-not-jake-2026-12-12--step-1-built-2016b-open)
+- [20.16 On roof and grow: the seeking is there, the SHOWING is not (Jake, 2026-12-12) — BUILT](#2016-on-roof-and-grow-the-seeking-is-there-the-showing-is-not-jake-2026-12-12--built)
 
 </details>
 
@@ -13326,7 +13326,7 @@ coordinates, so the 2k-gon cannot be looked up from the grid side.
 `resolutionAt` is built alongside `currentResolutions`, keyed by the
 concurrency's own grid position, rather than resolving everything twice.
 
-### 20.16 On roof and grow: the seeking is there, the SHOWING is not (Jake, 2026-12-12) — step 1 BUILT, §20.16b open
+### 20.16 On roof and grow: the seeking is there, the SHOWING is not (Jake, 2026-12-12) — BUILT
 
 > I notice that the snap logic is not implemented on roof and grow's page.
 
@@ -13496,7 +13496,7 @@ The gate's test was right from inside and wrong from outside: *"nothing would
 read the result"* could not see the page. The count is for whoever asks, and a
 page is an asker a view has no way to notice, so the page declares it.
 
-**B2. `stacksOf` quantizes where it has to cluster. NOT yet fixed.**
+**B2. `stacksOf` quantizes where it has to cluster. FIXED — §20.16c.**
 
 `view/growth.ts` groups the superposed rhombs by
 `` `${r.x0.toFixed(6)},${r.y0.toFixed(6)}` `` — a 1e-6 string. The snap's root
@@ -13535,6 +13535,62 @@ keep matching. One derivation, in the place that owns the tolerance.
 That is a change to growth's identity scheme with the reading cascade standing
 on it, so it waits for its own go-ahead rather than riding along with a
 one-line gate fix.
+
+#### 20.16c The keying: one clustering, in the place that owns the tolerance — BUILT
+
+§20.16b's B2, fixed. `view/growth.ts` now reads the pentagrid's piles instead
+of deriving its own.
+
+**`PentagridParts.stackSites()`** is the new contract: for each singularity in
+view, the scan's crossing (a cluster mean), its resolution, the rhombs piled
+on it, and **one canonical key**. Three things a host drawing its own tiles
+cannot get right alone, and growth had its own version of all three:
+
+| what | growth had | the pentagrid has |
+|---|---|---|
+| the crossing | rhombs grouped by a 1e-6 string | the scan's clusters, at `coincidenceTol()` |
+| the resolution | `resolveConcurrency(pg, c)`, default probe `1e-4` | the probe this γ needs, `100 × SNAP_TOL` under snap (§20.13) |
+| the identity | each rhomb's own string | one key per pile, every member agreeing |
+
+The key is the first member's own `toFixed(6)` string, so the FORMAT is the one
+growth's maps already used and only the agreement changed. `keyOf(r)` maps a
+rhomb to its pile's key, or to its own string when it is on no pile — so the
+fifteen sites that keyed by crossing (the seat map, `readingPlan`'s cache key
+and site list, `stackKeysOf`, `isOnStack`, `patchLevels`, the ribbon nodes, the
+2k-gon and solid layers) all go through one function. `resolveConcurrency` is
+no longer imported there at all.
+
+**Measured**, one growth view, 800×600:
+
+| | 2k-gons drawn | concurrencies scanned |
+|---|---|---|
+| Γ = 0, before | 53 | 39 |
+| Γ = 0, after | 39 | 39 |
+| snapped, before | **0** | 10 |
+| snapped, after | **10** | 10 |
+
+The snapped row is the bug Jake found. The Γ = 0 row is the cost, and it is
+worth stating plainly.
+
+**What it cost: the far field of a tilted roof.** Before, growth derived piles
+over everything it had COLLECTED; now the authority is the scan, which works
+from the flat grid rect (§20.12 chose that deliberately — the tiling rect is
+6.25× the area since registration became permanent). Measured at Γ = 0 with
+`lift: true`, where `collectRect` widens the region by 1/sin(elevation):
+**81 drawn before, 39 after.** Those 42 were piles out in the camera widening
+and in `collectRhombs`' own padding, beyond the flat visible rect. They are
+now drawn as superposed rhombs with no 2k-gon over them, which is the
+pre-§20.12 look, out at the edge.
+
+**And that gap is exactly the `collectRect` question.** Under Jake's own rule —
+*"use the rectangular boundary shape, any foreshortening will not change that
+original boundary"* (§20.16) — the collected region IS the flat rect, the two
+regions coincide, and nothing is lost. So this is a second argument for that
+change rather than a reason to widen the scan. The alternative, a `scanRect`
+hook letting a page scan what it collects, preserves a behavior the rule says
+is wrong and pays §20.12's area cost to do it.
+
+Left as it is, pending Jake.
 
 <!-- plantoc:back -->
 <sub>[&uarr; contents](#contents)</sub>
