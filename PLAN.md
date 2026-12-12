@@ -301,7 +301,7 @@ The hand-written one listed eight of nineteen sections for months.
 - [20.13 The blank triangle: the probe has to clear the residual](#2013-the-blank-triangle-the-probe-has-to-clear-the-residual)
 - [20.14 `sync`: the two reticula as one (Jake, 2026-12-08) — BUILT](#2014-sync-the-two-reticula-as-one-jake-2026-12-08--built)
 - [20.15 Concurrency dots (Jake, 2026-12-08) — BUILT](#2015-concurrency-dots-jake-2026-12-08--built)
-- [20.16 On roof and grow: the seeking is there, the SHOWING is not (Jake, 2026-12-12)](#2016-on-roof-and-grow-the-seeking-is-there-the-showing-is-not-jake-2026-12-12)
+- [20.16 On roof and grow: the seeking is there, the SHOWING is not (Jake, 2026-12-12) — step 1 BUILT, §20.16b open](#2016-on-roof-and-grow-the-seeking-is-there-the-showing-is-not-jake-2026-12-12--step-1-built-2016b-open)
 
 </details>
 
@@ -13326,7 +13326,7 @@ coordinates, so the 2k-gon cannot be looked up from the grid side.
 `resolutionAt` is built alongside `currentResolutions`, keyed by the
 concurrency's own grid position, rather than resolving everything twice.
 
-### 20.16 On roof and grow: the seeking is there, the SHOWING is not (Jake, 2026-12-12)
+### 20.16 On roof and grow: the seeking is there, the SHOWING is not (Jake, 2026-12-12) — step 1 BUILT, §20.16b open
 
 > I notice that the snap logic is not implemented on roof and grow's page.
 
@@ -13399,6 +13399,142 @@ violated rather than applied: under the rule the patch is the flat rectangle,
 the tilt shows it in perspective, and the far edge simply runs out of tiles.
 Changing it changes what the roof DRAWS, so it waits for its own go-ahead.
 Jake, 2026-12-12: *"leave collectRect alone for now."*
+
+#### 20.16a Step 1: the roof learns the two hexagons (2026-12-12) — BUILT
+
+> start working on 20.16. This is all about displaying phase flips. phase flips
+> are singularities. 2K-gons. It's also about non-penrose LI. These phase flips
+> are the two hexagons, dodecagon, and now octagon because non-penrose LI. These
+> are rhombic zonahedra as previously documented somewhere.
+> […] More concerned with roof than grow.
+
+**The documentation he means is §8.2**, Dietl's Lemma 6 ladder — the spine of
+the unbuilt 3D section:
+
+| the 2k-gon | k | π(C^k) | the solid |
+|---|---|---|---|
+| thick hexagon `122` | 3 | π(C₁³) | O₆, a golden rhombohedron |
+| thin hexagon `113` | 3 | π(C₂³) | A₆, the other one |
+| octagon `1112` | 4 | π(C⁴) | **B₁₂, Bilinski's rhombic dodecahedron** |
+| decagon `11111` | 5 | π(C⁵) | **F₂₀, Fedorov's rhombic icosahedron** |
+
+So the shapes are two hexagons, an octagon and a decagon, and the *solids* are
+two rhombohedra, a dodecahedron and an icosahedron. **"Dodecagon" is almost
+certainly B₁₂ named by its faces** — the octagon's solid — since at n = 5 there
+is no dodecagon at all: a 12-gon needs k = 6, and k ≤ n. One word from Jake
+settles it. §8.2 also has the rung above, K₃₀ the triacontahedron at k = 6,
+which the pentagrid reaches only off n = 5.
+
+And the octagon being *"now"* is right: on the Penrose class the common sights
+are the hexagons and, at Γ = 0, the decagon. The octagon turns up off the
+class — Jake, watching the snap: *"There are even octagons."*
+
+**What was wrong, and it was one line.** `view/growth.ts`'s `2k-gons` layer
+split on `families.length > 3`: pink for any hexagon, purple for the rest. Both
+hexagons have **three families**, so the one thing a family count cannot say
+was the one thing that had to be said. Its comment called that *"the split the
+flat page uses"*, which had been stale since §20.7 taught the flat page to
+follow the ANGLE CODE instead.
+
+Measured at Γ = 0 in an 800×600 window, the roof now draws **34 O₆ pink, 18 A₆
+green and one lavender decagon**. Before, those 52 hexagons were one pink.
+
+**`view/singular.ts`**, a module of its own, keyed by angle code. The inks were
+three literals in `view/pentagrid.ts` and growth carried its own coarser split,
+which is one fact in two tables — the same shape of bug as the VE balls' color
+earlier the same day, and the same cure `view/pool.ts` already is for the index
+balls. The module holds hues only: the flat page fills a K-region solid, and
+the roof needs a wash you can see the seated tiles through, so `singularWash`
+takes the caller's alpha and a channel multiplier for the outline.
+
+**A naming conflict to settle, which does NOT affect the drawing.** §8.2 has
+*"A6 = the acute (long, prolate) rhombohedron"* and *"O6 = the oblate (flat)"*
+— the letters agreeing with the words. The roof's own convention, quoted in
+`EXCEPTIONAL.md` and now in `view/singular.ts`, has *"O₆ is the thick
+hex/Long/L"* and *"A₆ is the thin hex/Short/S"*. Those put **long on opposite
+letters**. The color mapping is by angle code and so is unaffected either way —
+`122` is pink and `113` is green regardless — but one of the two documents is
+wrong about which solid is which, and both are Jake's.
+
+**Still to do**, when he wants it:
+
+- the **solid** itself in the shape's color. Its facets are family-colored by
+  design — bands, crosses, the mixed face — so this is not a recolor: it wants
+  a cue that does not fight that, probably the face outline or a halo.
+- the **census** in the solid note, which is §20.7's `12×O₆, 7×A₆` tally. The
+  note already names one shape (`res.name`); what it cannot say is how many of
+  each are in view, which is what makes a snap worth stopping at.
+- **grow**, which shares the layer and so already got the colors — the rest
+  follows roof.
+
+#### 20.16b Two bugs behind it, found by Jake looking (2026-12-12)
+
+> It looks like it's seeking, but I don't see the red text indicator. Also I
+> don't see the green hexes, and only on the 0,0,0,0,0 sum 000 page
+
+Two separate faults, and the second explains the *"only on Γ = 0"* exactly.
+
+**B1. The scan short-circuits on roof, so the count is always zero. FIXED.**
+
+The red indicator is `.ss-readout.singular` — crimson `#c2185b` and bold on
+the reticulum's sum, with the bed tinting pink. It reads
+`set.snapping() && set.concurrencies() > 0`, and the count is reported by the
+VIEW while it draws, from `updatePenroseStatus`.
+
+But the scan that produces it is the expensive call in the file, so it
+short-circuits when nothing would read the result: no loupe, no meter, no
+`penrose-tiles`/`penrose-edges`, no intersection dots. **A growth view draws
+its own tiles**, so the pentagrid's own tiles layer is off and all four tests
+fail — the scan was skipped and `reportConcurrencies(0)` ran on a page where
+the snap works perfectly.
+
+Measured at Γ = 0, an 800×600 window: method reported **39** concurrencies and
+roof reported **0**. With `needsScan: true` on the growth view's
+`createPentagrid` call, roof reports 39 too.
+
+The gate's test was right from inside and wrong from outside: *"nothing would
+read the result"* could not see the page. The count is for whoever asks, and a
+page is an asker a view has no way to notice, so the page declares it.
+
+**B2. `stacksOf` quantizes where it has to cluster. NOT yet fixed.**
+
+`view/growth.ts` groups the superposed rhombs by
+`` `${r.x0.toFixed(6)},${r.y0.toFixed(6)}` `` — a 1e-6 string. The snap's root
+lies in Q(φ) and is not representable over `den = 30000`, so a snapped
+crossing's rhombs sit up to **1.7e-5** apart: seventeen cells. They land in
+three different groups, `group.length < 2` throws them all out, and the roof
+draws no 2k-gon at all. At Γ = 0 the crossing is exactly (0, 0), every key
+agrees, and you see them — which is the whole of Jake's *"only on the
+0,0,0,0,0 sum 000 page"*.
+
+Measured, same view: at Γ = 0, **53 2k-gons drawn / 39 concurrencies scanned**;
+at a snapped singularity, **0 drawn / 10 scanned**.
+
+**This is §20.6 for the third time** — *"the hexagon did not draw: the stacked
+set was quantized, not clustered"* — and §20.12 already found the cure:
+**read the scan's list instead of deriving a second one.** A coarser
+`toFixed(4)` is not the fix and §20.11 measured why: quantizing splits
+whatever straddles a cell boundary, and a 3× tolerance failed one seeded sweep
+in three.
+
+**Why it was not fixed in the same pass.** growth identifies a stack by the
+exact string of its crossing, and that string is load-bearing in five more
+places: the seat map, `readingPlan`'s cache key and its site list,
+`stackKeysOf`, `isOnStack`, `patchLevels`. The seat lookup matches a
+concurrency's key against `byPoint`, which is keyed by the rhombs' own
+`x0.toFixed(6)` — so handing `stacksOf` the scan's cluster MEANS breaks every
+one of those matches, and the cascade that §5.-1a fixed rides on them.
+
+The shape of the fix: the pentagrid already computes which rhombs are stacked,
+from its own scan and at its own tolerance (`stackedCrossings`, which §20.12
+made read the reported concurrencies). Expose that through the layers hook as
+sites-with-members, let growth's `stacksOf` and `isOnStack` read it, and
+canonicalize every key through one `keyOf(rhomb)` so the seat and plan maps
+keep matching. One derivation, in the place that owns the tolerance.
+
+That is a change to growth's identity scheme with the reading cascade standing
+on it, so it waits for its own go-ahead rather than riding along with a
+one-line gate fix.
 
 <!-- plantoc:back -->
 <sub>[&uarr; contents](#contents)</sub>

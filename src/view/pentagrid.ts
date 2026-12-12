@@ -39,6 +39,10 @@ export { NO_FEATURES, TILE_DEFAULTS, GRID_DEFAULTS } from "../state/defaults.js"
 import type { GammaSnapshot } from "../state/baseline.js";
 import { extremeCorner, rhombArcs, rhombArrows, rhombPentagons, rhombDeflation, rhombKitesDarts, dressingReadings, PHI, PENTA_R } from "../geometry/decor.js";
 import { drawIndexMark } from "./pool.js";
+// The 2k-gon inks live in a module of their own, shared with the roof —
+// PLAN §20.16. They were three literals here and growth.ts had its own
+// coarser split, so the two pages disagreed about the two hexagons.
+import { singularInk, SINGULAR_OTHER } from "./singular.js";
 import { vertexStars, PENROSE_CODES } from "../geometry/vertexenv.js";
 import { rhombAmmann, ammannBars } from "../geometry/ammann.js";
 import { lighten } from "../ui/reticulum.js";
@@ -137,34 +141,6 @@ const PAIR_INK = [
     "#5c2d8e",   // 4 purple — 45
 ] as const;
 
-/**
- * A 2k-gon is neither thick nor thin — it is a stack of both — so it gets its
- * own color. The octagon and the decagon keep the purple; the two hexagons are
- * the common case and are now told apart.
- *
- * THE CONVENTION IS THE ROOF'S, in Jake's own words there
- * (`wieringa-roof/EXCEPTIONAL.md` §"The objects, in Jake's words"):
- *
- *   > O₆ is the thick hex/Long/L. It projects 2 thicks and a thin on each side.
- *   > It is filled with **pink** gas.
- *   > A₆ is the thin hex/Short/S. It projects a thick and two thins on each
- *   > side. It is filled with **green** gas.
- *   > F₂₀ is filled with **Lavender (purple)** gas.
- *
- * And the angle codes line up with it exactly, which is the useful part: `122`
- * is the thick hexagon — 2 thick + 1 thin — so `122` IS O₆, and `113` is the
- * thin one and IS A₆. The roof calls them solids and this calls them regions,
- * but a Wieringa roof's skewb and a pentagrid's 2k-gon are the same object seen
- * from two sides, so one color scheme should serve both. Jake, 2026-12-07:
- * *"Wieringa exceptional added a green shell to the A6 thin hex. and the O6
- * pink like now."*
- *
- * The green is matched to the pink in weight rather than picked for itself —
- * luma 190 against 185 — so neither hexagon reads as the more important one.
- */
-const SINGULAR_HEX_122 = "#e3a0cb";   // O₆, thick hexagon — pink, as it was
-const SINGULAR_HEX_113 = "#9ed3ab";   // A₆, thin hexagon — green
-const SINGULAR_BIG = "#b48ec4";       // F₂₀ and the octagon — lavender
 /** One per Wieringa level. Penrose uses four; the index is taken modulo. */
 /**
  * The height ramp's strength: wieringa-roof's `shadeColor` moves a color by
@@ -909,6 +885,22 @@ export interface PentagridConfig {
      */
     collectRect?: (base: ViewRect) => ViewRect;
     /**
+     * Run the concurrency scan even when none of THIS view's layers read it.
+     *
+     * The scan is the expensive call in the file, so it short-circuits when
+     * nothing would read the result — no loupe, no meter, no tiles, no
+     * intersection dots. On a page that draws its own tiles from
+     * `currentRhombs()` that test is wrong from outside: the pentagrid's own
+     * `penrose-tiles` layer is off, so the scan was skipped, so
+     * `reportConcurrencies` reported ZERO, so the reticulum's sum readout
+     * never went red — PLAN §20.16b. Jake, 2026-12-12: *"It looks like it's
+     * seeking, but I don't see the red text indicator."*
+     *
+     * The count is for whoever asks, and the page is an asker the view cannot
+     * see. So the page says so.
+     */
+    needsScan?: boolean;
+    /**
      * How far beyond the canvas edge to COMPUTE, in tiling units. Default 1.
      *
      * A dual vertex on screen has its source region within a bounded wobble of
@@ -1239,7 +1231,11 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         // (PLAN §20.15) — and they are often the ONLY thing on, with the
         // tiling off and no meter, which is exactly how you look at a grid.
         const dotsNeedIt = features.intersectionDots;
-        if (!loupeEnabled && !showsMeter && !tilingNeedsIt && !dotsNeedIt) {
+        // And the PAGE may read it with none of this view's layers on — the
+        // reticulum's singular readout does, off `reportConcurrencies`. A view
+        // cannot see that, so the page declares it.
+        if (!loupeEnabled && !showsMeter && !tilingNeedsIt && !dotsNeedIt
+            && !config.needsScan) {
             // Nothing would read the result, and this is the expensive call in
             // the file — it was running twice per frame on the paired views.
             smallRegions = [];
@@ -2479,8 +2475,12 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
             if (Math.abs(c.x - px) > tol || Math.abs(c.y - py) > tol) continue;
             if (Math.hypot(c.x - px, c.y - py) > tol) continue;
             const r = (currentResolutions(), resolutionAt?.get(concKey(c.x, c.y)));
-            const fill = c.lines !== 3 ? SINGULAR_BIG
-                : r?.code === "113" ? SINGULAR_HEX_113 : SINGULAR_HEX_122;
+            // The shape's own ink. A crossing with no resolution found has
+            // no shape to name, so it takes the lavender the unnamed ones
+            // wear — rather than guessing a hexagon from the line count,
+            // which is the guess telling the two hexagons apart was meant to
+            // stop making.
+            const fill = r ? singularInk(r.code) : SINGULAR_OTHER;
             return { fill, k: c.lines };
         }
         return null;
@@ -3479,10 +3479,9 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
             || tileStyle.nextPenta) {
             return NO_GROUP;
         }
-        if (r.families.length !== 3) return SINGULAR_BIG;
         // The angle code names the shape, so it is what the color follows —
         // not the family count, which only says it is a hexagon.
-        return r.code === "113" ? SINGULAR_HEX_113 : SINGULAR_HEX_122;
+        return singularInk(r.code);
     }
 
     /**

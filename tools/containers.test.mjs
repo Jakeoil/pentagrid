@@ -5111,6 +5111,82 @@ test("VE balls mark the non-Penrose environments and nothing else", () => {
     assert.deepEqual(letters(), [], "the balls drew with the switch off");
 });
 
+test("the roof reports its concurrencies, so the sum readout can go red", () => {
+    // PLAN §20.16b. Jake, 2026-12-12: "It looks like it's seeking, but I
+    // don't see the red text indicator."
+    //
+    // `.ss-readout.singular` is that indicator -- crimson and bold on the
+    // reticulum's sum -- and it reads `set.concurrencies() > 0`, which the
+    // VIEW reports while it draws. The scan that produces the count
+    // short-circuits when nothing would read it: no loupe, no meter, no
+    // tiles, no dots. A growth view draws its own tiles, so the pentagrid's
+    // own `penrose-tiles` layer is OFF and the test was wrong from outside --
+    // the scan was skipped and the count reported zero on a page where the
+    // snap works perfectly. `needsScan` is the page saying it is an asker.
+    const v = createGrowthView({ container: host() });
+    v.pentagrid.gamma.setSum(0, true);        // all five lines through the origin
+    v.redraw();
+    assert.equal(v.pentagrid.getFeatures().penroseTiles, false,
+                 "the roof draws its own tiles; this test is about the view's being off");
+    assert.ok(v.pentagrid.gamma.concurrencies() > 0,
+              "a growth view reported no concurrencies at Gamma = 0");
+
+    // And the flat page, which gets there through its own tiles, agrees about
+    // the number -- one scan, one answer, whichever page asks.
+    const h = createPentagrid({ container: host(), features: { penroseTiles: true } });
+    h.gamma.setSum(0, true);
+    h.redraw();
+    assert.equal(v.pentagrid.gamma.concurrencies(), h.gamma.concurrencies(),
+                 "the two pages disagree about how many concurrencies are in view");
+});
+
+test("the roof tells the two hexagons apart, in the flat page's own inks", () => {
+    // PLAN §20.16. Jake, 2026-12-12: the phase-flip display was not on roof.
+    // "These phase flips are the two hexagons, [decagon], and now octagon
+    // because non-penrose LI."
+    //
+    // The 2k-gons layer split on `families.length > 3` -- pink for any
+    // hexagon, purple for the rest. Both hexagons have THREE families, so the
+    // one thing a family count cannot say is the one thing that had to be
+    // said: O6 and A6 were the same pink here, while the flat page had been
+    // telling them apart by angle code since §20.7.
+    const v = createGrowthView({ container: host() });
+    v.pentagrid.gamma.setSum(0, true);        // all five lines through the origin
+    v.set({ showResolutions: true });
+
+    const layer = v.pentagrid.stack.get("resolutions");
+    const seen = [];
+    const real = layer.ctx.fill;
+    layer.ctx.fill = () => { seen.push(String(layer.ctx.fillStyle)); };
+    v.redraw();
+    layer.ctx.fill = real;
+
+    // Measured at Gamma = 0 in an 800x600 window: 34 O6, 18 A6, one decagon.
+    // The counts move with the window; that all three SHAPES are distinguished
+    // does not.
+    const wash = (hex) => {
+        const n = parseInt(hex.slice(1), 16);
+        return `rgba(${(n >> 16) & 0xff}, ${(n >> 8) & 0xff}, ${n & 0xff}, 0.13)`;
+    };
+    const tally = new Map();
+    for (const c of seen) tally.set(c, (tally.get(c) ?? 0) + 1);
+    const shown = [...tally].map(([c, n]) => `${n}x ${c}`).join("  |  ");
+    // The inks are the flat page's own, from view/singular.ts, so the two
+    // pages cannot disagree about which shape you are looking at.
+    assert.ok(tally.get(wash("#e3a0cb")) > 1, `no O6 pink among ${shown}`);
+    assert.ok(tally.get(wash("#9ed3ab")) > 1, `no A6 green among ${shown}`);
+    assert.ok(tally.get(wash("#b48ec4")) >= 1, `no lavender decagon among ${shown}`);
+    assert.equal(tally.size, 3, `${tally.size} washes, not three: ${shown}`);
+
+    // A wash, not a fill: a reading seats real tiles underneath and you have
+    // to see through it. Jake: "The center decagon is opaque and decorations
+    // don't show through."
+    for (const c of tally.keys()) {
+        const a = Number(c.replace(/^.*,\s*([0-9.]+)\)$/, "$1"));
+        assert.ok(a > 0 && a < 0.5, `${c} is not something you can see through`);
+    }
+});
+
 test("a VE ball's color is its vertex's index, the same as the `ve` mark's", () => {
     // Jake, 2026-12-12: "The VE balls (non-penrose) The colors do not
     // correspond to the index. The normal VE's in the drop do." They did not:

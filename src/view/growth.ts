@@ -19,6 +19,7 @@ import { tileCorner, outlineCorner } from "../geometry/growth.js";
 // re-exported from here because that is where callers and a test found it.
 export { projectToScreen } from "../geometry/growth.js";
 import { drawIndexMark } from "./pool.js";
+import { singularWash } from "./singular.js";
 import { resolveConcurrency, angleCode } from "../geometry/resolve.js";
 import type { Resolution } from "../geometry/resolve.js";
 import { zonohedronOf, zonogonAnchor, popcount } from "../geometry/zonohedron.js";
@@ -888,6 +889,11 @@ export function createGrowthView(config: GrowthConfig): GrowthHandle {
                 }
             },
         },
+        // This view draws its own tiles, so the pentagrid's `penrose-tiles`
+        // layer is off and the concurrency scan would short-circuit — leaving
+        // the reticulum's singular readout reading zero on a page where the
+        // snap works perfectly. PLAN §20.16b.
+        needsScan: true,
         // What fills the canvas under a camera is not what fills it flat. Tilting
         // squashes world-y onto the screen by sin(elevation), so the same rect
         // covers less and less of the picture as the roof lies back; spinning
@@ -945,27 +951,30 @@ export function createGrowthView(config: GrowthConfig): GrowthHandle {
                             if (i === 0) ctx.moveTo(q.x, q.y); else ctx.lineTo(q.x, q.y);
                         });
                         ctx.closePath();
-                        // Pink for a hexagon, purple for the octagon and the
-                        // decagon — the split the flat page uses, since the
-                        // hexagons are the common case and the ones that come in
-                        // a column. With the legacy drawing off this color is
-                        // the whole of what is inside the polygon.
-                        // Lighter than it was: with a reading seating real
-                        // tiles underneath, the wash has to be something you
-                        // see THROUGH. Jake: "The center decagon is opaque and
-                        // decorations don't show through."
-                        const big = r.families.length > 3;
-                        ctx.fillStyle = big
-                            ? "rgba(140, 90, 175, 0.12)" : "rgba(214, 90, 170, 0.10)";
+                        // The SHAPE's own color, from the table the flat page
+                        // reads — PLAN §20.16. It was pink for any hexagon and
+                        // purple for the rest, split on `families.length > 3`,
+                        // which is the one thing a family count cannot say:
+                        // both hexagons have three families, so O₆ and A₆ were
+                        // the same pink here while the flat page had been
+                        // telling them apart since §20.7. A phase flip is the
+                        // 2k-gon, so which 2k-gon it is has to be legible.
+                        //
+                        // Light, because a reading seats real tiles underneath
+                        // and the wash has to be something you see THROUGH.
+                        // Jake: "The center decagon is opaque and decorations
+                        // don't show through."
+                        ctx.fillStyle = singularWash(r.code, 0.13);
                         ctx.fill();
                         // The polygon's own outline answers to the edge
                         // control like everything else. Jake: "when I turn off
                         // edges, I expect the 2kgon edges to be turned off too."
+                        // Same hue darkened, so an outline alone still names
+                        // the shape.
                         if (state.edgeStyle !== "none") {
                             const bold = state.edgeStyle === "bold";
-                            ctx.strokeStyle = big
-                                ? `rgba(122, 72, 160, ${bold ? 0.95 : 0.6})`
-                                : `rgba(196, 70, 152, ${bold ? 0.95 : 0.6})`;
+                            ctx.strokeStyle =
+                                singularWash(r.code, bold ? 0.95 : 0.6, 0.72);
                             ctx.lineWidth = bold ? 2.2 : 1.1;
                             ctx.stroke();
                         }
