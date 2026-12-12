@@ -1527,8 +1527,9 @@ test("split: the Penrose group draws in the second container, the axes in both, 
     // GENERAL's rows are on the P side too: the GENERAL/Penrose cut is about
     // which LI classes a control holds for, and the panel question is which
     // PICTURE it changes -- `objects` and the rest dress the dual.
-    for (const r of ["objects", "face shade", "color", "vertex", "singularities",
-                     "misc", "off Penrose", "pentaplex", "edge style"]) {
+    for (const r of ["objects", "face shade", "color", "outlines", "vertex",
+                     "singularities", "misc",
+                     "off Penrose", "pentaplex", "edge style", "friends"]) {
         assert.ok(pRows.includes(r), `${r} should be on the P side`);
     }
     for (const r of pRows) assert.ok(!gRows.includes(r), `${r} is on both sides`);
@@ -2088,10 +2089,10 @@ test("the panel reads in four sections, and split puts the last on the right", (
     // (PLAN §27.4 step 3). Both are on the P side of a split, because the
     // panel question is which PICTURE a row changes and they all dress the
     // dual.
-    const PEN = ["== general", "objects", "face shade", "color", "vertex",
-                 "singularities", "misc",
+    const PEN = ["== general", "objects", "face shade", "color", "outlines",
+                 "vertex", "singularities", "misc",
                  "== Penrose", "off Penrose", "pentaplex", "next-rhomb",
-                 "kites", "for groups", "edge style", "outlines"];
+                 "kites", "for groups", "edge style", "friends"];
 
     const panel = sizedHost(800, 200);
     createPentagrid({ container: sizedHost(800, 800), panel });
@@ -3360,8 +3361,10 @@ test("a shut dressing fold names what is switched on; open it is just the name",
     const named = Object.fromEntries(folds.map((f) => [head(f).textContent, f]));
     // `band` left the list at PLAN §27.4 step 5 -- the bands are a line in
     // GENERAL's `color` fold now, not a dress fold of their own.
+    // `friends` joined the roster at PLAN §27.4 step 6, out of `outlines`.
     for (const name of ["pentaplex", "next-rhomb", "kites", "misc",
-                        "for groups", "height", "outlines", "vertex"]) {
+                        "for groups", "height", "outlines", "vertex",
+                        "friends"]) {
         assert.ok(name in named, `no ${name} fold: saw ${Object.keys(named)}`);
     }
 
@@ -3376,7 +3379,7 @@ test("a shut dressing fold names what is switched on; open it is just the name",
     // `misc` names only what it still holds: `off Penrose` became a row of
     // its own at PLAN §27.4 step 4 and is not a fold at all.
     assert.deepEqual(summary(),
-                     ["for groups", "height", "kites · face",
+                     ["for groups", "friends", "height", "kites · face",
                       "misc · ammann", "next-rhomb", "outlines",
                       "pentaplex · edge", "vertex"].sort(),
                      `shut folds read ${summary().join(" | ")}`);
@@ -3441,7 +3444,7 @@ test("a shut dressing fold names what is switched on; open it is just the name",
         (f.on?.toggle ?? []).forEach((fn) => fn());
     }
     assert.deepEqual(summary(),
-                     ["for groups", "height", "kites", "misc",
+                     ["for groups", "friends", "height", "kites", "misc",
                       "next-rhomb", "outlines", "pentaplex", "vertex"]);
     for (const f of folds) {
         assert.equal(rowOfFold(f).classList.contains("fold-open"), true,
@@ -5352,8 +5355,8 @@ test("the grid, view and general sections fold to one line and name what is lit"
     const gFold = folds.find((f) => named(f) === "general");
     const gBody = (gFold.children ?? []).find((c) => String(c.className) === "section-body");
     assert.deepEqual((gBody.children ?? []).map((r) => r.dataset?.row),
-                     ["objects", "face shade", "color", "vertex", "singularities",
-                      "misc"],
+                     ["objects", "face shade", "color", "outlines", "vertex",
+                      "singularities", "misc"],
                      "the general rows are not inside the fold");
     const gSum = (gFold.children ?? []).find((c) => c.tagName === "summary");
     const stateOf = () => (gSum.children ?? [])

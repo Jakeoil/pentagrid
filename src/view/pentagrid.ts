@@ -6273,14 +6273,16 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         //                FOR the non-Penrose classes
         //   singularities the four k-gons, agnostic outright
         //   misc         ammann and face edges, what step 4 left of the row
+        //   outlines     the index-pair filter, its pool-ball coloring and
+        //                the circular cut — step 6's half of §27.3's seam
         //
         // The three hover rows are listed under objects in §27.2 and are not
         // here: §28 parked them inside `settings` the same day, so they are
         // in no section at all. Moving them would resurrect them.
         {
             title: "general",
-            rows: ["objects", "face shade", "color", "vertex", "singularities",
-                   "misc"],
+            rows: ["objects", "face shade", "color", "outlines", "vertex",
+                   "singularities", "misc"],
             status: true,
             side: "P",
             fold: {
@@ -6306,7 +6308,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
             // `off Penrose` leads: it is the license for everything under it
             // to be drawn off the class — PLAN §27.2, §27.4 step 4.
             rows: ["off Penrose", "pentaplex", "next-rhomb", "kites",
-                   "for groups", "edge style", "outlines"],
+                   "for groups", "edge style", "friends"],
             side: "P",
         },
     ];
@@ -7339,8 +7341,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                     () => [...INDEXES.filter((m) => tileStyle[outlineKey(m)])
                         .map((m) => String(m)),
                         ...(tileStyle.outlinePairs ? ["pairs"] : []),
-                        ...(tileStyle.outlineCut ? ["cut"] : []),
-                        ...FRIEND_NAMES.filter((_, k) => friendOn(k))]);
+                        ...(tileStyle.outlineCut ? ["cut"] : [])]);
                 for (const m of INDEXES) {
                     const box = checkbox(oRow, String(m), tileStyle[outlineKey(m)], (v) => {
                         tileStyle[outlineKey(m)] = v;
@@ -7486,20 +7487,28 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
 
                 oRow.appendChild(cutLine);
 
-                // The five friends, one switch each — Figure 9, and Figure 8's
-                // ten pictures are two of these at a time. Its own line under
-                // the cut controls, because it reuses them: the same index
-                // switches decide what each friend keeps, and the same width
-                // shapes every band. PLAN §17.7.
+                // ── The five friends, one switch each ─────────────
+                //
+                // Figure 9, and Figure 8's ten pictures are two of these at a
+                // time. PLAN §17.7.
+                //
+                // A ROW of their own since PLAN §27.4 step 6, where
+                // `outlines` split along the seam §27.3 found in it. They had
+                // ridden in that fold because they REUSE it — the same index
+                // switches decide what each friend keeps and the same width
+                // shapes every band — but reusing a control is not being one:
+                // the filter and the cut hold at every LI class, and a friend
+                // is a figure of Reitebuch's that only exists on the Penrose
+                // class. Sharing machinery across the two sections is the
+                // normal case, not an argument against the line.
+                const fRow = dressFold("friends",
+                    () => [...FRIEND_NAMES.filter((_, k) => friendOn(k)),
+                        ...(tileStyle.friendWeave ? ["weave"] : [])]);
                 const fLine = document.createElement("div");
                 // Its own class, not `cut-line`: two tests walk for that one to
                 // find the circular-cut controls, and a second element wearing
                 // it quietly became the one they found.
                 fLine.className = "friends-line";
-                const fName = document.createElement("span");
-                fName.className = "friends-name";
-                fName.textContent = "friends";
-                fLine.appendChild(fName);
                 const fBoxes = friendKeys.map((fk, k) => {
                     // The color is the swatch, so the name and the curve on
                     // screen can be matched without a legend.
@@ -7597,7 +7606,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                     draw();
                 });
                 fLine.appendChild(pPick);
-                oRow.appendChild(fLine);
+                fRow.appendChild(fLine);
 
                 panelSyncs.push(() => {
                     fBoxes.forEach((b, k) => { b.checked = tileStyle[friendKeys[k]]; });

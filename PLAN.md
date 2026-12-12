@@ -346,7 +346,7 @@ The hand-written one listed eight of nineteen sections for months.
 </details>
 
 - [26. The grid and view sections fold (Jake, 2026-12-11)](#26-the-grid-and-view-sections-fold-jake-2026-12-11)
-<details><summary><a href="#27-general-and-penrose-mld-the-panel-split-jake-2026-12-11--steps-1-5-done">27. GENERAL and Penrose MLD: the panel split (Jake, 2026-12-11) — STEPS 1-5 DONE</a> &mdash; 10 sections</summary>
+<details><summary><a href="#27-general-and-penrose-mld-the-panel-split-jake-2026-12-11--steps-1-6-done">27. GENERAL and Penrose MLD: the panel split (Jake, 2026-12-11) — STEPS 1-6 DONE</a> &mdash; 11 sections</summary>
 
 - [27.1 The criterion](#271-the-criterion)
 - [27.2 What goes where](#272-what-goes-where)
@@ -358,6 +358,7 @@ The hand-written one listed eight of nineteen sections for months.
 - [27.8 The stub's `<details>` were all open](#278-the-stubs--were-all-open)
 - [27.9 Step 5: `system` dissolves into `color` and `for groups`](#279-step-5-system-dissolves-into-color-and-for-groups)
 - [27.10 Step 4: `misc` splits four ways](#2710-step-4-misc-splits-four-ways)
+- [27.11 Step 6: `outlines` splits along the seam, and the friends get a row](#2711-step-6-outlines-splits-along-the-seam-and-the-friends-get-a-row)
 
 </details>
 
@@ -13851,7 +13852,7 @@ a third child."*
 <!-- plantoc:back -->
 <sub>[&uarr; contents](#contents)</sub>
 
-## 27. GENERAL and Penrose MLD: the panel split (Jake, 2026-12-11) — STEPS 1-5 DONE
+## 27. GENERAL and Penrose MLD: the panel split (Jake, 2026-12-11) — STEPS 1-6 DONE
 
 > I want to create two sections, a general section that applies to all LI
 > classes […] Then a Penrose MLD section that deals with finer orientation
@@ -13943,7 +13944,7 @@ Each step ships on its own and reverts on its own.
    **Done — §27.9.** Out of order, ahead of step 4: nothing in it depends on
    the `misc` split. Jake: *"What about the general thick/thin and kawalewski
    and bands."*
-6. `outlines` splits per §27.3.
+6. ~~`outlines` splits per §27.3.~~ **Done — §27.11.**
 7. `edge style` splits: bold + circular cut to GENERAL, arrows/dots to MLD.
 8. Rename `Penrose` → `Penrose MLD`.
 
@@ -13959,6 +13960,13 @@ four places last week.
   after the regrouping rather than inside it.
 - **The singularities expansion** is referenced to the roof work and is not
   designed here.
+- **The index outlines off the pentagrid.** `drawOutlines` reads
+  `vertexIndex(K) - lo + 1` and `indexRange()` answers at every n, so the
+  filter and its pair coloring would work at n ≠ 5 — but the row offers five
+  switches and an n-grid's window is n levels wide, so a heptagrid would
+  reach five of its eight. How many switches, and whether `pairs` still means
+  four colors, is a design question and not a move. Left gated at n = 5 by
+  step 6; see §27.11.
 - **The arrows will move twice** — to MLD now, to GENERAL when the LI arrow
   tiles for the phase flips and the W/X/Y/Z/M vertex types exist. Worth
   knowing before investing in their placement.
@@ -14153,6 +14161,43 @@ any n — the same distinction Kowalewski drew at step 5 (§27.9).
 `onOf` and `dress` moved out of the n = 5 block with it. They are generic —
 a label list and a checkbox — and were only in there because every caller
 had been.
+
+
+### 27.11 Step 6: `outlines` splits along the seam, and the friends get a row
+
+§27.3 read the row as two things, and that is where it came apart. What
+stayed, in GENERAL:
+
+- **the filter** — five switches, one per index, deciding which edges are
+  drawn at all. Every class has indexes.
+- **its coloring** — `pairs`, the pool-ball colors by the index pair an edge
+  joins (§22). Built FOR the non-Penrose classes.
+- **the circular cut** — Jake: *"Circlular cut goes into the general edge
+  section along with bold."* The cut line, its width box, its color and the
+  fill/outline pair. It is an edge TREATMENT, the same kind of thing as
+  `bold`, and bold joins it at step 7.
+
+What left, to a `friends` row at the end of PENROSE: the five friend
+switches, `weave`, the deca's two buttons and the palette.
+
+**Reusing a control is not being one.** The friends had ridden in the
+`outlines` fold precisely because they reuse it — the same index switches
+decide what each friend keeps, and the same cut width shapes every band. That
+is why the seam was hard to see. But the filter holds at every LI class and a
+friend is one of Reitebuch's five figures, which exist only on the class.
+Machinery shared across the two sections is the normal case from here on, not
+an argument against the line.
+
+**One thing dropped:** the `friends` label span inside the line. The fold
+summary names the row now, so the span would have said it twice; the `deca`
+span beside the two buttons stays, since it names them.
+
+**Left undone, deliberately.** The row is still built inside the
+`if (model.n === 5)` block, so a heptagrid has no `outlines` row — see
+§27.5. GENERAL's claim is that a control holds at every LI CLASS, which the
+filter does; whether it should also hold at every n is a separate question
+with a real design decision in it (how many index switches, when the window
+is n levels wide), and step 6 is a move.
 
 <!-- plantoc:back -->
 <sub>[&uarr; contents](#contents)</sub>

@@ -48,6 +48,8 @@ const ROWS = [
     // above the canvases." `for groups` still appears only when the system is
     // rhomb groups — that is its own condition, not this list.
     "pentaplex", "next-rhomb", "kites", "misc", "for groups", "outlines",
+    // `friends` left `outlines` at PLAN §27.4 step 6.
+    "friends",
     // `off Penrose` became a row of its own at PLAN §27.4 step 4, out of
     // `misc` — and the moire page compares generations off the class, so it
     // is exactly the page that wants it.
