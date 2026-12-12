@@ -6272,13 +6272,15 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         //   vertex       the mark dropdown and the VE balls, which §22 built
         //                FOR the non-Penrose classes
         //   singularities the four k-gons, agnostic outright
+        //   misc         ammann and face edges, what step 4 left of the row
         //
         // The three hover rows are listed under objects in §27.2 and are not
         // here: §28 parked them inside `settings` the same day, so they are
         // in no section at all. Moving them would resurrect them.
         {
             title: "general",
-            rows: ["objects", "face shade", "color", "vertex", "singularities"],
+            rows: ["objects", "face shade", "color", "vertex", "singularities",
+                   "misc"],
             status: true,
             side: "P",
             fold: {
@@ -6301,7 +6303,9 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         },
         {
             title: "Penrose",
-            rows: ["pentaplex", "next-rhomb", "kites", "misc",
+            // `off Penrose` leads: it is the license for everything under it
+            // to be drawn off the class — PLAN §27.2, §27.4 step 4.
+            rows: ["off Penrose", "pentaplex", "next-rhomb", "kites",
                    "for groups", "edge style", "outlines"],
             side: "P",
         },
@@ -7065,6 +7069,64 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                 return body;
             };
 
+            /** Which of a set of dressings are on, by their labels. */
+            const onOf = (...pairs: [keyof TileStyle, string][]) =>
+                pairs.filter(([k]) => tileStyle[k]).map(([, label]) => label);
+
+            const dress = (
+                parent: HTMLElement,
+                key: "pentaFace" | "pentaEdge" | "nextgenFace" | "nextgenEdge"
+                    | "nextPenta" | "kitesFace" | "kitesEdge" | "ammann"
+                    | "curves",
+                label: string, title: string,
+            ) => {
+                const cb = checkbox(parent, label, tileStyle[key], (v) => {
+                    tileStyle[key] = v;
+                    syncPanel();          // a shut fold names what is on
+                    draw();
+                });
+                cb.title = title;
+            };
+
+            // ── misc, in GENERAL — PLAN §27.4 step 4 ──────────────
+            //
+            // Jake: "misc splits: ammann + face edges to GENERAL". What is
+            // left of the row is two switches that hold at every LI class:
+            //
+            //   ammann      the bars come out STRAIGHT exactly when the
+            //               tiling is Penrose, which is a thing to look at
+            //               off the class, not a reason to hide the switch
+            //   face edges  outlines a face from the tile layer; pure
+            //               geometry, nothing read from an index
+            //
+            // `off Penrose` and `curves` left — the first to the head of the
+            // Penrose section, the second to `edge style` beside the arrows
+            // it belongs with.
+            //
+            // Built OUTSIDE the n = 5 block, which `face edges` had been
+            // trapped inside: a heptagrid could not outline its faces though
+            // nothing about that reads an index. `ammann` is still n = 5,
+            // like the arrows dropdown in `edge style` — `rhombAmmann` works
+            // off THICK_POINTS and a rhomb's thick/thin, which are pentagrid
+            // facts. Agnostic means at any LI CLASS, not at any n.
+            const mRow = dressFold("misc", () => onOf(
+                ...(model.n === 5 ? [["ammann", "ammann"] as [keyof TileStyle, string]] : []),
+                ["faceEdges", "face edges"]));
+            if (model.n === 5) {
+                dress(mRow, "ammann", "ammann", "Ammann bars: five families of lines parallel "
+                    + "to the gridlines, spaced in Conway's musical sequence — the Fibonacci "
+                    + "word, gaps of √5/2 and φ√5/2. Five chords a tile, one per family, and "
+                    + "they come out straight exactly when the tiling is Penrose. Every LI "
+                    + "class carries them; a superposed 2k-gon tile carries none.");
+            }
+            const fe = checkbox(mRow, "face edges", tileStyle.faceEdges, (v) => {
+                tileStyle.faceEdges = v;
+                syncPanel();
+                draw();
+            });
+            fe.title = "Outline each face from the tile layer, so the edges can be seen "
+                + "with the edge layer off — which is what examining penta or kites wants.";
+
             // penrose face line is every other dressing, in pairs.
             if (model.n === 5) {
                 // One decoration end to end, folded away: seven controls is
@@ -7131,24 +7193,6 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                  * mostly off, and a shut fold that says nothing about what is
                  * on makes you open all four to find the one you left running.
                  */
-                /** Which of a set of dressings are on, by their labels. */
-                const onOf = (...pairs: [keyof TileStyle, string][]) =>
-                    pairs.filter(([k]) => tileStyle[k]).map(([, label]) => label);
-
-                const dress = (
-                    parent: HTMLElement,
-                    key: "pentaFace" | "pentaEdge" | "nextgenFace" | "nextgenEdge"
-                        | "nextPenta" | "kitesFace" | "kitesEdge" | "ammann"
-                        | "curves",
-                    label: string, title: string,
-                ) => {
-                    const cb = checkbox(parent, label, tileStyle[key], (v) => {
-                        tileStyle[key] = v;
-                        syncPanel();          // a shut fold names what is on
-                        draw();
-                    });
-                    cb.title = title;
-                };
                 // Three colorings, one set of pentagons: what changes is the
                 // boundary between the colors. The face and edge switches are
                 // shared, so the dropdown says WHICH and they say how much.
@@ -7573,25 +7617,19 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                     edgeBox.checked = tileStyle.cutOutline;
                 });
 
-                const mRow = dressFold("misc",
-                    () => onOf(["ammann", "ammann"], ["curves", "curves"],
-                               ["faceEdges", "face edges"],
-                               ["offPenrose", "off Penrose"]));
-                dress(mRow, "ammann", "ammann", "Ammann bars: five families of lines parallel "
-                    + "to the gridlines, spaced in Conway's musical sequence — the Fibonacci "
-                    + "word, gaps of √5/2 and φ√5/2. Five chords a tile, one per family, and "
-                    + "they come out straight exactly when the tiling is Penrose. Every LI "
-                    + "class carries them; a superposed 2k-gon tile carries none.");
-                dress(mRow, "curves", "curves", "The matching curves as filled regions, dark "
-                    + "at the arrow corner.");
-                const fe = checkbox(mRow, "face edges", tileStyle.faceEdges, (v) => {
-                    tileStyle.faceEdges = v;
-                    syncPanel();
-                    draw();
-                });
-                fe.title = "Outline each face from the tile layer, so the edges can be seen "
-                    + "with the edge layer off — which is what examining penta or kites wants.";
-                const offP = checkbox(mRow, "off Penrose", tileStyle.offPenrose, (v) => {
+                // ── `off Penrose`, at the head of the section ──────
+                //
+                // PLAN §27.2 gives it a group of its own, before the first:
+                // it is the LICENSE for everything below to be drawn off the
+                // class, so it reads as a condition on the section rather
+                // than as one more dressing. It was in `misc`, which is now
+                // a GENERAL row and no place for the one switch whose whole
+                // subject is what happens off Penrose.
+                //
+                // The row has no label of its own — the checkbox says the
+                // name, and the heading above it says the rest.
+                const offRow = row(panelFor("off Penrose"), "off Penrose", "");
+                const offP = checkbox(offRow, "off Penrose", tileStyle.offPenrose, (v) => {
                     tileStyle.offPenrose = v;
                     syncPanel();
                     draw();
@@ -7835,6 +7873,15 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                     + "Σγ = ½ — so the dots say which tiles had a choice while the "
                     + "arrows say what they chose.";
                 panelSyncs.push(() => { dotsBox.checked = tileStyle.arrowDots; });
+
+                // And the CURVES, which came from `misc` at PLAN §27.4 step
+                // 4. They belong beside the arrows rather than in with the
+                // ammann bars: all three of arrows, dots and curves are
+                // readings of the same AR-pattern, and the curves are the
+                // one that fills it in. When step 7 splits this row, the
+                // orientation half takes them along.
+                dress(edgeRow, "curves", "curves", "The matching curves as filled regions, "
+                    + "dark at the arrow corner.");
             }
 
             // The superposed tiles inside a 2k-gon: its own row, since a

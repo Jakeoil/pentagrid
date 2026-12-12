@@ -48,6 +48,10 @@ const ROWS = [
     // above the canvases." `for groups` still appears only when the system is
     // rhomb groups — that is its own condition, not this list.
     "pentaplex", "next-rhomb", "kites", "misc", "for groups", "outlines",
+    // `off Penrose` became a row of its own at PLAN §27.4 step 4, out of
+    // `misc` — and the moire page compares generations off the class, so it
+    // is exactly the page that wants it.
+    "off Penrose",
     // `settings` carries the two buttons that act on ONE side: copy setup and
     // reset page. It was trimmed away here at first, so each side BUILT all
     // four and then hid them — the page had none of them but the bar's own

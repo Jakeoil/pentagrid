@@ -346,7 +346,7 @@ The hand-written one listed eight of nineteen sections for months.
 </details>
 
 - [26. The grid and view sections fold (Jake, 2026-12-11)](#26-the-grid-and-view-sections-fold-jake-2026-12-11)
-<details><summary><a href="#27-general-and-penrose-mld-the-panel-split-jake-2026-12-11--steps-1-3-5-done">27. GENERAL and Penrose MLD: the panel split (Jake, 2026-12-11) — STEPS 1-3, 5 DONE</a> &mdash; 9 sections</summary>
+<details><summary><a href="#27-general-and-penrose-mld-the-panel-split-jake-2026-12-11--steps-1-5-done">27. GENERAL and Penrose MLD: the panel split (Jake, 2026-12-11) — STEPS 1-5 DONE</a> &mdash; 10 sections</summary>
 
 - [27.1 The criterion](#271-the-criterion)
 - [27.2 What goes where](#272-what-goes-where)
@@ -357,6 +357,7 @@ The hand-written one listed eight of nineteen sections for months.
 - [27.7 Step 3, and the side a section is on](#277-step-3-and-the-side-a-section-is-on)
 - [27.8 The stub's `<details>` were all open](#278-the-stubs--were-all-open)
 - [27.9 Step 5: `system` dissolves into `color` and `for groups`](#279-step-5-system-dissolves-into-color-and-for-groups)
+- [27.10 Step 4: `misc` splits four ways](#2710-step-4-misc-splits-four-ways)
 
 </details>
 
@@ -13850,7 +13851,7 @@ a third child."*
 <!-- plantoc:back -->
 <sub>[&uarr; contents](#contents)</sub>
 
-## 27. GENERAL and Penrose MLD: the panel split (Jake, 2026-12-11) — STEPS 1-3, 5 DONE
+## 27. GENERAL and Penrose MLD: the panel split (Jake, 2026-12-11) — STEPS 1-5 DONE
 
 > I want to create two sections, a general section that applies to all LI
 > classes […] Then a Penrose MLD section that deals with finer orientation
@@ -13935,8 +13936,8 @@ Each step ships on its own and reverts on its own.
 3. ~~Whole rows that need no splitting: objects, hovers, face shade, vertex,
    singularities, band.~~ **Done — §27.7.** The hovers were already out: §28
    parked them in `settings` the same day.
-4. `misc` splits: ammann + face edges to GENERAL, `off Penrose` to the MLD
-   header, curves to MLD.
+4. ~~`misc` splits: ammann + face edges to GENERAL, `off Penrose` to the MLD
+   header, curves to MLD.~~ **Done — §27.10.**
 5. ~~`system` dissolves: thick/thin + Kowalewski join bands in GENERAL's color
    group; `groups` and its pentaplex and stars folds go to MLD's groups.~~
    **Done — §27.9.** Out of order, ahead of step 4: nothing in it depends on
@@ -14114,6 +14115,44 @@ it is MLD.
 A side effect worth having: a heptagrid's `color` fold now offers thick/thin
 AND bands in one place. Before step 5 it showed a `system` fold with one line
 and a `band` row somewhere else.
+
+
+### 27.10 Step 4: `misc` splits four ways
+
+The row held four switches with nothing in common but having been left over,
+and each went somewhere different.
+
+| switch | to | why |
+|---|---|---|
+| `ammann` | GENERAL `misc` | the bars come out STRAIGHT exactly when the tiling is Penrose, so off the class they are a thing to look AT |
+| `face edges` | GENERAL `misc` | outlines a face from the tile layer; pure geometry, no index read |
+| `off Penrose` | a row at the head of PENROSE | it is the license for everything under it, not one more dressing |
+| `curves` | `edge style` | arrows, dots and curves are three readings of one AR-pattern |
+
+**`off Penrose` leads the section.** §27.2 gave it a group of its own before
+the first, and that is what it got: a row with no label, directly under the
+heading, the checkbox saying the name and the heading saying the rest. In
+`misc` it was the one switch whose whole subject is what happens off the
+class, sitting in a row that has just become LI-class agnostic — the worst
+of both.
+
+**`curves` went to `edge style`, not to a MLD `misc`.** §27.4 said only "to
+MLD". Beside the arrows is where it belongs: the dropdown draws the
+AR-pattern as chevrons, `dots` draws de Bruijn's figure 3, and `curves` fills
+the pattern in. When step 7 splits `edge style`, the orientation half takes
+all three.
+
+**A gap closed on the way.** `misc` was built inside the `if (model.n === 5)`
+block, so a heptagrid could not outline its faces — `face edges` reads no
+index and never needed the gate. The GENERAL row is built outside it, with
+`ammann` added only at n = 5, the same shape `edge style` already had for its
+arrows dropdown. `rhombAmmann` works off `THICK_POINTS` and a rhomb's
+thick/thin, which are pentagrid facts: agnostic means at any LI CLASS, not at
+any n — the same distinction Kowalewski drew at step 5 (§27.9).
+
+`onOf` and `dress` moved out of the n = 5 block with it. They are generic —
+a label list and a checkbox — and were only in there because every caller
+had been.
 
 <!-- plantoc:back -->
 <sub>[&uarr; contents](#contents)</sub>

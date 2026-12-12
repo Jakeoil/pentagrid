@@ -1528,7 +1528,7 @@ test("split: the Penrose group draws in the second container, the axes in both, 
     // which LI classes a control holds for, and the panel question is which
     // PICTURE it changes -- `objects` and the rest dress the dual.
     for (const r of ["objects", "face shade", "color", "vertex", "singularities",
-                     "pentaplex", "misc", "edge style"]) {
+                     "misc", "off Penrose", "pentaplex", "edge style"]) {
         assert.ok(pRows.includes(r), `${r} should be on the P side`);
     }
     for (const r of pRows) assert.ok(!gRows.includes(r), `${r} is on both sides`);
@@ -1721,7 +1721,14 @@ test("the multigrid: createPentagrid at n = 8 builds, the reticulum has sixteen 
     const rows = panelRows(panel);
     assert.ok(!rows.get("edge style").some((c) => c.label === "arrows"), "no arrows off the pentagrid");
     assert.ok(!rows.has("pentaplex"), "no penta off the pentagrid");
-    assert.ok(!rows.has("misc"), "no index-placed dressings off the pentagrid");
+    // `misc` survives off the pentagrid since PLAN §27.4 step 4 put it in
+    // GENERAL -- with `face edges` alone, which reads no index and had been
+    // trapped in the n = 5 block. `ammann` is still n = 5: `rhombAmmann`
+    // works off THICK_POINTS and a rhomb's thick/thin.
+    assert.deepEqual(rows.get("misc").map((c) => c.label), ["face edges"],
+                     `misc at n = 8 reads ${rows.get("misc").map((c) => c.label)}`);
+    assert.ok(!rows.has("off Penrose"),
+              "there is no Penrose class to be off, off the pentagrid");
     assert.ok(!rows.has("for groups"), "and no rhomb groups to place them on");
     assert.ok(!rows.has("band"), "`band` stopped being a row at step 5");
     assert.ok(rows.has("color"), "the bands draw at every n and must be switchable");
@@ -2082,9 +2089,9 @@ test("the panel reads in four sections, and split puts the last on the right", (
     // panel question is which PICTURE a row changes and they all dress the
     // dual.
     const PEN = ["== general", "objects", "face shade", "color", "vertex",
-                 "singularities",
-                 "== Penrose", "pentaplex", "next-rhomb", "kites",
-                 "misc", "for groups", "edge style", "outlines"];
+                 "singularities", "misc",
+                 "== Penrose", "off Penrose", "pentaplex", "next-rhomb",
+                 "kites", "for groups", "edge style", "outlines"];
 
     const panel = sizedHost(800, 200);
     createPentagrid({ container: sizedHost(800, 800), panel });
@@ -3366,9 +3373,11 @@ test("a shut dressing fold names what is switched on; open it is just the name",
     const summary = () => folds.map((f) => head(f).textContent).sort();
 
     h.setTileStyle({ pentaEdge: true, kitesFace: true, ammann: true, offPenrose: true });
+    // `misc` names only what it still holds: `off Penrose` became a row of
+    // its own at PLAN §27.4 step 4 and is not a fold at all.
     assert.deepEqual(summary(),
                      ["for groups", "height", "kites · face",
-                      "misc · ammann off Penrose", "next-rhomb", "outlines",
+                      "misc · ammann", "next-rhomb", "outlines",
                       "pentaplex · edge", "vertex"].sort(),
                      `shut folds read ${summary().join(" | ")}`);
 
@@ -3416,12 +3425,15 @@ test("a shut dressing fold names what is switched on; open it is just the name",
     // And by CLICKING the switch, which is the path a reader takes and a
     // different one from setTileStyle: the checkbox has to re-sync the
     // summaries itself.
-    const curves = panelSwitches(panel).find((sw) => sw.row === "misc" && sw.label === "curves");
-    assert.ok(curves, "no curves switch in misc");
-    curves.box.checked = true;
-    (curves.box.on?.change ?? []).forEach((fn) => fn());
-    assert.ok(summary().includes("misc · ammann curves off Penrose"),
-              `after clicking curves the folds read ${summary().join(" | ")}`);
+    // `face edges`, since `curves` left `misc` for `edge style` at PLAN
+    // §27.4 step 4 -- any switch in a fold will do, the point is the path.
+    const fe = panelSwitches(panel)
+        .find((sw) => sw.row === "misc" && sw.label === "face edges");
+    assert.ok(fe, "no face edges switch in misc");
+    fe.box.checked = true;
+    (fe.box.on?.change ?? []).forEach((fn) => fn());
+    assert.ok(summary().includes("misc · ammann face edges"),
+              `after clicking face edges the folds read ${summary().join(" | ")}`);
 
     // Open, the name stands alone -- the switches themselves are showing.
     for (const f of folds) {
@@ -3605,7 +3617,7 @@ test("the bands are drawn after every face and before every edge", () => {
               `a band at ${last} is drawn after the first edge stroke at ${stroke}`);
 });
 
-test("the ammann switch sits before curves, and draws red bars over the faces", () => {
+test("the ammann switch draws red bars over the faces, and misc keeps what is agnostic", () => {
     // Jake: Ammann bars in classic red, before curves. They can be put on all
     // LI rhombs. The geometry and the four facts behind it are tested in
     // tools/ammann.test.mjs; this is the switch, the color and the height.
@@ -3624,18 +3636,19 @@ test("the ammann switch sits before curves, and draws red bars over the faces", 
                                                 .map((s) => s.label);
     assert.deepEqual(rowOf("next-rhomb"), ["edge", "face"]);
     assert.deepEqual(rowOf("kites"), ["edge", "face"]);
-    // ammann immediately before curves, as Jake asked, and the general
-    // switches after them. `VE balls` joined on 2026-12-09 (PLAN §22) -- an
-    // LI-class instrument, so it sits with `off Penrose` rather than with the
-    // vertex marks.
+    // What is left of `misc` after PLAN §27.4 step 4 cut it: the two
+    // switches that hold at every LI class. `curves` went to `edge style`
+    // beside the arrows -- all three are readings of one AR-pattern -- and
+    // `off Penrose` became the Penrose section's first row, since it is the
+    // license for everything under it rather than one more dressing.
     const misc = rowOf("misc");
-    assert.deepEqual(misc, ["ammann", "curves", "face edges", "off Penrose"],
-                     `misc reads ${misc.join(" ")}`);
+    assert.deepEqual(misc, ["ammann", "face edges"], `misc reads ${misc.join(" ")}`);
+    assert.deepEqual(rowOf("off Penrose"), ["off Penrose"]);
+    assert.ok(rowOf("edge style").includes("curves"),
+              `edge style reads ${rowOf("edge style").join(" ")}`);
     // `VE balls` lived here for two days and moved to the vertex fold on
     // 2026-12-11, beside the mark it is a variant of -- PLAN §22.
     assert.ok(!misc.includes("VE balls"), "VE balls is still in misc");
-    assert.equal(misc.indexOf("curves"), misc.indexOf("ammann") + 1,
-                 "ammann is no longer immediately before curves");
 
     const layer = h.stack.get("penrose-tiles");
     const log = [];
@@ -5339,7 +5352,8 @@ test("the grid, view and general sections fold to one line and name what is lit"
     const gFold = folds.find((f) => named(f) === "general");
     const gBody = (gFold.children ?? []).find((c) => String(c.className) === "section-body");
     assert.deepEqual((gBody.children ?? []).map((r) => r.dataset?.row),
-                     ["objects", "face shade", "color", "vertex", "singularities"],
+                     ["objects", "face shade", "color", "vertex", "singularities",
+                      "misc"],
                      "the general rows are not inside the fold");
     const gSum = (gFold.children ?? []).find((c) => c.tagName === "summary");
     const stateOf = () => (gSum.children ?? [])
