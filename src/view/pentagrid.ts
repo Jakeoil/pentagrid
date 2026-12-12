@@ -6179,7 +6179,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
      * panel and the rest are the left — which is split.html's layout, and now
      * method.html's order as well, so the two pages cannot drift apart.
      *
-     * The `general` / `Penrose` line is the one Jake drew, 2026-12-11: *"I
+     * The `general` / `Penrose MLD` line is the one Jake drew, 2026-12-11: *"I
      * want to create two sections, a general section that applies to all LI
      * classes ... Then a Penrose MLD section that deals with finer
      * orientation (arrows)."* It starts blank and fills in a row at a time —
@@ -6200,7 +6200,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
      * and the reticulum's own settings — down with it. `general` folds as
      * well (*"I'll start with a blank GENERAL fold"*) and still shows its
      * `status`, which lives in the summary rather than behind it: shut, the
-     * class readout is the line. `Penrose` does not fold — its rows already
+     * class readout is the line. `Penrose MLD` does not fold — its rows already
      * fold one at a time.
      */
     const SECTIONS: {
@@ -6305,8 +6305,14 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                 },
             },
         },
+        // What only the Penrose class has — PLAN §27.4 step 8, the last of
+        // them. MLD is the claim the name makes: every row here is mutually
+        // locally derivable with the tiling, which is a stronger statement
+        // than "Penrose-only" and the reason the section is worth having.
+        // §27.1 gives the test that put each row on this side rather than
+        // the other: whether it has to PICK one of a tile's two readings.
         {
-            title: "Penrose",
+            title: "Penrose MLD",
             // `off Penrose` leads: it is the license for everything under it
             // to be drawn off the class — PLAN §27.2, §27.4 step 4.
             // `orientation` leads the dressings: §27.2 puts it first, being
@@ -6350,7 +6356,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
     const sectionEls: { el: HTMLElement; rows: HTMLElement[] }[] = [];
     /**
      * The `general` heading, which carries the state of the patch beside its
-     * name — the section flagged `status` in `SECTIONS`, which was `Penrose`
+     * name — the section flagged `status` in `SECTIONS`, which was Penrose's
      * until PLAN §27.4 cut the panel in two.
      */
     let penroseStatus: HTMLElement | null = null;
@@ -8227,7 +8233,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
     function updatePenroseStatus() {
         // BEFORE the guard. The sum strip colors itself on this count and only
         // the view can see it, so it goes back onto the set for whoever asks —
-        // and a page with no Penrose section has no `penroseStatus`, which was
+        // and a page with no dressing section has no `penroseStatus`, which was
         // leaving the number stale on exactly the pages that show a grid and
         // nothing else.
         const found = currentResolutions();

@@ -2092,13 +2092,12 @@ test("the panel reads in four sections, and split puts the last on the right", (
     // `Penrose hover` left on 2026-12-11 (PLAN §28) -- hidden in `settings`
     // with the grid one, unused for a while and resurrectable.
     //
-    // GENERAL holds what every LI class has, Penrose what only class 0 does
-    // (PLAN §27.4 step 3). Both are on the P side of a split, because the
-    // panel question is which PICTURE a row changes and they all dress the
-    // dual.
+    // GENERAL holds what every LI class has, PENROSE MLD what only class 0
+    // does (PLAN §27.4). Both are on the P side of a split, because the panel
+    // question is which PICTURE a row changes and they all dress the dual.
     const PEN = ["== general", "objects", "face shade", "color", "edges",
                  "vertex", "singularities", "misc",
-                 "== Penrose", "off Penrose", "orientation", "pentaplex",
+                 "== Penrose MLD", "off Penrose", "orientation", "pentaplex",
                  "next-rhomb", "kites", "for groups", "friends"];
 
     const panel = sizedHost(800, 200);
@@ -2153,7 +2152,7 @@ test("exposing a subset of rows takes its section heading with it", () => {
     h.exposeRows(["View", "color"]);
     assert.deepEqual(live(), ["view", "general"], "a row takes its new heading with it");
     h.exposeRows(null);
-    assert.deepEqual(live(), ["view", "grid", "general", "Penrose"]);
+    assert.deepEqual(live(), ["view", "grid", "general", "Penrose MLD"]);
 });
 
 test("method shows the whole panel on every step", () => {
@@ -4650,7 +4649,9 @@ test("for groups is shown whatever the system is", () => {
     }
 
     // A host that excludes the row still wins: that is the one mechanism left.
-    h.exposeRows(["View", "Penrose"]);
+    // `objects`, since PLAN §27.4 step 3 -- a list naming a row that does not
+    // exist would hide `for groups` just as well and prove nothing.
+    h.exposeRows(["View", "objects"]);
     assert.equal(groups.hidden, true, "exposeRows did not hide it");
     h.exposeRows(null);
     assert.equal(groups.hidden, false, "it did not come back");
@@ -5354,9 +5355,9 @@ test("the grid, view and general sections fold to one line and name what is lit"
     h.setFeatures({ axes: false, center: false }, { merge: true });
     assert.equal(vShut(), "view");
 
-    // Penrose does NOT fold: its rows already fold one at a time.
-    assert.ok(!folds.map(named).includes("Penrose"),
-              "the Penrose section folded, hiding rows that already fold");
+    // Penrose MLD does NOT fold: its rows already fold one at a time.
+    assert.ok(!folds.map(named).includes("Penrose MLD"),
+              "the Penrose MLD section folded, hiding rows that already fold");
 
     // `general` folds and still shows penroseStatus — the readout that must
     // never be behind a click lives in the SUMMARY, so shut, it is the line.

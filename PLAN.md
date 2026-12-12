@@ -346,7 +346,7 @@ The hand-written one listed eight of nineteen sections for months.
 </details>
 
 - [26. The grid and view sections fold (Jake, 2026-12-11)](#26-the-grid-and-view-sections-fold-jake-2026-12-11)
-<details><summary><a href="#27-general-and-penrose-mld-the-panel-split-jake-2026-12-11--steps-1-7-done">27. GENERAL and Penrose MLD: the panel split (Jake, 2026-12-11) — STEPS 1-7 DONE</a> &mdash; 12 sections</summary>
+<details><summary><a href="#27-general-and-penrose-mld-the-panel-split-jake-2026-12-11--done">27. GENERAL and Penrose MLD: the panel split (Jake, 2026-12-11) — DONE</a> &mdash; 13 sections</summary>
 
 - [27.1 The criterion](#271-the-criterion)
 - [27.2 What goes where](#272-what-goes-where)
@@ -360,6 +360,7 @@ The hand-written one listed eight of nineteen sections for months.
 - [27.10 Step 4: `misc` splits four ways](#2710-step-4-misc-splits-four-ways)
 - [27.11 Step 6: `outlines` splits along the seam, and the friends get a row](#2711-step-6-outlines-splits-along-the-seam-and-the-friends-get-a-row)
 - [27.12 Step 7: `edges` and `orientation`](#2712-step-7-edges-and-orientation)
+- [27.13 Step 8, and where the panel ended up](#2713-step-8-and-where-the-panel-ended-up)
 
 </details>
 
@@ -13853,7 +13854,7 @@ a third child."*
 <!-- plantoc:back -->
 <sub>[&uarr; contents](#contents)</sub>
 
-## 27. GENERAL and Penrose MLD: the panel split (Jake, 2026-12-11) — STEPS 1-7 DONE
+## 27. GENERAL and Penrose MLD: the panel split (Jake, 2026-12-11) — DONE
 
 > I want to create two sections, a general section that applies to all LI
 > classes […] Then a Penrose MLD section that deals with finer orientation
@@ -13948,7 +13949,7 @@ Each step ships on its own and reverts on its own.
 6. ~~`outlines` splits per §27.3.~~ **Done — §27.11.**
 7. ~~`edge style` splits: bold + circular cut to GENERAL, arrows/dots to MLD.~~
    **Done — §27.12.**
-8. Rename `Penrose` → `Penrose MLD`.
+8. ~~Rename `Penrose` → `Penrose MLD`.~~ **Done — §27.13.**
 
 **What breaks, each time.** `SECTIONS` is the single source of order and
 membership, but **row keys are public**: `moire.ts`'s `ROWS`, `split.ts`,
@@ -14235,6 +14236,60 @@ lost, which is the thing a row rename can quietly cost.
 
 `bold` also gained a `syncPanel()` call. It had none, because nothing read
 it back — now the fold summary names it, and a click has to refresh that.
+
+
+### 27.13 Step 8, and where the panel ended up
+
+One string. `SECTIONS`'s last title, plus four assertions and four comments
+that named it. MLD is the claim the name makes, and it is a stronger one than
+"Penrose-only": every row under that heading is mutually locally derivable
+with the tiling. §27.1 is the test that put each one there — whether it has
+to PICK one of a tile's two candidate readings.
+
+The panel, finished:
+
+```
+VIEW ▸                          GRID · gridlines ▸
+GENERAL  ✓ Σγ≡0 · LI 0 · ✓ singular 19
+  objects   face shade ▸   color ▸   edges ▸   vertex ▸   singularities   misc ▸
+PENROSE MLD
+  ☐ off Penrose
+  orientation   pentaplex ▸  next-rhomb ▸  kites ▸  for groups ▸  friends ▸
+```
+
+Four sections where there were three, and the new line is the one the
+project had been working without: what holds at every γ, against what only
+class 0 has. The class display sits on the agnostic side because it is the
+readout that says WHICH class you are in.
+
+**What the eight steps actually cost.** Three row renames — `Penrose` →
+`objects`, `system` → `color`, `outlines` → `edges`, `edge style` →
+`orientation` — and every one of them was forced rather than chosen: a row
+called Penrose under GENERAL, a classification that had stopped
+classifying, a name that described half of what the row held. Row keys are
+public, so each cost `moire.ts`'s `ROWS` and two to six assertions, which is
+what §27.4 predicted.
+
+**Three mechanisms had to change**, and each was load-bearing in a way the
+plan did not see:
+
+1. `applyRowVisibility` hid a section whose rows were all hidden, and
+   `[].every(…)` is `true` (§27.6).
+2. A heading's name had to stay its own `textContent`, because the DOM stub
+   does not aggregate children (§27.6).
+3. `pSide()` read "the last section's rows", which stopped being the right
+   question the moment there were two dressing sections (§27.7).
+
+**Two gaps closed on the way**, both by the move rather than by intent:
+`face edges` had been trapped in the `n === 5` block though it reads no index
+(§27.10), and a heptagrid's `color` fold now offers thick/thin and bands in
+one place (§27.9).
+
+**One left open**: the index filter at n ≠ 5 — see §27.5.
+
+**And one bug found in the harness**: every `<details>` in the DOM stub read
+as open, so every fold-summary test had been exercising the wrong branch
+(§27.8).
 
 <!-- plantoc:back -->
 <sub>[&uarr; contents](#contents)</sub>
