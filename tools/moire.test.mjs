@@ -364,7 +364,7 @@ test("the dressing folds are actually on screen, not merely built", () => {
     for (const id of ["moire-a-panel", "moire-b-panel"]) {
         const rows = shown(id);
         for (const name of ["pentaplex", "next-rhomb", "kites", "misc", "color",
-                            "for groups", "outlines"]) {
+                            "for groups", "friends", "edges"]) {
             assert.ok(rows.includes(name), `${name} is not showing in ${id}: ${rows.join(" ")}`);
         }
     }
@@ -484,7 +484,7 @@ test("every row this page names is a row the panel builds", () => {
     // And the dressing folds are all here, which is the thing that was missed
     // the first time: they are one line each while shut.
     for (const r of ["pentaplex", "next-rhomb", "kites", "misc", "color",
-                     "for groups", "outlines"]) {
+                     "for groups", "friends", "edges"]) {
         assert.ok(named.includes(r), `moire does not expose "${r}"`);
     }
 });

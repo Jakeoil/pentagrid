@@ -346,7 +346,7 @@ The hand-written one listed eight of nineteen sections for months.
 </details>
 
 - [26. The grid and view sections fold (Jake, 2026-12-11)](#26-the-grid-and-view-sections-fold-jake-2026-12-11)
-<details><summary><a href="#27-general-and-penrose-mld-the-panel-split-jake-2026-12-11--steps-1-6-done">27. GENERAL and Penrose MLD: the panel split (Jake, 2026-12-11) — STEPS 1-6 DONE</a> &mdash; 11 sections</summary>
+<details><summary><a href="#27-general-and-penrose-mld-the-panel-split-jake-2026-12-11--steps-1-7-done">27. GENERAL and Penrose MLD: the panel split (Jake, 2026-12-11) — STEPS 1-7 DONE</a> &mdash; 12 sections</summary>
 
 - [27.1 The criterion](#271-the-criterion)
 - [27.2 What goes where](#272-what-goes-where)
@@ -359,6 +359,7 @@ The hand-written one listed eight of nineteen sections for months.
 - [27.9 Step 5: `system` dissolves into `color` and `for groups`](#279-step-5-system-dissolves-into-color-and-for-groups)
 - [27.10 Step 4: `misc` splits four ways](#2710-step-4-misc-splits-four-ways)
 - [27.11 Step 6: `outlines` splits along the seam, and the friends get a row](#2711-step-6-outlines-splits-along-the-seam-and-the-friends-get-a-row)
+- [27.12 Step 7: `edges` and `orientation`](#2712-step-7-edges-and-orientation)
 
 </details>
 
@@ -13852,7 +13853,7 @@ a third child."*
 <!-- plantoc:back -->
 <sub>[&uarr; contents](#contents)</sub>
 
-## 27. GENERAL and Penrose MLD: the panel split (Jake, 2026-12-11) — STEPS 1-6 DONE
+## 27. GENERAL and Penrose MLD: the panel split (Jake, 2026-12-11) — STEPS 1-7 DONE
 
 > I want to create two sections, a general section that applies to all LI
 > classes […] Then a Penrose MLD section that deals with finer orientation
@@ -13945,7 +13946,8 @@ Each step ships on its own and reverts on its own.
    the `misc` split. Jake: *"What about the general thick/thin and kawalewski
    and bands."*
 6. ~~`outlines` splits per §27.3.~~ **Done — §27.11.**
-7. `edge style` splits: bold + circular cut to GENERAL, arrows/dots to MLD.
+7. ~~`edge style` splits: bold + circular cut to GENERAL, arrows/dots to MLD.~~
+   **Done — §27.12.**
 8. Rename `Penrose` → `Penrose MLD`.
 
 **What breaks, each time.** `SECTIONS` is the single source of order and
@@ -14198,6 +14200,41 @@ span beside the two buttons stays, since it names them.
 filter does; whether it should also hold at every n is a separate question
 with a real design decision in it (how many index switches, when the window
 is n levels wide), and step 6 is a move.
+
+
+### 27.12 Step 7: `edges` and `orientation`
+
+The circular cut had already crossed at step 6, riding in `outlines`. What
+was left to move was `bold` and — not in the step's own wording — `arcs`.
+
+**GENERAL's `outlines` becomes `edges`**, which is the name §27.2 gave the
+group. It holds, in order: `bold`, `arcs`, the five index switches, `pairs`,
+and the circular-cut line. Jake: *"Circlular cut goes into the general edge
+section along with bold. ... Make edges as agnostic as possible."*
+
+**PENROSE's `edge style` becomes `orientation`**, holding the three readings
+of the AR-pattern: the arrows dropdown, `dots`, and the `curves` that arrived
+from `misc` at step 4. §27.2's name, and §27.1's criterion exactly — these
+are the controls that CHOOSE. It leads the Penrose dressings, after
+`off Penrose`.
+
+**`arcs` is in `edges`, not in the height fold.** §27.2 filed it under
+height/elevation with the parenthetical *"(I believe they are index based)"*.
+They are not: §27.1, written after that table, says `rhombArcs` reads `r.j`,
+`r.k` and vertices 0 and 2 — no index, no `lo`, no `extremeCorner` — and is
+the section's own example of a control that needs no patch. With the premise
+gone there is no reason to file an edge decoration under height, so it sits
+with the other edge treatments. One word overrules this.
+
+**What `edges` being outside the n = 5 block buys.** `bold` and `arcs` were
+built outside it and had to stay that way, so `edges` is built there and the
+filter and cut are appended inside — which means a heptagrid now has an
+`edges` row with bold and arcs in it, where before step 7 it had `edge
+style` with the same two. No gain and no loss; the gain is that nothing was
+lost, which is the thing a row rename can quietly cost.
+
+`bold` also gained a `syncPanel()` call. It had none, because nothing read
+it back — now the fold summary names it, and a click has to refresh that.
 
 <!-- plantoc:back -->
 <sub>[&uarr; contents](#contents)</sub>

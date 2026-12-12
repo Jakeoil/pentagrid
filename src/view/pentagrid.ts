@@ -6273,15 +6273,17 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         //                FOR the non-Penrose classes
         //   singularities the four k-gons, agnostic outright
         //   misc         ammann and face edges, what step 4 left of the row
-        //   outlines     the index-pair filter, its pool-ball coloring and
-        //                the circular cut — step 6's half of §27.3's seam
+        //   edges        bold, arcs, the index-pair filter, its pool-ball
+        //                coloring and the circular cut — step 6's half of
+        //                §27.3's seam, plus what step 7 took from `edge
+        //                style`
         //
         // The three hover rows are listed under objects in §27.2 and are not
         // here: §28 parked them inside `settings` the same day, so they are
         // in no section at all. Moving them would resurrect them.
         {
             title: "general",
-            rows: ["objects", "face shade", "color", "outlines", "vertex",
+            rows: ["objects", "face shade", "color", "edges", "vertex",
                    "singularities", "misc"],
             status: true,
             side: "P",
@@ -6307,8 +6309,10 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
             title: "Penrose",
             // `off Penrose` leads: it is the license for everything under it
             // to be drawn off the class — PLAN §27.2, §27.4 step 4.
-            rows: ["off Penrose", "pentaplex", "next-rhomb", "kites",
-                   "for groups", "edge style", "friends"],
+            // `orientation` leads the dressings: §27.2 puts it first, being
+            // the one group whose whole subject is the choosing §27.1 names.
+            rows: ["off Penrose", "orientation", "pentaplex", "next-rhomb",
+                   "kites", "for groups", "friends"],
             side: "P",
         },
     ];
@@ -7129,6 +7133,52 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
             fe.title = "Outline each face from the tile layer, so the edges can be seen "
                 + "with the edge layer off — which is what examining penta or kites wants.";
 
+            // ── edges, in GENERAL — PLAN §27.4 step 7 ─────────────
+            //
+            // Jake: *"Circlular cut goes into the general edge section along
+            // with bold. ... Make edges as agnostic as possible."* This is
+            // that section. It is `outlines` from step 6 — the index filter,
+            // its pool-ball coloring and the circular cut — with the two
+            // switches `edge style` was holding that say nothing about
+            // orientation:
+            //
+            //   bold   the tile edges as real lines rather than a hairline.
+            //          A weight, at any n and any class.
+            //   arcs   §27.1's own example: *"the arcs draw both; the arrows
+            //          choose."* `rhombArcs` reads r.j, r.k and vertices 0
+            //          and 2 — no index, no `lo`, no `extremeCorner` — so it
+            //          needs no patch and works at any class and any n.
+            //
+            // §27.2 filed `arcs` under height/elevation on the premise that
+            // they are index based. They are not, which §27.1 then said
+            // outright, so they are here with the other edge treatments
+            // instead — an edge decoration among edge decorations.
+            //
+            // Built OUTSIDE the n = 5 block because `bold` and `arcs` were:
+            // the filter and the cut go in further down, at n = 5 only, for
+            // the reason §27.5 records.
+            const INDEXES = [1, 2, 3, 4, 5] as const;
+            const outlineKey = (m: number) =>
+                `outline${m}` as "outline1" | "outline2"
+                    | "outline3" | "outline4" | "outline5";
+            const eRow = dressFold("edges", () => [
+                ...(tileStyle.boldEdges ? ["bold"] : []),
+                ...(features.penroseDecor ? ["arcs"] : []),
+                ...(model.n === 5
+                    ? [...INDEXES.filter((m) => tileStyle[outlineKey(m)])
+                        .map((m) => String(m)),
+                        ...(tileStyle.outlinePairs ? ["pairs"] : []),
+                        ...(tileStyle.outlineCut ? ["cut"] : [])]
+                    : []),
+            ]);
+            const bold = checkbox(eRow, "bold", tileStyle.boldEdges, (v) => {
+                tileStyle.boldEdges = v;
+                syncPanel();          // a shut fold names what is on
+                draw();
+            });
+            bold.title = "Draw the tile edges as real lines, dark and two wide, rather than a gray hairline.";
+            featureToggle(eRow, "penroseDecor", "arcs");
+
             // penrose face line is every other dressing, in pairs.
             if (model.n === 5) {
                 // One decoration end to end, folded away: seven controls is
@@ -7322,28 +7372,24 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                 dress(kRow, "kitesFace", "face", "P2 on the rhombs, filled: kites light, a "
                     + "dart in every thick.");
 
-                // ── Outlines: one switch per index ───────────────────
+                // ── The index filter, into GENERAL's `edges` ───────
                 //
                 // Jake, 2026-11-15: "add new fold: outlines... one checkbox for
                 // each index. All off. Edges will only be drawn between indexes
                 // that are turned on."
                 //
-                // The summary names the indexes that are up — "outlines · 2 3"
-                // — because that IS the setting, and six boxes shut would
+                // The summary names the indexes that are up — "edges · 2 3" —
+                // because that IS the setting, and six boxes shut would
                 // otherwise say nothing about what is drawn.
                 // 1 to 5, the way the marks number them: normalized, the
                 // patch's lowest level IS 1, so there is no 0 to offer.
-                const INDEXES = [1, 2, 3, 4, 5] as const;
-                const outlineKey = (m: number) =>
-                    `outline${m}` as "outline1" | "outline2"
-                        | "outline3" | "outline4" | "outline5";
-                const oRow = dressFold("outlines",
-                    () => [...INDEXES.filter((m) => tileStyle[outlineKey(m)])
-                        .map((m) => String(m)),
-                        ...(tileStyle.outlinePairs ? ["pairs"] : []),
-                        ...(tileStyle.outlineCut ? ["cut"] : [])]);
+                //
+                // Still inside the n = 5 block, which is the one thing step 6
+                // left: the filter WOULD answer at any n, but five switches
+                // reach five of a heptagrid's eight levels and how many to
+                // offer is a design question — PLAN §27.5.
                 for (const m of INDEXES) {
-                    const box = checkbox(oRow, String(m), tileStyle[outlineKey(m)], (v) => {
+                    const box = checkbox(eRow, String(m), tileStyle[outlineKey(m)], (v) => {
                         tileStyle[outlineKey(m)] = v;
                         syncPanel();
                         draw();
@@ -7364,7 +7410,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                 // The pair colors — PLAN §22. Beside the index switches
                 // because it is about the same edges, and after them because
                 // it only means anything once some are lit.
-                const pairBox = checkbox(oRow, "pairs", tileStyle.outlinePairs, (v) => {
+                const pairBox = checkbox(eRow, "pairs", tileStyle.outlinePairs, (v) => {
                     tileStyle.outlinePairs = v;
                     syncPanel();
                     draw();
@@ -7485,7 +7531,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                     + "the fill is Figure 6's fourth panel; on by itself is the "
                     + "skeleton, the cut lines with nothing between them.";
 
-                oRow.appendChild(cutLine);
+                eRow.appendChild(cutLine);
 
                 // ── The five friends, one switch each ─────────────
                 //
@@ -7819,14 +7865,19 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                 });
             }
 
-            // The edge dressings — P, not G.
-            const edgeRow = row(panelFor("edge style"), "edge style");
-            const bold = checkbox(edgeRow, "bold", tileStyle.boldEdges, (v) => {
-                tileStyle.boldEdges = v;
-                draw();
-            });
-            bold.title = "Draw the tile edges as real lines, dark and two wide, rather than a gray hairline.";
-            featureToggle(edgeRow, "penroseDecor", "arcs");
+            // ── orientation — the MLD half of `edge style` ─────────
+            //
+            // What is left once `bold` and `arcs` have gone to GENERAL's
+            // `edges`: the three readings of the AR-pattern, which are the
+            // things that CHOOSE. §27.1: *"the arcs draw both; the arrows
+            // choose."* `extremeCorner` picks which of v0 and v2 is at a
+            // patch extreme, and on the class every tile has exactly one.
+            //
+            // §27.5 notes these will move again — to GENERAL, once Jake's
+            // arrow tiles for the LI phase flips and the W/X/Y/Z/M vertex
+            // types exist, since those generalize by NOT picking. Worth
+            // knowing before investing in the placement.
+            const edgeRow = row(panelFor("orientation"), "orientation");
             if (model.n === 5) {
                 // One dropdown, not a checkbox plus a modifier: "none" is the
                 // layer off, and the other three are the three ways to draw the

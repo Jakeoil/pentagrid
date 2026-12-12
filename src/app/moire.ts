@@ -40,14 +40,16 @@ const ROWS = [
     // and `color` was `system` until step 5 dissolved it — which also took
     // `band` in as a line, so it is no longer a row to list.
     "View", "Pentagrid", "objects", "color", "face shade",
-    "edge style", "vertex",
+    // `edges` and `orientation` are the two halves of what `edge style` was
+    // until PLAN §27.4 step 7; `edges` also absorbed the `outlines` row.
+    "edges", "orientation", "vertex",
     // The dressing folds. They were left out at first and so never showed:
     // they are one line each while shut and flow together onto one, so they
     // cost the panel a single row and are the quickest way to tell two
     // generations apart. Jake: "I don't see the folded (collapsed?) entries
     // above the canvases." `for groups` still appears only when the system is
     // rhomb groups — that is its own condition, not this list.
-    "pentaplex", "next-rhomb", "kites", "misc", "for groups", "outlines",
+    "pentaplex", "next-rhomb", "kites", "misc", "for groups",
     // `friends` left `outlines` at PLAN §27.4 step 6.
     "friends",
     // `off Penrose` became a row of its own at PLAN §27.4 step 4, out of

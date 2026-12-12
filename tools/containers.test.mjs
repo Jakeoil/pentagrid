@@ -1527,9 +1527,9 @@ test("split: the Penrose group draws in the second container, the axes in both, 
     // GENERAL's rows are on the P side too: the GENERAL/Penrose cut is about
     // which LI classes a control holds for, and the panel question is which
     // PICTURE it changes -- `objects` and the rest dress the dual.
-    for (const r of ["objects", "face shade", "color", "outlines", "vertex",
+    for (const r of ["objects", "face shade", "color", "edges", "vertex",
                      "singularities", "misc",
-                     "off Penrose", "pentaplex", "edge style", "friends"]) {
+                     "off Penrose", "orientation", "pentaplex", "friends"]) {
         assert.ok(pRows.includes(r), `${r} should be on the P side`);
     }
     for (const r of pRows) assert.ok(!gRows.includes(r), `${r} is on both sides`);
@@ -1720,7 +1720,14 @@ test("the multigrid: createPentagrid at n = 8 builds, the reticulum has sixteen 
     assert.deepEqual(names, ["thick/thin", "bands"],
                      `the color fold offers ${names.join(", ")}`);
     const rows = panelRows(panel);
-    assert.ok(!rows.get("edge style").some((c) => c.label === "arrows"), "no arrows off the pentagrid");
+    // `orientation` -- `edge style` until PLAN §27.4 step 7 -- is the arrows
+    // and nothing else now, so off the pentagrid the row is empty of
+    // switches. What survives is `edges`, which is where bold and arcs went:
+    // both hold at any n.
+    assert.ok(!(rows.get("orientation") ?? []).some((c) => c.label === "arrows"),
+              "no arrows off the pentagrid");
+    assert.deepEqual(rows.get("edges").map((c) => c.label), ["bold", "arcs"],
+                     `edges at n = 8 reads ${rows.get("edges").map((c) => c.label)}`);
     assert.ok(!rows.has("pentaplex"), "no penta off the pentagrid");
     // `misc` survives off the pentagrid since PLAN §27.4 step 4 put it in
     // GENERAL -- with `face edges` alone, which reads no index and had been
@@ -2089,10 +2096,10 @@ test("the panel reads in four sections, and split puts the last on the right", (
     // (PLAN §27.4 step 3). Both are on the P side of a split, because the
     // panel question is which PICTURE a row changes and they all dress the
     // dual.
-    const PEN = ["== general", "objects", "face shade", "color", "outlines",
+    const PEN = ["== general", "objects", "face shade", "color", "edges",
                  "vertex", "singularities", "misc",
-                 "== Penrose", "off Penrose", "pentaplex", "next-rhomb",
-                 "kites", "for groups", "edge style", "friends"];
+                 "== Penrose", "off Penrose", "orientation", "pentaplex",
+                 "next-rhomb", "kites", "for groups", "friends"];
 
     const panel = sizedHost(800, 200);
     createPentagrid({ container: sizedHost(800, 800), panel });
@@ -3361,9 +3368,10 @@ test("a shut dressing fold names what is switched on; open it is just the name",
     const named = Object.fromEntries(folds.map((f) => [head(f).textContent, f]));
     // `band` left the list at PLAN §27.4 step 5 -- the bands are a line in
     // GENERAL's `color` fold now, not a dress fold of their own.
-    // `friends` joined the roster at PLAN §27.4 step 6, out of `outlines`.
+    // `friends` joined the roster at PLAN §27.4 step 6, out of `outlines`,
+    // which became `edges` at step 7 when bold and arcs joined it.
     for (const name of ["pentaplex", "next-rhomb", "kites", "misc",
-                        "for groups", "height", "outlines", "vertex",
+                        "for groups", "height", "edges", "vertex",
                         "friends"]) {
         assert.ok(name in named, `no ${name} fold: saw ${Object.keys(named)}`);
     }
@@ -3379,8 +3387,8 @@ test("a shut dressing fold names what is switched on; open it is just the name",
     // `misc` names only what it still holds: `off Penrose` became a row of
     // its own at PLAN §27.4 step 4 and is not a fold at all.
     assert.deepEqual(summary(),
-                     ["for groups", "friends", "height", "kites · face",
-                      "misc · ammann", "next-rhomb", "outlines",
+                     ["edges", "for groups", "friends", "height", "kites · face",
+                      "misc · ammann", "next-rhomb",
                       "pentaplex · edge", "vertex"].sort(),
                      `shut folds read ${summary().join(" | ")}`);
 
@@ -3391,9 +3399,9 @@ test("a shut dressing fold names what is switched on; open it is just the name",
     // The outlines name the INDEXES that are up, which is the setting itself:
     // six boxes shut would otherwise say nothing about what is drawn.
     h.setTileStyle({ outline2: true, outline3: true });
-    assert.ok(summary().includes("outlines · 2 3"), summary().join(" | "));
+    assert.ok(summary().includes("edges · 2 3"), summary().join(" | "));
     h.setTileStyle({ outline2: false, outline3: false });
-    assert.ok(summary().includes("outlines"));
+    assert.ok(summary().includes("edges"));
 
     // Shut, the four flow on one line: the row goes inline and gives its width
     // back only when it is opened. Jake: "is it possible to flow the pentaplex,
@@ -3444,8 +3452,8 @@ test("a shut dressing fold names what is switched on; open it is just the name",
         (f.on?.toggle ?? []).forEach((fn) => fn());
     }
     assert.deepEqual(summary(),
-                     ["for groups", "friends", "height", "kites", "misc",
-                      "next-rhomb", "outlines", "pentaplex", "vertex"]);
+                     ["edges", "for groups", "friends", "height", "kites",
+                      "misc", "next-rhomb", "pentaplex", "vertex"]);
     for (const f of folds) {
         assert.equal(rowOfFold(f).classList.contains("fold-open"), true,
                      "an open fold did not take its row back");
@@ -3647,8 +3655,8 @@ test("the ammann switch draws red bars over the faces, and misc keeps what is ag
     const misc = rowOf("misc");
     assert.deepEqual(misc, ["ammann", "face edges"], `misc reads ${misc.join(" ")}`);
     assert.deepEqual(rowOf("off Penrose"), ["off Penrose"]);
-    assert.ok(rowOf("edge style").includes("curves"),
-              `edge style reads ${rowOf("edge style").join(" ")}`);
+    assert.ok(rowOf("orientation").includes("curves"),
+              `orientation reads ${rowOf("orientation").join(" ")}`);
     // `VE balls` lived here for two days and moved to the vertex fold on
     // 2026-12-11, beside the mark it is a variant of -- PLAN §22.
     assert.ok(!misc.includes("VE balls"), "VE balls is still in misc");
@@ -5355,7 +5363,7 @@ test("the grid, view and general sections fold to one line and name what is lit"
     const gFold = folds.find((f) => named(f) === "general");
     const gBody = (gFold.children ?? []).find((c) => String(c.className) === "section-body");
     assert.deepEqual((gBody.children ?? []).map((r) => r.dataset?.row),
-                     ["objects", "face shade", "color", "outlines", "vertex",
+                     ["objects", "face shade", "color", "edges", "vertex",
                       "singularities", "misc"],
                      "the general rows are not inside the fold");
     const gSum = (gFold.children ?? []).find((c) => c.tagName === "summary");
