@@ -13447,14 +13447,13 @@ balls. The module holds hues only: the flat page fills a K-region solid, and
 the roof needs a wash you can see the seated tiles through, so `singularWash`
 takes the caller's alpha and a channel multiplier for the outline.
 
-**A naming conflict to settle, which does NOT affect the drawing.** §8.2 has
-*"A6 = the acute (long, prolate) rhombohedron"* and *"O6 = the oblate (flat)"*
-— the letters agreeing with the words. The roof's own convention, quoted in
-`EXCEPTIONAL.md` and now in `view/singular.ts`, has *"O₆ is the thick
-hex/Long/L"* and *"A₆ is the thin hex/Short/S"*. Those put **long on opposite
-letters**. The color mapping is by angle code and so is unaffected either way —
-`122` is pink and `113` is green regardless — but one of the two documents is
-wrong about which solid is which, and both are Jake's.
+**A naming conflict I thought I had found here — there is none.** I read §8.2's
+*"A6 = the acute (long, prolate) rhombohedron"* against the roof's *"O₆ is the
+thick hex/Long/L"* and called them contradictory. They are not, and §20.16f
+has the measurement that settles it: **`thick`/`thin` name the HEXAGON and
+`acute`/`oblate` name the SOLID**, and the pairing crosses over — the thick
+hexagon lifts to the oblate (smaller) rhombohedron. Everything in the tree was
+already right.
 
 **Still to do**, when he wants it:
 
@@ -13715,11 +13714,50 @@ pre-script paint matches what the sliders show a moment later.
 
 **A third witness on the A₆/O₆ naming**, found while reading the lift block:
 `view/growth.ts` carries `CELL_SHAPE = { "122": "oblate", "113": "acute" }`.
-`122` is the thick hexagon, which is O₆, and it is **oblate**; `113` is the
-thin one, A₆, and it is **acute**. That agrees with §8.2 and with the letters
-themselves, and leaves the roof's *"O₆ is the thick hex/Long/L"* as the odd
-one out — see §20.16a. Nothing renders differently either way; it is one
-document to correct.
+I read that as a third vote in a dispute. There was no dispute — §20.16f.
+
+
+#### 20.16f A₆ and O₆: measured, and there was never a conflict (2026-12-12)
+
+> The A6 is definitely the thin: […] The O6 is definitely the thick: […]
+
+Two pictures, and they are right — and so was everything in the tree. I called
+this a conflict twice (§20.16a, §20.16e) and it was a misreading both times.
+
+**Two different pairs of words, about two different objects.**
+
+- `thick` / `thin` name the **hexagon**, by what it is made of: `122` is two
+  thick rhombs and one thin, `113` is one and two. That is Jake's *"the thick
+  hex"*, and it is the 2D shadow.
+- `acute` / `oblate` name the **solid** it lifts to: the two golden
+  rhombohedra, whose volumes stand in the ratio φ.
+
+**And the pairing crosses over**, which is the whole of why I misread it.
+Measured, lifting each family's generator by the roof's own `RISE` and taking
+the triple product:
+
+| hexagon | code | | solid | volume |
+|---|---|---|---|---|
+| thick | `122` | O₆ | the **oblate** rhombohedron | 0.657164 |
+| thin | `113` | A₆ | the **acute** rhombohedron | 1.063314 |
+
+Ratio 1.618034 — φ to every digit shown, which is the golden rhombohedra's
+own. Each code's five triples give the same volume to 2e-16, so the code names
+a shape and not a position. **The thick hexagon is the small solid.**
+
+So all four of these were already correct and none of them needed changing:
+§8.2's ladder, `view/zono3d.ts`'s `SOLIDS` (which carries the same two volumes
+measured under a different generator scaling), `app/golden.ts`'s `SAYS`, and
+`view/growth.ts`'s `CELL_SHAPE`. The pentagrid's own colors never depended on
+it — they follow the angle code — so nothing rendered wrongly at any point.
+
+`tools/zono3.test.mjs` now pins the pairing, because getting it wrong twice is
+enough.
+
+**The one loose thread** is `EXCEPTIONAL.md`'s *"Long/L"* and *"Short/S"*
+beside O₆ and A₆. If those describe the solid's elongation they are backwards
+— O₆ is the squat one. If they are the Fibonacci L and S, or the hexagon's own
+proportions, they are fine. One question for Jake, and no code either way.
 
 <!-- plantoc:back -->
 <sub>[&uarr; contents](#contents)</sub>

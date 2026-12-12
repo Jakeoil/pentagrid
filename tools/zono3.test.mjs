@@ -7,6 +7,9 @@
 // disagree one of them is wrong — which is the point of writing it twice.
 import test from "node:test";
 import assert from "node:assert/strict";
+import { makeDirections } from "../dist/geometry/pentagrid.js";
+import { angleCode } from "../dist/geometry/resolve.js";
+import { RISE } from "../dist/geometry/roof.js";
 import {
     ICO_AXES, ICO_COS, PHI, zonohedron, maskPoint, cellVolume, cellKind,
     cellTriples, faceDiagonals,
@@ -134,4 +137,57 @@ test("the two rhombohedra are the two shapes, and nothing else is", () => {
     const b = cellVolume(ICO_AXES[0], ICO_AXES[1], ICO_AXES[3]);
     assert.ok(!near(a, b), "the two triples are not the same solid");
     assert.ok(near(Math.max(a, b) / Math.min(a, b), PHI));
+});
+
+
+test("the THICK hexagon lifts to the OBLATE rhombohedron, and the thin one to the acute", () => {
+    // Settled by measurement on 2026-12-12 after I called it a conflict twice.
+    // Jake: "The A6 is definitely the thin: [a flat, splayed solid] The O6 is
+    // definitely the thick: [a chunky one]."
+    //
+    // There was never a conflict. `thick`/`thin` name the HEXAGON, by what it
+    // is made of -- 122 is 2 thick rhombs and 1 thin, 113 is 1 and 2 --
+    // while `acute`/`oblate` name the SOLID it lifts to. The pairing is the
+    // counter-intuitive part and is why I misread it: the THICK hexagon is
+    // the SMALL solid.
+    //
+    //     122  the thick hexagon   O6   the oblate rhombohedron   smaller
+    //     113  the thin hexagon    A6   the acute rhombohedron    larger, by φ
+    //
+    // Four places in the tree say exactly this and all four are right:
+    // PLAN §8.2's ladder, view/zono3d.ts's SOLIDS, app/golden.ts's SAYS, and
+    // view/growth.ts's CELL_SHAPE. This pins it so it cannot be re-litigated.
+    const dirs = makeDirections(false, 5);
+    const pg = { n: 5, directions: dirs, gamma: [0.2, 0.2, 0.2, 0.2, 0.2], lambda: 1 };
+    // A family's generator, lifted: its plane vector plus the roof's own rise.
+    const gen = (j) => [dirs[j][0], dirs[j][1], RISE];
+    const det3 = (a, b, c) =>
+        a[0] * (b[1] * c[2] - b[2] * c[1])
+        - a[1] * (b[0] * c[2] - b[2] * c[0])
+        + a[2] * (b[0] * c[1] - b[1] * c[0]);
+
+    const vol = new Map();
+    for (let a = 0; a < 5; a++) {
+        for (let b = a + 1; b < 5; b++) {
+            for (let c = b + 1; c < 5; c++) {
+                const code = angleCode(pg, [a, b, c]);
+                (vol.get(code) ?? vol.set(code, []).get(code)).push(
+                    Math.abs(det3(gen(a), gen(b), gen(c))));
+            }
+        }
+    }
+    assert.deepEqual([...vol.keys()].sort(), ["113", "122"],
+                     "three of five families make something other than a hexagon");
+    // Every triple of one code is the SAME solid -- that is what makes the
+    // code a name for a shape rather than for a position.
+    for (const [code, vs] of vol) {
+        assert.ok(Math.max(...vs) - Math.min(...vs) < 1e-12,
+                  `${code} is not one shape: ${vs.join(", ")}`);
+        assert.equal(vs.length, 5, `${code} has ${vs.length} triples, not five`);
+    }
+    const thick = vol.get("122")[0], thin = vol.get("113")[0];
+    assert.ok(thick < thin, `the thick hexagon's solid is the larger: ${thick} vs ${thin}`);
+    // And the ratio is φ exactly, which is the golden rhombohedra's own.
+    assert.ok(Math.abs(thin / thick - PHI) < 1e-12,
+              `the volumes are in ${thin / thick}, not φ`);
 });
