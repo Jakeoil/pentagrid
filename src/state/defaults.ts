@@ -101,6 +101,8 @@ export const TILE_DEFAULTS: TileStyle = {
  */
 export const DEFAULTS: GrowthState = {
     grow: 0, fold: 0, band: 0.5, azimuth: 0, elevation: Math.PI / 2,
+    // Two screen-widths across, and the camera does not change it — §20.16d.
+    patchRadius: 2,
     showResolutions: false, p1: false, penta: false, nextgen: false, kites: false,
     offPenrose: false,
     solids: false, axis: 0, direction: 1, paths: "both", pick: 0, pairGhost: false,

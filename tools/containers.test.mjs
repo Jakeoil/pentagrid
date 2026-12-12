@@ -499,24 +499,40 @@ function tilesDrawn(handle, layerId, redraw) {
     return n;
 }
 
-test("the collected region follows the camera, and costs nothing when flat", () => {
-    // Tilting squashes world-y onto the screen by sin(elevation), so a rect sized
-    // for a flat view stops reaching the edges. The host widens it; the pentagrid
-    // has no camera and would not know to.
+test("the collected region does NOT follow the camera, and the radius sets it", () => {
+    // PLAN §20.16d, and the reverse of what this asserted until 2026-12-12.
+    // Jake's rule: "use the rectangular boundary shape, any foreshortening
+    // will not change that original boundary. Moving and zooming will show
+    // what the patch would have been in perspective."
+    //
+    // It used to widen world-y by 1/sin(elevation) and turn the box by the
+    // azimuth, so tilting collected more and more until a cap stopped it.
+    // That made the patch a function of where you stood, which is what the
+    // concurrency scan -- working from the flat rect -- could not agree with
+    // (§20.16c).
     const v = createGrowthView({ container: host(720, 560), lift: true });
 
     v.set({ fold: 1, grow: 1, azimuth: 0, elevation: Math.PI / 2 });
     const flat = tilesDrawn(v.pentagrid, "growth", () => v.redraw());
-
-    v.set({ elevation: 0.5 });
-    const tilted = tilesDrawn(v.pentagrid, "growth", () => v.redraw());
-
-    v.set({ elevation: 0.2 });
-    const grazing = tilesDrawn(v.pentagrid, "growth", () => v.redraw());
-
     assert.ok(flat > 0, "nothing drawn at all");
-    assert.ok(tilted > flat, `tilting collected no more: ${tilted} vs ${flat}`);
-    assert.ok(grazing > tilted, `grazing collected no more: ${grazing} vs ${tilted}`);
+
+    for (const [el, az] of [[0.5, 0], [0.2, 0], [Math.PI / 2, 1.1], [0.3, 2.4]]) {
+        v.set({ elevation: el, azimuth: az });
+        assert.equal(tilesDrawn(v.pentagrid, "growth", () => v.redraw()), flat,
+                     `elevation ${el} azimuth ${az} collected a different patch`);
+    }
+
+    // The RADIUS is what sets it, in multiples of the viewport's half-width.
+    v.set({ elevation: Math.PI / 2, azimuth: 0 });
+    const r1 = (() => { v.set({ patchRadius: 1 }); 
+        return tilesDrawn(v.pentagrid, "growth", () => v.redraw()); })();
+    v.set({ patchRadius: 3 });
+    const r3 = tilesDrawn(v.pentagrid, "growth", () => v.redraw());
+    assert.ok(r3 > r1 * 3, `radius 3 collected ${r3} against radius 1's ${r1}`);
+    // And it never collects less than the viewport, whatever it is asked for.
+    v.set({ patchRadius: 0 });
+    assert.equal(tilesDrawn(v.pentagrid, "growth", () => v.redraw()), r1,
+                 "a radius under 1 starved the viewport");
 });
 
 test("a flat view collects no more than it needs", () => {
@@ -5109,6 +5125,78 @@ test("VE balls mark the non-Penrose environments and nothing else", () => {
     // And the switch is what turns it on.
     h.setTileStyle({ veBalls: false });
     assert.deepEqual(letters(), [], "the balls drew with the switch off");
+});
+
+test("the growth pages start where Jake asked, and reset comes back to it", () => {
+    // PLAN §20.16e. Jake, 2026-12-12: "The defaults on grow are rather
+    // screwy. No way to reset (button?) I would like it to start with a sun
+    // preset and a (full)tile size of about a half inch. set grow to 10% and
+    // band to 10%."
+    //
+    // In the MARKUP, because the markup is read before the baseline is taken,
+    // so those values are the page's home and `reset page` returns to them.
+    // The page and this test read the same three attributes -- the markup is
+    // checked below -- and γ needs none: the view's own default is already
+    // the sun.
+    const ATTRS = { "data-scale": "48", "data-grow": "0.1", "data-growth-band": "0.1" };
+    // Both pages, because roof is the one Jake meant -- and roof is the harder
+    // case: `lift: true` sets grow and fold to 1 in code, and §9.8's order
+    // reads the markup AFTER that, so the attributes have to outrank it.
+    for (const lift of [false, true]) {
+        const el = makeStub({ children: [],
+            getBoundingClientRect: () => ({ left: 0, top: 0, width: 800, height: 600 }),
+            getAttribute: (n) => ATTRS[n] ?? null,
+            getAttributeNames: () => Object.keys(ATTRS) });
+        el.appendChild = (c) => { el.children.push(c); return c; };
+        const v = createGrowthView({ container: el, lift, ribbons: "quads" });
+        const g = v.pentagrid.gamma;
+        const at = `lift=${lift}`;
+
+        // The sun: five γ of a fifth, summing to 1.
+        for (const x of g.values()) assert.ok(Math.abs(x - 0.2) < 1e-12, `${at}: γ = ${g.values()}`);
+        assert.equal(g.singular().length, 0, `${at}: the sun is regular`);
+        // Half an inch a tile: a rhomb's edge is exactly one tiling unit, and
+        // CSS is 96 px to the inch.
+        assert.equal(v.pentagrid.getView().scale, 48, at);
+        assert.equal(v.get().grow, 0.1, `${at}: grow`);
+        assert.equal(v.get().band, 0.1, `${at}: band`);
+        // The lift's own two survive where the markup is silent: a roof page
+        // that opens flat is a tiling page.
+        assert.equal(v.get().fold, lift ? 1 : 0, `${at}: fold`);
+
+        // And the way home, which is what was missing: move everything, reset,
+        // and land back on the page's own start, not the view's defaults.
+        v.set({ grow: 1, band: 0.8, fold: lift ? 0 : 1 });
+        v.pentagrid.setView({ scale: 200, x: 3, y: 3 });
+        g.setValues([0.11, 0.23, 0.31, 0.17, 0.18]);
+        v.reset();
+        assert.equal(v.get().grow, 0.1, `${at}: grow did not come home`);
+        assert.equal(v.get().band, 0.1, `${at}: band did not come home`);
+        assert.equal(v.get().fold, lift ? 1 : 0, `${at}: fold did not come home`);
+        assert.equal(v.pentagrid.getView().scale, 48, `${at}: the zoom did not come home`);
+        for (const x of g.values()) assert.ok(Math.abs(x - 0.2) < 1e-12, `${at}: γ = ${g.values()}`);
+    }
+});
+
+test("the growth pages offer the reset button", () => {
+    // Jake: "No way to reset (button?)" The handle has had `reset` all along
+    // and the button is one of `addSetupButtons`' four; roof.ts and grow.ts
+    // were asking for three of them. With a session remembering the page
+    // across visits, a way home is not a convenience.
+    for (const app of ["src/app/grow.ts", "src/app/roof.ts"]) {
+        const src = readFileSync(app, "utf8");
+        assert.match(src, /reset: \(\) => view\.reset\(\)/, `${app} passes no reset`);
+        assert.match(src, /\["setup", "reset", "link", "svg"\]/, `${app} does not ask for it`);
+    }
+    // And both pages' markup carries their own start, which the test above
+    // drives. Roof is the one Jake asked for; grow got it first by mistake
+    // and he kept it.
+    for (const page of ["grow.html", "roof.html"]) {
+        const html = readFileSync(page, "utf8");
+        for (const a of ['data-scale="48"', 'data-grow="0.1"', 'data-growth-band="0.1"']) {
+            assert.ok(html.includes(a), `${page} is missing ${a}`);
+        }
+    }
 });
 
 test("the roof draws its 2k-gons at a SNAPPED singularity, not only at Gamma = 0", () => {

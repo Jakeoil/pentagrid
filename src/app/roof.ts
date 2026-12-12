@@ -26,6 +26,8 @@ if (host) {
     bindSliders(view, [
         { id: "roof-t", key: "grow", format: (v) => v.toFixed(2) },
         { id: "roof-band", key: "band", format: (v) => `${Math.round(v * 100)}%` },
+        // How much plane to build tiles on — PLAN §20.16d.
+        { id: "roof-patch", key: "patchRadius", format: (v) => v.toFixed(1) },
         // The singularity's state in Jake's three coordinates (§5.-1b): the
         // anti-gridline, the sense, and which of the wall's two completions —
         // or the wall itself. It replaced a 0..61 slider, which indexed the
@@ -120,7 +122,14 @@ if (host) {
             svg: () => view.svg(),
             show: () => view.show(),
             imageLink: () => view.imageLink(),
-        }, ["setup", "link", "svg"]);
+            // Back to the page's own start — PLAN §20.16e. Jake, 2026-12-12:
+            // *"The defaults on grow are rather screwy. No way to reset
+            // (button?)"* The handle has had `reset` all along and the button
+            // is one of `addSetupButtons`' four; these two pages were simply
+            // asking for three of them. With a session remembering the page
+            // across visits, a way home is not a convenience.
+            reset: () => view.reset(),
+        }, ["setup", "reset", "link", "svg"]);
     }
 
 }

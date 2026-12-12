@@ -112,6 +112,19 @@ export interface GrowthConfig {
 export interface GrowthState {
     /** 0 = points on their crossings, 1 = the finished tiling. */
     grow: number;
+    /**
+     * How much plane to build tiles on, as a multiple of the viewport's own
+     * half-width — PLAN §20.16d. Jake, 2026-12-12: *"Maybe collectRect should
+     * be dodecahedral and have an adjustable radius defaulting at well over
+     * the screen size. maybe twice the width."*
+     *
+     * It is a radius about the view's center and **nothing about the camera
+     * enters it**: tilting and spinning change how that patch is SEEN, not
+     * which patch it is. 2 makes the region two screen-widths across, which is
+     * generous enough that a roof laid back toward the horizon still has tiles
+     * out at the far edge.
+     */
+    patchRadius: number;
     /** 0 = flat, 1 = the full Wieringa roof. */
     fold: number;
     /** Band width as a fraction of the tile, 0..1. The sliders stop at 1: past
@@ -916,35 +929,36 @@ export function createGrowthView(config: GrowthConfig): GrowthHandle {
         // the reticulum's singular readout reading zero on a page where the
         // snap works perfectly. PLAN §20.16b.
         needsScan: true,
-        // What fills the canvas under a camera is not what fills it flat. Tilting
-        // squashes world-y onto the screen by sin(elevation), so the same rect
-        // covers less and less of the picture as the roof lies back; spinning
-        // turns the region. Undo both, then take the axis-aligned bound.
+        /**
+         * The patch is a RADIUS about the view's center, and the camera is
+         * not in it — PLAN §20.16d. Jake's rule, 2026-12-12:
+         *
+         * > use the rectangular boundary shape, any foreshortening will not
+         * > change that original boundary. Moving and zooming will show what
+         * > the patch would have been in perspective.
+         *
+         * It used to undo the tilt and the spin — widening world-y by
+         * 1/sin(elevation) and turning the box by the azimuth — and then cap
+         * the result at six times the base, *"accept that the far edge thins
+         * out rather than paying for the whole plane."* That cap is the rule
+         * being violated rather than applied: a region that grows without
+         * bound as the roof lies back is the wrong region, not a region that
+         * needs a cap. And it moved under the camera, so the same γ at the
+         * same zoom tiled differently depending on where you were standing —
+         * which is also why the concurrency scan, which works from the flat
+         * rect, could not agree with it (§20.16c).
+         *
+         * Square, not the base's aspect: the half-width governs both axes, so
+         * the region is at least as tall as it is wide whatever shape the
+         * viewport is. A regular polygon would trim the corners — §20.16d
+         * measures what that is worth — but the collector takes a rect.
+         */
         collectRect: (base) => {
-            const { azimuth: az, elevation: el, fold, grow } = state;
-            const se = Math.max(Math.sin(el), 0.08);
-            const ce = Math.cos(el);
             const hw = (base.xMax - base.xMin) / 2;
-            const hh = (base.yMax - base.yMin) / 2;
             const cx = (base.xMin + base.xMax) / 2;
             const cy = (base.yMin + base.yMax) / 2;
-            // the roof's own relief lifts the far side up the screen
-            const zMax = fold * grow * RISE * 6;
-            // screen extents, back through the tilt
-            const xr = hw;
-            const yr = (hh + zMax * ce) / se;
-            // and back through the spin: the rotated box's own bound
-            const ca = Math.cos(az), sa = Math.sin(az);
-            const bx = Math.abs(xr * ca) + Math.abs(yr * sa);
-            const by = Math.abs(xr * sa) + Math.abs(yr * ca);
-            // A grazing view wants an unbounded region; cap it, and accept that
-            // the far edge thins out rather than paying for the whole plane.
-            const capX = Math.min(bx, hw * 6);
-            const capY = Math.min(by, hh * 6);
-            return {
-                xMin: cx - capX, xMax: cx + capX,
-                yMin: cy - capY, yMax: cy + capY,
-            };
+            const r = Math.max(1, state.patchRadius) * hw;
+            return { xMin: cx - r, xMax: cx + r, yMin: cy - r, yMax: cy + r };
         },
         onOrbit: orbit ? (dx, dy) => {
             state.azimuth += dx * SPIN_PER_PX;

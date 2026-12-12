@@ -35,11 +35,16 @@
     &gamma; &mdash; so the relief changes and the shape never does.</p>
 
     <div class="bar">
-        <label><span class="cap">grow <span class="val" id="roof-t-value">1.00</span></span>
-            <input type="range" id="roof-t" min="0" max="1" step="0.005" value="1"></label>
+        <label><span class="cap">grow <span class="val" id="roof-t-value">0.10</span></span>
+            <input type="range" id="roof-t" min="0" max="1" step="0.005" value="0.1"></label>
         <label class="check"><input type="checkbox" id="roof-flat"> flat</label>
-        <label><span class="cap">band <span class="val" id="roof-band-value">50%</span></span>
-            <input type="range" id="roof-band" min="0" max="1" step="0.02" value="0.5"></label>
+        <label><span class="cap">band <span class="val" id="roof-band-value">10%</span></span>
+            <input type="range" id="roof-band" min="0" max="1" step="0.02" value="0.1"></label>
+        <!-- How much plane to build tiles on, in viewport half-widths —
+             PLAN §20.16d. Nothing about the camera enters it: tilting and
+             spinning change how the patch is SEEN, not which patch it is. -->
+        <label title="How much plane to build tiles on, as a multiple of the viewport's own half-width. The camera is not in it: tilting and spinning change how the patch is seen, not which patch it is. 2 is two screen-widths across, so a roof laid back toward the horizon still has tiles at its far edge."><span class="cap">patch <span class="val" id="roof-patch-value">2.0</span></span>
+            <input type="range" id="roof-patch" min="1" max="4" step="0.25" value="2"></label>
         <label><span class="cap">edges</span>
             <select id="roof-edges">
                 <option value="none">none</option>
@@ -79,7 +84,22 @@
     </div>
     <div id="roof-gamma"></div>
 
-    <div class="viewport" id="roof-view"></div>
+    <!-- THE PAGE'S OWN STARTING POINT — PLAN §20.16e. Jake, 2026-12-12:
+         "I would like it to start with a sun preset and a (full)tile size of
+         about a half inch. set grow to 10% and band to 10%."
+
+         In the markup because §9.8's order reads attributes after `lift` —
+         which is what this page asked for in code, and which sets grow and
+         fold to 1 — and BEFORE the baseline is taken. So these outrank the
+         lift, they are this page's home, and `reset page` returns to them.
+         γ needs nothing: the view's own default is already the sun.
+
+         `data-scale` is pixels per tile EDGE, and a rhomb's edge is exactly
+         one tiling unit, so 48 is half an inch at CSS's 96 px to the inch.
+         `fold` is left at the lift's 1: a roof page that opens flat is a
+         tiling page. -->
+    <div class="viewport" id="roof-view"
+         data-scale="48" data-grow="0.1" data-growth-band="0.1"></div>
     <p class="hint" id="roof-solid-note"></p>
     <p class="hint" id="roof-buildid"></p>
     <p class="hint"><b>Drag to pan, right-drag to spin and tilt</b>, scroll to zoom.

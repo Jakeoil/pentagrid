@@ -13592,6 +13592,135 @@ is wrong and pays §20.12's area cost to do it.
 
 Left as it is, pending Jake.
 
+#### 20.16d `collectRect` becomes a radius, with the camera out of it — BUILT
+
+> commit it and go ahead with collectRect, Maybe collectRect should be
+> dodecahedral and have an adjustable radius defaulting at well over the
+> screen size. maybe twice the width.
+
+**What it was.** `view/growth.ts` undid the camera to decide what to collect:
+world-y widened by 1/sin(elevation), the box turned by the azimuth, the relief
+added on — then capped at six times the base, *"accept that the far edge thins
+out rather than paying for the whole plane."*
+
+That cap is the tell. A region that grows without bound as the roof lies back
+is the wrong region, not a region that needs a cap. And it moved under the
+camera, so the same γ at the same zoom tiled differently depending on where
+you stood — which is also why the concurrency scan, working from the flat
+rect, could not agree with it (§20.16c's 81-against-39).
+
+**What it is.** A radius about the view's center, in multiples of the
+viewport's own half-width, with **nothing about the camera in it**. Square
+rather than the viewport's aspect, so the region is at least as tall as it is
+wide whatever shape the window is. `patchRadius`, default **2** — two
+screen-widths across — clamped at the bottom to 1 so it can never starve the
+viewport, and on a slider from 1 to 4 on both pages.
+
+It is a field, so it comes with an attribute, a query parameter, a place in
+the embed and a place in the baseline, and nothing had to be added to four
+lists. Growth's state is 13 bool, 3 enum, **9** number.
+
+**Measured**, roof at `grow: 1, fold: 1`, 800×600:
+
+| radius | a redraw |
+|---|---|
+| 1 | 4.2 ms |
+| 2 (default) | 12.5 ms |
+| 3 | 22.9 ms |
+| 4 | 39.4 ms |
+
+Area, as it should be. 12.5 ms at the default is well inside an interaction
+budget, and cheaper than the old tilted case, which went to six times the base
+in each axis.
+
+**The goldens were re-captured**, at `patchRadius: 1` — `tools/growcore.test.mjs`
+pins exact SVG of a roof at azimuth 0.35 / elevation 0.95, and a different
+patch is a different set of tiles. The LAW those rows exist to pin is
+untouched. The radius is fixed in the test rather than inherited, because a
+golden that moves when a default moves is a golden that gets regenerated
+without being read.
+
+**And one test was inverted**, which is the honest record of the change:
+`"the collected region follows the camera, and costs nothing when flat"`
+asserted the old behavior — tilting had to collect MORE. It now asserts the
+rule: four camera positions, same patch, and the radius is the only thing that
+changes it.
+
+**Two pieces of Jake's design not built.**
+
+- **Dodecahedral.** `collectRhombs` takes a `ViewRect`, so the boundary is the
+  rect's. A regular polygon of the same radius trims the corners — a square
+  collects 4/π ≈ 27% more than the disc it circumscribes, and a 12-gon is
+  within 1.1% of the disc — so it is 27% of the work at any radius, and it
+  makes rotation exactly rather than approximately neutral. It wants
+  `collectRhombs` to accept a radius, which is a `geometry/` change.
+- **The scan still covers the flat rect only**, so §20.16c's far-field gap is
+  not closed — it is now a bigger far field. 2k-gons appear where the scan
+  looked and tiles are built well past it. Closing it wants a `scanRect` hook
+  mirroring `collectRect`, and §20.12's area concern applies to whatever it is
+  given.
+
+#### 20.16e The growth pages' own starting point, and a way home — BUILT
+
+> The defaults on grow are rather screwy. No way to reset (button?) I would
+> like it to start with a sun preset and a (full)tile size of about a half
+> inch. set grow to 10% and band to 10%
+
+**The reset button was the real gap.** `addSetupButtons` has had four buttons
+all along — setup, **reset**, link, svg — and the growth handle has had
+`reset()` all along, which restores the pentagrid's baseline and then its own.
+roof.ts and grow.ts were simply asking for three of the four. With
+`session: "grow"` remembering the page across visits, a way home is not a
+convenience: whatever you left it in is what you come back to, for good. Both
+pages ask for all four now.
+
+**The sun was already there.** Measured: the view's own default γ is five
+fifths summing to 1 — the sun, and regular. Nothing had to be set for it; what
+was missing was the button to get back to it.
+
+**What did need setting**, and it is in each page's own markup — `roof.html`
+is the one Jake meant, and `grow.html` got it first by mistake and he kept it
+(*"the changes to grow were fine"*):
+
+```html
+<div class="viewport" id="roof-view"
+     data-scale="48" data-grow="0.1" data-growth-band="0.1"></div>
+```
+
+In the markup rather than in the page script because §9.8's order puts
+attributes after the config and **before the baseline is taken** — *"for a
+widget the markup IS the page's setup"* — so these are the page's home and
+`reset page` returns to exactly them.
+
+**Roof is the harder case, and the order is what makes it work.**
+`createGrowthView` sets `fold = 1, grow = 1, elevation = 0.95, azimuth = 0.35`
+when `lift` is on — and the attributes are read AFTER that, deliberately:
+*"`lift` is what the page asked for in code and the markup outranks it."* So
+`data-grow="0.1"` beats the lift's 1, while `fold` stays at 1 where the markup
+is silent, because a roof page that opens flat is a tiling page.
+
+Verified on both pages, both directions: the three land, the lift's `fold`
+survives, and after moving γ, the zoom, `grow`, `band` and `fold`, reset puts
+all five back.
+
+`data-scale` is pixels per tile EDGE, and a rhomb's edge is exactly one tiling
+unit — measured, not assumed — so **48 is half an inch** at CSS's 96 px to the
+inch. That is the finished tile's size whatever `grow` is doing on the way
+there, which is what *"(full)tile size"* asks for. The diagonals then run about
+0.67 and 0.81 of an inch on a thick rhomb; if Jake meant the tile's WIDTH
+rather than its edge, that one number is what changes.
+
+The two slider `value=` attributes moved with it on both pages, so the
+pre-script paint matches what the sliders show a moment later.
+
+**A third witness on the A₆/O₆ naming**, found while reading the lift block:
+`view/growth.ts` carries `CELL_SHAPE = { "122": "oblate", "113": "acute" }`.
+`122` is the thick hexagon, which is O₆, and it is **oblate**; `113` is the
+thin one, A₆, and it is **acute**. That agrees with §8.2 and with the letters
+themselves, and leaves the roof's *"O₆ is the thick hex/Long/L"* as the odd
+one out — see §20.16a. Nothing renders differently either way; it is one
+document to correct.
+
 <!-- plantoc:back -->
 <sub>[&uarr; contents](#contents)</sub>
 

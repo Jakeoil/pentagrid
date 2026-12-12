@@ -21,6 +21,8 @@ if (host) {
     bindSliders(view, [
         { id: "grow-t", key: "grow", format: (v) => v.toFixed(2) },
         { id: "grow-w", key: "band", format: (v) => `${Math.round(v * 100)}%` },
+        // How much plane to build tiles on — PLAN §20.16d.
+        { id: "grow-patch", key: "patchRadius", format: (v) => v.toFixed(1) },
     ]);
     bindSelects(view, [{ id: "grow-edges", key: "edgeStyle" }]);
     bindToggles(view, [
@@ -68,7 +70,14 @@ if (host) {
             svg: () => view.svg(),
             show: () => view.show(),
             imageLink: () => view.imageLink(),
-        }, ["setup", "link", "svg"]);
+            // Back to the page's own start — PLAN §20.16e. Jake, 2026-12-12:
+            // *"The defaults on grow are rather screwy. No way to reset
+            // (button?)"* The handle has had `reset` all along and the button
+            // is one of `addSetupButtons`' four; these two pages were simply
+            // asking for three of them. With a session remembering the page
+            // across visits, a way home is not a convenience.
+            reset: () => view.reset(),
+        }, ["setup", "reset", "link", "svg"]);
     }
 
 }

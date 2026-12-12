@@ -41,17 +41,29 @@ const digest = (s) => {
     return h;
 };
 
+// RE-CAPTURED 2026-12-12, at `patchRadius: 1`, because the collected region
+// changed and the rows are coordinates of whatever was collected — PLAN
+// §20.16d. The patch used to be derived from the camera (widened by
+// 1/sin(elevation), turned by the azimuth, capped at six times the base) and
+// is now a plain radius about the view's center with the camera out of it, so
+// a roof at azimuth 0.35 / elevation 0.95 draws a different SET of tiles. The
+// LAW is untouched, which is what these rows exist to pin, and they go on
+// pinning it.
+//
+// The radius is fixed HERE rather than inherited: it is a setting now, and a
+// golden that moves when a default moves is a golden that will be regenerated
+// without being read.
 const GOLDEN = [
-    { grow: 0, fold: 0, len: 114327, count: 8370, hash: 1625505876,
-      head: [1260.256656, 824.624167, 2.5, 2.5, 1255.256656, 824.624167] },
-    { grow: 0.4, fold: 0, len: 785586, count: 47173, hash: 1904691457,
-      head: [655.998699, -395.227274, 675.908128, -384.325849, 694.806575, -396.35914] },
-    { grow: 0.4, fold: 0.6, len: 839955, count: 50366, hash: -1182330789,
-      head: [736.053077, -453.318872, 727.82353, -475.845398, 721.229787, -461.262774] },
-    { grow: 1, fold: 0, len: 585045, count: 34301, hash: -128048615,
-      head: [679.315417, -395.141411, 729.088992, -367.887849, 776.335109, -397.971078] },
-    { grow: 1, fold: 1, len: 710511, count: 41525, hash: -1832549842,
-      head: [852.780933, -481.547749, 832.207065, -544.844262, 772.245597, -560.545925] },
+    { grow: 0, fold: 0, len: 65523, count: 4820, hash: -1125892012,
+      head: [952.639046, 656.18789, 2.5, 2.5, 947.639046, 656.18789] },
+    { grow: 0.4, fold: 0, len: 447384, count: 27090, hash: -915201293,
+      head: [657.5384, -191.94479, 677.44783, -181.043366, 696.346277, -193.076657] },
+    { grow: 0.4, fold: 0.6, len: 447293, count: 27090, hash: -552881587,
+      head: [657.5384, -204.509145, 677.44783, -197.795839, 696.346277, -214.017248] },
+    { grow: 1, fold: 0, len: 334036, count: 19746, hash: -307789,
+      head: [669.44803, -198.104889, 719.221605, -170.851327, 766.467723, -200.934555] },
+    { grow: 1, fold: 1, len: 334074, count: 19754, hash: -1255906949,
+      head: [690.021899, -187.159854, 669.44803, -250.456367, 609.486563, -266.158029] },
 ];
 
 test("the roof draws what it drew before the law moved out", () => {
@@ -65,7 +77,7 @@ test("the roof draws what it drew before the law moved out", () => {
 
     for (const g of GOLDEN) {
         v.set({ grow: g.grow, fold: g.fold, azimuth: 0.35, elevation: 0.95,
-                edgeStyle: "normal", showResolutions: true });
+                edgeStyle: "normal", showResolutions: true, patchRadius: 1 });
         const svg = exportSvg(v.pentagrid)[0].svg;
         const nums = [...svg.matchAll(/-?\d+\.\d+/g)].map((m) => +m[0]);
         const at = `grow=${g.grow} fold=${g.fold}`;
