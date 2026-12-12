@@ -5111,6 +5111,76 @@ test("VE balls mark the non-Penrose environments and nothing else", () => {
     assert.deepEqual(letters(), [], "the balls drew with the switch off");
 });
 
+test("a VE ball's color is its vertex's index, the same as the `ve` mark's", () => {
+    // Jake, 2026-12-12: "The VE balls (non-penrose) The colors do not
+    // correspond to the index. The normal VE's in the drop do." They did not:
+    // the ball NUMBER came from a letter -> ball table, so a `U` was purple
+    // wherever it stood, while the `ve` mark beside it colored by index. Both
+    // call drawIndexMark now, so this compares the two drawings vertex by
+    // vertex rather than either against a table.
+    const h = createPentagrid({
+        container: sizedHost(800, 800),
+        features: { penroseTiles: true, penroseVertices: true },
+    });
+    h.gamma.setLocked(-1);
+    h.gamma.setValues([0.0817, 0.3391, -0.2234, 0.1109, 0.1917]);   // class 1/2
+
+    // A ball is a radial gradient and its MIDDLE stop is the body color. The
+    // stub does not record stops, so the test hands over one that does.
+    const balls = (style) => {
+        const layer = h.stack.get("penrose-vertices");
+        const stops = [], at = [];
+        const realG = layer.ctx.createRadialGradient;
+        const realT = layer.ctx.fillText;
+        layer.ctx.createRadialGradient = () => {
+            const mine = [];
+            stops.push(mine);
+            return { addColorStop: (_o, c) => mine.push(c) };
+        };
+        layer.ctx.fillText = (t, x, y) => {
+            at.push({ t, x: Math.round(x), y: Math.round(y) });
+        };
+        h.setTileStyle(style);
+        h.redraw();
+        layer.ctx.createRadialGradient = realG;
+        layer.ctx.fillText = realT;
+        // One gradient then one glyph per ball, so the two lists line up.
+        assert.equal(stops.length, at.length, "a ball without a glyph, or the reverse");
+        const out = new Map();
+        at.forEach((m, i) => {
+            // `*` is left out: its glyph is nudged by 0.42 of a RADIUS, and a
+            // ball is deliberately bigger than a mark, so the two draw it at
+            // different y and cannot be matched by position.
+            if (!m.t || m.t === "+" || m.t === "*") return;
+            if (PENROSE_CODES.includes(m.t)) return;
+            out.set(`${m.t}@${m.x},${m.y}`, stops[i][1]);
+        });
+        return out;
+    };
+
+    const mark = balls({ vertexMark: "ve", veBalls: false });
+    const ball = balls({ vertexMark: "none", veBalls: true });
+    assert.ok(ball.size > 20, `only ${ball.size} VE balls off the class`);
+    for (const [where, hue] of ball) {
+        assert.ok(mark.has(where), `${where} is balled where the ve mark draws nothing`);
+        assert.equal(hue, mark.get(where),
+                     `${where} is ${hue} as a ball and ${mark.get(where)} as a mark`);
+    }
+
+    // And the color is the INDEX's, not the letter's: one letter stands at
+    // more than one level off the class, so a letter -> color table would
+    // make this a function of the letter. It must not be.
+    const byLetter = new Map();
+    let split = 0;
+    for (const [where, hue] of ball) {
+        const code = where.split("@")[0];
+        if (byLetter.has(code) && byLetter.get(code) !== hue) split++;
+        byLetter.set(code, hue);
+    }
+    assert.ok(split > 0,
+              "every letter wore one color -- the ball is keyed by letter, not index");
+});
+
 test("the vertex fold holds the mark dropdown and the VE balls", () => {
     // Jake, 2026-12-11: "We need a vertex fold where vertex style is. First
     // dropdown is none, dot numbers, poolball, ve. second. Move the ve balls

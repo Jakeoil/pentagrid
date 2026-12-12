@@ -116,29 +116,26 @@ const KOWALEWSKI_FILLS = ["#e4a05c", "#7fbf9b", "#8e9bd4", "#d98ba8", "#b5b35c"]
 const ARROW_GAP = 1.5;
 
 /**
- * The pool balls, borrowed for two jobs — PLAN §22. Jake: *"You can borrow the
- * pool ball colors for this purpose."*
+ * The four outline pairs' inks — PLAN §22. Jake: *"You can borrow the pool
+ * ball colors for this purpose."*
  *
- * Solids 1–8 and the first stripe. Numbers 1–4 name the four outline pairs,
- * 12/23/34/45; 1–9 name the nine non-Penrose vertex environments. They are
- * one table because they are one borrowing, and because a reader who knows
- * the balls can read either picture without a legend.
+ * An edge joins consecutive indexes, so there are four pairs — 12, 23, 34, 45
+ * — and each takes the solid of its LOWER index's ball: 12 yellow, 23 blue,
+ * 34 red, 45 purple.
+ *
+ * It was `POOL`, nine balls deep, and the other five were for the non-Penrose
+ * vertex environments — which is the table that caused the bug Jake found on
+ * 2026-12-12: two palettes named POOL, one keyed by INDEX (`view/pool.ts`, the
+ * balls the marks draw) and one keyed by BALL NUMBER, and a letter → ball
+ * table joining them. See `drawVeBalls`. Named for its one job now, so the
+ * ambiguity cannot come back.
  */
-const POOL = [
-    "#f0c419",   // 1 yellow
-    "#1049a0",   // 2 blue
-    "#cc2229",   // 3 red
-    "#5c2d8e",   // 4 purple
-    "#e8700f",   // 5 orange
-    "#17742f",   // 6 green
-    "#7d1f22",   // 7 maroon
-    "#1b1b1b",   // 8 black
-    "#f0c419",   // 9 yellow stripe — drawn with a band, see `poolBall`
+const PAIR_INK = [
+    "#f0c419",   // 1 yellow — the 12 pair
+    "#1049a0",   // 2 blue   — 23
+    "#cc2229",   // 3 red    — 34
+    "#5c2d8e",   // 4 purple — 45
 ] as const;
-/** Which ball a non-Penrose VE wears, in `VE_CODE`'s own order. */
-const VE_BALL: Readonly<Record<string, number>> = {
-    L: 1, M: 2, R: 3, U: 4, W: 5, X: 6, Y: 7, Z: 8, "*": 9,
-};
 
 /**
  * A 2k-gon is neither thick nor thin — it is a stack of both — so it gets its
@@ -659,8 +656,9 @@ export interface TileStyle {
      * `vertexenv.ts` classifies every whole vertex star as one of sixteen
      * letters and names seven of them Penrose — D, Q, K, J, S, T, V. The other
      * nine are what only a generalized tiling shows: **L M R U W X Y Z \***.
-     * Each gets a ball, colored by `VE_BALL` and lettered with its own code,
-     * so a glance at a patch is its non-Penrose census.
+     * Each gets a ball lettered with its own code, so a glance at a patch is
+     * its non-Penrose census. The ball's COLOR is the vertex's index, the
+     * same as the `ve` vertex mark — 2026-12-12, see `drawVeBalls`.
      *
      * The letters were chosen for this: *"`ST` is written `*`: it is the only
      * two-character code in the set, and a pool ball has room for one glyph."*
@@ -4789,7 +4787,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         }
         for (const [key, segs] of [...pairs].sort((p, q) => p[0] - q[0])) {
             tc.strokeStyle = tileStyle.outlinePairs
-                ? ink(POOL[Math.min(Math.max(key, 1), POOL.length) - 1])
+                ? ink(PAIR_INK[Math.min(Math.max(key, 1), PAIR_INK.length) - 1])
                 : ink("#141414");
             tc.beginPath();
             for (const [a, b] of segs) {
@@ -4802,55 +4800,21 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
     }
 
     /**
-     * A pool ball, drawn — PLAN §22.
-     *
-     * Ball 9 is the first STRIPE and is drawn as one: the yellow disc with a
-     * white band across it. It falls to `*`, the ten-fold vertex, which is the
-     * singularity's own environment and the one worth telling apart at a
-     * glance.
-     */
-    function poolBall(
-        tc: CanvasRenderingContext2D, sx: number, sy: number, r: number,
-        ball: number, glyph: string,
-    ) {
-        const hue = POOL[Math.min(Math.max(ball, 1), POOL.length) - 1];
-        tc.save();
-        tc.beginPath();
-        tc.arc(sx, sy, r, 0, 2 * Math.PI);
-        tc.fillStyle = ink(hue);
-        tc.fill();
-        if (ball > 8) {
-            // The stripe: a white band, clipped to the ball.
-            tc.save();
-            tc.clip();
-            tc.fillStyle = ink("#f7f7f7");
-            tc.fillRect(sx - r, sy - r * 0.42, r * 2, r * 0.84);
-            tc.restore();
-        }
-        tc.lineWidth = 1;
-        tc.strokeStyle = ink("#1b1b1b");
-        tc.stroke();
-        // The glyph sits on a white spot, as it does on a real ball, which is
-        // also what keeps it readable on the black 8 and the dark maroon.
-        tc.beginPath();
-        tc.arc(sx, sy, r * 0.62, 0, 2 * Math.PI);
-        tc.fillStyle = ink("#f7f7f7");
-        tc.fill();
-        tc.fillStyle = ink("#1b1b1b");
-        tc.font = `bold ${Math.round(r * 1.05)}px system-ui, sans-serif`;
-        tc.textAlign = "center";
-        tc.textBaseline = "middle";
-        tc.fillText(glyph, sx, sy);
-        tc.restore();
-    }
-
-    /**
      * A ball on every non-Penrose vertex environment — PLAN §22.
      *
      * `vertexStars` does the classifying; this only decides which letters are
      * worth marking and where. Seven of the sixteen are Penrose and are left
      * bare, so on a class-0 patch this draws NOTHING — which is the point of
      * it as a detective tool: anything that appears is off the class.
+     *
+     * **The ball's color is the INDEX**, and the letter rides it — which is
+     * `drawIndexMark`, the same call the `ve` vertex mark makes, so the two
+     * cannot say different things about one vertex. Jake, 2026-12-12: *"The
+     * VE balls (non-penrose) The colors do not correspond to the index. The
+     * normal VE's in the drop do."* They did not: the ball number came from a
+     * letter → ball table, so a `U` was purple wherever it stood. A letter is
+     * what the GLYPH says; a color that says it again, in a scheme the mark
+     * beside it uses for something else, is one encoding too many.
      */
     function drawVeBalls(
         tc: CanvasRenderingContext2D, rhombs: readonly Rhomb[], cx: number, cy: number,
@@ -4859,15 +4823,42 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         // Big enough for a letter, and it does not grow without bound on a
         // deep zoom: the ball marks a point, it is not a tile.
         const r = Math.max(7, Math.min(16, scale * 0.17));
-        for (const v of stars.values()) {
+        // The index at each vertex, keyed the way `vertexStars` keys — 1e4,
+        // the same rounding, which is what lets the two be joined at all.
+        const { lo } = indexRange();
+        const level = new Map<string, number>();
+        for (const rhomb of rhombs) {
+            for (let i = 0; i < 4; i++) {
+                const [vx, vy] = rhomb.vertices[i];
+                const key = `${Math.round(vx * 1e4)},${Math.round(vy * 1e4)}`;
+                if (!level.has(key)) {
+                    level.set(key, vertexIndex(rhomb.kTuples[i]) - lo + 1);
+                }
+            }
+        }
+        // The caller owns the font, as `drawDualVertices` does for the marks.
+        tc.save();
+        tc.font = `bold ${Math.round(r * 1.4)}px sans-serif`;
+        tc.textAlign = "center";
+        tc.textBaseline = "middle";
+        tc.lineWidth = 1;
+        for (const [key, v] of stars) {
             if (!v.complete || !v.code) continue;
             if (PENROSE_CODES.includes(v.code)) continue;
-            const ball = VE_BALL[v.code];
-            if (!ball) continue;
+            const m = level.get(key);
+            if (m === undefined) continue;
             const [sx, sy] = mathToScreen(v.x, v.y, cx, cy);
             if (sx < -20 || sy < -20 || sx > canvas.w + 20 || sy > canvas.h + 20) continue;
-            poolBall(tc, sx, sy, r, ball, v.code);
+            // `*` sits high in a text font, so it is dropped and enlarged to
+            // read as the centered glyph the other eight are — the same
+            // handling the `ve` mark gives it.
+            tc.save();
+            if (v.code === "*") tc.font = `bold ${Math.round(r * 2)}px sans-serif`;
+            drawIndexMark(tc, sx, sy, r, m, true, v.code,
+                          v.code === "*" ? r * 0.42 : 0.5);
+            tc.restore();
         }
+        tc.restore();
     }
 
     /**
