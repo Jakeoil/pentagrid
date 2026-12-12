@@ -284,7 +284,7 @@ The hand-written one listed eight of nineteen sections for months.
 
 </details>
 
-<details><summary><a href="#20-snap-to-singularity-jake-2026-12-06--built">20. Snap to singularity (Jake, 2026-12-06) — BUILT</a> &mdash; 15 sections</summary>
+<details><summary><a href="#20-snap-to-singularity-jake-2026-12-06--built-the-display-is-method-only-2016">20. Snap to singularity (Jake, 2026-12-06) — BUILT; the DISPLAY is method-only, §20.16</a> &mdash; 16 sections</summary>
 
 - [20.1 The solve is exact, and linear](#201-the-solve-is-exact-and-linear)
 - [20.2 Why the window is not optional](#202-why-the-window-is-not-optional)
@@ -301,6 +301,7 @@ The hand-written one listed eight of nineteen sections for months.
 - [20.13 The blank triangle: the probe has to clear the residual](#2013-the-blank-triangle-the-probe-has-to-clear-the-residual)
 - [20.14 `sync`: the two reticula as one (Jake, 2026-12-08) — BUILT](#2014-sync-the-two-reticula-as-one-jake-2026-12-08--built)
 - [20.15 Concurrency dots (Jake, 2026-12-08) — BUILT](#2015-concurrency-dots-jake-2026-12-08--built)
+- [20.16 On roof and grow: the seeking is there, the SHOWING is not (Jake, 2026-12-12)](#2016-on-roof-and-grow-the-seeking-is-there-the-showing-is-not-jake-2026-12-12)
 
 </details>
 
@@ -12659,7 +12660,7 @@ and not a measurement.
 <!-- plantoc:back -->
 <sub>[&uarr; contents](#contents)</sub>
 
-## 20. Snap to singularity (Jake, 2026-12-06) — BUILT
+## 20. Snap to singularity (Jake, 2026-12-06) — BUILT; the DISPLAY is method-only, §20.16
 
 Jake asked for it twice, a week apart, and the second time plainly:
 
@@ -13324,6 +13325,80 @@ guard, since it is for whoever asks and not for the heading.
 coordinates, so the 2k-gon cannot be looked up from the grid side.
 `resolutionAt` is built alongside `currentResolutions`, keyed by the
 concurrency's own grid position, rather than resolving everything twice.
+
+### 20.16 On roof and grow: the seeking is there, the SHOWING is not (Jake, 2026-12-12)
+
+> I notice that the snap logic is not implemented on roof and grow's page.
+
+He means the whole of §20 — the feature that seeks singularities *and displays
+them*, *"usually just pink hexagons"*. The seeking is already on both pages.
+The showing is not, and the showing is the half you can see.
+
+**What is already wired.** Three pieces, each shared rather than copied:
+
+- the `snap` checkbox. `mountFloatingReticulum` → `mountReticulum` builds it
+  into `.ret-tools` beside `symmetry` and `mirror`, and roof.ts and grow.ts
+  both call it. `foldSliders` folds only the γ slider bank, not the reticulum.
+- the provider. `createGrowthView` builds a `createPentagrid` underneath
+  itself, and that is what calls `setSnapProvider`. Measured: same γ, same
+  direction, `snapAlong` returns `-0.017031789337586173` on a growth view and
+  on a method view — the same root to every digit.
+- the report. Growth's `redraw()` **is** `handle.redraw()`, the pentagrid's own
+  draw, which runs `updatePenroseStatus()` and calls `reportConcurrencies`
+  before its `if (!penroseStatus) return` guard — the guard §20.7 put the call
+  in front of for exactly this reason. So the reticulum's `singular` dot has
+  its feed.
+
+**And the window follows the picture**, which is what I got wrong first. I had
+said growth never touches the inner pentagrid's view, having grepped
+`growth.ts` for `setView` and found none. The view is not pushed, it is
+PULLED: `pentagrid.ts` hands the layers hook
+`getView: () => ({ scale, x: viewX, y: viewY })`, closing over its own live
+view, so the pentagrid's pan and zoom ARE the roof's. Measured, one γ and one
+direction, moving the roof:
+
+| the roof's view | the snap root |
+|---|---|
+| default, scale 60 | −0.017032 |
+| zoomed in, 240 | −0.044690 |
+| zoomed out, 20 | +0.005530 |
+| panned to x = 40 | +0.008070 |
+
+A grep for the writer is not a search for the reader. The lesson is the §21.3
+one in another costume: I inferred the wiring from an adjacent fact instead of
+measuring the thing itself.
+
+**What is actually missing.** Every object §20 draws belongs to the pentagrid:
+the K-region fills in O₆ pink and A₆ green (§20.7), the spokes, the
+concurrency dots (§20.15), and the `✓ singular n` readout in the panel
+heading. Roof and grow draw their own tiles from `currentRhombs()` through
+their own camera, and have no panel at all. So a snap there moves γ exactly as
+it does on method and the picture says nothing about it.
+
+Roof's `2k-gons` and `resolve` are the nearest thing it has, and they are a
+different drawing: `resolveConcurrency`'s chosen outline, which is the
+singularity RESOLVED, where §20 shows the superposition itself in the shape's
+own color. Both are worth having and neither substitutes.
+
+So the work, when it comes, is a display job on the growth side — the fills
+and the dots in growth's own projection — not a snap job. Nothing in
+`geometry/` or in the provider needs to move.
+
+**`collectRect` is left alone**, and Jake's rule for it is recorded here
+because it belongs to the same conversation:
+
+> You want the rule, use the rectangular boundary shape, any foreshortening
+> will not change that original boundary. Moving and zooming will show what
+> the patch would have been in perspective.
+
+`growth.ts`'s `collectRect` does the opposite today: it widens the collected
+region by 1/sin(elevation) and turns it by the azimuth — *"Undo both, then
+take the axis-aligned bound"* — and then caps it, *"accept that the far edge
+thins out rather than paying for the whole plane."* That cap is the rule being
+violated rather than applied: under the rule the patch is the flat rectangle,
+the tilt shows it in perspective, and the far edge simply runs out of tiles.
+Changing it changes what the roof DRAWS, so it waits for its own go-ahead.
+Jake, 2026-12-12: *"leave collectRect alone for now."*
 
 <!-- plantoc:back -->
 <sub>[&uarr; contents](#contents)</sub>
