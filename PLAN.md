@@ -13647,12 +13647,36 @@ changes it.
 
 **Two pieces of Jake's design not built.**
 
-- **Dodecahedral.** `collectRhombs` takes a `ViewRect`, so the boundary is the
-  rect's. A regular polygon of the same radius trims the corners — a square
-  collects 4/π ≈ 27% more than the disc it circumscribes, and a 12-gon is
-  within 1.1% of the disc — so it is 27% of the work at any radius, and it
-  makes rotation exactly rather than approximately neutral. It wants
-  `collectRhombs` to accept a radius, which is a `geometry/` change.
+- **Decagonal.** Jake said *"dodecahedral"* and then corrected it twice,
+  2026-12-13: *"I used the word dodecagon instead of decagon for the range…
+  [the decagon] is the more natural."* It is, and not only by symmetry.
+
+  `collectRhombs` takes a `ViewRect`, so the boundary is the rect's corners.
+  A regular polygon of the same inradius trims them: measured, against a
+  square of half-width R —
+
+  | region | area | against the square |
+  |---|---|---|
+  | square | 4R² | — |
+  | decagon, inradius R | 3.2492R² | **18.8% less** |
+  | dodecagon, inradius R | 3.2154R² | 19.6% less |
+  | the disc | 3.1416R² | 21.5% less |
+
+  So a 12-gon buys 0.8 of a percentage point over a 10-gon — nothing. What the
+  DECAGON buys that no other polygon does is that **its ten edge normals are
+  the pentagrid's own five directions and their opposites**, so the clip is
+
+      |x·vⱼ| ≤ R   for j = 0..4
+
+  — five dot products off the `directions` array already in hand, no new
+  geometry at all. And the region is then invariant under the grid's own 36°
+  rotation, where a square is invariant under 90° and a dodecagon under 30°,
+  neither of which the pentagrid has. (My earlier "27%" compared the square
+  with the inscribed DISC, which is not a region anything would collect.)
+
+  Still wants `collectRhombs` to accept a radius, which is a `geometry/`
+  change — and at n ≠ 5 the same rule gives a 2n-gon, which is the right
+  generalization rather than a special case.
 - **The scan still covers the flat rect only**, so §20.16c's far-field gap is
   not closed — it is now a bigger far field. 2k-gons appear where the scan
   looked and tiles are built well past it. Closing it wants a `scanRect` hook
