@@ -86,10 +86,9 @@ export const TILE_DEFAULTS: TileStyle = {
     // The width is SIGNED and in tiling units — negative is the concave band,
     // 0 is the pinch at the inscribed circle, positive is the convex lens.
     outlinePairs: false, veBalls: false,
-    // The singularity as its own transition, stopped halfway — §30.6.
-    // `flipMs` 0 keeps it still at the midpoint, which IS the singularity;
-    // above 0 the same figure runs at that many ms a transition — §30.14.
-    necker: false, flipMs: 0,
+    // How long one phase-flip transition takes, in milliseconds — §30.17.
+    // 0 is instantaneous, which is what a duration of nothing should mean.
+    flipMs: 100,
     outlineCut: false, cutWidth: -0.12,
     // And how the band is painted: one of Figure 7's five friend colors, with
     // the fill and the arcs on their own switches. Fill alone is that figure's

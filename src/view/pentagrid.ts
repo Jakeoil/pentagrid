@@ -647,33 +647,13 @@ export interface TileStyle {
      */
     veBalls: boolean;
     /**
-     * A singularity drawn as its own transition, stopped at the midpoint —
-     * PLAN §30.6. Jake, 2026-12-14: *"One satisfying solution is to show the
-     * singularity as a transition stuck in time. At the exact midpoint of the
-     * animation."* And: *"That's where we draw the three intersecting 'necker
-     * planes'."*
-     *
-     * Crossing a singularity slides every one of the 2k-gon's C(k,2) tiles
-     * from one dissection to the other, each by the k−2 generators it does
-     * not span (§29, measured). This draws them halfway: three planes for a
-     * hexagon, six for an octagon, ten for a decagon, overlapping, inside the
-     * 2k-gon they belong to.
-     *
-     * It is the superposition drawn rather than color-coded. A singularity IS
-     * the one γ at which both dissections are equally true, and at the
-     * midpoint the tiles cover exactly half their 2k-gon, overlap over half
-     * and leave half bare — so the figure says what the pink and green wash
-     * could only label.
-     */
-    necker: boolean;
-    /**
-     * Milliseconds for one phase-flip transition — PLAN §30.3, §30.14.
+     * Milliseconds for one phase-flip transition — PLAN §30.3, §30.17.
      *
      * Jake: *"The only control on the GENERAL singularites for is their
-     * animation speed."* So this is the whole of it, and it doubles as the
-     * switch: **0 is the still frame**, the transition stopped at its exact
-     * midpoint, which is §30.6's answer to what a singularity looks like.
-     * Above 0 the same figure runs, one slide taking this long.
+     * animation speed."* So this is the whole of it. **0 is instantaneous**,
+     * which is what a duration of nothing should mean — it was briefly the
+     * still frame instead, and Jake: *"The default of zero is non-sensical.
+     * It should mean instantanouse."* Default 100.
      *
      * A scrollable box, not a slider — Jake, 2026-12-14 — like the system
      * opacities beside it.
@@ -1233,7 +1213,20 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
     // testable; the page keeps it in module state. `model` is built once and stays
     // current because directions and gamma are const arrays mutated in place.
 
-    const model: Pentagrid = gammaSet.model;
+    /**
+     * The grid the drawing reads. Normally the γ set's own.
+     *
+     * A `let` so `withGamma` can swap it for a frame — PLAN §30.15. The
+     * alternative was writing into `model.gamma`, which the type forbids on
+     * purpose: the set owns those numbers. Swapping the binding leaves them
+     * alone and is the same shape `withView` already uses for the viewport.
+     *
+     * One consequence worth knowing: `config.layers` is handed `model` once,
+     * at build time, so a host's own layers keep the set's model and do not
+     * follow a replay. Nothing wants that today — the replay is the flat
+     * page's — and it would be a bug the day something does.
+     */
+    let model: Pentagrid = gammaSet.model;
 
     function solveIntersection(j: number, k: number, nj: number, nk: number): Vec2 | null {
         return geoSolveIntersection(model, j, k, nj, nk);
@@ -1301,8 +1294,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         // faces and edges off. Jake, 2026-12-14: "with edges and faces
         // disable […] nothing special (new)." That is §20.16b's gate
         // catching a new reader, the same way it caught the roof.
-        const tilingNeedsIt = features.penroseTiles || features.penroseEdges
-            || tileStyle.necker;
+        const tilingNeedsIt = features.penroseTiles || features.penroseEdges;
         // The dots read it too — a dot at a concurrency is drawn as one
         // (PLAN §20.15) — and they are often the ONLY thing on, with the
         // tiling off and no meter, which is exactly how you look at a grid.
@@ -1328,7 +1320,8 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         const rect = gridVisibleRect();
         const snap = gammaSet.snapping();
         const key = [
-            gammaSet.exact().join(","), String(gammaSet.getSymmetry()), scale.toFixed(6),
+            gammaSet.exact().join(",") + replayTag,
+            String(gammaSet.getSymmetry()), scale.toFixed(6),
             rect.xMin.toFixed(4), rect.xMax.toFixed(4), rect.yMin.toFixed(4), rect.yMax.toFixed(4),
             // In the key because it changes the verdict, not just the picture:
             // the same γ reports concurrencies under snap and none without.
@@ -1726,7 +1719,11 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
     let indexRangeCache: { lo: number; hi: number } | null = null;
     function indexRange(): { lo: number; hi: number } {
         if (indexRangeCache) return indexRangeCache;
-        const sum = gammaSet.getSum();
+        // `replaySum` while the animation is drawing a γ the model has left
+        // — PLAN §30.15. Overridden rather than derived from `model.gamma`,
+        // because §24 made this read the SET's exact sum on purpose and a
+        // float sum is not the same question.
+        const sum = replaySum ?? gammaSet.getSum();
         const penrose = penroseCondition(sum, model.n);
         if (penrose !== null) {
             const m = penrose ? Math.round(sum) : Math.floor(sum);
@@ -2014,7 +2011,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         // The rect is part of the key: a host that widens it for a camera must
         // recollect when the camera moves, and nothing else here would notice.
         const key = [
-            scale, viewX, viewY, gammaSet.exact().join(","),
+            scale, viewX, viewY, gammaSet.exact().join(",") + replayTag,
             gammaSet.enabledFlags().map((b) => (b ? 1 : 0)).join(""),
             gammaSet.lineFlags().map((n) => (n === null ? "*" : n)).join(","),
             String(gammaSet.isolated()),
@@ -2147,8 +2144,13 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
          * draw. A figure with its own switch needs its own layer.
          */
         id: "necker", label: "Necker", z: PENROSE_Z_FRONT + 2, group: "Penrose",
-        visible: () => tileStyle.necker,
-        draw: (c) => { drawNecker(c.ctx, c.cx, c.cy); flipWake(); },
+        // No switch of its own. Where the grid is halted on a singularity
+        // there is a figure to draw and it draws it; everywhere else
+        // `currentResolutions()` is empty and it draws nothing. That is
+        // Jake's rule — the half necker is what a halted γ LOOKS like, not a
+        // mode you turn on.
+        visible: () => features.penroseTiles || features.penroseEdges,
+        draw: (c) => drawNecker(c.ctx, c.cx, c.cy),
     });
     stack.add({
         /**
@@ -2831,6 +2833,44 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
     }
 
     /** Run fn with the view globals temporarily swapped, then restore them. */
+    /**
+     * Draw as of a γ the model has already left — PLAN §30.15.
+     *
+     * The animation replays the states a γ move passed through, so for a
+     * frame or two the picture is not the picture of the current γ. Jake's
+     * rule for the cost of that: *"The reticulum could be locked out until
+     * animation catches up."*
+     *
+     * `model.gamma` IS `gammaSet.model.gamma`, so swapping its contents is
+     * enough to make the geometry compute a different tiling. What is NOT
+     * enough is leaving it there: **three caches hash `gammaSet.exact()`** —
+     * the rhomb cache, the scan key and the K-region bitmap — and none of
+     * them would notice, so each would hand back the current γ's answer for
+     * a γ that is not current. They take `replayTag` as well now. The index
+     * window is a fourth reader and takes `replaySum`.
+     *
+     * Restores everything it touched, including the index cache, because the
+     * caller's own draw follows immediately after.
+     */
+    let replayTag = "";
+    let replaySum: number | null = null;
+    function withGamma(g: readonly number[], fn: () => void) {
+        const save = model;
+        const tag0 = replayTag, sum0 = replaySum, idx0 = indexRangeCache;
+        model = { ...gammaSet.model, gamma: [...g] };
+        replayTag = `@${g.map((v) => v.toFixed(9)).join(",")}`;
+        replaySum = g.reduce((t, v) => t + v, 0);
+        indexRangeCache = null;
+        try {
+            fn();
+        } finally {
+            model = save;
+            replayTag = tag0;
+            replaySum = sum0;
+            indexRangeCache = idx0;
+        }
+    }
+
     function withView(v: ViewState, fn: () => void) {
         const s0 = scale, x0 = viewX, y0 = viewY;
         const w0 = viewW, h0 = viewH, m0 = viewMargin, g0 = viewGridUnits;
@@ -3694,20 +3734,20 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
      * mean of the two, and the ramp the page already uses reads it.
      */
     /**
-     * Where in its transition the figure is, 0 to 1 — PLAN §30.14.
+     * Where in its transition the figure is, 0 to 1 — PLAN §30.17.
      *
-     * `flipMs` 0 is the still frame and sits at exactly 0.5, which is the
-     * singularity itself (§30.6). Above 0 it runs on the clock. One phase for
-     * every 2k-gon in view, deliberately: a γ step crosses a whole chain of
-     * them at once — de Bruijn's *"infinite vertical chain of D's and Q's"* —
-     * and they go together, which is the kaleidoscope.
+     * **A half.** A singularity IS the γ at which both dissections are
+     * equally true, so the figure a halted grid shows is the transition
+     * stopped at its midpoint, and there is nothing to choose. It was
+     * briefly a cycling clock, which was an animation of the wrong thing:
+     * Jake, *"The half neckers should only appear when snap halts the gamma
+     * delta"*, and the motion belongs to a γ MOVE, not to standing still.
+     *
+     * `flipAt` stays a function because the γ-driven animation (§30.15) will
+     * drive it; today it is the constant the geometry says it is.
      */
-    let flipClock = 0;
-    const flipAt = (): number => {
-        if (tileStyle.flipMs <= 0) return 0.5;
-        const p = (flipClock % tileStyle.flipMs) / tileStyle.flipMs;
-        return p;
-    };
+    let flipPhase = 0.5;
+    const flipAt = (): number => flipPhase;
 
     function drawNecker(tc: CanvasRenderingContext2D, cx: number, cy: number) {
         const u = flipAt();
@@ -3725,7 +3765,6 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                 }
                 return [x, y];
             };
-            const ink0 = singularInk(r.code);
             tc.save();
             // Half of the tile opacity: two of these lie on each other over
             // most of the figure, so the pile reads at about the tile's own
@@ -3737,6 +3776,16 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                 const mid: [number, number] = [pa[0] + u * (pb[0] - pa[0]),
                                                pa[1] + u * (pb[1] - pa[1])];
                 const vi = directions[z.fams[i]], vj = directions[z.fams[j]];
+                // A SLIDING TILE IS A TILE — Jake, 2026-12-14: *"it has
+                // colors in it. It should only create the tiles that are
+                // already there."* It was drawn in the 2k-gon's own ink,
+                // which is the color of the REGION, not of what is moving
+                // through it. These are the patch's own rhombs on their way
+                // from one seat to the next, so they wear what a rhomb of
+                // their class wears.
+                const sep = Math.abs(z.fams[i] - z.fams[j]);
+                const cls = Math.min(sep, model.n - sep);
+                const ink0 = classFill(cls);
                 // The height moves with it: a whole step sets a bit, so a
                 // fraction of a step is a fraction of a RISE. That is what
                 // makes the slope Jake asked for read during the motion, and
@@ -3760,36 +3809,6 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
             }
             tc.restore();
         }
-    }
-
-    /**
-     * The clock, and the only loop in this file — PLAN §30.14.
-     *
-     * It runs ONLY while there is something to animate: `necker` on, a
-     * non-zero `flipMs`, and at least one 2k-gon in view. Anything else and
-     * it stops, so a page that is not showing a transition pays nothing. The
-     * precedent is `view/zono3d.ts`, which has had a frame loop all along.
-     *
-     * Guarded on `requestAnimationFrame` existing, because this file is
-     * driven headless by the whole test suite.
-     */
-    let flipRaf = 0;
-    let flipLast = 0;
-    function flipTick(now: number) {
-        flipRaf = 0;
-        if (!flipRunning()) return;
-        flipClock += Math.min(now - flipLast, 250);     // a tab that slept
-        flipLast = now;
-        draw();
-        flipWake();
-    }
-    const flipRunning = () =>
-        tileStyle.necker && tileStyle.flipMs > 0 && currentResolutions().length > 0;
-    function flipWake() {
-        if (flipRaf || !flipRunning()) return;
-        if (typeof requestAnimationFrame !== "function") return;
-        flipLast = typeof performance === "object" ? performance.now() : Date.now();
-        flipRaf = requestAnimationFrame(flipTick);
     }
 
     function drawResolutions(
@@ -6194,7 +6213,8 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         const h = canvas.h;
         const key = [
             w, h, cx, cy, scale.toFixed(6), viewX.toFixed(6), viewY.toFixed(6),
-            gammaSet.exact().join(","), String(gammaSet.getSymmetry()),
+            gammaSet.exact().join(",") + replayTag,
+            String(gammaSet.getSymmetry()),
         ].join("|");
         if (!kBitmap || key !== kBitmapKey) {
             const imgData = tc.createImageData(w, h);
@@ -8243,21 +8263,6 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
             // singularity is its own subject.
             const singRow = row(panelFor("singularities"), "singularities");
             featureToggle(singRow, "pseudoEdges", "pseudo edges");
-            // The singularity as its own transition, stopped halfway — PLAN
-            // §30.6, and the project's best answer yet to a question it has
-            // carried for months. Beside `pseudo edges` because they are two
-            // readings of the same thing: those draw the superposed rhombs
-            // where they START, this draws them where they are mid-flip.
-            const neck = checkbox(singRow, "necker", tileStyle.necker, (v) => {
-                tileStyle.necker = v;
-                syncPanel();
-                draw();
-            });
-            neck.title = "Draw each 2k-gon as its own phase flip, stopped at the "
-                + "exact midpoint: every one of its tiles halfway between the two "
-                + "dissections, overlapping, shaded by mid-height. A singularity IS "
-                + "the γ at which both dissections are equally true, so this is the "
-                + "superposition drawn rather than named by a color.";
             // And the one control the brief allows — §30.3: *"The only
             // control on the GENERAL singularites for is their animation
             // speed."* Scrollable, not a slider (Jake, 2026-12-14), and 0 is
@@ -8289,7 +8294,6 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
             }, { passive: false });
             singRow.appendChild(msBox);
             panelSyncs.push(() => {
-                neck.checked = tileStyle.necker;
                 const want = String(Math.round(tileStyle.flipMs));
                 if (msBox.value !== want) msBox.value = want;
             });
@@ -9291,6 +9295,78 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
     // scale/λ and λ·view. Deflate, and the finer tiling lands inside the old
     // one instead of the picture jumping.
     let lambdaShown = gammaSet.model.lambda ?? 1;
+    /**
+     * The phase-flip animation — PLAN §30.15, §30.17.
+     *
+     * A tiling is piecewise constant in γ, so a γ move changes nothing until
+     * it crosses a singularity and then changes a whole chain at once. Jake:
+     * *"An increment of even 1 almost always goes from 1 side of the flip to
+     * the other and a whole series of tiles change. (a fault line)."* So the
+     * animation is one slide per CROSSING, in order — *"each fault transition
+     * should play in sequence."*
+     *
+     * The queue holds the γ the grid stands at after each crossing. Frame by
+     * frame the drawing replays the state before the current crossing, with
+     * that crossing's 2k-gons sliding across it; at the end of each the queue
+     * advances, and when it empties the grid is drawn as it really is.
+     *
+     * **The input is locked while it runs** — Jake's own answer to what the
+     * lag should cost: *"The reticulum could be locked out until animation
+     * catches up."* Model and picture never disagree about where they are
+     * going, only about how far along they are.
+     */
+    /** The γ the picture is of. Not the model's while a flip is playing. */
+    let shownGamma: number[] | null = [...gammaSet.model.gamma];
+    let flipQueue: number[][] = [];
+    let flipFrom: number[] | null = null;
+    let flipStart = 0;
+    let flipRaf = 0;
+    const flipBusy = () => flipQueue.length > 0;
+
+    /** Every singular γ strictly between two γ on one straight path. */
+    function faultsBetween(from: readonly number[], to: readonly number[]): number[][] {
+        const dir = to.map((v, j) => v - from[j]);
+        const span = Math.hypot(...dir);
+        if (span < 1e-12) return [];
+        const unit = dir.map((v) => v / span);
+        const out: number[][] = [];
+        let at = 0;
+        // A cap, because the count rises with the window: the solver only
+        // sees triples in view, so a zoomed-out patch has far more roots in
+        // the same move. Past the cap the rest of the move is instant.
+        for (let guard = 0; guard < 24 && at < span; guard++) {
+            const here = from.map((v, j) => v + at * unit[j]);
+            // `nearestConcurrency` directly, NOT `gammaSet.snapAlong`: that
+            // one answers only while the SNAP MODE is on, which is a way of
+            // dragging and has nothing to do with whether a move crossed a
+            // singularity. Measured the hard way — the animation queued zero
+            // frames until this was changed.
+            const hit = nearestConcurrency(model, here, unit, gridVisibleRect(),
+                                           { lo: 1e-9, hi: span - at });
+            if (!hit) break;
+            at += hit.t;
+            out.push(from.map((v, j) => v + at * unit[j]));
+        }
+        return out;
+    }
+
+    function flipTick(now: number) {
+        flipRaf = 0;
+        const target = flipQueue[0];
+        if (!target || !flipFrom) { flipQueue = []; flipFrom = null; draw(); return; }
+        const span = Math.max(1, tileStyle.flipMs);
+        const u = Math.min(1, (now - flipStart) / span);
+        flipPhase = u;
+        withGamma(flipFrom, () => draw());
+        if (u >= 1) {
+            flipFrom = target;
+            flipQueue.shift();
+            flipStart = now;
+            if (!flipQueue.length) { flipFrom = null; flipPhase = 0.5; draw(); return; }
+        }
+        flipRaf = requestAnimationFrame(flipTick);
+    }
+
     gammaSet.onChange(() => {
         const lambda = gammaSet.model.lambda ?? 1;
         if (lambda !== lambdaShown) {
@@ -9302,6 +9378,22 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
             notifyView();
         }
         rhombCache = null;
+        const was = shownGamma;
+        shownGamma = [...gammaSet.model.gamma];
+        if (tileStyle.flipMs > 0 && was && !flipBusy()
+            && typeof requestAnimationFrame === "function"
+            && (features.penroseTiles || features.penroseEdges)) {
+            const faults = faultsBetween(was, shownGamma);
+            if (faults.length) {
+                flipQueue = faults;
+                flipFrom = was;
+                flipStart = typeof performance === "object"
+                    ? performance.now() : Date.now();
+                flipPhase = 0;
+                flipRaf = requestAnimationFrame(flipTick);
+                return;                         // the frame loop draws from here
+            }
+        }
         draw();
     });
 

@@ -15427,6 +15427,20 @@ swapped for a draw — but **two caches hash `gammaSet.exact()`**, the rhomb
 cache and the scan key, and neither would notice. So a `withGamma` has to
 extend both keys, which is the surgery increment 2 begins with.
 
+**`withGamma` is built and verified.** Three cache keys take a `replayTag`
+— the rhomb cache, the scan key and the K-region bitmap — and the index
+window takes a `replaySum`, because §24 made it read the SET's exact sum on
+purpose and a float sum is not the same question. Measured: sitting at γ_B,
+replaying γ_A reproduces γ_A's drawing **exactly**, and γ_B is back
+afterwards.
+
+It swaps the MODEL BINDING rather than writing into `model.gamma`, which the
+type forbids deliberately — the set owns those numbers — and which is the
+same shape `withView` already uses for the viewport. One consequence
+recorded in the code: `config.layers` is handed `model` once at build time,
+so a host's own layers keep the set's model and would not follow a replay.
+Nothing wants that today, since the replay is the flat page's.
+
 **The enumeration works already.** The one-sided solver was verified in both
 directions — `{lo: −0.001, hi: 0}` → −0.000526, `{lo: 0, hi: 0.05}` →
 0.040325 — so "which roots does this γ move cross" is a loop over it.
@@ -15459,6 +15473,65 @@ reading state left behind rather than arrival. Replaced by a real unit test
 of `raise` in `tools/ui.test.mjs`, which fails when the method is stubbed
 out, plus a source check in the moiré file that says plainly what it is
 asserting and why the live read cannot work there.
+
+
+#### 30.17 Increment 2, and three corrections from Jake
+
+**The design changed, and it was mine that was wrong.**
+
+> I'm not exactly sure what the point of necker is. The default of zero is
+> non-sensical. It should mean instantanouse. The half neckers should only
+> appear when snap halts the gamma delta.
+
+- **`necker` is gone as a switch.** The half figure is what a halted γ LOOKS
+  like, not a mode. Where the grid rests on a singularity there is a figure
+  and it draws; everywhere else `currentResolutions()` is empty and it draws
+  nothing.
+- **0 means instantaneous**, which is what a duration of nothing should mean.
+  It briefly meant "the still frame", which put a mode inside a number.
+- **Default 100.**
+- The cycling clock from §30.14 is gone with it. It animated the wrong thing:
+  standing still. The motion belongs to a γ MOVE.
+
+**The animation.** On a γ change, the roots between the old γ and the new one
+are enumerated in order and each gets a slide — *"each fault transition should
+play in sequence."* Measured with a hand-cranked clock:
+
+| | frames | elapsed |
+|---|---|---|
+| one fault | 7 | 112 ms |
+| a sum-held move over several | 35 | 672 ms |
+| a move crossing nothing | 0 | instant |
+
+and the speed is linear in the box: 50 ms → 320, 100 → 560, 400 → 2000,
+1000 → 5040 for one same move. The box itself is wired — found in the
+`singularities` row, typing 600 sets the field, a wheel notch adds 50.
+
+**A sliding tile is a tile.** Jake: *"it has colors in it. It should only
+create the tiles that are already there."* The figure was drawn in the
+2k-gon's own ink, which is the color of the REGION and not of what is moving
+through it. It takes `classFill` of its own class now — thick or thin, like
+every other rhomb.
+
+**Two of my own errors, both found by measuring rather than reasoning:**
+
+- the animation first called `gammaSet.snapAlong`, which answers **only while
+  the snap MODE is on**. Snap is a way of dragging; whether a move crossed a
+  singularity is a different question. It calls `nearestConcurrency` directly
+  now, and queued nothing at all until it did.
+- the first harness cleared the frame queue mid-flight, which left the view
+  permanently `flipBusy` and then measured a move that was therefore skipped.
+  The code was right and the probe was not.
+
+**Still to build**, both Jake's:
+
+- **The reticulum locked while it catches up** — his answer to the lag, and
+  better than either option offered. Today a γ change arriving mid-animation
+  just skips the animation, which is the wrong behavior.
+- **A lookahead instead of a cap.** Rather than solving the whole move up
+  front and capping at 24 faults, solve one root ahead and continue only if
+  there is one: *"the solver could be delayed until the lookahead shows it's
+  not needed."*
 
 <!-- plantoc:back -->
 <sub>[&uarr; contents](#contents)</sub>
