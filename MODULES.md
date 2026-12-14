@@ -380,7 +380,7 @@ field takes its default — so an older embed meets a newer page without
 rotting. An attribute that is absent is a default too, which is why
 `copy setup` emits only what differs from the page's own baseline.
 
-**105 fields** in all: 75 booleans, 10 enums, 20 numbers.
+**106 fields** in all: 75 booleans, 10 enums, 21 numbers.
 
 ### Features — which layers exist
 
@@ -495,6 +495,7 @@ The reticulum's own lines, not the tiling's. Two knobs that belonged to no owner
 | `data-azimuth` | a number | `0` |
 | `data-elevation` | a number | `1.5707963267948966` |
 | `data-patch-radius` | a number | `2` |
+| `data-slide` | a number | `0` |
 | `data-show-resolutions` | present / `false` | `false` |
 | `data-p1` | present / `false` | `false` |
 | `data-penta` | present / `false` | `false` |

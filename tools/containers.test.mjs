@@ -5127,6 +5127,101 @@ test("VE balls mark the non-Penrose environments and nothing else", () => {
     assert.deepEqual(letters(), [], "the balls drew with the switch off");
 });
 
+test("the slide carries the solid from one reading to the other, folded or flat", () => {
+    // PLAN §29. Jake: "I would like to add animated transitions for phase
+    // flips. This was done by moving each tile in the singularity to it's
+    // correct position." And then: "Do the solid first."
+    //
+    // `pick` chooses which cell turns; `slide` says how far. 0 and 1 must be
+    // the two readings EXACTLY -- a tween that lands near the destination is
+    // a tween that has to be snapped, and then it is not a tween.
+    const v = createGrowthView({ container: host(), lift: true, ribbons: "quads" });
+    const g = v.pentagrid.gamma;
+    // A snapped singularity: ten hexagons in view, no standing wall.
+    g.setLocked(4);
+    g.setValues([0.11, 0.23, 0.31, 0.17, -0.82]);
+    g.setSnapping(true);
+    const t = g.snapAlong(g.values(), [0, 1, 0, 0, 0]);
+    assert.ok(typeof t === "number", "no singularity to snap to");
+    g.setValue(1, g.values()[1] + t);
+
+    const layer = v.pentagrid.stack.get("solids");
+    const polys = () => {
+        const out = []; let cur = null;
+        const mt = layer.ctx.moveTo, lt = layer.ctx.lineTo;
+        layer.ctx.moveTo = (x, y) => { cur = [`${x.toFixed(4)},${y.toFixed(4)}`]; out.push(cur); };
+        layer.ctx.lineTo = (x, y) => { if (cur) cur.push(`${x.toFixed(4)},${y.toFixed(4)}`); };
+        v.redraw();
+        layer.ctx.moveTo = mt; layer.ctx.lineTo = lt;
+        return new Set(out.map((p) => p.join(" ")));
+    };
+
+    for (const fold of [0, 1]) {
+        const at = `fold=${fold}`;
+        v.set({ solids: true, resolve: true, grow: 1, band: 0, fold,
+                pairGhost: false, slide: 0 });
+        const start = polys();
+        // `pairGhost` draws the DESTINATION of the chosen turn, so what it
+        // adds is exactly where the three faces have to arrive.
+        v.set({ pairGhost: true });
+        const dest = [...polys()].filter((q) => !start.has(q));
+        assert.ok(dest.length > 0, `${at}: the ghost showed no destination`);
+
+        v.set({ pairGhost: false, slide: 1 });
+        const landed = polys();
+        for (const q of dest) {
+            assert.ok(landed.has(q), `${at}: a face did not reach its destination`);
+        }
+        // Halfway is a real frame, and a different one from either end.
+        v.set({ slide: 0.5 });
+        const half = polys();
+        assert.notDeepEqual([...half].sort(), [...start].sort(), `${at}: 0.5 is the start`);
+        assert.notDeepEqual([...half].sort(), [...landed].sort(), `${at}: 0.5 is the end`);
+        // And back to 0 is back to 0 -- the tween leaves no residue.
+        v.set({ slide: 0 });
+        assert.deepEqual([...polys()].sort(), [...start].sort(), `${at}: slide 0 drifted`);
+    }
+});
+
+test("a standing wall does not slide, because it has no single surface", () => {
+    // PLAN §29. At Γ = 0 with `paths: both` the cascade leaves some cells
+    // superposed -- "at a wall it is not a choice, it is what the grid is
+    // doing" -- and a face that is not seated at the turn's own mask has
+    // nowhere to slide FROM. Settle the walls with `high` or `low` and every
+    // face lands. Measured: 97 of 99 destinations under `both`, 117 of 117
+    // under either of the other two.
+    const v = createGrowthView({ container: host(), lift: true, ribbons: "quads" });
+    v.pentagrid.gamma.setSum(0, true);
+    const layer = v.pentagrid.stack.get("solids");
+    const polys = () => {
+        const out = []; let cur = null;
+        const mt = layer.ctx.moveTo, lt = layer.ctx.lineTo;
+        layer.ctx.moveTo = (x, y) => { cur = [`${x.toFixed(4)},${y.toFixed(4)}`]; out.push(cur); };
+        layer.ctx.lineTo = (x, y) => { if (cur) cur.push(`${x.toFixed(4)},${y.toFixed(4)}`); };
+        v.redraw();
+        layer.ctx.moveTo = mt; layer.ctx.lineTo = lt;
+        return new Set(out.map((p) => p.join(" ")));
+    };
+    const missed = (paths) => {
+        v.set({ solids: true, resolve: true, grow: 1, fold: 1, band: 0, paths,
+                pairGhost: false, slide: 0 });
+        const start = polys();
+        v.set({ pairGhost: true });
+        const dest = [...polys()].filter((q) => !start.has(q));
+        v.set({ pairGhost: false, slide: 1 });
+        const landed = polys();
+        return { of: dest.length, short: dest.filter((q) => !landed.has(q)).length };
+    };
+    for (const paths of ["high", "low"]) {
+        const m = missed(paths);
+        assert.ok(m.of > 0, `paths=${paths}: nothing to land`);
+        assert.equal(m.short, 0, `paths=${paths}: ${m.short} of ${m.of} did not land`);
+    }
+    // And `both` is the one that holds some back, which is the point of it.
+    assert.ok(missed("both").short > 0,
+              "`both` settled every wall, which is not what `both` means");
+});
+
 test("the growth pages start where Jake asked, and reset comes back to it", () => {
     // PLAN §20.16e. Jake, 2026-12-12: "The defaults on grow are rather
     // screwy. No way to reset (button?) I would like it to start with a sun

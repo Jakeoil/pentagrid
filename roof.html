@@ -40,6 +40,12 @@
         <label class="check"><input type="checkbox" id="roof-flat"> flat</label>
         <label><span class="cap">band <span class="val" id="roof-band-value">10%</span></span>
             <input type="range" id="roof-band" min="0" max="1" step="0.02" value="0.1"></label>
+        <!-- The phase flip, mid-motion — PLAN §29. The step divides 0.5, so
+             the middle is exactly reachable: that is the frame worth stopping
+             on, where the sliding tiles cover half their 2k-gon, overlap over
+             half, and leave half bare. -->
+        <label title="How far the pair chosen by `flip` has slid, 0 to 1. A phase flip is not a jump: crossing a singularity slides the 2k-gon's tiles from one dissection to the other, each along the one generator it does not span. 0 and 1 are the two readings; 0.50 is the halfway frame, exactly reachable."><span class="cap">slide <span class="val" id="roof-slide-value">0.00</span></span>
+            <input type="range" id="roof-slide" min="0" max="1" step="0.02" value="0"></label>
         <!-- How much plane to build tiles on, in viewport half-widths —
              PLAN §20.16d. Nothing about the camera enters it: tilting and
              spinning change how the patch is SEEN, not which patch it is. -->

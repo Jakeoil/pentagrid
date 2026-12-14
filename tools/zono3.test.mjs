@@ -10,6 +10,7 @@ import assert from "node:assert/strict";
 import { makeDirections } from "../dist/geometry/pentagrid.js";
 import { angleCode } from "../dist/geometry/resolve.js";
 import { RISE } from "../dist/geometry/roof.js";
+import { zonohedronOf, popcount } from "../dist/geometry/zonohedron.js";
 import {
     ICO_AXES, ICO_COS, PHI, zonohedron, maskPoint, cellVolume, cellKind,
     cellTriples, faceDiagonals,
@@ -190,4 +191,70 @@ test("the THICK hexagon lifts to the OBLATE rhombohedron, and the thin one to th
     // And the ratio is φ exactly, which is the golden rhombohedra's own.
     assert.ok(Math.abs(thin / thick - PHI) < 1e-12,
               `the volumes are in ${thin / thick}, not φ`);
+});
+
+
+test("a cell turn moves three faces, each by exactly one generator", () => {
+    // PLAN §29, and the fact the whole flip animation rests on. Jake:
+    // "You are basically sliding the rhombs along the four faces of the
+    // necker cube."
+    //
+    // `ZonoFlip.changed` gives each moving face a from-mask and a to-mask.
+    // They differ in ONE bit — the generator the face does not span — so the
+    // motion is a pure TRANSLATION along it, and a fractional step is a
+    // legitimate frame. Anything else and the tween would have to invent a
+    // path. Measured at every k the pentagrid reaches.
+    const dirs = makeDirections(false, 5);
+    for (const fams of [[0, 1, 2], [0, 1, 3], [0, 1, 2, 3], [0, 1, 2, 3, 4]]) {
+        const z = zonohedronOf(dirs, fams);
+        const flips = z.flips(z.lower);
+        assert.ok(flips.length > 0, `k = ${z.k} offers no flip from its lower surface`);
+        for (const f of flips) {
+            assert.equal(f.changed.length, 3,
+                         `a cell turn moved ${f.changed.length} faces, not three`);
+            for (const c of f.changed) {
+                const d = c.from ^ c.to;
+                assert.equal(popcount(d), 1,
+                             `face ${c.pair} moves by ${popcount(d)} generators, not one`);
+                // And it is the generator the face does NOT span, which is
+                // what makes it a slide across the cell rather than along an
+                // edge of itself.
+                let l = 0; while (!(d >> l & 1)) l++;
+                const [i, j] = z.pairs[c.pair];
+                assert.ok(l !== i && l !== j,
+                          `face [${i},${j}] moves along its own generator ${l}`);
+            }
+        }
+    }
+});
+
+test("crossing a singularity moves EVERY tile, by k-2 generators", () => {
+    // PLAN §29. A cell turn is the atomic move; crossing the singularity is
+    // the whole surface turning over. Jake: "Note that there's an octagon
+    // too" -- and the octagon is not three tiles by one, it is six by two.
+    //
+    // Measured the way the grid does it: take the line-nudge that makes a
+    // reading, negate it, and read off what the lines produce on the other
+    // side. That IS crossing.
+    const dirs = makeDirections(false, 5);
+    const want = { 3: { faces: 3, by: 1 }, 4: { faces: 6, by: 2 }, 5: { faces: 10, by: 3 } };
+    for (const fams of [[0, 1, 2], [0, 1, 2, 3], [0, 1, 2, 3, 4]]) {
+        const z = zonohedronOf(dirs, fams);
+        let pair = null;
+        for (let r = 0; r < z.readings.length && !pair; r++) {
+            const d = z.nudgeOf(r);
+            if (!d) continue;
+            const other = z.readingOf(d.map((x) => -x));
+            if (other !== null && other !== r) pair = [r, other];
+        }
+        assert.ok(pair, `k = ${z.k}: no nudge and its negation`);
+        const [A, B] = pair.map((r) => z.readings[r]);
+        const moved = z.pairs.map((_, p) => popcount(A[p] ^ B[p])).filter((n) => n);
+        const w = want[z.k];
+        assert.equal(moved.length, w.faces,
+                     `k = ${z.k}: ${moved.length} tiles move, not ${w.faces}`);
+        for (const n of moved) {
+            assert.equal(n, w.by, `k = ${z.k}: a tile moves by ${n}, not ${w.by} = k-2`);
+        }
+    }
 });

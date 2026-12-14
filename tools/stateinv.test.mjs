@@ -33,9 +33,10 @@ test("the state is the size PLAN 9.2 says it is", () => {
     assert.equal(say(by.features), "19 bool, 0 enum, 0 number");
     assert.equal(say(by.tileStyle), "43 bool, 7 enum, 9 number");
     assert.equal(say(by.grid), "0 bool, 0 enum, 2 number");
-    // 9 numbers since 2026-12-12: `patchRadius` joined, which is how much
-    // plane to build tiles on — PLAN §20.16d.
-    assert.equal(say(by.growth), "13 bool, 3 enum, 9 number");
+    // 10 numbers: `patchRadius` joined 2026-12-12, how much plane to build
+    // tiles on (§20.16d), and `slide` 2026-12-13, how far the chosen pair has
+    // slid through its phase flip (§29).
+    assert.equal(say(by.growth), "13 bool, 3 enum, 10 number");
 
     // 71 booleans, twelve base64url characters, and 100 fields in all.
     // `coloredArrows` became the `arrowStyle` enum when the edge style turned
@@ -87,10 +88,9 @@ test("the state is the size PLAN 9.2 says it is", () => {
     assert.equal(bits, 75, `${bits} booleans, not 75`);
     assert.equal(Math.ceil(bits / 6), 13);
     assert.equal(FIELDS.filter((f) => f.kind === "enum").length, 10, "ten enums");
-    // Twenty since 2026-12-12: `patchRadius`, how much plane to build tiles
-    // on, in multiples of the viewport's half-width -- PLAN §20.16d.
-    assert.equal(FIELDS.filter((f) => f.kind === "number").length, 20, "twenty numbers");
-    assert.equal(FIELDS.length, 105, `${FIELDS.length} fields, not 105`);
+    // Twenty-one: `patchRadius` (§20.16d) and `slide` (§29).
+    assert.equal(FIELDS.filter((f) => f.kind === "number").length, 21, "twenty-one numbers");
+    assert.equal(FIELDS.length, 106, `${FIELDS.length} fields, not 106`);
 });
 
 test("the read side PLAN 9.1 asks for is on the handle, paired with every setter", () => {

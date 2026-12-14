@@ -34,6 +34,9 @@ if (host) {
         // decagon zonogon's 62 rhombic tilings where the grid reaches ten.
         { id: "roof-axis", key: "axis", format: (v) => `${v}` },
         { id: "roof-flip", key: "pick", format: (v) => `${v + 1}` },
+        // How far that pair has slid — PLAN §29. `roof-flip` picks WHICH cell
+        // turns and this says HOW FAR, so the two read as one control.
+        { id: "roof-slide", key: "slide", format: (v) => v.toFixed(2) },
     ]);
     bindSelects(view, [
         { id: "roof-edges", key: "edgeStyle" },

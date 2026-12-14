@@ -113,6 +113,22 @@ export interface GrowthState {
     /** 0 = points on their crossings, 1 = the finished tiling. */
     grow: number;
     /**
+     * How far the selected pair has SLID, 0 to 1 — the phase flip, mid-motion.
+     * PLAN §29.
+     *
+     * A phase flip is not a jump: crossing a singularity slides every one of
+     * the 2k-gon's tiles from one dissection to the other, each by the
+     * generators it does not span. `pick` says which cell turns; this says how
+     * far it has turned. 0 and 1 are the two readings and every value between
+     * is a real frame — the height is affine in it, so it is as true folded as
+     * it is flat.
+     *
+     * 0.5 is exactly reachable, and is where the picture is worth stopping:
+     * measured on a hexagon, the three tiles then cover exactly half their
+     * 2k-gon, overlap over half, and leave half bare.
+     */
+    slide: number;
+    /**
      * How much plane to build tiles on, as a multiple of the viewport's own
      * half-width — PLAN §20.16d. Jake, 2026-12-12: *"Maybe collectRect should
      * be dodecahedral and have an adjustable radius defaulting at well over
@@ -1117,20 +1133,32 @@ export function createGrowthView(config: GrowthConfig): GrowthHandle {
                         // steps along two generators. z stays affine in those —
                         // every generator raises by RISE — so a band across a
                         // face is as exact as the face is.
+                        //
+                        // `u` along `gu` is the SLIDE — PLAN §29. A third
+                        // fractional step, and it works for the same reason
+                        // the other two do: z is affine in all of them, so a
+                        // face halfway along a generator sits half a RISE up
+                        // and is as true folded as flat. A whole step would
+                        // set that generator's bit; this is the step taken
+                        // continuously.
                         const at = (mask: number, s: number, gs: number,
-                                    t: number, gt: number): Vec3 => {
+                                    t: number, gt: number,
+                                    u = 0, gu = 0): Vec3 => {
                             let x = sx, y = sy;
                             for (let l = 0; l < z.k; l++) {
                                 if (!(mask >> l & 1)) continue;
                                 x += dirs[z.fams[l]][0];
                                 y += dirs[z.fams[l]][1];
                             }
-                            x += s * dirs[z.fams[gs]][0] + t * dirs[z.fams[gt]][0];
-                            y += s * dirs[z.fams[gs]][1] + t * dirs[z.fams[gt]][1];
+                            x += s * dirs[z.fams[gs]][0] + t * dirs[z.fams[gt]][0]
+                                 + u * dirs[z.fams[gu]][0];
+                            y += s * dirs[z.fams[gs]][1] + t * dirs[z.fams[gt]][1]
+                                 + u * dirs[z.fams[gu]][1];
                             return [
                                 (1 - grow) * gain * c.x + grow * x,
                                 (1 - grow) * gain * c.y + grow * y,
-                                fold * grow * RISE * (anchor.index + popcount(mask) + s + t),
+                                fold * grow * RISE
+                                    * (anchor.index + popcount(mask) + s + t + u),
                             ];
                         };
                         const corner = (mask: number): Vec3 => at(mask, 0, 0, 0, 0);
@@ -1236,19 +1264,49 @@ export function createGrowthView(config: GrowthConfig): GrowthHandle {
                                 }
                             }
                         }
+                        /**
+                         * The flip, mid-slide — PLAN §29.
+                         *
+                         * `pick` already chose which cell turns; `turn.changed`
+                         * says which three faces that moves and from which mask
+                         * to which. Measured: the two masks differ in exactly
+                         * ONE generator — the one the face does not span — so
+                         * the motion is a pure translation along it, and the
+                         * sign is whether that bit is being set or cleared.
+                         *
+                         * Keyed by face AND starting mask, so a superposed
+                         * placement that is not the one being turned stays
+                         * where it is. At `slide` 0 and 1 this is the identity
+                         * and the two readings are exact.
+                         */
+                        const sliding = new Map<string, { g: number; sgn: number }>();
+                        if (state.slide > 0 && turn) {
+                            for (const ch of turn.changed) {
+                                const d = ch.from ^ ch.to;
+                                let l = 0;
+                                while (l < z.k && !(d >> l & 1)) l++;
+                                if (l >= z.k) continue;
+                                sliding.set(`${ch.pair}|${ch.from}`,
+                                            { g: l, sgn: (ch.to >> l & 1) ? 1 : -1 });
+                            }
+                        }
                         for (const st of states) {
                             const p = st.p;
                             const [i, j] = z.pairs[p];
                             const m = st.m;
-                            const w = z.faceAt(m, p).map(corner);
+                            const mv = sliding.get(`${p}|${m}`);
+                            const u = mv ? mv.sgn * state.slide : 0;
+                            const gu = mv ? mv.g : 0;
+                            const w = z.faceAt(m, p).map(
+                                (mask) => at(mask, 0, 0, 0, 0, u, gu));
                             const q = quad(w);
                             const d0 = depth(q);
                             facets.push({ pts: q, d: d0, kind: "edge" });
                             if (state.band <= 0.001) continue;
                             const k = lambert(w);
                             const strip = (s0: number, s1: number, t0: number, t1: number) =>
-                                quad([at(m, s0, i, t0, j), at(m, s1, i, t0, j),
-                                      at(m, s1, i, t1, j), at(m, s0, i, t1, j)]);
+                                quad([at(m, s0, i, t0, j, u, gu), at(m, s1, i, t0, j, u, gu),
+                                      at(m, s1, i, t1, j, u, gu), at(m, s0, i, t1, j, u, gu)]);
                             // just in front of their own face, so the painter's
                             // order lands them on the right one
                             facets.push({
