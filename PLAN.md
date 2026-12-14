@@ -379,7 +379,7 @@ The hand-written one listed eight of nineteen sections for months.
 
 </details>
 
-<details><summary><a href="#30-the-phase-flip-as-an-animation-the-brief-jake-2026-12-14--planned">30. The phase flip as an animation: the brief (Jake, 2026-12-14) — PLANNED</a> &mdash; 11 sections</summary>
+<details><summary><a href="#30-the-phase-flip-as-an-animation-the-brief-jake-2026-12-14--planned">30. The phase flip as an animation: the brief (Jake, 2026-12-14) — PLANNED</a> &mdash; 13 sections</summary>
 
 - [30.1 What it is, and what it is not](#301-what-it-is-and-what-it-is-not)
 - [30.2 The two hexagons, named by the vertex at their center](#302-the-two-hexagons-named-by-the-vertex-at-their-center)
@@ -392,6 +392,8 @@ The hand-written one listed eight of nineteen sections for months.
 - [30.9 The midpoint figure, measured](#309-the-midpoint-figure-measured)
 - [30.10 Socolar's four tiles](#3010-socolars-four-tiles)
 - [30.11 Open](#3011-open)
+- [30.12 The Socolar paper, read — for the LATER project](#3012-the-socolar-paper-read--for-the-later-project)
+- [30.13 Kleman & Pavlovitch — reference [31] itself, and what it says](#3013-kleman--pavlovitch--reference-31-itself-and-what-it-says)
 
 </details>
 <!-- plantoc:end -->
@@ -15100,6 +15102,13 @@ page are plain pentagrids and carry the height ramp, so the slope §30.3 wants
 is already drawable there; what they do not carry is the reading apparatus,
 which §30.7 shows the flip does not need.
 
+**The learning runs moiré → roof, not the other way.** Jake, clarifying,
+2026-12-14: *"what we learn implementing moire will eventually apply to
+roof."* So roof is paused rather than abandoned, and §29's slide on the solid
+is a first sketch rather than the reference implementation — moiré is where
+the thing gets designed, and the roof gets it back once it is understood. That
+also settles what to do with §29: leave it, do not build on it.
+
 **The trigger: the fault line, not the singularity.**
 
 > Moving a gamma or group of gammas makes no drawable change in most cases. An
@@ -15197,6 +15206,161 @@ rule survives.
 - **The pentagon half-turn** under a floating sum (§30.8).
 - **Reading Socolar's figure 8 properly**, which needs the paper rather than a
   screenshot.
+
+### 30.12 The Socolar paper, read — for the LATER project
+
+Jake, 2026-12-14: *"Fetch figure 8, but that's part of a different project
+after this that will figure out decorations for non-penrose classes. The paper
+made a strong claim which I'm skeptical of. Note the reference at the end of
+the article."*
+
+**Joshua E. S. Socolar, "Growth Rules For Quasicrystals"**, IBM Research
+Division, T. J. Watson Research Center — pages 225–250 of its volume. A scan
+with no text layer, which is why it reads badly.
+
+**It uses this project's own notation.** Page 243:
+
+> let Γ = Σγₙ. Clearly, the integer part of Γ is irrelevant. The fractional
+> part of Γ distinguishes tilings in different local isomorphism classes:
+> tilings that contain different sets of local environments. The Penrose
+> tilings are the duals of pentagrids with Γ = 0.
+
+Γ for Σγ, the integer part irrelevant, the fractional part the LI class,
+Penrose at 0 — the same four statements the panel's class readout makes.
+
+**Two claims, and they are not the same claim.** This is where to be careful,
+and probably where the skepticism belongs:
+
+> It can be shown that the only values of Γ corresponding to **restorable**
+> tilings are **Γ = mτ**, where m is any integer and τ is the golden mean
+> […] Curiously, the exact same set of Γ's is selected by the criterion that
+> the tilings support a bounded-context inflation. [23]
+
+> It can be shown that the four tiles shown in Figure 8 are **sufficient for
+> composing** any projection tiling with Γ ≠ 0. [31]
+
+*Composing* is not *forcing*. The second says the four decorated tiles can be
+laid down to build any such tiling; the first says local rules only RESTORE
+— force — at Γ = mτ. Both can hold at once, and a decoration that composes
+without forcing is exactly what would look like a matching rule and not be
+one. Worth separating before testing either.
+
+**Figure 8's caption**, with the four tiles — two per shape:
+
+> The tile decorations required for producing all of the canonical projection
+> tilings. Note that the left-hand tile of each shape is just a Penrose tile.
+
+Which is Jake's *"two new types of rhombs"*, confirmed from the source. His
+reading of the arrows — *"I'm guessing the double arrows are going to a quasi
+extreme"* — is still untested; the figure is a scan and the single/double
+assignment is not legible enough at this resolution to settle it.
+
+**The citations that matter.** The Figure 8 claim is credited to **[31] M.
+Kleman and A. Pavlovitch, J. Phys. C3, Workshop on Aperiodic Crystals (1986)
+229**, not to Socolar himself — so the sufficiency of the four tiles is a
+borrowed result and that is where to chase it. The restorability claim is
+**[23] K. Ingersent and P. J. Steinhardt, Phys. Rev. Lett. 64 (1990) 2034**.
+And the last reference in the article, which is Jake's hard-to-read preprint:
+
+> [34] J. E. S. Socolar and K. Benson, unpublished.
+
+**A trap to avoid when testing this.** {mτ mod 1} is countable and therefore
+measure zero, but it is also **dense** — so every class is arbitrarily close
+to some mτ, and a numeric readout can never say whether a class is
+restorable. Measured: the 0.055665 that was on screen on 2026-12-12 sits
+6.3e-5 from m = −8, and 1/2, 1/3, 1/4 and 1/5 all sit within 4e-4 of some
+|m| ≤ 341. None of that is evidence of anything. Restorability will have to
+be decided from the construction, never from the number.
+
+### 30.13 Kleman & Pavlovitch — reference [31] itself, and what it says
+
+Jake put a draft of it in his own directory, 2026-12-14. It is **M. Kleman and
+A. Pavlovitch, "Defects in Aperiodic Crystals", Journal de Physique, Colloque
+C3, supplément au n° 7, Tome 47 (juillet 1986)** — which is exactly Socolar's
+[31], the citation behind his Figure 8. A draft; the printed version is behind
+a paywall, and the OCR is poor, so the quotes below are transcribed from a
+scan and are not authoritative as wording. The original spells it
+*coloring*; the quotes below carry this repo's spelling instead of the
+source's, which is a deliberate normalization and the only change made to
+them.
+
+**The four tiles, at their source** (§30.12's claim, one link up the chain):
+
+> An evident generalization of the above is to consider pentagrids with
+> Σγⱼ ≠ integer. One can show that the dual […] can be constructed with four
+> tiles, two of them being the 'old' ones T and t; the new ones, T' and t'
+> have the sizes of the old ones, but with **different coloring rules** /13/.
+
+Same sizes, different coloring — which is precisely Socolar's figure: two
+shapes, two decorations each, the left of each pair the Penrose tile.
+
+**And it is cited onward again.** `/13/` is **Pavlovitch A. and Kleman M.
+(1986), submitted to J. Physics A**. So the chain is
+
+    Socolar [31] → Kleman & Pavlovitch 1986 /13/ → Pavlovitch & Kleman, J. Phys. A
+
+and **the claim is proved in neither document we hold.** That is a fair basis
+for Jake's skepticism on its own: three papers deep, and each one states it as
+established. Chasing it means the J. Phys. A paper.
+
+**Islands and walls — which answers a question this project has carried.**
+
+> Generalized Penrose tilings are given in fig. 3, for γ = 0.1 and γ = 0.5.
+> They consist in **islands of old tiles separated by walls of new tiles**;
+> these walls grow in size with γ. For γ = 0.5, there is an equal number of
+> old and new tiles.
+
+> The ratio of the concentrations (T+t)/(T'+t') depends only on the quantity
+> γ = Σγⱼ and **not on the individual** γⱼ.
+
+The "islands of Penrose tiles" this project has wanted a definition for are
+theirs, and they are the complement of the walls. The second sentence is a
+**quantitative, testable prediction**: one number, a function of Γ alone.
+
+*A way to test it, flagged as MY hypothesis and not theirs:* a "new" tile is
+one the Penrose coloring cannot decorate, and this code already has that
+predicate — `extremeCorner` returns null exactly for the (2,3,4,3) middle
+tiles, which is §27.1's criterion and why `off Penrose` draws both readings at
+half alpha. If new ↔ no extreme corner, the fraction is measurable here
+directly, and whether it depends on Γ alone is a sweep. If the measured curve
+hits 1/2 at Γ = 0.5 and depends on nothing but Γ, that is their claim
+confirmed from this side.
+
+**The two hexagon excitations, named by them** — and they are §30.4 and §30.5:
+
+| their figure | what it is | Γ |
+|---|---|---|
+| 4a | *"A local phason excitation of an hexagon"* | **constant**; the individual γⱼ move |
+| 4b | *"A local structural excitation of an hexagon"* | **changes**, Γ → Γ + dγ |
+
+So the project's "within Penrose" and "leaving Penrose" are the phason and the
+structural excitation, distinguished in the literature and both drawn on a
+hexagon — the same hexagon §30.2 identifies as D and Q.
+
+**The fault line, derived rather than observed:**
+
+> the coloring rules at the borders being not the same, this local excitation
+> **must propagate** and the tiling will change step by step starting in the
+> directions indicated […] the excited state **propagates to infinity** and to
+> the whole tiling
+
+Jake saw this on screen — *"a whole series of tiles change (a fault line)"* —
+and de Bruijn's chain of D's and Q's (§30.8) is what it looks like at a
+singular grid. Here is the reason: a hexagon cannot flip alone, because the
+coloring at its border would not match its neighbors. The propagation is
+forced by the matching rule, not by the drawing.
+
+**A vertex count to reconcile, not yet reconciled.** They say Penrose tilings
+*"display 8 types of vertices, described by de Bruijn; there are 28 new
+vertices when new tiles are used, 5 of them having a mirror image"*. This
+project counts **7** Penrose codes — `PENROSE_CODES`, "de Bruijn's own list
+with S and S5 merged", so 8 unmerged agrees — and **16** codes in all, because
+`VE_CODE` names undecorated wedge words while they are counting DECORATED
+vertices. 28 against 16 is the decoration doing the splitting, which is worth
+understanding before building anything on either number.
+
+They thank *"Prof. Y. Gefen and Dr. J. Socolar for discussions"*, so the
+citation chain back to §30.12 is tight rather than coincidental.
 
 <!-- plantoc:back -->
 <sub>[&uarr; contents](#contents)</sub>
