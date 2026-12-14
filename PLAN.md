@@ -370,6 +370,30 @@ The hand-written one listed eight of nineteen sections for months.
 - [28.1 Two test helpers were attributing switches by position](#281-two-test-helpers-were-attributing-switches-by-position)
 
 </details>
+
+<details><summary><a href="#29-animating-a-phase-flip-jake-2026-12-13--the-solid-built">29. Animating a phase flip (Jake, 2026-12-13) — the solid BUILT</a> &mdash; 3 sections</summary>
+
+- [29.1 What a phase flip moves, measured](#291-what-a-phase-flip-moves-measured)
+- [29.2 The solid, built — and why it needed no new geometry](#292-the-solid-built--and-why-it-needed-no-new-geometry)
+- [29.3 Not built](#293-not-built)
+
+</details>
+
+<details><summary><a href="#30-the-phase-flip-as-an-animation-the-brief-jake-2026-12-14--planned">30. The phase flip as an animation: the brief (Jake, 2026-12-14) — PLANNED</a> &mdash; 11 sections</summary>
+
+- [30.1 What it is, and what it is not](#301-what-it-is-and-what-it-is-not)
+- [30.2 The two hexagons, named by the vertex at their center](#302-the-two-hexagons-named-by-the-vertex-at-their-center)
+- [30.3 Riding the rails](#303-riding-the-rails)
+- [30.4 Within Penrose](#304-within-penrose)
+- [30.5 Leaving Penrose — the research case](#305-leaving-penrose--the-research-case)
+- [30.6 A singularity is the transition stopped at its midpoint](#306-a-singularity-is-the-transition-stopped-at-its-midpoint)
+- [30.7 What this means for what is built](#307-what-this-means-for-what-is-built)
+- [30.8 The three answers (Jake, 2026-12-14)](#308-the-three-answers-jake-2026-12-14)
+- [30.9 The midpoint figure, measured](#309-the-midpoint-figure-measured)
+- [30.10 Socolar's four tiles](#3010-socolars-four-tiles)
+- [30.11 Open](#3011-open)
+
+</details>
 <!-- plantoc:end -->
 
 ---
@@ -14800,6 +14824,379 @@ belong to no row"*).
 The lesson each time: **find a thing by its key, not by what precedes it.**
 `tools/floating.test.mjs` wrote it down first — *"By class, not by position.
 Counting children broke the moment the bar grew a third child."*
+
+<!-- plantoc:back -->
+<sub>[&uarr; contents](#contents)</sub>
+
+## 29. Animating a phase flip (Jake, 2026-12-13) — the solid BUILT
+
+> I would like to add animated transitions for phase flips. This was done by
+> moving each tile in the singularity to it's correct position. Miki Imura
+> made a video on facebook Penrose Kaleidescope which brought a penrose tiling
+> through each class.
+
+### 29.1 What a phase flip moves, measured
+
+A tiling is piecewise constant in γ: `f(K) = Σ Kⱼvⱼ` depends on the K-tuples
+and not on γ, so nothing moves until a singularity is crossed and then
+everything local to it moves at once. So the motion is not in the geometry and
+has to be chosen — and the zonohedron chooses it.
+
+**A cell turn: three faces, each by ONE generator.** `ZonoFlip.changed` gives
+each moving face a from-mask and a to-mask, and measured at every k the
+pentagrid reaches, they differ in exactly one bit — the generator the face
+does NOT span:
+
+```
+hexagon 122, cell [0,1,2]:
+  face [0,1]  mask 0 → 4   generator 2
+  face [0,2]  mask 2 → 0   generator 1   (cleared, so backwards)
+  face [1,2]  mask 0 → 1   generator 0
+```
+
+Popcount 1 every time. So the motion is a pure **translation** and a
+fractional step is a real frame rather than an invented path. Jake saw it
+first: *"You are basically sliding the rhombs along the four faces of the
+necker cube."* A face moving along generator c slides between the four side
+faces that contain c, which is why it reads as a dent becoming a bump.
+
+**Crossing the singularity: EVERY face, by k−2 generators.** Jake: *"Note that
+there's an octagon too."* A cell turn is the atomic move; a crossing is the
+whole surface turning over. Measured by taking the line-nudge that makes a
+reading and negating it, which is what crossing does:
+
+| | tiles that move | each by |
+|---|---|---|
+| hexagon | 3 of 3 | 1 generator |
+| octagon | 6 of 6 | **2** |
+| decagon | 10 of 10 | **3** |
+
+The hexagon is the degenerate case where that is one edge-length, which is why
+three-tiles-sliding looked like the whole story. Both facts are pinned in
+`tools/zono3.test.mjs`.
+
+**Mid-slide it neither tiles nor covers.** Rasterized on a hexagon:
+
+| slide | covered | overlapped | bare |
+|---|---|---|---|
+| 0 | 2.4914 | 0 | 0 |
+| 0.5 | 1.2457 | 1.2456 | 1.2442 |
+| 1 | 2.4914 | 0 | 0 |
+
+At the midpoint all three are exactly half the hexagon's 2.4899. That is the
+gray blob and the pale gaps in Jake's stop-motion, and it is why the moving
+tiles need alpha and the 2k-gon's own wash underneath — which the roof already
+draws in the shape's color (§20.16a).
+
+### 29.2 The solid, built — and why it needed no new geometry
+
+Jake: *"This would work in 3d roof too."* It does, and for free.
+`view/growth.ts`'s `at(mask, s, gs, t, gt)` already took **fractional** steps
+along two generators, with
+
+    z = fold · grow · RISE · (anchor.index + popcount(mask) + s + t)
+
+— its own comment: *"z stays affine in those — every generator raises by RISE
+— so a band across a face is as exact as the face is."* The slide is a third
+such step. A half-slid rhomb sits half a RISE up, correct at any `fold`, and
+the whole tween is one more term in a formula that was already there for the
+bands.
+
+`slide`, 0 to 1, on a slider beside `grow` and `fold` — a parameter before an
+animation, because every continuous thing on that page is something you scrub,
+and because a frame you can stop on is worth more than a frame that goes past.
+The step divides 0.5, so **the middle is exactly reachable**: Jake, *"And allow
+a freeze frame exactly in the middle."*
+
+Verified, folded and flat: slide 0 and slide 1 land EXACTLY on the two
+readings — compared against the destination quads `pairGhost` draws, 30 of 30
+at a snapped singularity — 0.5 is a frame distinct from both, and returning to
+0 leaves no residue.
+
+**A standing wall does not slide**, and that is right rather than a gap. At
+Γ = 0 under `paths: both` the cascade leaves some cells superposed — *"at a
+wall it is not a choice, it is what the grid is doing"* — and a face not
+seated at the turn's own mask has nowhere to slide from. Measured: 97 of 99
+destinations reached under `both`, **117 of 117** under `high` or `low`.
+
+### 29.3 Not built
+
+- **The tiles.** `Seat` carries `{ at, index }`, and its comment says why the
+  index is there: *"the HEIGHT is index-driven, not position-driven… scrolling
+  through reading looks fine from straight on, but at angle rhombs do not have
+  correct location."* A tween must move BOTH together — `at` by `u·v_m` and
+  `index` by `u` — or it reproduces exactly that bug mid-slide, invisible flat
+  and wrong from any angle.
+- **Autoplay**, and the γ sweep that is Imura's video: walk γ to the next
+  singularity (the snap solver already finds it), play the slide, continue.
+  `view/zono3d.ts` already runs a `requestAnimationFrame` loop, so the
+  machinery is not new.
+- **All the singularities at once.** A snap lights 19–23 in view (§20.4) and
+  firing them together is the kaleidoscope; one at a time is the study tool.
+  Probably a switch.
+- **The cascade reading** for the octagon and decagon: C(k,3) cell turns in
+  sequence — 1, 4, 10 — rather than one simultaneous slide. Both are faithful;
+  the cascade may be the better look on the decagon.
+
+<!-- plantoc:back -->
+<sub>[&uarr; contents](#contents)</sub>
+
+## 30. The phase flip as an animation: the brief (Jake, 2026-12-14) — PLANNED
+
+§29 built the motion on the roof's solid and measured what moves. This is what
+the animation is FOR, and it changes the target: not a scrub on a solid but a
+transition that plays when the tiling reorganizes under an ordinary γ move.
+
+### 30.1 What it is, and what it is not
+
+> It is an animation that will generally occur on triplets of tiles […]
+> The transitions will be an animation, an animation specifically directed at
+> the tiles in the K-gon groups.
+
+> The animations occur during changes in reticulum gammas that cause different
+> tile configuration. First off, forget about the snap function and the
+> singularities for now because they almost never occur normally (except gamma
+> 0,0,0,0,0).
+
+**The trigger is not the snap.** §20's snap exists to LAND on a singularity,
+and a singularity is measure-zero: dragging γ normally you pass through them
+and never sit on one. So the animation is driven by the ordinary move — γ
+changes, the configuration changes, and the three tiles that changed play
+their transition. The snap and the singular display are a different subject
+and stay where they are.
+
+**Triplets, overwhelmingly.** The hexagons are the common case:
+
+| | frequency | |
+|---|---|---|
+| the two hexagons | the normal case | three tiles |
+| octagon | rare | six tiles |
+| decagon | exceptional — *"but obviously comes up all too often"* | ten tiles |
+
+§29 measured why the counts differ: every tile of a 2k-gon moves, each by k−2
+generators. Concentrate on the hexagons.
+
+### 30.2 The two hexagons, named by the vertex at their center
+
+> The well known thin hex group (with the green queen VE) and the thick hex
+> group (with the pink deuce VE) […] The names Queen and Deuce are Q and D,
+> DeBruins name for these VEs.
+
+Checked against `geometry/vertexenv.ts`, and it is **forced** rather than
+merely consistent. A hexagon dissected into three rhombs has one interior
+vertex; the three wedges there are in units of 36° and must sum to 10, and a
+thick rhomb can offer only 2 or 3 while a thin can offer only 1 or 4. Solving:
+
+| hexagon | code | rhombs | the only wedge word | VE | ink |
+|---|---|---|---|---|---|
+| thick | `122` | 2 thick + 1 thin | **334** | **D**, deuce | pink, O₆ |
+| thin | `113` | 1 thick + 2 thin | **244** | **Q**, queen | green, A₆ |
+
+One word each, no other sum reaches 10. So the hexagon's shape, its ink, its
+angle code, its rhomb content and its central VE are five names for one thing
+— and `PENROSE_CODES` lists D and Q among the seven, with D the densest at
+φ⁻² and Q at φ⁻⁴.
+
+### 30.3 Riding the rails
+
+> The transition will have three rhombs "riding the rails" if you will, to
+> their new destination. The only control on the GENERAL singularites for is
+> their animation speed.
+
+- **One control: SPEED.** In GENERAL's `singularities` row (§27.2), and
+  nothing else. Not a scrub, not a reading, not a pick.
+- **Height need not be on.** *"the height of these rhombs indicated by their
+  starting location shows a slope."* The index is carried whether or not the
+  ramp is drawn, so the slope is there to be read.
+- **They intersect on the way, and parts obscure each other, so transparency
+  rules apply.** §29 measured how much: halfway through a hexagon's slide the
+  three tiles cover exactly half their hexagon, overlap over half, and leave
+  half bare — all three equal to within the raster. The overlap is not an
+  artifact to be avoided; it is most of the picture.
+- **The indexes change by one and agree at the destination.** *"Otherwise it
+  wouldn't be a wieringa roof."* This is the invariant the animation must not
+  break, and §29.3 already names the trap: `Seat` carries `{ at, index }`
+  because *"the HEIGHT is index-driven, not position-driven"*, and a tween
+  that moves the position without the index is invisible flat and wrong from
+  any angle — the bug Jake found once already.
+
+### 30.4 Within Penrose
+
+> In cases where the transition remains penrose (Γ = 0 mod 1), The resulting
+> arrow rhomb will still be a penrose, although the configuration of the arrow
+> edges will also magically match the edges the new rhomb meets.
+
+On the class the AR-pattern survives the flip: the arrows on the arriving
+rhombs agree with the arrows on everything they land against. Nothing to
+design — but it is the thing to ASSERT, because an animation that lands one
+tile a step out would show up here first and nowhere else.
+
+### 30.5 Leaving Penrose — the research case
+
+> In cases where the gamma sum goes from 0 to 1, we open up index 5 and the
+> arrow rules stop working, one reason is because of the ambiguity of which
+> side of the rhomb is the extreme. This is an important research case.
+> According to Socolar there is an arrow solution by creating two new types of
+> rhombs where the green arrows are one side of the incline and red ones on
+> the other. It a future task to experiment to find out the truth.
+
+Two things already in the tree line up with this exactly:
+
+- **The fifth index is §24's.** The window is `ΣK ∈ [Σγ, Σγ+5)`, width 4 on
+  the class and 5 off it. Leaving class 0 opens level 5; that is the same
+  fact, already derived.
+- **The ambiguity is §27.1's criterion.** *"The arcs draw both; the arrows
+  choose."* `extremeCorner` picks which of v0 and v2 is at a patch extreme; on
+  the class every tile has exactly one, and off it the (2,3,4,3) middle tiles
+  have none, which is why `off Penrose` draws both readings at half alpha.
+  So "the arrow rules stop working" is not vague — it is `extremeCorner`
+  returning null, in code, today.
+
+**Socolar's proposal, as Jake reports it:** two new rhomb types, with the
+green arrows on one side of the incline and the red on the other. Recorded as
+a hypothesis to test, not as fact — neither the paper nor the construction has
+been read here. The experiment is the point.
+
+### 30.6 A singularity is the transition stopped at its midpoint
+
+> One of sticking points of this project was how to represent singularities.
+> Right now we just make the K-gon green or pink. One satisfying solution is
+> to show the singularity as a transition stuck in time. At the exact midpoint
+> of the animation.
+
+This is the best answer the project has had to a question it has carried for
+months, and it is satisfying for a reason the measurement supplies: at the
+midpoint the three tiles cover exactly half the hexagon, overlap over half,
+and leave half bare. A singularity IS the superposition — it is the one γ
+where the two dissections are equally true — and the midpoint frame is that
+statement drawn rather than color-coded. The pink and green stay, as the ink
+the figures are drawn in (§20.16a); what changes is that the K-gon stops being
+a flat patch and becomes a photograph of a motion.
+
+It also explains Jake's earlier request in §29: *"allow a freeze frame exactly
+in the middle."* That was not a convenience. The midpoint is the singularity.
+
+### 30.7 What this means for what is built
+
+§29's roof `slide` is the right motion in the wrong place for this brief: it
+is a manual scrub on the solid, inside the reading apparatus Jake calls
+baggage — *"Grow has a lot of baggage, particularly that reading mode and with
+all the combinations. Also the K-gons have more structure."*
+
+The flat page needs none of it. A phase flip has exactly two ends, determined
+by the lines and not chosen, so `resolve`, `paths`, `pick`, the cascade and
+the walls are all beside the point — §29 measured the two ends directly by
+negating the line-nudge. And the flat page already leaves a HOLE where each
+2k-gon is (`if (stacked(r)) continue`), which is exactly the room the sliding
+rhombs need. So the flat animation is additive and smaller than what §29
+built: `stackSites()` gives the singularities, `zonohedronOf` gives the two
+ends, and a layer draws the C(k,2) rhombs between them.
+
+### 30.8 The three answers (Jake, 2026-12-14)
+
+**Where: moiré.** Not roof. *"We are stopping roof. We will apply what we
+learned on moire here. We have height on moire."* The flat sides of the moiré
+page are plain pentagrids and carry the height ramp, so the slope §30.3 wants
+is already drawable there; what they do not carry is the reading apparatus,
+which §30.7 shows the flip does not need.
+
+**The trigger: the fault line, not the singularity.**
+
+> Moving a gamma or group of gammas makes no drawable change in most cases. An
+> increment of even 1 almost always goes from 1 side of the flip to the other
+> and a whole series of tiles change. (a fault line). this will be animated.
+> When using snap, we rest on the singularity. That's where we draw the three
+> intersecting "necker planes".
+
+So the two halves of §20 split cleanly by role, and neither is wasted:
+
+| | what it is | what it draws |
+|---|---|---|
+| an ordinary γ step | crosses a whole chain of singularities at once | the ANIMATION |
+| the snap | parks exactly on one | the still MIDPOINT figure |
+
+**And de Bruijn names the fault line.** His figures 12 and 13 are the D and Q
+hexagons with their AR-arrows, and the text beside them:
+
+> The two AR-patterns produced by our singular pentagrid (with vertical
+> singular line) are mirror twins. In the middle they have an infinite
+> vertical chain of D's and Q's, either all as in figure 12, or all as in
+> figure 13. […] Apart from the chain of D's and Q's, the AR-patterns are
+> symmetric with respect to the vertical line.
+
+An infinite chain of exactly the two hexagons §30.2 identifies, along the
+singular line, with everything either side mirrored — and the two figures are
+the two sides of the flip. That is the fault line, named in the source.
+
+**Also**: *"In our transition (floating sum) the pentagons will rotate 180 (or
+flip)."* With Σγ floating, the P1 pentagons turn over as well — a second
+motion riding the same transition, not yet designed.
+
+### 30.9 The midpoint figure, measured
+
+> The three tiles will outline a sort of star. I want to see three planes
+> intersecting plainly. And depth shaded according to their mid-heights. This
+> applies to the animation too. Every edge of the hexagon will have a point of
+> a rhomb touching it.
+
+The last sentence is checkable, and it holds — **more strongly than stated.**
+Taking the hexagon as the convex hull of its mask corners, so hexagon and
+rhombs share one frame, and measuring the nearest rhomb corner to each of the
+six edges:
+
+```
+thick hex 122 (D)   t = 0, 0.25, 0.5, 0.75, 1   →  0 0 0 0 0 0  at every t
+thin  hex 113 (Q)   t = 0, 0.25, 0.5, 0.75, 1   →  0 0 0 0 0 0  at every t
+```
+
+Not only at the midpoint: **every edge of the hexagon is touched by a rhomb
+point throughout the whole slide.** The motion is affine, so samples at both
+ends and the middle settle it. The star never pulls away from the hull, which
+is what makes the figure read as three planes cutting one solid rather than as
+three tiles adrift inside an outline.
+
+*(The first measurement of this said otherwise and was wrong: it built the
+hexagon by walking its edge vectors from the origin, which lands it in a
+different frame from the rhombs, and it had no control at t = 0 or t = 1. A
+distance of 1.54 on a unit-edge hexagon should have been read as a broken
+frame and was not. The control is the fix, and it is cheap.)*
+
+**Depth shaded by mid-height**, and the three planes drawn plainly — so the
+figure is not three flat fills but three slabs at three heights, which is
+what makes the intersections legible. Each rhomb's mid-height is
+`RISE · (index + popcount + ½(s+t))` at its own placement; §29 established
+that z is affine in the slide, so a mid-height is as exact as an endpoint.
+
+### 30.10 Socolar's four tiles
+
+Figure 8 of Socolar's paper on generalized Penrose tilings
+(`lipn.univ-paris13.fr/~fernique/qc/socolar2.pdf`):
+
+> The tile decorations required for producing all of the canonical projection
+> tilings. Note that the left-hand tile of each shape is just a Penrose tile.
+
+Four decorated tiles, **two per shape** — which is Jake's *"two new types of
+rhombs"*, confirmed from the source. The pairs differ in their arrow
+directions. Jake's reading of it, recorded as a hypothesis and not yet tested:
+*"I'm guessing the double arrows are going to a quasi extreme."*
+
+That would connect directly to §27.1 and §24: off the class, `extremeCorner`
+returns null for the (2,3,4,3) middle tiles because neither corner is at a
+patch extreme, and a "quasi extreme" is exactly the thing that would restore a
+choice there. If the guess is right, the second tile of each pair is the one
+whose double arrows point at the quasi-extreme — which would make Socolar's
+four tiles an AR-pattern for the whole LI family rather than for class 0. The
+experiment is to decorate off-class tiles both ways and see which matching
+rule survives.
+
+### 30.11 Open
+
+- **The still frame at Γ = 0.** *"Gamma 0,0,0,0,0 may be guessable."*
+- **Whether §29's roof slide stays** now that roof is stopped. It is tested
+  and it is the 3-D reading of the same motion; it is also baggage.
+- **The pentagon half-turn** under a floating sum (§30.8).
+- **Reading Socolar's figure 8 properly**, which needs the paper rather than a
+  screenshot.
 
 <!-- plantoc:back -->
 <sub>[&uarr; contents](#contents)</sub>
