@@ -377,6 +377,9 @@ button.preset.not-penrose::after { content: " *"; color: #e0894f; }
     align-items: center;
     gap: 12px;
 }
+/* The phase-flip speed, in the singularities row — PLAN §30.14. Wider than an
+   opacity box because it carries milliseconds, up to four digits. */
+.ms-box { width: 56px; }
 /* The state of the patch, beside the heading of the section whose controls
    all hold regardless of it — `general` since PLAN §27.4. */
 .panel-section-state {

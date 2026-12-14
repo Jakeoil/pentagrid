@@ -31,7 +31,11 @@ test("the state is the size PLAN 9.2 says it is", () => {
     }
     const say = (c) => `${c.bool} bool, ${c.enum} enum, ${c.number} number`;
     assert.equal(say(by.features), "19 bool, 0 enum, 0 number");
-    assert.equal(say(by.tileStyle), "43 bool, 7 enum, 9 number");
+    // 44 bool: `necker` joined 2026-12-14 — a singularity drawn as its own
+    // transition, stopped at the midpoint (PLAN §30.6).
+    // 10 numbers: `flipMs` joined 2026-12-14, the one control §30.3
+    // allows on a singularity — how long a transition takes.
+    assert.equal(say(by.tileStyle), "44 bool, 7 enum, 10 number");
     assert.equal(say(by.grid), "0 bool, 0 enum, 2 number");
     // 10 numbers: `patchRadius` joined 2026-12-12, how much plane to build
     // tiles on (§20.16d), and `slide` 2026-12-13, how far the chosen pair has
@@ -85,12 +89,12 @@ test("the state is the size PLAN 9.2 says it is", () => {
     // pool balls for 12/23/34/45, and a pool ball on every vertex whose
     // environment is not one of Penrose's seven (section 22).
     const bits = FIELDS.filter((f) => f.kind === "bool").length;
-    assert.equal(bits, 75, `${bits} booleans, not 75`);
+    assert.equal(bits, 76, `${bits} booleans, not 76`);
     assert.equal(Math.ceil(bits / 6), 13);
     assert.equal(FIELDS.filter((f) => f.kind === "enum").length, 10, "ten enums");
     // Twenty-one: `patchRadius` (§20.16d) and `slide` (§29).
-    assert.equal(FIELDS.filter((f) => f.kind === "number").length, 21, "twenty-one numbers");
-    assert.equal(FIELDS.length, 106, `${FIELDS.length} fields, not 106`);
+    assert.equal(FIELDS.filter((f) => f.kind === "number").length, 22, "twenty-two numbers");
+    assert.equal(FIELDS.length, 108, `${FIELDS.length} fields, not 108`);
 });
 
 test("the read side PLAN 9.1 asks for is on the handle, paired with every setter", () => {

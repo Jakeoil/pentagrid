@@ -54,6 +54,18 @@ export interface FloatingPanel {
      * is the thing that is lost. So the rescue has to come from outside.
      */
     resetPlace: () => void;
+    /**
+     * Bring it to the front, without moving it.
+     *
+     * A click already does this; a page needs it too. Two panels mounted one
+     * after the other end up with the SECOND on top, which is mount order and
+     * not a decision — Jake, 2026-12-14: *"I put the A reticulum in front of
+     * B […] When I reload the b pops in front. A should be in front by
+     * default anyway, especially if I don't change it."* Distinct from
+     * `resetPlace`, which raises but also puts the panel back where it
+     * started, and so would throw away a position the reader chose.
+     */
+    raise: () => void;
 }
 
 interface Placed {
@@ -258,6 +270,7 @@ export function createFloatingPanel(opts: FloatingPanelOptions): FloatingPanel {
         hide: () => { element.hidden = true; },
         setTitle: (t) => { titleEl.textContent = t; },
         isCollapsed: () => state.collapsed,
+        raise,
         resetPlace: () => {
             state.x = want(opts.x);
             state.y = want(opts.y);

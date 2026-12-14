@@ -312,13 +312,14 @@ Front to back. z decides the order; the group is where the switch lives.
 | z | id | label | group | switched by |
 |---|---|---|---|---|
 | 70 | `axes` | Axes | Axes | `axes` |
-| 37 | `penrose-vertices` | Vertices | Penrose | `penroseVertices` |
-| 36 | `penrose-decor` | Arcs | Penrose | `penroseDecor` |
-| 35 | `penrose-pseudo` | Pseudo edges | Penrose | `pseudoEdges` |
-| 34 | `penrose-friends` | Friends | Penrose |  |
-| 33 | `penrose-outlines` | Outlines | Penrose |  |
-| 32 | `penrose-edges` | Edges | Penrose | `penroseEdges` |
-| 31 | `big-rhombs` | Big rhombs | Penrose |  |
+| 38 | `penrose-vertices` | Vertices | Penrose | `penroseVertices` |
+| 37 | `penrose-decor` | Arcs | Penrose | `penroseDecor` |
+| 36 | `penrose-pseudo` | Pseudo edges | Penrose | `pseudoEdges` |
+| 35 | `penrose-friends` | Friends | Penrose |  |
+| 34 | `penrose-outlines` | Outlines | Penrose |  |
+| 33 | `penrose-edges` | Edges | Penrose | `penroseEdges` |
+| 32 | `big-rhombs` | Big rhombs | Penrose |  |
+| 31 | `necker` | Necker | Penrose |  |
 | 30 | `penrose-tiles` | Tiles | Penrose | `penroseTiles` |
 | 29 | `dots` | Dots | Pentagrid | `intersectionDots` |
 | 28 | `klabels` | K-labels | Pentagrid | `kLabels` |
@@ -380,7 +381,7 @@ field takes its default — so an older embed meets a newer page without
 rotting. An attribute that is absent is a default too, which is why
 `copy setup` emits only what differs from the page's own baseline.
 
-**106 fields** in all: 75 booleans, 10 enums, 21 numbers.
+**108 fields** in all: 76 booleans, 10 enums, 22 numbers.
 
 ### Features — which layers exist
 
@@ -468,6 +469,8 @@ The Penrose side's dressings: colors, the decorations, the shading.
 | `data-outline5` | present / `false` | `false` |
 | `data-outline-pairs` | present / `false` | `false` |
 | `data-ve-balls` | present / `false` | `false` |
+| `data-necker` | present / `false` | `false` |
+| `data-flip-ms` | a number | `0` |
 | `data-outline-cut` | present / `false` | `false` |
 | `data-cut-width` | a number | `-0.12` |
 | `data-cut-color` | `green` · `indigo` · `blue` · `mint` · `yellow` | `green` |

@@ -43,6 +43,9 @@ import { drawIndexMark } from "./pool.js";
 // PLAN §20.16. They were three literals here and growth.ts had its own
 // coarser split, so the two pages disagreed about the two hexagons.
 import { singularInk, SINGULAR_OTHER } from "./singular.js";
+// The two ends of a flip, and where a 2k-gon's corner mask 0 sits —
+// PLAN §30.6. The same module the roof reads; one derivation.
+import { zonohedronOf, zonogonAnchor, popcount } from "../geometry/zonohedron.js";
 import { vertexStars, PENROSE_CODES } from "../geometry/vertexenv.js";
 import { rhombAmmann, ammannBars } from "../geometry/ammann.js";
 import { lighten } from "../ui/reticulum.js";
@@ -643,6 +646,39 @@ export interface TileStyle {
      * evidence of a rare environment, it is evidence of the patch edge.
      */
     veBalls: boolean;
+    /**
+     * A singularity drawn as its own transition, stopped at the midpoint —
+     * PLAN §30.6. Jake, 2026-12-14: *"One satisfying solution is to show the
+     * singularity as a transition stuck in time. At the exact midpoint of the
+     * animation."* And: *"That's where we draw the three intersecting 'necker
+     * planes'."*
+     *
+     * Crossing a singularity slides every one of the 2k-gon's C(k,2) tiles
+     * from one dissection to the other, each by the k−2 generators it does
+     * not span (§29, measured). This draws them halfway: three planes for a
+     * hexagon, six for an octagon, ten for a decagon, overlapping, inside the
+     * 2k-gon they belong to.
+     *
+     * It is the superposition drawn rather than color-coded. A singularity IS
+     * the one γ at which both dissections are equally true, and at the
+     * midpoint the tiles cover exactly half their 2k-gon, overlap over half
+     * and leave half bare — so the figure says what the pink and green wash
+     * could only label.
+     */
+    necker: boolean;
+    /**
+     * Milliseconds for one phase-flip transition — PLAN §30.3, §30.14.
+     *
+     * Jake: *"The only control on the GENERAL singularites for is their
+     * animation speed."* So this is the whole of it, and it doubles as the
+     * switch: **0 is the still frame**, the transition stopped at its exact
+     * midpoint, which is §30.6's answer to what a singularity looks like.
+     * Above 0 the same figure runs, one slide taking this long.
+     *
+     * A scrollable box, not a slider — Jake, 2026-12-14 — like the system
+     * opacities beside it.
+     */
+    flipMs: number;
     outlineCut: boolean;
     /**
      * The cut band's width at its middle, SIGNED, in tiling units.
@@ -1260,7 +1296,13 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         // rhombs are stacked is decided from the same scan. Without this the
         // resolutions were drawn only on pages that happened to want the meter —
         // everywhere else a singularity silently fell back to superposed rhombs.
-        const tilingNeedsIt = features.penroseTiles || features.penroseEdges;
+        // `necker` too — it draws the 2k-gons the scan finds, and it is
+        // the ONLY thing on when you are looking at a singularity with
+        // faces and edges off. Jake, 2026-12-14: "with edges and faces
+        // disable […] nothing special (new)." That is §20.16b's gate
+        // catching a new reader, the same way it caught the roof.
+        const tilingNeedsIt = features.penroseTiles || features.penroseEdges
+            || tileStyle.necker;
         // The dots read it too — a dot at a concurrency is drawn as one
         // (PLAN §20.15) — and they are often the ONLY thing on, with the
         // tiling off and no meter, which is exactly how you look at a grid.
@@ -2092,6 +2134,21 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
             drawRhombs(c.ctx, currentRhombs().filter((r) => !isStacked(r)), c.cx, c.cy, true);
             drawResolutions(c.ctx, c.cx, c.cy, true);
         },
+    });
+    stack.add({
+        /**
+         * The singularity as its own transition, stopped halfway — §30.6.
+         *
+         * ITS OWN LAYER, and that is the fix rather than a tidy-up: it was
+         * drawn inside `penrose-tiles`, whose `visible` asks for faces or a
+         * dressing, so switching faces off switched the figure off with them.
+         * Jake was looking at exactly that — "with edges and faces disable" —
+         * and the one thing he wanted to see was the one thing that could not
+         * draw. A figure with its own switch needs its own layer.
+         */
+        id: "necker", label: "Necker", z: PENROSE_Z_FRONT + 2, group: "Penrose",
+        visible: () => tileStyle.necker,
+        draw: (c) => { drawNecker(c.ctx, c.cx, c.cy); flipWake(); },
     });
     stack.add({
         /**
@@ -3588,6 +3645,153 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
      * region. Its corners are already dual vertices, so the vertex layer has them
      * without being told.
      */
+    /**
+     * The two ends of a 2k-gon's flip — PLAN §30.6.
+     *
+     * Crossing a singularity is the lines separating the OTHER way, so the two
+     * dissections are the readings a nudge and its negation produce. Not a
+     * choice and not a cascade: the grid picks both ends, which is why none of
+     * the roof's reading apparatus is needed here (§30.7).
+     *
+     * Cached per family-set — there are at most C(5,3)+C(5,4)+C(5,5) = 16 of
+     * them at n = 5, and every repeat of a shape shares one answer.
+     */
+    const endsCache = new Map<string, {
+        z: ReturnType<typeof zonohedronOf>;
+        a: readonly number[];
+        b: readonly number[];
+    } | null>();
+    function flipEnds(families: readonly number[]) {
+        const key = families.join(",");
+        const hit = endsCache.get(key);
+        if (hit !== undefined) return hit;
+        const z = zonohedronOf(directions, families);
+        let out = null;
+        for (let r = 0; r < z.readings.length && !out; r++) {
+            const d = z.nudgeOf(r);
+            if (!d) continue;
+            const other = z.readingOf(d.map((x) => -x));
+            if (other !== null && other !== r) {
+                out = { z, a: z.readings[r], b: z.readings[other] };
+            }
+        }
+        endsCache.set(key, out);
+        return out;
+    }
+
+    /**
+     * A singularity as its own transition, stopped at the midpoint — §30.6.
+     *
+     * Every tile of the 2k-gon slides from one dissection to the other; this
+     * draws them all halfway. Measured facts it relies on, both pinned in
+     * `tools/zono3.test.mjs`: every face moves, and the move is a pure
+     * translation, so the halfway point is the mean of the two placements.
+     *
+     * Transparent, because they overlap — at the midpoint of a hexagon the
+     * three cover half their hexagon and double-cover the rest — and that
+     * overlap is the picture rather than an artifact. Shaded by MID-HEIGHT:
+     * a face's index is `anchor.index + popcount(mask)`, so halfway it is the
+     * mean of the two, and the ramp the page already uses reads it.
+     */
+    /**
+     * Where in its transition the figure is, 0 to 1 — PLAN §30.14.
+     *
+     * `flipMs` 0 is the still frame and sits at exactly 0.5, which is the
+     * singularity itself (§30.6). Above 0 it runs on the clock. One phase for
+     * every 2k-gon in view, deliberately: a γ step crosses a whole chain of
+     * them at once — de Bruijn's *"infinite vertical chain of D's and Q's"* —
+     * and they go together, which is the kaleidoscope.
+     */
+    let flipClock = 0;
+    const flipAt = (): number => {
+        if (tileStyle.flipMs <= 0) return 0.5;
+        const p = (flipClock % tileStyle.flipMs) / tileStyle.flipMs;
+        return p;
+    };
+
+    function drawNecker(tc: CanvasRenderingContext2D, cx: number, cy: number) {
+        const u = flipAt();
+        for (const r of currentResolutions()) {
+            const ends = flipEnds(r.families);
+            if (!ends) continue;
+            const { z, a, b } = ends;
+            const anchor = zonogonAnchor(z, r.outline, r.outlineK, directions);
+            const off = (mask: number): [number, number] => {
+                let x = anchor.origin[0], y = anchor.origin[1];
+                for (let l = 0; l < z.k; l++) {
+                    if (!(mask >> l & 1)) continue;
+                    x += directions[z.fams[l]][0];
+                    y += directions[z.fams[l]][1];
+                }
+                return [x, y];
+            };
+            const ink0 = singularInk(r.code);
+            tc.save();
+            // Half of the tile opacity: two of these lie on each other over
+            // most of the figure, so the pile reads at about the tile's own
+            // weight rather than twice it.
+            tc.globalAlpha = tileStyle.opacity * 0.5;
+            for (let p = 0; p < z.pairs.length; p++) {
+                const [i, j] = z.pairs[p];
+                const pa = off(a[p]), pb = off(b[p]);
+                const mid: [number, number] = [pa[0] + u * (pb[0] - pa[0]),
+                                               pa[1] + u * (pb[1] - pa[1])];
+                const vi = directions[z.fams[i]], vj = directions[z.fams[j]];
+                // The height moves with it: a whole step sets a bit, so a
+                // fraction of a step is a fraction of a RISE. That is what
+                // makes the slope Jake asked for read during the motion, and
+                // what makes the midpoint one flat height (§30.9).
+                const level = anchor.index
+                    + popcount(a[p]) + u * (popcount(b[p]) - popcount(a[p]));
+                tc.beginPath();
+                for (const [s, t] of [[0, 0], [1, 0], [1, 1], [0, 1]] as const) {
+                    const [x, y] = mathToScreen(
+                        mid[0] + s * vi[0] + t * vj[0],
+                        mid[1] + s * vi[1] + t * vj[1], cx, cy);
+                    if (s === 0 && t === 0) tc.moveTo(x, y); else tc.lineTo(x, y);
+                }
+                tc.closePath();
+                tc.fillStyle = tileStyle.ramp > 0
+                    ? rampColor(ink0, rampT(level)) : ink0;
+                tc.fill();
+                tc.strokeStyle = ink("rgba(32,36,44,0.75)");
+                tc.lineWidth = 1;
+                tc.stroke();
+            }
+            tc.restore();
+        }
+    }
+
+    /**
+     * The clock, and the only loop in this file — PLAN §30.14.
+     *
+     * It runs ONLY while there is something to animate: `necker` on, a
+     * non-zero `flipMs`, and at least one 2k-gon in view. Anything else and
+     * it stops, so a page that is not showing a transition pays nothing. The
+     * precedent is `view/zono3d.ts`, which has had a frame loop all along.
+     *
+     * Guarded on `requestAnimationFrame` existing, because this file is
+     * driven headless by the whole test suite.
+     */
+    let flipRaf = 0;
+    let flipLast = 0;
+    function flipTick(now: number) {
+        flipRaf = 0;
+        if (!flipRunning()) return;
+        flipClock += Math.min(now - flipLast, 250);     // a tab that slept
+        flipLast = now;
+        draw();
+        flipWake();
+    }
+    const flipRunning = () =>
+        tileStyle.necker && tileStyle.flipMs > 0 && currentResolutions().length > 0;
+    function flipWake() {
+        if (flipRaf || !flipRunning()) return;
+        if (typeof requestAnimationFrame !== "function") return;
+        flipLast = typeof performance === "object" ? performance.now() : Date.now();
+        flipRaf = requestAnimationFrame(flipTick);
+    }
+
     function drawResolutions(
         tc: CanvasRenderingContext2D, cx: number, cy: number, fill: boolean,
     ) {
@@ -8039,6 +8243,56 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
             // singularity is its own subject.
             const singRow = row(panelFor("singularities"), "singularities");
             featureToggle(singRow, "pseudoEdges", "pseudo edges");
+            // The singularity as its own transition, stopped halfway — PLAN
+            // §30.6, and the project's best answer yet to a question it has
+            // carried for months. Beside `pseudo edges` because they are two
+            // readings of the same thing: those draw the superposed rhombs
+            // where they START, this draws them where they are mid-flip.
+            const neck = checkbox(singRow, "necker", tileStyle.necker, (v) => {
+                tileStyle.necker = v;
+                syncPanel();
+                draw();
+            });
+            neck.title = "Draw each 2k-gon as its own phase flip, stopped at the "
+                + "exact midpoint: every one of its tiles halfway between the two "
+                + "dissections, overlapping, shaded by mid-height. A singularity IS "
+                + "the γ at which both dissections are equally true, so this is the "
+                + "superposition drawn rather than named by a color.";
+            // And the one control the brief allows — §30.3: *"The only
+            // control on the GENERAL singularites for is their animation
+            // speed."* Scrollable, not a slider (Jake, 2026-12-14), and 0 is
+            // the still frame rather than a separate switch.
+            const msBox = document.createElement("input");
+            msBox.type = "number";
+            // Its own modifier beside `pct-box`, the way `cut-box` is: a test
+            // enumerates the bare `pct-box` elements to check the color row
+            // offers one opacity per system, and a speed box is not one.
+            msBox.className = "pct-box ms-box";
+            msBox.min = "0"; msBox.max = "5000"; msBox.step = "50";
+            msBox.value = String(Math.round(tileStyle.flipMs));
+            msBox.title = "Milliseconds for one phase-flip transition. 0 holds the "
+                + "figure still at its exact midpoint, which is the singularity "
+                + "itself; above 0 the same figure runs, every 2k-gon in view "
+                + "together. Scroll it.";
+            const setMs = (v: number) => {
+                const c = Math.min(5000, Math.max(0, Math.round(v / 50) * 50));
+                msBox.value = String(c);
+                tileStyle.flipMs = c;
+                syncPanel();
+                draw();
+            };
+            msBox.addEventListener("input", () => setMs(Number(msBox.value) || 0));
+            msBox.addEventListener("wheel", (e) => {
+                const ev = e as WheelEvent;
+                ev.preventDefault();
+                setMs((Number(msBox.value) || 0) + (ev.deltaY < 0 ? 50 : -50));
+            }, { passive: false });
+            singRow.appendChild(msBox);
+            panelSyncs.push(() => {
+                neck.checked = tileStyle.necker;
+                const want = String(Math.round(tileStyle.flipMs));
+                if (msBox.value !== want) msBox.value = want;
+            });
         }
 
         // ── Tile vertex ───────────────────────────────────────────────

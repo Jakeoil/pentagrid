@@ -43,6 +43,10 @@ const ROWS = [
     // `edges` and `orientation` are the two halves of what `edge style` was
     // until PLAN §27.4 step 7; `edges` also absorbed the `outlines` row.
     "edges", "orientation", "vertex",
+    // `singularities` — the page could not reach it, and moiré is where the
+    // phase flip is being built (PLAN §30.8). It carries `pseudo edges` and
+    // `necker`, which are the two ways of drawing what a 2k-gon is doing.
+    "singularities",
     // The dressing folds. They were left out at first and so never showed:
     // they are one line each while shut and flow together onto one, so they
     // cost the panel a single row and are the quickest way to tell two
@@ -733,17 +737,30 @@ if (aHost && bHost && bar && grid) {
     const rightEdge = () =>
         Math.max(12, (globalThis.innerWidth || 1200) - PANEL_W - GUTTER);
     const aRet = mountFloatingReticulum(a.gamma, {
-        colors: FAMILY_COLORS, id: "moire-a", title: "A · γ",
+        // `moire-a-ret`, not `moire-a`: the viewport div already has that id,
+        // and `createFloatingPanel` puts its `id` on the panel element — so
+        // the page carried two elements with one id. Found while testing the
+        // raise above, which could not tell the panel from the canvas.
+        colors: FAMILY_COLORS, id: "moire-a-ret", title: "A · γ",
         reopenLabel: "show A's γ", presetPrefix: "A · ",
         x: rightEdge, y: TOP,
         buttons: A.panelRow("View") ?? document.body,
     });
     const bRet = mountFloatingReticulum(b.gamma, {
-        colors: FAMILY_COLORS, id: "moire-b", title: "B · γ",
+        colors: FAMILY_COLORS, id: "moire-b-ret", title: "B · γ",
         reopenLabel: "show B's γ", presetPrefix: "B · ",
         x: () => Math.max(12, rightEdge() - CASCADE_X), y: TOP + BAR_H,
         buttons: B.panelRow("View") ?? document.body,
     });
+
+    // A IN FRONT ON ARRIVAL TOO, not only after a reset — Jake, 2026-12-14:
+    // *"I put the A reticulum in front of B and run my test. When I reload
+    // the b pops in front. A should be in front by default anyway, especially
+    // if I don't change it."* Mounting raises, and B mounts second, so B won
+    // by accident of order. `raise` rather than `resetPlace`: it must not
+    // throw away a position the reader chose, which is the whole of the
+    // complaint.
+    aRet.panel.raise();
 
     // B first, then A — Jake, 2026-12-07: *"Panel A should be in front after
     // reset."* `resetPlace` raises as well as places, so the one reset LAST

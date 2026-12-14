@@ -15170,11 +15170,30 @@ different frame from the rhombs, and it had no control at t = 0 or t = 1. A
 distance of 1.54 on a unit-edge hexagon should have been read as a broken
 frame and was not. The control is the fix, and it is cheap.)*
 
-**Depth shaded by mid-height**, and the three planes drawn plainly — so the
-figure is not three flat fills but three slabs at three heights, which is
-what makes the intersections legible. Each rhomb's mid-height is
-`RISE · (index + popcount + ½(s+t))` at its own placement; §29 established
-that z is affine in the slide, so a mid-height is as exact as an endpoint.
+**Depth shaded by mid-height — and measured, that cannot separate them.**
+A face's level is `anchor.index + popcount(mask)`, so halfway it is the mean
+of the two ends. Measured over a Γ = 0 patch, 97 sites:
+
+```
+per-site anchor.index   0, 1
+distinct levels WITHIN a site   1
+all distinct mid-levels across the whole patch   1.50
+```
+
+**One value, everywhere.** And it has to be: the flip exchanges a
+rhombohedron's lower cap for its upper cap, so the midpoint is the solid's
+EQUATOR, and every face passes through the same height by construction. The
+mid-height is a true and useful fact — it says where the singularity sits in
+the index window — but it is the one quantity that is constant across exactly
+the thing it was meant to distinguish.
+
+What does vary is the **starting** height, which is the other thing Jake
+said: *"the height of these rhombs indicated by their starting location shows
+a slope."* For a hexagon the three start masks have popcounts 0, 1, 0 and end
+at 1, 0, 1 — two tones and a slope, and more for the octagon and decagon. So
+the slope wants the start, and the mid-height wants to stay as the figure's
+own level. Left as specified for now, with the finding recorded; the figure is
+still legible because each plane is outlined.
 
 ### 30.10 Socolar's four tiles
 
@@ -15361,6 +15380,85 @@ understanding before building anything on either number.
 
 They thank *"Prof. Y. Gefen and Dr. J. Socolar for discussions"*, so the
 citation chain back to §30.12 is tight rather than coincidental.
+
+
+#### 30.14 Increment 1: the clock and the speed box — BUILT
+
+The figure is now a function of a clock. `flipMs` is the one control §30.3
+allows — *"The only control on the GENERAL singularites for is their
+animation speed"* — a scrollable box, not a slider (Jake, 2026-12-14), beside
+`necker` in the singularities row. **0 is the still frame**, held at exactly
+the midpoint, so the speed doubles as the switch and there is no second one.
+
+Above 0 every 2k-gon in view runs together, which is deliberate: a γ step
+crosses a whole chain at once (de Bruijn's *"infinite vertical chain of D's
+and Q's"*, §30.8) and the chain moving as one is the kaleidoscope.
+
+The height moves with the slide — `popcount(a) + u·(popcount(b) − popcount(a))`
+— so a face halfway along is half a RISE up. That is the slope Jake asked for
+in §30.3, and it is also why the midpoint is one flat height (§30.9): at
+u = ½ every face is at the solid's equator.
+
+Two bugs found by Jake looking, both mine, both already-documented kinds:
+
+- the figure was drawn inside `penrose-tiles`, whose `visible` wants faces or
+  a dressing — so switching faces off switched the figure off with them. It
+  has its own layer now.
+- the concurrency scan short-circuited with faces, edges, dots and meter all
+  off, so there was nothing to iterate. That is §20.16b's gate catching a new
+  reader, two days after it caught the roof. `necker` is in the gate.
+
+Neither was what Jake actually hit — he had faces on, and his build predated
+the feature — but both were real.
+
+#### 30.15 Increment 2: driving it from γ, and what stands in the way
+
+Jake: *"if I change a gamma by and amount, even 100, each fault transition
+should play in sequence."* And, on what happens meanwhile: **"The reticulum
+could be locked out until animation catches up."** That is a better answer
+than either option offered — not "cancel the queue" and not "let the model
+lag", but *stop the input until the picture has caught up*, which keeps model
+and drawing honest with each other at the cost of a pause the reader can see
+the reason for.
+
+**The obstacle, measured.** Replaying states the model has left means drawing
+at an intermediate γ. `model.gamma` IS `gammaSet.model.gamma` and can be
+swapped for a draw — but **two caches hash `gammaSet.exact()`**, the rhomb
+cache and the scan key, and neither would notice. So a `withGamma` has to
+extend both keys, which is the surgery increment 2 begins with.
+
+**The enumeration works already.** The one-sided solver was verified in both
+directions — `{lo: −0.001, hi: 0}` → −0.000526, `{lo: 0, hi: 0.05}` →
+0.040325 — so "which roots does this γ move cross" is a loop over it.
+Measured along one sum-held direction at one zoom, the gaps were 24–41
+thousandths; that spacing is a function of the VISIBLE RECT, since only
+triples in view count, so a cap and a measurement belong in the design.
+
+#### 30.16 Two things found on the way
+
+**A's reticulum is in front on arrival.** Jake: *"When I reload the b pops in
+front. A should be in front by default anyway, especially if I don't change
+it."* Measured: mounting does not raise, so **neither panel carried a
+z-index at all** and DOM order decided — B is appended second and wins.
+`FloatingPanel` now exposes `raise`, and moiré calls it for A after both
+mount. `raise` and not `resetPlace`: the latter raises but also puts the
+panel back where it started, which would discard a position the reader chose.
+
+**The panels shared an id with the viewports they sit over.**
+`createFloatingPanel` puts its `id` on the panel element, and moiré passed
+`moire-a` — which `moire.html` already uses for the canvas div. Two elements,
+one id. Harmless so far, because the only lookup runs before the panels
+exist, but it is why the first test could not tell panel from canvas. They
+are `moire-a-ret` and `moire-b-ret` now, which resets those two panels'
+remembered positions once.
+
+**And a test that proved nothing.** The first version of the raise test read
+the live z-index inside `moire.test.mjs` and passed with the fix removed —
+earlier tests in that file reset the panels, which raises A, so it was
+reading state left behind rather than arrival. Replaced by a real unit test
+of `raise` in `tools/ui.test.mjs`, which fails when the method is stubbed
+out, plus a source check in the moiré file that says plainly what it is
+asserting and why the live read cannot work there.
 
 <!-- plantoc:back -->
 <sub>[&uarr; contents](#contents)</sub>

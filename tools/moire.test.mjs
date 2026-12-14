@@ -456,6 +456,33 @@ test("the caption reports lambda from the generation AND the normalization", () 
     click(reset);
 });
 
+test("the page asks for A's reticulum to be in front", () => {
+    // Jake, 2026-12-14: "I put the A reticulum in front of B and run my test.
+    // When I reload the b pops in front. A should be in front by default
+    // anyway, especially if I don't change it."
+    //
+    // Measured: mounting does NOT raise, so neither panel carries a z-index
+    // and DOM order decides -- B is appended second and wins. One `raise`
+    // after both mounts fixes it, and `raise` rather than `resetPlace`
+    // because it must not throw away a position the reader chose.
+    //
+    // Asserted on the SOURCE, not on the live z: the panels keep their state
+    // across the tests in this file, and an earlier reset leaves A raised
+    // anyway -- so a z read here passes whether the line is there or not.
+    // `tools/ui.test.mjs` pins that `raise` does what it says.
+    const src = readFileSync("src/app/moire.ts", "utf8");
+    assert.match(src, /aRet\.panel\.raise\(\)/,
+                 "moire.ts does not raise A after mounting");
+    // And the panels no longer share an id with the viewport divs they sit
+    // over, which is what made this hard to see: `createFloatingPanel` puts
+    // its `id` on the panel element, and `moire-a` was already taken.
+    assert.match(src, /id: "moire-a-ret"/);
+    assert.match(src, /id: "moire-b-ret"/);
+    const html = readFileSync("moire.html", "utf8");
+    assert.ok(html.includes('id="moire-a"') && !html.includes('id="moire-a-ret"'),
+              "the viewport should keep the plain id");
+});
+
 test("every row this page names is a row the panel builds", () => {
     // The host's list is now the ONLY thing that decides whether a row is up:
     // `rowWhen`, the second mechanism, was retired 2026-11-15 with its last

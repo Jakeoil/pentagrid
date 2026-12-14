@@ -5,6 +5,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import "./domstub.mjs";
 import { createGammaBank } from "../dist/ui/dials.js";
+import { createFloatingPanel } from "../dist/ui/floating.js";
 import { createReticulum } from "../dist/ui/reticulum.js";
 import { createGammaSet } from "../dist/geometry/gamma.js";
 import { mountReticulum, wheelSteps } from "../dist/view/controls.js";
@@ -966,4 +967,35 @@ test("symmetric mode can float the sum, and clicking a gamma re-fixes it", () =>
     assert.ok(Math.abs(set.values()[0] - (at + 0.2)) < 1e-9,
               "it did not go back to stepping by a fifth");
     assert.ok(Math.abs(phase() - held) < 1e-9, "the re-fixed class did not hold");
+});
+
+
+test("a floating panel can be raised without being moved", () => {
+    // PLAN §30.15. Jake, 2026-12-14, on moiré: "I put the A reticulum in
+    // front of B […] When I reload the b pops in front."
+    //
+    // Mounting does not raise — measured, neither panel carried a z-index at
+    // all, so DOM order decided and the one appended second won. `raise` is
+    // the page's way to say which it wants in front, and it is distinct from
+    // `resetPlace`, which raises but ALSO puts the panel back where it
+    // started and so would discard a position the reader chose.
+    const a = createFloatingPanel({ id: "p-a", title: "A", x: 10, y: 10 });
+    const b = createFloatingPanel({ id: "p-b", title: "B", x: 20, y: 20 });
+    const z = (p) => Number(p.element.style.zIndex || 0);
+
+    a.raise();
+    const az = z(a);
+    assert.ok(az > 0, `raise set no z-index: ${az}`);
+    assert.ok(az > z(b), `A is not above B after raising it: ${az} vs ${z(b)}`);
+
+    b.raise();
+    assert.ok(z(b) > az, "raising B did not put it above A");
+
+    // It must not move the panel: that is the whole difference from
+    // `resetPlace`, and the reason the moiré fix uses this one.
+    const left = a.element.style.left, top = a.element.style.top;
+    a.raise();
+    assert.equal(a.element.style.left, left, "raise moved the panel");
+    assert.equal(a.element.style.top, top, "raise moved the panel");
+    assert.ok(z(a) > z(b), "the last raised should be in front");
 });
