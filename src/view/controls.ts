@@ -575,7 +575,12 @@ export function mountReticulum(
             // through, so for its duration the drawing is behind the model.
             // Refusing the next move is his answer to that, and a better one
             // than letting the two drift or cancelling the motion halfway.
-            if (set.animating()) return;
+            // And the dials SNAP BACK, rather than keeping the position the
+            // drag put them in — PLAN §31.9. The reticulum moves its own
+            // handle and asks afterwards; refusing without re-rendering left
+            // it showing a γ the model never took, with no later event to put
+            // it right. Jake, 2026-12-15: *"reticulum not functioning."*
+            if (set.animating()) { render(); return; }
             // A drag takes the nearest singularity either way; a notch takes
             // the first one between here and where it was going, and otherwise
             // lands on the round offset it meant to.
@@ -1276,6 +1281,39 @@ export function mountFloatingReticulum(
     // anything carried over at all. In the bar it answers that by being there
     // or not — it already hides itself when the slot is empty.
     if (control.restoreButton) panel.barExtras.appendChild(control.restoreButton);
+
+    /**
+     * BUSY, AND A WAY OUT — PLAN §31.10.
+     *
+     * Jake, 2026-12-15: *"Need a busy indicator on the reticulum header with
+     * a cancel button."* A phase flip plays the states a γ move passed
+     * through and the dials are refused for its duration (§30.18), so a long
+     * walk is indistinguishable from a broken reticulum — which is exactly
+     * what it was taken for. The chip says which of the two it is, and the ✕
+     * ends the wait: the walk is dropped and γ is drawn as it already is.
+     */
+    const busy = document.createElement("span");
+    busy.className = "ret-busy";
+    busy.hidden = true;
+    busy.title = "A phase flip is playing: the picture is behind γ, and the "
+        + "dials are refused until it catches up.";
+    const dot = document.createElement("span");
+    dot.className = "ret-busy-dot";
+    const word = document.createElement("span");
+    word.className = "ret-busy-word";
+    word.textContent = "flipping";
+    const stopBtn = document.createElement("button");
+    stopBtn.type = "button";
+    stopBtn.className = "ret-busy-stop";
+    stopBtn.textContent = "\u2715";
+    stopBtn.title = "Stop the animation and jump to γ as it is now.";
+    stopBtn.addEventListener("click", () => set.stopAnimating());
+    busy.appendChild(dot);
+    busy.appendChild(word);
+    busy.appendChild(stopBtn);
+    panel.barExtras.appendChild(busy);
+    // Its own channel, so showing the chip cannot wake the draw that set it.
+    set.onAnimating(() => { busy.hidden = !set.animating(); });
 
     reopen.addEventListener("click", () => {
         panel.show();

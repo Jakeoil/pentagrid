@@ -5302,6 +5302,415 @@ test("a gamma move plays its faults in sequence, and locks the input meanwhile",
     }
 });
 
+test("a move onto a singularity slides halfway and stays, and off it finishes", () => {
+    // PLAN §31.5. Jake, 2026-12-15: "When creating a singularity, animate
+    // from normal and animate to the half way point. The same in the other
+    // direction." And: "Ending or beginning on a singularity in short."
+    //
+    // The midpoint IS the singularity (§30.6), so the two halves are not a
+    // flourish: a jump onto one throws away the half of the motion that
+    // explains it, and a jump off one starts the figure over from a place it
+    // was not standing.
+    const realRaf = globalThis.requestAnimationFrame;
+    const realPerf = globalThis.performance;
+    let now = 0;
+    let frames = [];
+    globalThis.requestAnimationFrame = (fn) => frames.push(fn);
+    globalThis.performance = { now: () => now };
+    try {
+        const h = createPentagrid({ container: sizedHost(240, 240),
+                                    features: { penroseTiles: true } });
+        const g = h.gamma;
+        g.setLocked(-1);
+        h.setTileStyle({ flipMs: 50 });
+
+        // The sliding rhombs, as polygons. Deduped: the frame that finishes a
+        // walk draws twice — the last tick, then the settle — and both are the
+        // same picture, which is the whole point of holding at a half.
+        const layer = h.stack.get("necker");
+        let cur = null;
+        let shot = [];
+        layer.ctx.moveTo = (x, y) => { cur = [`${x.toFixed(3)},${y.toFixed(3)}`];
+                                       shot.push(cur); };
+        layer.ctx.lineTo = (x, y) => { if (cur) cur.push(`${x.toFixed(3)},${y.toFixed(3)}`); };
+        const take = () => {
+            const out = [...new Set(shot.map((p) => p.join(" ")))].sort().join("|");
+            shot = []; cur = null;
+            return out;
+        };
+        const figure = () => { h.redraw(); return take(); };
+        // The FIRST tick at zero elapsed, so phase 0 of the leg is observable;
+        // a real clock never shows it, and it is the thing under test.
+        const run = (cap = 200) => {
+            const seen = [];
+            let n = 0;
+            while (frames.length && n < cap) {
+                now += n ? 16 : 0;
+                frames.shift()(now);
+                seen.push(take());
+                n++;
+            }
+            return seen;
+        };
+
+        g.setValues([0.20, 0.20, 0.20, 0.240, 0.16]);
+        run();
+        assert.equal(figure(), "", "an ordinary gamma is showing sliding rhombs");
+
+        // A WHOLE slide first, as the clock to measure the halves against.
+        g.setValues([0.20, 0.20, 0.20, 0.290, 0.11]);
+        const plain = run();
+        assert.ok(plain.length >= 4, `a whole slide took ${plain.length} frames`);
+        assert.equal(figure(), "", "an ordinary gamma held a figure afterwards");
+
+        // LANDING. Snap says where the singularity is along the drag; gamma
+        // quantizes onto it, which is why the end is decided by the scan and
+        // not by a solver root exactly at the boundary.
+        g.setSnapping(true);
+        const dir = [0, 0, 0, 1, -1];
+        const base = g.values();
+        const t = g.snapAlong(base, dir);
+        assert.ok(t, "no singularity to land on");
+        g.setValues(base.map((v, k) => v + t * dir[k]));
+        assert.equal(g.animating(), true, "landing on a singularity did not animate");
+        const down = run();
+        const held = figure();
+        assert.ok(held !== "", "the landing left no figure standing");
+        assert.equal(down[down.length - 1], held,
+                     "the last frame of the landing is not the figure it holds");
+        assert.notEqual(down[0], held,
+                        "the landing started at the midpoint instead of reaching it");
+        // Half the slide, so about half the frames of a whole one.
+        assert.ok(down.length < plain.length,
+                  `a half slide took ${down.length} frames, a whole one ${plain.length}`);
+
+        // LEAVING. The figure is standing at the midpoint, so the first frame
+        // of the next move IS that figure, and the slide finishes from there.
+        const at = g.values();
+        g.setValues(at.map((v, k) => (k === 3 ? v + 0.004 : k === 4 ? v - 0.004 : v)));
+        assert.equal(g.animating(), true, "leaving a singularity did not animate");
+        const up = run();
+        assert.equal(up[0], held, "the departure did not pick the figure up where it stood");
+        assert.ok(up.length < plain.length,
+                  `a half slide took ${up.length} frames, a whole one ${plain.length}`);
+        assert.equal(figure(), "", "the departure left a figure behind");
+    } finally {
+        globalThis.requestAnimationFrame = realRaf;
+        globalThis.performance = realPerf;
+    }
+});
+
+test("the same fault crossed backwards runs the animation backwards", () => {
+    // PLAN §31.8. Jake, 2026-12-15, flipping gamma 4 between 440 and 441 on
+    // preset star: "one of the animations is correct and the other runs the
+    // wrong way. It just runs the same one again."
+    //
+    // `flipEnds` is cached per FAMILY SET, so its two ends are canonical and
+    // say nothing about the direction of travel. Which end the figure starts
+    // at belongs to the MOVE.
+    const realRaf = globalThis.requestAnimationFrame;
+    const realPerf = globalThis.performance;
+    let now = 0;
+    const frames = [];
+    globalThis.requestAnimationFrame = (fn) => frames.push(fn);
+    globalThis.performance = { now: () => now };
+    try {
+        const h = createPentagrid({ container: sizedHost(240, 240),
+                                    features: { penroseTiles: true } });
+        const g = h.gamma;
+        g.setLocked(-1);
+        h.setTileStyle({ flipMs: 50 });
+        // Zoomed OUT on purpose: the fault between 440 and 441 is a {0,3,4}
+        // concurrency about 3 tiling units from the origin, and the solver
+        // only sees what is on screen — at the default scale this window ends
+        // at 2.8 and the move crosses nothing at all.
+        h.setView({ scale: 12, x: 0, y: 0 });
+
+        const layer = h.stack.get("necker");
+        let cur = null;
+        let shot = [];
+        layer.ctx.moveTo = (x, y) => { cur = [`${x.toFixed(2)},${y.toFixed(2)}`];
+                                       shot.push(cur); };
+        layer.ctx.lineTo = (x, y) => { if (cur) cur.push(`${x.toFixed(2)},${y.toFixed(2)}`); };
+        const take = () => {
+            const out = [...new Set(shot.map((p) => p.join(" ")))].sort().join("|");
+            shot = []; cur = null;
+            return out;
+        };
+        const run = (cap = 200) => {
+            const seen = [];
+            let n = 0;
+            while (frames.length && n < cap) {
+                now += n ? 16 : 0;
+                frames.shift()(now);
+                seen.push(take());
+                n++;
+            }
+            return seen;
+        };
+
+        const star = [0.4, 0.4, 0.4, 0.4, 0.4];
+        const at440 = star.map((v, k) => (k === 4 ? 0.440 : v));
+        const at441 = star.map((v, k) => (k === 4 ? 0.441 : v));
+        g.setValues(star); run(); take();
+        g.setValues(at440); run(); take();
+
+        g.setValues(at441);
+        const fwd = run();
+        assert.ok(fwd.length > 2, `440 -> 441 drew ${fwd.length} frames`);
+        h.redraw(); take();
+
+        g.setValues(at440);
+        const rev = run();
+        assert.equal(rev.length, fwd.length, "the two directions took different times");
+        // Reversed, the walk starts where the other finished and finishes
+        // where it started. Equality is exact: the phases are the same
+        // numbers, and only the two ends they interpolate have swapped.
+        assert.equal(rev[0], fwd[fwd.length - 1],
+                     "the reverse did not start where the forward move ended");
+        assert.equal(rev[rev.length - 1], fwd[0],
+                     "the reverse did not end where the forward move began");
+        assert.notEqual(rev[0], fwd[0], "the reverse ran the same animation again");
+    } finally {
+        globalThis.requestAnimationFrame = realRaf;
+        globalThis.performance = realPerf;
+    }
+});
+
+test("reset page goes home at once, and lets go of a walk in flight", () => {
+    // PLAN §31.9. Jake, 2026-12-15: "Was working, but did reset page and
+    // reticulum not functioning."
+    //
+    // A reset is a JUMP home, not a move. Walking it means every fault
+    // between where gamma wandered and the page's own gamma — measured at
+    // 308 frames, five seconds, for one jump on moire — with the reticulum
+    // refusing input for all of it. And it is the button you press when
+    // something is wrong, so it must also be the way OUT of a lock.
+    const realRaf = globalThis.requestAnimationFrame;
+    const realPerf = globalThis.performance;
+    let now = 0;
+    const frames = [];
+    globalThis.requestAnimationFrame = (fn) => frames.push(fn);
+    globalThis.performance = { now: () => now };
+    try {
+        const h = createPentagrid({ container: sizedHost(240, 240),
+                                    features: { penroseTiles: true } });
+        const g = h.gamma;
+        g.setLocked(-1);
+        h.setTileStyle({ flipMs: 100 });
+        const home = g.values();
+        const drain = (cap = 4000) => {
+            let n = 0;
+            while (frames.length && n < cap) { now += 16; frames.shift()(now); n++; }
+            return n;
+        };
+
+        // Out to a gamma that is several faults away, and settled there.
+        g.setValues([0.20, 0.20, 0.20, 0.290, 0.11]);
+        assert.ok(drain() > 0, "the move out did not animate");
+
+        // THE JUMP. No frames at all, and gamma is home.
+        h.reset();
+        assert.equal(frames.length, 0, "reset page queued an animation");
+        assert.equal(g.animating(), false, "reset page left the input locked");
+        assert.deepEqual(g.values(), home, "reset page did not go home");
+
+        // THE RESCUE. A walk in flight, and reset as the way out of it.
+        g.setValues([0.20, 0.20, 0.20, 0.290, 0.11]);
+        assert.equal(g.animating(), true, "nothing to rescue");
+        assert.ok(frames.length > 0);
+        h.reset();
+        assert.equal(g.animating(), false, "reset page waited behind the lock");
+        assert.deepEqual(g.values(), home, "reset page did not go home");
+        // The frame already queued is harmless: there is no walk left to play,
+        // and a tick that finds none settles. (A browser drops it outright —
+        // cancelAnimationFrame — which the stub does not have.)
+        drain();
+        assert.equal(g.animating(), false, "a stale frame put the lock back on");
+    } finally {
+        globalThis.requestAnimationFrame = realRaf;
+        globalThis.performance = realPerf;
+    }
+});
+
+test("a gamma the page was HANDED arrives without walking there", () => {
+    // PLAN §31.9. An embed's attribute, a link's query and the session's
+    // memory of the last visit are all where the picture STARTS, not moves
+    // the user made — so animating them means a page that carries a gamma of
+    // its own spends its first seconds sliding to it with the dials locked.
+    const realRaf = globalThis.requestAnimationFrame;
+    const realPerf = globalThis.performance;
+    let now = 0;
+    const frames = [];
+    globalThis.requestAnimationFrame = (fn) => frames.push(fn);
+    globalThis.performance = { now: () => now };
+    try {
+        // The attribute is EXACT numerators over a denominator, which is how
+        // an embed carries a gamma — 290/1000 and not 0.29.
+        const host = sizedHost(240, 240, {
+            "data-gamma": "200,200,200,290,110", "data-gamma-den": "1000",
+            "data-gamma-locked": "-1",
+        });
+        const h = createPentagrid({ container: host,
+                                    features: { penroseTiles: true } });
+        assert.deepEqual(h.gamma.values(), [0.20, 0.20, 0.20, 0.290, 0.11],
+                         "the attribute gamma did not arrive");
+        assert.equal(frames.length, 0, "arriving at a gamma queued an animation");
+        assert.equal(h.gamma.animating(), false, "the page arrived with the input locked");
+    } finally {
+        globalThis.requestAnimationFrame = realRaf;
+        globalThis.performance = realPerf;
+    }
+});
+
+test("a view answers the header's cancel by dropping its walk", () => {
+    // PLAN §31.10. The chip is in the reticulum's header and the walk is in
+    // the view, so the ask travels through the γ set — and what the view owes
+    // it is the true γ, drawn at once.
+    const realRaf = globalThis.requestAnimationFrame;
+    const realPerf = globalThis.performance;
+    let now = 0;
+    const frames = [];
+    globalThis.requestAnimationFrame = (fn) => frames.push(fn);
+    globalThis.performance = { now: () => now };
+    try {
+        const h = createPentagrid({ container: sizedHost(240, 240),
+                                    features: { penroseTiles: true } });
+        const g = h.gamma;
+        g.setLocked(-1);
+        h.setTileStyle({ flipMs: 100 });
+        g.setValues([0.20, 0.20, 0.20, 0.240, 0.16]);
+        while (frames.length) { now += 16; frames.shift()(now); }
+
+        g.setValues([0.20, 0.20, 0.20, 0.290, 0.11]);
+        assert.equal(g.animating(), true, "nothing to cancel");
+        g.stopAnimating();
+        assert.equal(g.animating(), false, "the view ignored the cancel");
+        // A stale frame finds no walk and settles; it must not lock again.
+        while (frames.length) { now += 16; frames.shift()(now); }
+        assert.equal(g.animating(), false, "a stale frame put the lock back on");
+    } finally {
+        globalThis.requestAnimationFrame = realRaf;
+        globalThis.performance = realPerf;
+    }
+});
+
+test("a frame that throws does not weld the animation lock on", () => {
+    // PLAN §31.9. The reticulum refuses input while a walk is in flight, and
+    // nothing reschedules after a throw — so one bad frame would mean dead
+    // dials for the life of the page. The error still reaches the console;
+    // what it must not do is take the input with it.
+    const realRaf = globalThis.requestAnimationFrame;
+    const realPerf = globalThis.performance;
+    let now = 0;
+    const frames = [];
+    globalThis.requestAnimationFrame = (fn) => frames.push(fn);
+    globalThis.performance = { now: () => now };
+    try {
+        const h = createPentagrid({ container: sizedHost(240, 240),
+                                    features: { penroseTiles: true } });
+        const g = h.gamma;
+        g.setLocked(-1);
+        h.setTileStyle({ flipMs: 100 });
+        g.setValues([0.20, 0.20, 0.20, 0.240, 0.16]);
+        while (frames.length) { now += 16; frames.shift()(now); }
+
+        g.setValues([0.20, 0.20, 0.20, 0.290, 0.11]);
+        assert.equal(g.animating(), true, "the move did not start an animation");
+        const layer = h.stack.get("penrose-tiles");
+        const real = layer.ctx.beginPath;
+        layer.ctx.beginPath = () => { throw new Error("boom"); };
+        try {
+            now += 16;
+            assert.throws(() => frames.shift()(now), /boom/,
+                          "the frame swallowed the error");
+        } finally {
+            layer.ctx.beginPath = real;
+        }
+        assert.equal(g.animating(), false, "the lock survived the throw");
+    } finally {
+        globalThis.requestAnimationFrame = realRaf;
+        globalThis.performance = realPerf;
+    }
+});
+
+test("a sliding rhomb is four triangles, drawn back to front", () => {
+    // PLAN §31.10. Jake, 2026-12-15: "The occlusions on the for 'golden
+    // rhombs' are not working correctly. splitting each rhomb into four right
+    // triangles (diagonally). Draw the triangles from back to front. (I know
+    // they're not golden rhombs, but they have depth)"
+    //
+    // Painter's order by whole rhomb cannot be right: a rhomb is a tilted
+    // parallelogram in the lift, so one end is nearer than the other and two
+    // overlapping rhombs INTERLEAVE — each covers part of the other.
+    const realRaf = globalThis.requestAnimationFrame;
+    const realPerf = globalThis.performance;
+    let now = 0;
+    let frames = [];
+    globalThis.requestAnimationFrame = (fn) => frames.push(fn);
+    globalThis.performance = { now: () => now };
+    // One mid-slide frame's sliding rhombs, as paths in the order drawn.
+    const midFrame = (heightFlip) => {
+        frames = [];
+        now = 0;
+        const h = createPentagrid({ container: sizedHost(240, 240),
+                                    features: { penroseTiles: true } });
+        const g = h.gamma;
+        g.setLocked(-1);
+        g.setHeightFlip(heightFlip);
+        h.setTileStyle({ flipMs: 100, ramp: 1 });
+        h.setView({ scale: 12, x: 0, y: 0 });
+        const layer = h.stack.get("necker");
+        let cur = null;
+        const seen = [];
+        layer.ctx.moveTo = (x, y) => { cur = [`${x.toFixed(2)},${y.toFixed(2)}`]; };
+        layer.ctx.lineTo = (x, y) => { if (cur) cur.push(`${x.toFixed(2)},${y.toFixed(2)}`); };
+        layer.ctx.fill = () => { if (cur) seen.push(cur.join(" ")); };
+        const star = [0.4, 0.4, 0.4, 0.4, 0.4];
+        const drain = () => { while (frames.length) { now += 16; frames.shift()(now); } };
+        g.setValues(star); drain();
+        g.setValues(star.map((v, k) => (k === 4 ? 0.440 : v))); drain();
+        seen.length = 0;
+        g.setValues(star.map((v, k) => (k === 4 ? 0.441 : v)));
+        now += 16;
+        frames.shift()(now);                       // one frame, mid-slide
+        const out = [...seen];
+        drain();
+        return out;
+    };
+    try {
+        const plain = midFrame(false);
+        assert.ok(plain.length > 8, `only ${plain.length} pieces drawn`);
+        // FOUR TRIANGLES, cut on the diagonals: every filled path has three
+        // corners, and each group of four shares the rhomb's center.
+        for (const path of plain) {
+            assert.equal(path.split(" ").length, 3, `not a triangle: ${path}`);
+        }
+        assert.equal(plain.length % 4, 0, `${plain.length} pieces is not whole rhombs`);
+        const centers = new Map();
+        for (const path of plain) {
+            const c = path.split(" ")[0];
+            centers.set(c, (centers.get(c) ?? 0) + 1);
+        }
+        for (const [c, k] of centers) {
+            assert.equal(k % 4, 0, `${k} triangles share the center ${c}`);
+        }
+
+        // BACK TO FRONT, and not by face index: `heightFlip` turns the lift
+        // over, so the same triangles come out in a different order. Nothing
+        // else about the geometry moves with it — only the ramp, which is a
+        // color and not a path.
+        const flipped = midFrame(true);
+        assert.deepEqual([...flipped].sort(), [...plain].sort(),
+                         "flipping the height convention moved a tile");
+        assert.notDeepEqual(flipped, plain,
+                            "the draw order ignores the height, so it is not a depth order");
+    } finally {
+        globalThis.requestAnimationFrame = realRaf;
+        globalThis.performance = realPerf;
+    }
+});
+
 test("thick and thin have three palettes, and two of them follow dark mode", () => {
     // PLAN §31.4. Jake, 2026-12-15: "Thick and thin, [vanilla, monochrome,
     // thin tint] […] vanilla is the current. Monochrome is white with gray

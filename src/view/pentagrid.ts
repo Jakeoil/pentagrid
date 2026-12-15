@@ -3785,11 +3785,39 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
     const flipAt = (): number => flipPhase;
 
     function drawNecker(tc: CanvasRenderingContext2D, cx: number, cy: number) {
-        const u = flipAt();
         for (const r of currentResolutions()) {
             const ends = flipEnds(r.families);
             if (!ends) continue;
-            const { z, a, b } = ends;
+            const { z } = ends;
+            let { a, b } = ends;
+            let u = flipAt();
+            // WHICH WAY IT SLIDES — PLAN §31.8. Jake, 2026-12-15: *"one of the
+            // animations is correct and the other runs the wrong way. It just
+            // runs the same one again."*
+            //
+            // `flipEnds` is cached per FAMILY SET, so its `a` and `b` are
+            // canonical and know nothing about the move. Which end the figure
+            // starts at is a property of the TRAVEL: the reading at γ just
+            // before the crossing is `readingOf(-dir)` and the one just after
+            // is `readingOf(+dir)`, both restricted to the families that meet.
+            // Reverse the move and the two swap, which is the whole of the
+            // fix — and at an octagon it also picks the pair the move actually
+            // passes between, rather than the canonical pair, which need not
+            // be the same two.
+            if (flipDir) {
+                const e = z.fams.map((f) => flipDir![f]);
+                const before = z.readingOf(e.map((v) => -v));
+                const after = z.readingOf(e);
+                if (before !== null && after !== null && before !== after) {
+                    a = z.readings[before];
+                    b = z.readings[after];
+                } else {
+                    // This 2k-gon is not on the move's path — it was standing
+                    // here before and it is standing here after, so it holds
+                    // at the midpoint instead of sliding with the others.
+                    u = 0.5;
+                }
+            }
             const anchor = zonogonAnchor(z, r.outline, r.outlineK, directions);
             const off = (mask: number): [number, number] => {
                 let x = anchor.origin[0], y = anchor.origin[1];
@@ -3801,10 +3829,42 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                 return [x, y];
             };
             tc.save();
-            // Half of the tile opacity: two of these lie on each other over
-            // most of the figure, so the pile reads at about the tile's own
-            // weight rather than twice it.
-            tc.globalAlpha = tileStyle.opacity * 0.5;
+            // OPAQUE STAYS OPAQUE — Jake, 2026-12-15: *"faces listed as
+            // opaque should remain opaque hide parts of faces covered by
+            // others."* It was drawn at half weight so the pile would read
+            // through itself; that made the overlap a blend when it should
+            // be an occlusion. The tile's own opacity, and the DEPTH ORDER
+            // below does the rest.
+            tc.globalAlpha = tileStyle.opacity;
+            /**
+             * One triangle of one sliding rhomb — PLAN §31.10.
+             *
+             * Jake, 2026-12-15: *"The occlusions on the for 'golden rhombs'
+             * are not working correctly. splitting each rhomb into four right
+             * triangles (diagonally). Draw the triangles from back to front.
+             * (I know they're not golden rhombs, but they have depth)"*
+             *
+             * Painter's order by WHOLE RHOMB cannot be right: a rhomb is a
+             * tilted parallelogram in the lift, so one end of it is nearer
+             * than the other and two overlapping rhombs interleave — each
+             * covers part of the other. Cut on both diagonals and the four
+             * pieces sort independently, which is as near as a painter gets
+             * to a depth buffer.
+             */
+            interface Shard {
+                tri: [number, number][];
+                edge: [[number, number], [number, number]];
+                depth: number;
+                fill: string;
+                rhomb: Rhomb;
+                quad: [number, number][];
+            }
+            const shards: Shard[] = [];
+            // A vertex's height is the popcount of its mask, so a face's four
+            // corners stand at +0, +1, +2, +1 above its base and the center
+            // at +1 — a flat parallelogram, tilted along its long diagonal.
+            const RISE = [0, 1, 2, 1];
+            const flip = gammaSet.getHeightFlip() ? -1 : 1;
             for (let p = 0; p < z.pairs.length; p++) {
                 const [i, j] = z.pairs[p];
                 const pa = off(a[p]), pb = off(b[p]);
@@ -3820,26 +3880,88 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                 // their class wears.
                 const sep = Math.abs(z.fams[i] - z.fams[j]);
                 const cls = Math.min(sep, model.n - sep);
-                const ink0 = classFill(cls);
+                // `typeFill`, so a sliding tile follows the palette the rest
+                // of the patch is wearing — vanilla, monochrome or thin tint
+                // (§31.4) — rather than the vanilla pair regardless.
+                const ink0 = typeFill(cls);
                 // The height moves with it: a whole step sets a bit, so a
                 // fraction of a step is a fraction of a RISE. That is what
                 // makes the slope Jake asked for read during the motion, and
                 // what makes the midpoint one flat height (§30.9).
                 const level = anchor.index
                     + popcount(a[p]) + u * (popcount(b[p]) - popcount(a[p]));
-                tc.beginPath();
-                for (const [s, t] of [[0, 0], [1, 0], [1, 1], [0, 1]] as const) {
-                    const [x, y] = mathToScreen(
-                        mid[0] + s * vi[0] + t * vj[0],
-                        mid[1] + s * vi[1] + t * vj[1], cx, cy);
-                    if (s === 0 && t === 0) tc.moveTo(x, y); else tc.lineTo(x, y);
-                }
-                tc.closePath();
-                tc.fillStyle = tileStyle.ramp > 0
+                const corners = ([[0, 0], [1, 0], [1, 1], [0, 1]] as const).map(
+                    ([a2, b2]) => [mid[0] + a2 * vi[0] + b2 * vj[0],
+                                   mid[1] + a2 * vi[1] + b2 * vj[1]] as [number, number]);
+                const quad = corners.map(([x, y]) =>
+                    mathToScreen(x, y, cx, cy)) as [number, number][];
+                const mean: [number, number] = [
+                    (corners[0][0] + corners[2][0]) / 2,
+                    (corners[0][1] + corners[2][1]) / 2,
+                ];
+                const center = mathToScreen(mean[0], mean[1], cx, cy);
+                const fill = tileStyle.ramp > 0
                     ? rampColor(ink0, rampT(level)) : ink0;
+                const rhomb = { j: z.fams[i], k: z.fams[j],
+                                vertices: corners } as unknown as Rhomb;
+                for (let c = 0; c < 4; c++) {
+                    const d = (c + 1) % 4;
+                    shards.push({
+                        tri: [center, quad[c], quad[d]],
+                        // The one side of this triangle that is a rhomb EDGE;
+                        // the other two are the cuts, and drawing those would
+                        // put a cross through every tile.
+                        edge: [quad[c], quad[d]],
+                        // The mean of the three corners' heights, center
+                        // included — which puts the two shards at the low end
+                        // of a rhomb behind the two at the high end.
+                        depth: flip * (level + (1 + RISE[c] + RISE[d]) / 3),
+                        fill, rhomb, quad,
+                    });
+                }
+            }
+            // BACK TO FRONT. The height is the lift and the view is from
+            // above, so the low end of a rhomb is the far end — and
+            // `heightFlip` turns the whole convention over, which is why the
+            // sign is taken from it rather than from the index.
+            shards.sort((m, q) => m.depth - q.depth);
+            for (const sh of shards) {
+                tc.beginPath();
+                sh.tri.forEach(([x, y], ci) => {
+                    if (ci === 0) tc.moveTo(x, y); else tc.lineTo(x, y);
+                });
+                tc.closePath();
+                tc.fillStyle = sh.fill;
                 tc.fill();
-                tc.strokeStyle = ink("rgba(32,36,44,0.75)");
+                // The cut is a seam between two fills, and antialiasing leaves
+                // a hairline along it. Stroking the triangle in its own fill
+                // covers that; the real edge treatment goes on top.
+                tc.strokeStyle = sh.fill;
                 tc.lineWidth = 1;
+                tc.stroke();
+                // THE BANDS, if they are on — Jake: *"If bands are on, show
+                // treatment on sliding rhomb."* The same `drawBands` every
+                // other tile gets, handed a rhomb made of where this face
+                // is RIGHT NOW: the band is a property of the tile, so it
+                // travels with it, and the clip is this shard so a band is
+                // occluded exactly as its tile is.
+                if (tileStyle.band > 0) {
+                    tc.save();
+                    tc.clip();
+                    tc.globalAlpha = tileStyle.opacity * tileStyle.bandOpacity;
+                    drawBands(tc, sh.rhomb, sh.quad, cx, cy);
+                    tc.restore();
+                }
+                // THE EDGE TREATMENT the rest of the tiling is using — Jake:
+                // *"Use the current edge treatment for the sliding rhombs."*
+                // It had a hairline of its own, which said "this is a
+                // different kind of thing" when the whole point is that it
+                // is not.
+                tc.beginPath();
+                tc.moveTo(sh.edge[0][0], sh.edge[0][1]);
+                tc.lineTo(sh.edge[1][0], sh.edge[1][1]);
+                tc.strokeStyle = ink(tileStyle.boldEdges ? "#222" : "#777");
+                tc.lineWidth = tileStyle.boldEdges ? 2 : 1;
                 tc.stroke();
             }
             tc.restore();
@@ -9478,17 +9600,93 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
      */
     /** The γ the picture is of. Not the model's while a flip is playing. */
     let shownGamma: number[] | null = [...gammaSet.model.gamma];
-    /** The move being walked: where it started, which way, how far. */
-    let flipPath: { from: number[]; unit: number[]; span: number } | null = null;
-    /** How far along the move the picture has got, and the fault it is playing. */
+    /**
+     * One slide of the walk: whose γ draws it, and the phases it runs between.
+     *
+     * A crossing in the middle of a move runs 0 → 1. The two ends are halves —
+     * PLAN §31.5, Jake 2026-12-15: *"When creating a singularity, animate from
+     * normal and animate to the half way point. The same in the other
+     * direction."* And: *"Ending or beginning on a singularity in short."* A
+     * move that LANDS on a singularity runs its last slide 0 → ½ and stays
+     * there, because the midpoint IS the singularity (§30.6); a move that
+     * LEAVES one picks the figure up at ½ and finishes it.
+     */
+    interface FlipLeg { gamma: number[]; from: number; to: number }
+    /** The move being walked: where it started, which way, how far, where to. */
+    let flipPath:
+        { from: number[]; unit: number[]; span: number; dest: number[]; end: boolean }
+        | null = null;
+    /**
+     * Which way the move is going, as a unit vector in γ-space — PLAN §31.8.
+     *
+     * Read by `drawNecker` to decide which end of the flip each 2k-gon starts
+     * at. Null when nothing is moving, which is when the canonical ends are
+     * the right ones: a figure standing at a singularity has no direction and
+     * no reason to prefer either reading.
+     */
+    let flipDir: number[] | null = null;
+    /**
+     * Go home without walking there — PLAN §31.9.
+     *
+     * `reset page` is a JUMP, not a move: nobody pressing it is asking to
+     * watch every fault between where they wandered and the page's own γ, and
+     * a wide view makes that dozens of slides and several seconds of a locked
+     * reticulum. Worse, it is the button you press when something has gone
+     * wrong, so it must not be the button that makes you wait.
+     */
+    let flipSkip = false;
+    /** The slide playing now, and how far along the move the faults are used up. */
+    let flipLeg: FlipLeg | null = null;
     let flipDone = 0;
-    let flipNext: { at: number; gamma: number[] } | null = null;
-    let flipFrom: number[] | null = null;
     let flipStart = 0;
     let flipRaf = 0;
     const flipBusy = () => flipPath !== null;
+    /**
+     * Whether the picture standing on screen is a singularity.
+     *
+     * Carried forward rather than asked again: this move's start is the last
+     * move's destination, and the scan has already answered for it. Null until
+     * the first move asks, which is the only time both ends must be measured.
+     */
+    let shownSingular: boolean | null = null;
+    /**
+     * How close to an end counts as being AT it, in γ-space.
+     *
+     * γ is quantized — thousandths on the reticulum, 1/30000 underneath — so a
+     * γ that snaps onto a singularity lands a hair to one side of it and the
+     * solver puts the root just outside the move, or just inside. Neither is a
+     * separate event from the landing itself, and at 1e-4 the two could not be
+     * told apart on screen anyway. Measured: a snap landing left the root 2e-5
+     * past the end, which the exact test missed entirely — the move drew with
+     * no animation at all, which is the bug this replaced.
+     */
+    const FLIP_END_TOL = 1e-4;
 
-    /** Every singular γ strictly between two γ on one straight path. */
+    /**
+     * Does the picture stand on a singularity at this γ? — PLAN §31.5.
+     *
+     * The SCAN decides, not arithmetic: `geometry/hunt.ts` answers whether a γ
+     * is exactly singular, and a quantized γ never is. What matters here is
+     * whether the drawing would show the 2k-gons, which is the scan's verdict
+     * at the drawing's own tolerance — looser under snap, because that is the
+     * mode in which γ is deliberately parked next to a concurrency.
+     */
+    function singularNow(): boolean {
+        scanSmallRegions();
+        return currentResolutions().length > 0;
+    }
+    /**
+     * The same question at some OTHER γ. Costs a scan of its own, because the
+     * swap changes the scan's key — which is why the destination is asked
+     * about through `singularNow`, where the key is the one the imminent draw
+     * will use and the work is shared with it.
+     */
+    function singularAt(g: readonly number[]): boolean {
+        let yes = false;
+        withGamma(g, () => { yes = singularNow(); });
+        return yes;
+    }
+
     /**
      * The NEXT fault along a move, or null — PLAN §30.18.
      *
@@ -9518,36 +9716,117 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         return { at: next, gamma: from.map((v, j) => v + next * unit[j]) };
     }
 
-    /** Stop replaying and show the grid as it really is. */
-    function flipSettle() {
-        flipPath = null;
-        flipNext = null;
-        flipFrom = null;
-        flipPhase = 0.5;
+    /**
+     * The next slide to play, or null when the move is walked out.
+     *
+     * The interior faults come from the lookahead; the landing comes last and
+     * only once, and a root inside `FLIP_END_TOL` of the landing IS the
+     * landing rather than a fault of its own — otherwise the same concurrency
+     * would slide twice, once whole and once by half.
+     */
+    function nextLeg(): FlipLeg | null {
+        if (!flipPath) return null;
+        const { from, unit, span, dest, end } = flipPath;
+        const hit = nextFault(flipDone, from, unit, span);
+        if (hit && !(end && hit.at > span - FLIP_END_TOL)) {
+            flipDone = hit.at;
+            return { gamma: hit.gamma, from: 0, to: 1 };
+        }
+        if (end) {
+            // The destination's own γ, not `from + span·unit`: the picture has
+            // to be the one the grid will settle on, and the rebuilt vector
+            // drifts off the quantized value the scan found a figure at.
+            flipPath = { ...flipPath, end: false };
+            flipDone = span;
+            return { gamma: [...dest], from: 0, to: 0.5 };
+        }
+        return null;
+    }
+
+    /**
+     * Drop the walk and lift the lock, drawing nothing — PLAN §31.9.
+     *
+     * The lock is the dangerous part of the animation: the reticulum refuses
+     * input while a walk is in flight, so a walk that cannot finish leaves the
+     * dials dead for good. Everything that ends a walk goes through here, and
+     * it asks for no drawing of its own, so a caller mid-reset can put the
+     * rest of the page right before anything is painted.
+     */
+    function flipCancel() {
+        if (flipRaf && typeof cancelAnimationFrame === "function") {
+            cancelAnimationFrame(flipRaf);
+        }
         flipRaf = 0;
+        flipPath = null;
+        flipLeg = null;
+        flipDir = null;
+        flipPhase = 0.5;
         gammaSet.reportAnimating(false);     // the lock lifts with it
+    }
+
+    /**
+     * Put γ somewhere without walking there — PLAN §31.9.
+     *
+     * Every γ this view is HANDED rather than moved to: the page's own
+     * defaults, an embed's attribute, a link's query, the session's memory of
+     * the last visit. None of them is a move through γ-space — they are where
+     * the picture starts — and animating them means a page that arrives with
+     * a γ of its own spends its first seconds sliding to it with the
+     * reticulum locked.
+     */
+    function withoutFlip(fn: () => void) {
+        flipSkip = true;
+        try { fn(); } finally { flipSkip = false; }
+    }
+
+    /**
+     * Stop replaying and show the grid as it really is.
+     *
+     * Phase ½ is also where a HELD figure stands, so ending on a singularity
+     * needs nothing special here: the true γ is the singular one, and drawing
+     * it at ½ is the transition stuck in time (§30.6).
+     */
+    function flipSettle() {
+        flipCancel();
         syncPanel();
         draw();
     }
 
+    // The cancel button in the reticulum's header asks through the γ set —
+    // PLAN §31.10. A walk that is not wanted is dropped where it stands and
+    // the true γ drawn, which is what `flipSettle` already means.
+    gammaSet.onStopRequest(() => { if (flipBusy()) flipSettle(); });
+
     function flipTick(now: number) {
         flipRaf = 0;
-        if (!flipPath || !flipNext || !flipFrom) { flipSettle(); return; }
-        const ms = Math.max(1, tileStyle.flipMs);
-        const u = Math.min(1, (now - flipStart) / ms);
-        flipPhase = u;
-        withGamma(flipFrom, () => draw());
-        if (u >= 1) {
-            // This fault is done. Look ahead ONE, and settle if there is
-            // nothing more — so a move pays for exactly the faults it has,
-            // plus the one solve that says there are no more.
-            flipDone = flipNext.at;
-            flipFrom = flipNext.gamma;
-            flipNext = nextFault(flipDone, flipPath.from, flipPath.unit, flipPath.span);
-            if (!flipNext) { flipSettle(); return; }
-            flipStart = now;
+        try {
+            if (!flipPath || !flipLeg) { flipSettle(); return; }
+            const ms = Math.max(1, tileStyle.flipMs);
+            const { gamma, from, to } = flipLeg;
+            // Scaled by the span actually travelled, so a half slide takes half
+            // the time and the motion reads at one speed throughout.
+            const reach = Math.abs(to - from) || 1;
+            const t = Math.min(1, (now - flipStart) / (ms * reach));
+            flipPhase = from + (to - from) * t;
+            withGamma(gamma, () => draw());
+            if (t >= 1) {
+                // This slide is done. Look ahead ONE, and settle if there is
+                // nothing more — so a move pays for exactly the faults it has,
+                // plus the one solve that says there are no more.
+                const leg = nextLeg();
+                if (!leg) { flipSettle(); return; }
+                flipLeg = leg;
+                flipStart = now;
+            }
+            flipRaf = requestAnimationFrame(flipTick);
+        } catch (err) {
+            // A FRAME THAT THROWS MUST NOT WELD THE LOCK ON. Nothing here
+            // reschedules after a throw, so without this the walk would stay
+            // "in flight" for the life of the page and the reticulum with it.
+            // The error is rethrown: it still belongs in the console.
+            try { flipCancel(); syncPanel(); } catch { /* the lock comes first */ }
+            throw err;
         }
-        flipRaf = requestAnimationFrame(flipTick);
     }
 
     gammaSet.onChange(() => {
@@ -9563,30 +9842,47 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         rhombCache = null;
         const was = shownGamma;
         shownGamma = [...gammaSet.model.gamma];
-        if (tileStyle.flipMs > 0 && was && !flipBusy()
+        const canFlip = tileStyle.flipMs > 0 && was && !flipBusy() && !flipSkip
             && typeof requestAnimationFrame === "function"
-            && (features.penroseTiles || features.penroseEdges)) {
+            && (features.penroseTiles || features.penroseEdges);
+        // Nothing measured this γ, so nothing may be remembered about it.
+        if (!canFlip) shownSingular = null;
+        if (canFlip && was) {
             const dir = shownGamma.map((v, j) => v - was[j]);
             const span = Math.hypot(...dir);
             if (span > 1e-12) {
                 const unit = dir.map((v) => v / span);
+                // Did the move LEAVE a singularity, and did it LAND on one?
+                // Both ends are the scan's verdict rather than a solver root
+                // at a boundary, which quantized γ puts on the wrong side of
+                // the end as often as not (§31.5). The start is free: it is
+                // the last move's destination, already answered.
+                const left = shownSingular ?? singularAt(was);
+                const land = singularNow();
+                shownSingular = land;
+                flipPath = { from: [...was], unit, span,
+                             dest: [...shownGamma], end: land };
+                // A fault at the very start is the singularity being left, not
+                // a crossing of its own — the half slide below plays it.
+                flipDone = left ? Math.min(span, FLIP_END_TOL) : 0;
                 // ONE solve to find out whether anything happens at all.
                 // A move that crosses nothing — the common case — costs this
                 // and no more, and draws instantly as it always did.
-                const first = nextFault(0, was, unit, span);
+                const first: FlipLeg | null = left
+                    ? { gamma: [...was], from: 0.5, to: 1 }
+                    : nextLeg();
                 if (first) {
-                    flipPath = { from: [...was], unit, span };
-                    flipDone = 0;
-                    flipNext = first;
-                    flipFrom = was;
+                    flipDir = unit;
+                    flipLeg = first;
                     flipStart = typeof performance === "object"
                         ? performance.now() : Date.now();
-                    flipPhase = 0;
+                    flipPhase = first.from;
                     gammaSet.reportAnimating(true);     // the lock goes on
                     syncPanel();
                     flipRaf = requestAnimationFrame(flipTick);
                     return;                     // the frame loop draws from here
                 }
+                flipPath = null;
             }
         }
         draw();
@@ -9623,12 +9919,12 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
     {
         const sl = readSlices(config.container);
         if (sl.gamma) {
-            restoreGamma(gammaSet, {
+            withoutFlip(() => restoreGamma(gammaSet, {
                 ...captureGamma(gammaSet),
-                exact: sl.gamma.exact, den: sl.gamma.den,
-                locked: sl.gamma.locked, generation: sl.gamma.generation,
-                symmetry: sl.gamma.symmetry, guard: sl.gamma.guard,
-            });
+                exact: sl.gamma!.exact, den: sl.gamma!.den,
+                locked: sl.gamma!.locked, generation: sl.gamma!.generation,
+                symmetry: sl.gamma!.symmetry, guard: sl.gamma!.guard,
+            }));
         }
         if (sl.off) {
             for (let i = 0; i < model.n; i++) {
@@ -9685,7 +9981,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
             if (was.gamma) {
                 const g = was.gamma as GammaSnapshot;
                 if (Array.isArray(g.exact) && g.exact.length === model.n) {
-                    restoreGamma(gammaSet, g);
+                    withoutFlip(() => restoreGamma(gammaSet, g));
                 }
             }
             if (was.view) {
@@ -9717,7 +10013,8 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                 ?? new URLSearchParams(query).get(n.replace(/^data-/, "")),
         } as unknown as Element);
         if (sl.gamma && sl.gamma.exact.length === model.n) {
-            restoreGamma(gammaSet, { ...captureGamma(gammaSet), ...sl.gamma });
+            withoutFlip(() =>
+                restoreGamma(gammaSet, { ...captureGamma(gammaSet), ...sl.gamma }));
         }
         if (sl.view) {
             if (sl.view.scale !== undefined) scale = sl.view.scale;
@@ -9859,9 +10156,14 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
      * panel's reset button needs it and the handle does not exist yet.
      */
     const resetNow = () => {
+        // A walk in flight is dropped rather than finished — PLAN §31.9. The
+        // reticulum is locked while one runs, so `reset page` is also the way
+        // back from a lock, which it cannot be if it waits its turn behind it.
+        flipCancel();
         // γ first: it is the one that fires listeners and redraws of its
-        // own, so everything after it lands on the restored grid.
-        restoreGamma(gammaSet, baseline.gamma);
+        // own, so everything after it lands on the restored grid. Not
+        // animated: see `flipSkip`.
+        withoutFlip(() => restoreGamma(gammaSet, baseline.gamma));
         // A complete snapshot, so assigning it IS replacing it — the
         // merge cannot leave a field that was switched on since.
         Object.assign(tileStyle, baseline.tileStyle);

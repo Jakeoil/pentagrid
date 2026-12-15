@@ -254,6 +254,27 @@ export interface GammaSet {
      */
     reportAnimating: (on: boolean) => void;
     animating: () => boolean;
+    /**
+     * Told when `animating` CHANGES — PLAN §31.10.
+     *
+     * A list of its own, not the γ listeners: those are the draw, and waking
+     * the draw from inside a draw is the loop `reportAnimating` exists to
+     * avoid. This one is for the controls — Jake, 2026-12-15: *"Need a busy
+     * indicator on the reticulum header with a cancel button."* Something has
+     * to tell the header when to appear, and polling is not it.
+     */
+    onAnimating: (cb: () => void) => void;
+    /**
+     * A view's offer to stop animating on request, registered BY the view.
+     *
+     * The cancel button is in the header and the walk is in the view, so the
+     * set carries the ask — the same shape as `setSnapProvider`, except that
+     * every view registers, since two can share one γ and both are behind the
+     * same lock.
+     */
+    onStopRequest: (cb: () => void) => void;
+    /** Ask whatever is animating to stop, and settle on the real γ. */
+    stopAnimating: () => void;
     concurrencies: () => number;
 
     onChange: (cb: () => void) => void;
@@ -386,6 +407,10 @@ export function createGammaSet(options: GammaSetOptions = {}): GammaSet {
     let snapProvider: SnapProvider | null = null;
     let concurrent = 0;
     let animating = false;
+    /** Told when `animating` changes — the controls, not the draw (§31.10). */
+    const animWatchers = new Set<() => void>();
+    /** Views that can stop a walk on request. */
+    const stoppers = new Set<() => void>();
     /** Hills for dales: the lift read as 5 − s. A convention, carried. §17.9. */
     let heightFlip = false;
     // Whether the offsets are all equal — Lutfalla's Gn(r). Tracked rather than
@@ -593,8 +618,16 @@ export function createGammaSet(options: GammaSetOptions = {}): GammaSet {
         snapAlong: (g, dir, window) =>
             (snapping && snapProvider ? snapProvider(g, dir, window) : null),
         reportConcurrencies: (k) => { concurrent = k; },
-        reportAnimating: (on) => { animating = on; },
+        reportAnimating: (on) => {
+            if (on === animating) return;
+            animating = on;
+            // The UI watchers, never the γ listeners: see `onAnimating`.
+            for (const cb of animWatchers) cb();
+        },
         animating: () => animating,
+        onAnimating: (cb) => { animWatchers.add(cb); },
+        onStopRequest: (cb) => { stoppers.add(cb); },
+        stopAnimating: () => { for (const cb of [...stoppers]) cb(); },
         concurrencies: () => concurrent,
         setHeightFlip: (on) => {
             if (on === heightFlip) return;

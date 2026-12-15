@@ -397,13 +397,18 @@ The hand-written one listed eight of nineteen sections for months.
 
 </details>
 
-<details><summary><a href="#31-faces-and-the-sliding-rhombs-treatment-jake-2026-12-15--in-progress">31. `faces`, and the sliding rhombs' treatment (Jake, 2026-12-15) — IN PROGRESS</a> &mdash; 5 sections</summary>
+<details><summary><a href="#31-faces-and-the-sliding-rhombs-treatment-jake-2026-12-15--built">31. `faces`, and the sliding rhombs' treatment (Jake, 2026-12-15) — BUILT</a> &mdash; 10 sections</summary>
 
 - [31.1 The regroup — BUILT](#311-the-regroup--built)
 - [31.2 Three corrections, and the layout — BUILT](#312-three-corrections-and-the-layout--built)
 - [31.3 bg-tint — BUILT](#313-bg-tint--built)
 - [31.4 Thick and thin: three palettes, and their own edges — BUILT](#314-thick-and-thin-three-palettes-and-their-own-edges--built)
-- [31.5 Still to build](#315-still-to-build)
+- [31.5 The sliding rhombs' treatment — BUILT](#315-the-sliding-rhombs-treatment--built)
+- [31.6 Ending or beginning on a singularity — BUILT](#316-ending-or-beginning-on-a-singularity--built)
+- [31.8 Which way the slide runs — BUILT](#318-which-way-the-slide-runs--built)
+- [31.7 `color default false` — WITHDRAWN](#317-color-default-false--withdrawn)
+- [31.9 The lock, and the ways out of it — BUILT](#319-the-lock-and-the-ways-out-of-it--built)
+- [31.10 The header's busy chip, and per-triangle occlusion — BUILT](#3110-the-headers-busy-chip-and-per-triangle-occlusion--built)
 
 </details>
 <!-- plantoc:end -->
@@ -15587,7 +15592,7 @@ the first attempt did.
 <!-- plantoc:back -->
 <sub>[&uarr; contents](#contents)</sub>
 
-## 31. `faces`, and the sliding rhombs' treatment (Jake, 2026-12-15) — IN PROGRESS
+## 31. `faces`, and the sliding rhombs' treatment (Jake, 2026-12-15) — BUILT
 
 > **`color` fold renamed to 'faces'**
 > change name to faces. inside this 'faces' fold put or move these folds:
@@ -15703,33 +15708,207 @@ spreading into `document.documentElement.dataset` does not stick — the stub's
 `tools/theme.test.mjs` already had the answer: replace `documentElement`
 wholesale, which is what the test does now.
 
-### 31.5 Still to build
+### 31.5 The sliding rhombs' treatment — BUILT
 
-**Thick and thin gains a mode** — `[vanilla, monochrome, thin tint]`, plus
-`own edges`:
+> Use the current edge treatment for the sliding rhombs. faces listed as
+> opaque should remain opaque hide parts of faces covered by others. Use the
+> bg-tint is the k-gon background color, dark-mode compatible. default to
+> off. color default false. […] If bands are on, show treatment on sliding
+> rhomb.
 
-| mode | what it is |
+Four changes in `drawNecker`, each of them the page's own treatment in place
+of a hardcoded one:
+
+| was | is |
 |---|---|
-| vanilla | the current pair |
-| monochrome | white, with gray thins |
-| thin tint | white thicks, tinted thins — **following light/dark mode** |
+| `classFill(cls)` | `typeFill(cls)` — so the palettes of §31.4 reach it |
+| `globalAlpha = opacity * 0.5` | `globalAlpha = opacity` |
+| `"#999"` at 1px | `ink(boldEdges ? "#222" : "#777")` at 2px/1px |
+| no bands | `drawBands` on a synthetic rhomb when `band > 0` |
 
-**The sliding rhombs' treatment**, in the `singularities` fold:
+**Opaque means opaque.** The halved alpha was there to show the overlap — at
+a hexagon's midpoint the three faces cover half the figure and double-cover
+the rest — but that is Jake's call and not the drawing's: *"faces listed as
+opaque should remain opaque hide parts of faces covered by others."* The
+overlap now reads as occlusion, in the order the faces are drawn, and
+transparency is still available by turning the opacity down.
 
-- the current EDGE treatment, rather than the hardcoded hairline they have
-- faces that are opaque stay opaque, and **hide the parts they cover** — so
-  the mid-flight overlap is occlusion, not transparency
-- **bg-tint**: the 2k-gon's background color behind them, dark-mode
-  compatible, default off
-- **bands shown on a sliding rhomb** when bands are on
-- brightness adapting to light/dark throughout
+The quad is built in TILING coordinates first and converted on the way out,
+because `drawBands` wants the corners in the frame the band geometry is
+written in; it used to be assembled straight into screen space.
 
-**One thing to settle before building that last group.** Jake wrote *"Use the
-bg-tint is the k-gon background color, dark-mode compatible. default to off.
-color default false."* Read as two switches — `bg-tint` off, and a separate
-`color` off, the second meaning the sliding rhombs carry no fill of their own
-— or as one switch described twice. The first reading is assumed here, and it
-is cheap to change.
+### 31.6 Ending or beginning on a singularity — BUILT
+
+> When creating a singularity, animate from normal and animate to the half
+> way point. The same in the other direction. […] Ending or beginning on a
+> singularity in short.
+
+The midpoint IS the singularity (§30.6), so these are not a flourish: a jump
+ONTO one throws away the half of the motion that explains it, and a jump OFF
+one starts the figure over from a place it was not standing.
+
+**The walk is a list of legs**, each with a γ to draw from and the phases to
+run between. An interior crossing is `0 → 1`; a landing is `0 → ½` and then
+the walk stops; a departure is `½ → 1` and is always the first leg. The
+duration scales with the distance travelled, so a half takes half the time
+and the motion reads at one speed throughout — measured at `flipMs = 50` on a
+16 ms clock: a whole slide takes 5 ticks, a half takes 3.
+
+**Holding needs no state.** `flipSettle` leaves the phase at ½ and draws the
+TRUE γ — and after a landing the true γ is the singular one, so the held
+picture is what the settle draws anyway. Measured: the last frame of a
+landing and the figure that stands afterwards are the same polygons, and the
+first frame of the next move is that same figure again.
+
+**Why the ends are decided by the SCAN and not by a solver root.** The first
+version asked the solver for a root exactly at the end of the move. γ is
+quantized — thousandths on the reticulum, 1/30000 underneath — so a γ that
+snaps onto a singularity lands a hair to one side of it and the root falls
+just outside the move. Measured: 2e-5 past the end, which the window
+`{lo: 1e-9, hi: span}` excluded, so the move found NO fault at all and drew
+with no animation whatsoever. The honest question is the one the drawing
+asks: does the scan find a resolvable concurrency at this γ? If it does, the
+2k-gons are on screen, and that is what "on a singularity" means.
+
+- the DESTINATION is asked through `singularNow()`, with no γ swap, so the
+  scan key is the one the imminent draw will use and the work is shared
+- the START is free: it is the previous move's destination, and
+  `shownSingular` carries the answer forward. Null — measure it — only when
+  the last change went down a path that did not measure
+- `FLIP_END_TOL = 1e-4` keeps a root within a few quanta of either end from
+  playing as a crossing of its own. It is the same event as the landing or
+  the departure, and at that distance nothing on screen could tell them apart
+
+### 31.8 Which way the slide runs — BUILT
+
+> When flipping back and forth on a point. for example preset star between
+> 440 and 441, one of the animations is correct and the other runs the wrong
+> way. It just runs the same one again. […] Gamma 4 in my test.
+
+Reproduced exactly, and the reproduction is the test: capture the sliding
+rhombs frame by frame for 440 → 441 and again for 441 → 440. The first frame
+of the reverse was the first frame of the forward move, where it should have
+been its LAST.
+
+**Why.** `flipEnds` is cached per FAMILY SET — at most 16 answers at n = 5 —
+and it picks its two ends canonically: the first reading that has a nudge
+whose negation is another reading. Nothing in it knows which way γ went, so
+both directions interpolated `a → b`.
+
+**The fix is one question asked of the move.** The reading at γ just before
+the crossing is `readingOf(−dir)` and the one just after is `readingOf(+dir)`,
+both restricted to the families that meet — and `nudge` compares signs, so
+only the direction matters and the magnitude drops out. Reverse the move and
+the two swap. Measured: the reverse now starts on the forward move's last
+frame and ends on its first, exactly, because the phases are the same numbers
+and only the ends they interpolate have traded places.
+
+**Two things it fixes beyond the complaint.**
+
+- At an OCTAGON the pair the move passes between need not be the canonical
+  pair at all — eight readings, and `flipEnds` names two of them. The ±dir
+  question names the right two by construction.
+- A 2k-gon the move does NOT cross — standing at the same γ, which Γ = 0 and
+  the star have several of — used to slide along with the ones that do.
+  `readingOf` returns the same reading both ways (or none) for it, and it now
+  holds at the midpoint instead.
+
+`flipDir` is null when nothing is moving, which is when the canonical ends
+are the right ones: a figure standing at a singularity has no direction and
+no reason to prefer either reading.
+
+### 31.7 `color default false` — WITHDRAWN
+
+Jake, 2026-12-15: *"The `color default false` was just a repetition.
+disregard."* One switch described twice, as the second reading of it had it.
+`bg-tint` is the whole of that line.
+
+### 31.9 The lock, and the ways out of it — BUILT
+
+> Something's gone wrong. Was working, but did reset page and reticulum not
+> functioning. […] It's working now. I don't know what was jammed.
+
+Nothing was jammed: the lock was simply held. A γ move replays every fault it
+crosses with the dials refused for the duration (§30.18), and the count rises
+with the SPAN and with the AREA on screen. Measured on moire, one jump of
+0.57 in γ₄: **308 frames, five seconds** of a dead reticulum. Zoom out and it
+is worse — at scale 12 a 0.24 step is 161 frames where at scale 60 it is 28.
+
+Four changes, in the order they matter:
+
+1. **`reset page` does not walk.** It is a JUMP home, and it is the button you
+   press when something is wrong, so it must not queue behind the thing that
+   is wrong. It now cancels a walk in flight as well — which makes it the way
+   out of a lock, not another one.
+2. **Nor does any γ the view is HANDED** — an embed's attribute, a link's
+   query, the session's memory of the last visit. None is a move through
+   γ-space; they are where the picture starts. Without this a page that
+   arrives with a γ of its own spends its first seconds sliding to it with
+   the dials locked. `withoutFlip` names the distinction in one place.
+3. **A frame that throws no longer welds the lock on.** Nothing reschedules
+   after a throw, so one bad frame meant dead dials for the life of the page.
+   `flipCancel` is now the single way a walk ends, and the tick's `catch`
+   calls it before rethrowing — the error still belongs in the console.
+4. **A refused dial snaps back.** The reticulum moves its own handle and asks
+   afterwards, so refusing without a re-render left it showing a γ the model
+   never took, with no later event to put it right.
+
+Presets still animate — Jake, 2026-12-14: *"It runs when I change a
+preset.(might be neat)"* — because that IS a γ move, and he asked for long
+moves to play in sequence: *"if I change a gamma by and amount, even 100,
+each fault transition should play in sequence."*
+
+### 31.10 The header's busy chip, and per-triangle occlusion — BUILT
+
+> Need a busy indicator on the reticulum header with a cancel button.
+
+A pulsing dot, the word *flipping*, and a ✕, in the panel bar's `barExtras`
+beside `restore` and `sync` — hidden unless a walk is playing, so the header
+answers the question a refused dial raises: locked, or broken?
+
+Two new channels on the γ set, and both are deliberately NOT the γ listeners,
+which are the draw:
+
+| channel | who calls it | who answers |
+|---|---|---|
+| `onAnimating` | the set, when the flag flips | the header, to show or hide |
+| `onStopRequest` / `stopAnimating` | the ✕ | every view, by dropping its walk |
+
+Waking the draw from a flag the draw sets is the loop `reportAnimating`
+exists to avoid, which is why `onAnimating` is a list of its own. Every view
+registers a stopper rather than one provider replacing another: two views can
+share one γ, and both are behind the same lock.
+
+**And the sliding rhombs are cut into triangles.**
+
+> The occlusions on the for "golden rhombs" are not working correctly.
+> splitting each rhomb into four right triangles (diagonally). Draw the
+> triangles from back to front. (I know they're not golden rhombs, but they
+> have depth)
+
+Painter's order by whole rhomb cannot be right. A rhomb is a tilted
+parallelogram in the lift — a vertex's height is the popcount of its mask, so
+the four corners stand at +0, +1, +2, +1 above the base and the center at +1
+— so one end of it is nearer than the other, and two overlapping rhombs
+INTERLEAVE: each covers part of the other. Cut on both diagonals and the four
+pieces sort independently, which is as near as a painter gets to a depth
+buffer.
+
+- a shard's depth is the mean height of its three corners, so the two at the
+  low end of a rhomb fall behind the two at the high end
+- the sign comes from `heightFlip`, not from the index: hills for dales turns
+  the whole convention over (§17.9), and the order has to turn with it
+- only ONE side of each triangle is a rhomb edge — the two cuts are not
+  stroked, or every tile would wear a cross
+- the cut is a seam between two fills, and antialiasing leaves a hairline
+  along it; stroking each triangle in its own fill covers that before the
+  edge treatment goes on top
+- bands clip to the SHARD, so a band is occluded exactly as its tile is
+
+Measured: every filled path has three corners, they come in fours sharing the
+rhomb's center, and turning `heightFlip` over reorders the same triangles
+without moving one of them — which is what makes it a depth order rather than
+a face order.
 
 <!-- plantoc:back -->
 <sub>[&uarr; contents](#contents)</sub>

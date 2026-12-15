@@ -9,7 +9,8 @@ import { createGammaBank } from "../dist/ui/dials.js";
 import { createFloatingPanel } from "../dist/ui/floating.js";
 import { createReticulum } from "../dist/ui/reticulum.js";
 import { createGammaSet } from "../dist/geometry/gamma.js";
-import { mountReticulum, wheelSteps } from "../dist/view/controls.js";
+import { mountFloatingReticulum, mountReticulum, wheelSteps }
+    from "../dist/view/controls.js";
 import { createLoupe } from "../dist/ui/loupe.js";
 
 const COLORS = ["#a", "#b", "#c", "#d", "#e"];
@@ -1002,6 +1003,46 @@ test("a floating panel can be raised without being moved", () => {
 });
 
 
+test("the header says when a flip is playing, and its cancel ends the wait", () => {
+    // PLAN §31.10. Jake, 2026-12-15: "Need a busy indicator on the reticulum
+    // header with a cancel button."
+    //
+    // The dials are refused while a walk plays (§30.18), so a long one is
+    // indistinguishable from a broken reticulum — which is what it was taken
+    // for: "did reset page and reticulum not functioning."
+    const set = createGammaSet({ n: 5 });
+    const buttons = makeStub();
+    const { panel } = mountFloatingReticulum(set, { colors: COLORS, buttons });
+    const extras = panel.barExtras;
+    const chip = extras.children.find((e) => e.className === "ret-busy");
+    assert.ok(chip, "no busy chip in the header");
+    assert.equal(chip.hidden, true, "the chip shows while nothing is animating");
+
+    set.reportAnimating(true);
+    assert.equal(chip.hidden, false, "the chip stayed hidden while a flip played");
+    set.reportAnimating(false);
+    assert.equal(chip.hidden, true, "the chip stayed up after the flip finished");
+
+    // THE CANCEL. The button asks the set; a view answers by dropping its
+    // walk. With no view registered the ask is simply a no-op, so the test
+    // registers one of its own and counts it.
+    let asked = 0;
+    set.onStopRequest(() => { asked++; });
+    const stop = chip.children.find((e) => e.className === "ret-busy-stop");
+    assert.ok(stop, "the chip has no cancel button");
+    set.reportAnimating(true);
+    stop.on.click.forEach((fn) => fn({}));
+    assert.equal(asked, 1, "the cancel button asked nobody to stop");
+
+    // And `onAnimating` is NOT the γ listener list: waking the draw from a
+    // flag the draw sets is the loop `reportAnimating` exists to avoid.
+    let drew = 0;
+    set.onChange(() => { drew++; });
+    set.reportAnimating(false);
+    set.reportAnimating(true);
+    assert.equal(drew, 0, "reportAnimating notified the draw");
+});
+
 test("the reticulum is locked out while the picture catches up", () => {
     // PLAN §30.18. Jake, 2026-12-14: "The reticulum could be locked out until
     // animation catches up."
@@ -1032,8 +1073,11 @@ test("the reticulum is locked out while the picture catches up", () => {
     assert.equal(told, 0, "reportAnimating notified, which would loop the draw");
 
     const src = readFileSync("src/view/controls.ts", "utf8");
-    assert.match(src, /if \(set\.animating\(\)\) return;/,
-                 "the reticulum's onChange does not check the lock");
+    // And the refusal RE-RENDERS — PLAN §31.9. The reticulum moves its own
+    // handle and asks afterwards, so refusing without a render left the dial
+    // showing a γ the model never took, with no later event to put it right.
+    assert.match(src, /if \(set\.animating\(\)\) \{ render\(\); return; \}/,
+                 "the reticulum's onChange does not refuse-and-resync on the lock");
     assert.match(src, /if \(!set\.animating\(\)\) set\.setSum/,
                  "the sum strip does not check the lock");
 });

@@ -83,6 +83,43 @@
     white-space: nowrap;
 }
 .float-extras .ret-sync:hover { background: var(--hover, #edf2f7); }
+/* The busy chip — PLAN §31.10. Hidden unless a phase flip is playing, so the
+   header says whether a refused dial is a lock or a fault. */
+.float-extras .ret-busy {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    padding: 1px 4px 1px 7px;
+    border: 1px solid var(--rule, #cbd5e0);
+    border-radius: 999px;
+    color: var(--ink-soft, #4a5568);
+    white-space: nowrap;
+}
+.ret-busy-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--accent, #457b9d);
+    animation: ret-busy-pulse 0.9s ease-in-out infinite;
+}
+/* Reduced motion gets the dot without the pulse: it is a state, not a show. */
+@media (prefers-reduced-motion: reduce) {
+    .ret-busy-dot { animation: none; }
+}
+@keyframes ret-busy-pulse { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
+.ret-busy-word { letter-spacing: 0.02em; }
+.float-extras .ret-busy-stop {
+    background: transparent;
+    border: none;
+    color: var(--ink-faint, #888);
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 11px;
+    line-height: 1;
+    padding: 1px 3px;
+}
+.float-extras .ret-busy-stop:hover { color: var(--ink, #1a202c); }
 .float-extras .ret-sync.on {
     background: var(--accent, #457b9d);
     border-color: var(--accent, #457b9d);
