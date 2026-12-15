@@ -328,6 +328,10 @@ button.preset.not-penrose::after { content: " *"; color: #e0894f; }
     margin: 0;
 }
 
+/* A fold that is a LINE inside `faces` — the height controls, PLAN §31.
+   Laid out like a system line, since that is what it sits among. */
+.faces-fold { margin: 2px 0; }
+.faces-fold > summary { cursor: pointer; color: var(--ink); }
 .system-line { display: flex; align-items: center; gap: 6px; }
 .system-name { min-width: 84px; color: var(--ink); }
 /* The opacity box: fixed width and tabular digits, so 5 becoming 100 cannot

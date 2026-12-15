@@ -37,7 +37,9 @@ test("the state is the size PLAN 9.2 says it is", () => {
     // on a singularity — how long a transition takes. The `necker` boolean
     // that briefly sat beside it is gone: the half figure is what a halted γ
     // looks like, not a mode (§30.17).
-    assert.equal(say(by.tileStyle), "43 bool, 7 enum, 10 number");
+    // 11 numbers: `bgTint` joined 2026-12-15 — how strongly a 2k-gon
+    // paints its own background, off by default (PLAN §31.3).
+    assert.equal(say(by.tileStyle), "43 bool, 7 enum, 11 number");
     assert.equal(say(by.grid), "0 bool, 0 enum, 2 number");
     // 10 numbers: `patchRadius` joined 2026-12-12, how much plane to build
     // tiles on (§20.16d), and `slide` 2026-12-13, how far the chosen pair has
@@ -95,8 +97,8 @@ test("the state is the size PLAN 9.2 says it is", () => {
     assert.equal(Math.ceil(bits / 6), 13);
     assert.equal(FIELDS.filter((f) => f.kind === "enum").length, 10, "ten enums");
     // Twenty-one: `patchRadius` (§20.16d) and `slide` (§29).
-    assert.equal(FIELDS.filter((f) => f.kind === "number").length, 22, "twenty-two numbers");
-    assert.equal(FIELDS.length, 107, `${FIELDS.length} fields, not 107`);
+    assert.equal(FIELDS.filter((f) => f.kind === "number").length, 23, "twenty-three numbers");
+    assert.equal(FIELDS.length, 108, `${FIELDS.length} fields, not 108`);
 });
 
 test("the read side PLAN 9.1 asks for is on the handle, paired with every setter", () => {

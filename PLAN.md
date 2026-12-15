@@ -396,6 +396,15 @@ The hand-written one listed eight of nineteen sections for months.
 - [30.13 Kleman & Pavlovitch — reference [31] itself, and what it says](#3013-kleman--pavlovitch--reference-31-itself-and-what-it-says)
 
 </details>
+
+<details><summary><a href="#31-faces-and-the-sliding-rhombs-treatment-jake-2026-12-15--in-progress">31. `faces`, and the sliding rhombs' treatment (Jake, 2026-12-15) — IN PROGRESS</a> &mdash; 4 sections</summary>
+
+- [31.1 The regroup — BUILT](#311-the-regroup--built)
+- [31.2 Three corrections, and the layout — BUILT](#312-three-corrections-and-the-layout--built)
+- [31.3 bg-tint — BUILT](#313-bg-tint--built)
+- [31.4 Still to build](#314-still-to-build)
+
+</details>
 <!-- plantoc:end -->
 
 ---
@@ -15573,6 +15582,117 @@ The `tools/ui.test.mjs` one covers the flag's round trip, that it does not
 notify, and that both call sites consult it — it does NOT drive a pointer. A
 simulated drag that silently does nothing would assert nothing, which is what
 the first attempt did.
+
+<!-- plantoc:back -->
+<sub>[&uarr; contents](#contents)</sub>
+
+## 31. `faces`, and the sliding rhombs' treatment (Jake, 2026-12-15) — IN PROGRESS
+
+> **`color` fold renamed to 'faces'**
+> change name to faces. inside this 'faces' fold put or move these folds:
+> Height, Bands, Thick and thin, \[vanilla, monochrome, thin tint\], opacity,
+> own edges. Kawalewsky. opacity. Get rid of the general `opacity` slider
+
+### 31.1 The regroup — BUILT
+
+`color` is `faces`, and `face shade` is gone as a row: its `height` fold
+moved in. The fold reads in Jake's order —
+
+```
+faces · thick/thin 100%
+  ▸ height            isogloss, shading
+    bands             width, opacity
+    thick/thin        face, opacity
+    Kowalewski        face, opacity
+```
+
+— which is a better name for the row than either half had. `color` described
+three of the four lines and `face shade` described the ramp rather than what
+the ramp is one of; `faces` is what they all are.
+
+**The general `opacity` slider is gone**, as asked. The FIELD stays:
+`tileStyle.opacity` is in the inventory, so an attribute, a link, a preset
+and the baseline all name it, and the drawing still multiplies by it. What
+went is the control, because each system already carries its own opacity and
+the row was asking the same question twice.
+
+**Two small structural consequences**, both of which a test caught:
+
+- the height fold is `faces-fold` now, not `dress-fold`. The dressing folds
+  flow together on one line when shut, and a test enumerates them by class;
+  a line inside `faces` is not one of them.
+- the band sliders' keys moved with the row, `color/width` → `faces/width`,
+  which is the sort of thing only a test keyed by row name notices.
+
+### 31.2 Three corrections, and the layout — BUILT
+
+> Put faces at same level as edges and vertex. (no indent)
+> singularities, at the same level is also a fold
+
+Both were layout, and the cause was the same: `edges`, `vertex`, `misc` and
+the dressings are **inline folds** that flow together on a line, while
+`faces` was a full-width row of its own and `singularities` was a plain row
+of switches. A row that takes the whole width among folds that share one
+reads as a LEVEL rather than as a sibling. Both are inline folds now, and
+the general section reads straight across:
+
+```
+objects   faces ▸   edges ▸   vertex ▸   singularities ▸   misc ▸
+```
+
+### 31.3 bg-tint — BUILT
+
+> bg-tint in singularites is one scrollable text box, defaulted to off (0)
+> meaning no tint to max (100%). It only affects the background (which is the
+> color of the background) in the K-gon.
+
+A `pct-box` beside the speed, 0 to 100, scrolling in fives. `tileStyle.bgTint`
+scales the 2k-gon's own wash — the shape's ink, O₆ pink, A₆ green, lavender
+for the big ones (§20.16a) — and nothing else.
+
+**Default 0, which changes what the page shows out of the box.** A 2k-gon
+was always painted at full strength with no way to turn it down; now it is
+an outline over whatever is inside it until the tint is dialed up. That is
+the ask, and it is what makes the sliding rhombs legible — a figure moving
+across a solid patch of pink is a figure you cannot see.
+
+Six tests had to ask for the ink, which is the honest signal that the
+default really did change: they were counting K-gon fills and would have
+passed for the wrong reason.
+
+**A mistake worth recording**, because it passed silently: patching one of
+those tests I wrote a second `tileStyle:` key in the same object literal.
+The later one wins, so `bgTint` was dropped and the test failed for a reason
+that looked like the feature. A duplicate key in an object literal is not an
+error anywhere in this toolchain.
+
+### 31.4 Still to build
+
+**Thick and thin gains a mode** — `[vanilla, monochrome, thin tint]`, plus
+`own edges`:
+
+| mode | what it is |
+|---|---|
+| vanilla | the current pair |
+| monochrome | white, with gray thins |
+| thin tint | white thicks, tinted thins — **following light/dark mode** |
+
+**The sliding rhombs' treatment**, in the `singularities` fold:
+
+- the current EDGE treatment, rather than the hardcoded hairline they have
+- faces that are opaque stay opaque, and **hide the parts they cover** — so
+  the mid-flight overlap is occlusion, not transparency
+- **bg-tint**: the 2k-gon's background color behind them, dark-mode
+  compatible, default off
+- **bands shown on a sliding rhomb** when bands are on
+- brightness adapting to light/dark throughout
+
+**One thing to settle before building that last group.** Jake wrote *"Use the
+bg-tint is the k-gon background color, dark-mode compatible. default to off.
+color default false."* Read as two switches — `bg-tint` off, and a separate
+`color` off, the second meaning the sliding rhombs carry no fill of their own
+— or as one switch described twice. The first reading is assumed here, and it
+is cheap to change.
 
 <!-- plantoc:back -->
 <sub>[&uarr; contents](#contents)</sub>

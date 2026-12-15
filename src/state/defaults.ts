@@ -86,6 +86,8 @@ export const TILE_DEFAULTS: TileStyle = {
     // The width is SIGNED and in tiling units — negative is the concave band,
     // 0 is the pinch at the inscribed circle, positive is the convex lens.
     outlinePairs: false, veBalls: false,
+    // The 2k-gon's own background, 0 to 1. Off by default — §31.3.
+    bgTint: 0,
     // How long one phase-flip transition takes, in milliseconds — §30.17.
     // 0 is instantaneous, which is what a duration of nothing should mean.
     flipMs: 100,

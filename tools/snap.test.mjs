@@ -539,6 +539,10 @@ function snappedView(snap) {
     const h = createPentagrid({
         container: sizedHost(),
         features: { penroseTiles: true, penroseEdges: true, pseudoEdges: true },
+        // The 2k-gon's own background is OFF by default since PLAN §31.3 —
+        // Jake, "defaulted to off (0)" — and these tests are about the ink
+        // it paints, so they ask for it.
+        tileStyle: { bgTint: 1 },
     });
     h.gamma.setLocked(4);
     h.gamma.setValues([0.11, 0.23, 0.31, 0.17, -0.82]);
@@ -781,6 +785,9 @@ test("nothing is suppressed without a K-gon to cover it", () => {
     const make = () => createPentagrid({
         container: sizedHost(), panel: sizedHost(), controls: sizedHost(),
         features: { penroseTiles: true },
+        // §31.3: the 2k-gon background is off by default, and this counts
+        // K-gon fills against the rhombs they cover.
+        tileStyle: { bgTint: 1 },
     });
     let tested = 0, holes = 0, kgons = 0;
     for (let i = 0; i < 24; i++) {
@@ -842,6 +849,7 @@ test("the K-gons that appear include octagons, not only hexagons", () => {
         const h = createPentagrid({
             container: sizedHost(), panel: sizedHost(), controls: sizedHost(),
             features: { penroseTiles: true },
+            tileStyle: { bgTint: 1 },        // §31.3
         });
         h.gamma.setLocked(-1);
         h.gamma.setSnapping(true);

@@ -647,6 +647,20 @@ export interface TileStyle {
      */
     veBalls: boolean;
     /**
+     * How strongly the 2k-gon's own background is painted, 0 to 1 — PLAN
+     * §31.3. Jake, 2026-12-15: *"bg-tint in singularites is one scrollable
+     * text box, defaulted to off (0) meaning no tint to max (100%). It only
+     * affects the background (which is the color of the background) in the
+     * K-gon."*
+     *
+     * The wash is the shape's own ink — O₆ pink, A₆ green, the big ones
+     * lavender (§20.16a) — and it used to be painted at full strength with
+     * no way to turn it down. **Default 0**, so a 2k-gon shows its outline
+     * and whatever is inside it rather than a colored patch, and the ink is
+     * there when it is wanted.
+     */
+    bgTint: number;
+    /**
      * Milliseconds for one phase-flip transition — PLAN §30.3, §30.17.
      *
      * Jake: *"The only control on the GENERAL singularites for is their
@@ -3822,10 +3836,12 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
             });
             tc.closePath();
             if (fill) {
-                const style = resolutionFill(r);
+                // The background only as far as `bgTint` asks — §31.3. At 0
+                // the 2k-gon is an outline over whatever is inside it.
+                const style = tileStyle.bgTint > 0 ? resolutionFill(r) : null;
                 if (style) {
                     tc.save();
-                    tc.globalAlpha = tileStyle.opacity;
+                    tc.globalAlpha = tileStyle.opacity * tileStyle.bgTint;
                     tc.fillStyle = style;
                     tc.fill();
                     tc.restore();
@@ -6573,11 +6589,10 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         //
         //   objects      vertices, edges, faces — the dual's three objects,
         //                drawn from K-tuples and nothing else
-        //   face shade   the height ramp, which is Σγ-relative and so is a
-        //                statement about the index window at any class
-        //   color        how a bare tile is painted: thick/thin, Kowalewski
-        //                and the bands, which were three separate things in
-        //                two rows until step 5 put them in one
+        //   faces        everything a FACE can carry: the height ramp, the
+        //                bands, thick/thin and Kowalewski. It was `color`
+        //                beside a separate `face shade` row until PLAN §31
+        //                put them together — Jake, *"change name to faces"*
         //   vertex       the mark dropdown and the VE balls, which §22 built
         //                FOR the non-Penrose classes
         //   singularities the four k-gons, agnostic outright
@@ -6592,7 +6607,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         // in no section at all. Moving them would resurrect them.
         {
             title: "general",
-            rows: ["objects", "face shade", "color", "edges", "vertex",
+            rows: ["objects", "faces", "edges", "vertex",
                    "singularities", "misc"],
             status: true,
             side: "P",
@@ -7134,12 +7149,17 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
             // is where everything placed BY a group now lives. What is left
             // is not a classification of tiles — it is how a tile is painted
             // when nothing is placed on it, at any LI class.
-            const sRow = row(panelFor("color"), "color", "");
+            const sRow = row(panelFor("faces"), "faces", "");
             for (const kid of Array.from(sRow.children)) {
                 if ((kid as HTMLElement).className === "panel-label") {
                     sRow.removeChild(kid);
                 }
             }
+            // Inline, like `edges` and `vertex` — Jake, 2026-12-15: *"Put
+            // faces at same level as edges and vertex. (no indent)"* It was
+            // a full-width row of its own among folds that flow together,
+            // which reads as a level rather than as a sibling.
+            sRow.classList.add("inline-fold");
             const sFold = document.createElement("details");
             sFold.className = "row-fold system-fold";
             const sHead = document.createElement("summary");
@@ -7148,6 +7168,61 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
             sBody.className = "system-lines";
             sFold.appendChild(sBody);
             sRow.appendChild(sFold);
+            // How the fill is shaded.
+            // `height` folds the two things that shade a FACE -- the contour
+            // lines and the Wieringa ramp -- and says which are running when it
+            // is shut. The ramp lost its separate on/off switch: a strength of
+            // zero is off, so the one number says both. Jake: "folded word
+            // 'height' with 'isogloss' and 'shading' percent shown if not
+            // false/0."
+            // INTO `faces`, since PLAN §31. Jake, 2026-12-15: *"change name
+            // to faces. inside this 'faces' fold put or move these folds:
+            // Height, Bands, Thick and thin […] Kawalewsky."* It was a row of
+            // its own called `face shade`, which named the ramp rather than
+            // what the ramp is one of.
+            const hFold = document.createElement("details");
+            // `faces-fold`, not `dress-fold`: it is a LINE inside `faces`
+            // now, not one of the dressing folds that flow together on one
+            // row when shut — and a test enumerates those by class.
+            hFold.className = "row-fold faces-fold";
+            const hHead = document.createElement("summary");
+            hFold.appendChild(hHead);
+            const hBody = document.createElement("div");
+            hBody.className = "dress-line";
+            hFold.appendChild(hBody);
+            sBody.appendChild(hFold);
+            const hSync = () => {
+                const on: string[] = [];
+                if (!hFold.open) {
+                    if (tileStyle.isogloss) on.push("isogloss");
+                    if (tileStyle.ramp > 0) on.push(`${Math.round(tileStyle.ramp * 100)}%`);
+                }
+                hHead.textContent = on.length ? `height · ${on.join(" ")}` : "height";
+            };
+            hFold.addEventListener("toggle", hSync);
+            panelSyncs.push(hSync);
+
+            const iso = checkbox(hBody, "isogloss", tileStyle.isogloss, (v) => {
+                tileStyle.isogloss = v;
+                syncPanel();
+                draw();
+            });
+            iso.title = "Contour lines across each tile, perpendicular to its long diagonal.";
+            slider(hBody, "shading",
+                "Strength of the Wieringa height ramp: lighter towards the top of the "
+                + "patch, darker towards the bottom, each tile a gradient from its low "
+                + "corner to its high. Over any color, bands included. 0 is off — the "
+                + "ramp has no separate switch, because a strength of nothing is none.",
+                { min: 0, max: 1, step: 0.05 }, tileStyle.ramp, (v) => `${Math.round(v * 100)}%`,
+                (v) => { tileStyle.ramp = v; syncPanel(); draw(); });
+            hSync();
+            // The general `opacity` slider is GONE — Jake, 2026-12-15:
+            // *"Get rid of the general `opacity` slider."* Each system
+            // carries its own, which is the question that was being asked
+            // twice. The field stays, since attributes, links and presets
+            // name it and the drawing still multiplies by it; what goes is
+            // the control.
+
             sRow.title = "How a bare tile is painted, at every LI class — the palettes "
                 + "are assignable, the distinction is the point. They are not "
                 + "alternatives: each has its own face and its own opacity, and they "
@@ -7221,13 +7296,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                 return line;
             };
 
-            for (const sys of SYSTEMS) {
-                // `in` and `at`, not a second list.
-                if (sys.in !== "color" || !systemHere(sys.at)) continue;
-                systemLine(sBody, sys);
-            }
-
-            // ── The bands, the third coloring in the row ──────────
+            // ── The bands ─────────────────────────────────────────
             //
             // The ribbons were a `band` row of their own, a dress fold after
             // `misc`. Jake, 2026-12-11: *"Kawalewsi and bands can probably be
@@ -7235,7 +7304,8 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
             // 10 colors that can be remapped. Just put them together."* So
             // they are a line here beside the other two, which is what they
             // always were: a way of painting a bare tile, over the faces and
-            // under the outlines.
+            // under the outlines. Second, after `height` — Jake's order in
+            // PLAN §31: *"Height, Bands, Thick and thin […] Kawalewsky."*
             //
             // At every n, like `thick/thin`. The drawing always worked off the
             // pentagrid — `pairColors` is built for every n — but until
@@ -7278,7 +7348,14 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                 (v) => { tileStyle.bandOpacity = v; syncPanel(); draw(); });
 
 
+            for (const sys of SYSTEMS) {
+                // `in` and `at`, not a second list.
+                if (sys.in !== "color" || !systemHere(sys.at)) continue;
+                systemLine(sBody, sys);
+            }
+
             const sSync = () => {
+                sRow.classList.toggle("fold-open", sFold.open);
                 const on = SYSTEMS
                     .filter((x) => x.in === "color" && systemHere(x.at)
                                    && tileStyle[`${x.key}Face` as const])
@@ -7289,64 +7366,12 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                     on.push(`bands ${Math.round(tileStyle.band * 100)}%`);
                 }
                 sHead.textContent = sFold.open || !on.length
-                    ? "color" : `color · ${on.join("  ")}`;
+                    ? "faces" : `faces · ${on.join("  ")}`;
             };
             sFold.addEventListener("toggle", sSync);
             panelSyncs.push(sSync);
             sSync();
 
-            // How the fill is shaded.
-            // `height` folds the two things that shade a FACE -- the contour
-            // lines and the Wieringa ramp -- and says which are running when it
-            // is shut. The ramp lost its separate on/off switch: a strength of
-            // zero is off, so the one number says both. Jake: "folded word
-            // 'height' with 'isogloss' and 'shading' percent shown if not
-            // false/0."
-            const shadeRow = row(panelFor("face shade"), "face shade", "");
-            for (const kid of Array.from(shadeRow.children)) {
-                if ((kid as HTMLElement).className === "panel-label") {
-                    shadeRow.removeChild(kid);
-                }
-            }
-            shadeRow.classList.add("inline-fold");
-            const hFold = document.createElement("details");
-            hFold.className = "row-fold dress-fold";
-            const hHead = document.createElement("summary");
-            hFold.appendChild(hHead);
-            const hBody = document.createElement("div");
-            hBody.className = "dress-line";
-            hFold.appendChild(hBody);
-            shadeRow.appendChild(hFold);
-            const hSync = () => {
-                shadeRow.classList.toggle("fold-open", hFold.open);
-                const on: string[] = [];
-                if (!hFold.open) {
-                    if (tileStyle.isogloss) on.push("isogloss");
-                    if (tileStyle.ramp > 0) on.push(`${Math.round(tileStyle.ramp * 100)}%`);
-                }
-                hHead.textContent = on.length ? `height · ${on.join(" ")}` : "height";
-            };
-            hFold.addEventListener("toggle", hSync);
-            panelSyncs.push(hSync);
-
-            const iso = checkbox(hBody, "isogloss", tileStyle.isogloss, (v) => {
-                tileStyle.isogloss = v;
-                syncPanel();
-                draw();
-            });
-            iso.title = "Contour lines across each tile, perpendicular to its long diagonal.";
-            slider(hBody, "shading",
-                "Strength of the Wieringa height ramp: lighter towards the top of the "
-                + "patch, darker towards the bottom, each tile a gradient from its low "
-                + "corner to its high. Over any color, bands included. 0 is off — the "
-                + "ramp has no separate switch, because a strength of nothing is none.",
-                { min: 0, max: 1, step: 0.05 }, tileStyle.ramp, (v) => `${Math.round(v * 100)}%`,
-                (v) => { tileStyle.ramp = v; syncPanel(); draw(); });
-            hSync();
-
-            slider(shadeRow, "opacity", "Tile transparency. Edges and decoration stay solid.",
-                { min: 0.1, max: 1, step: 0.05 }, tileStyle.opacity, (v) => `${Math.round(v * 100)}%`,
-                (v) => { tileStyle.opacity = v; draw(); });
 
             // The dressings, each over the system rather than instead of it.
             //
@@ -8261,8 +8286,47 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
 
             // The superposed tiles inside a 2k-gon: its own row, since a
             // singularity is its own subject.
-            const singRow = row(panelFor("singularities"), "singularities");
+            // A FOLD, and inline with the rest — Jake, 2026-12-15:
+            // *"singularities, at the same level is also a fold."*
+            const singRow = dressFold("singularities",
+                () => [
+                    ...(features.pseudoEdges ? ["pseudo"] : []),
+                    ...(tileStyle.bgTint > 0
+                        ? [`tint ${Math.round(tileStyle.bgTint * 100)}%`] : []),
+                    ...(tileStyle.flipMs > 0 ? [`${tileStyle.flipMs}ms`] : []),
+                ]);
             featureToggle(singRow, "pseudoEdges", "pseudo edges");
+            // The 2k-gon's own background — §31.3. A scrollable box like
+            // the speed beside it, 0 to 100, and 0 is off: *"defaulted to
+            // off (0) meaning no tint to max (100%)."*
+            const tintBox = document.createElement("input");
+            tintBox.type = "number";
+            tintBox.className = "pct-box ms-box";
+            tintBox.min = "0"; tintBox.max = "100"; tintBox.step = "5";
+            tintBox.value = String(Math.round(tileStyle.bgTint * 100));
+            tintBox.title = "How strongly the 2k-gon's own background is painted, "
+                + "0 to 100. The ink is the shape's — pink for the thick hexagon, "
+                + "green for the thin, lavender for the octagon and the decagon — "
+                + "and this says how much of it to lay down. 0 leaves the outline "
+                + "and whatever is inside it. Scroll it.";
+            const setTint = (v: number) => {
+                const c = Math.min(100, Math.max(0, Math.round(v / 5) * 5));
+                tintBox.value = String(c);
+                tileStyle.bgTint = c / 100;
+                syncPanel();
+                draw();
+            };
+            tintBox.addEventListener("input", () => setTint(Number(tintBox.value) || 0));
+            tintBox.addEventListener("wheel", (e) => {
+                const ev = e as WheelEvent;
+                ev.preventDefault();
+                setTint((Number(tintBox.value) || 0) + (ev.deltaY < 0 ? 5 : -5));
+            }, { passive: false });
+            const tintName = document.createElement("span");
+            tintName.className = "panel-group";
+            tintName.textContent = "bg-tint";
+            singRow.append(tintName, tintBox);
+
             // And the one control the brief allows — §30.3: *"The only
             // control on the GENERAL singularites for is their animation
             // speed."* Scrollable, not a slider (Jake, 2026-12-14), and 0 is
@@ -8292,10 +8356,15 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                 ev.preventDefault();
                 setMs((Number(msBox.value) || 0) + (ev.deltaY < 0 ? 50 : -50));
             }, { passive: false });
-            singRow.appendChild(msBox);
+            const msName = document.createElement("span");
+            msName.className = "panel-group";
+            msName.textContent = "speed";
+            singRow.append(msName, msBox);
             panelSyncs.push(() => {
                 const want = String(Math.round(tileStyle.flipMs));
                 if (msBox.value !== want) msBox.value = want;
+                const tw = String(Math.round(tileStyle.bgTint * 100));
+                if (tintBox.value !== tw) tintBox.value = tw;
             });
         }
 

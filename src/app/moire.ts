@@ -39,7 +39,8 @@ const ROWS = [
     // `objects` was `Penrose` until PLAN §27.4 step 3 moved it to GENERAL,
     // and `color` was `system` until step 5 dissolved it — which also took
     // `band` in as a line, so it is no longer a row to list.
-    "View", "Pentagrid", "objects", "color", "face shade",
+    // `faces` took in `face shade` and was called `color` — PLAN §31.
+    "View", "Pentagrid", "objects", "faces",
     // `edges` and `orientation` are the two halves of what `edge style` was
     // until PLAN §27.4 step 7; `edges` also absorbed the `outlines` row.
     "edges", "orientation", "vertex",
