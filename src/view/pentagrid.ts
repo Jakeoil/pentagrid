@@ -659,6 +659,27 @@ export interface TileStyle {
      * and whatever is inside it rather than a colored patch, and the ink is
      * there when it is wanted.
      */
+    /**
+     * What thick and thin are painted — PLAN §31.4. Jake, 2026-12-15:
+     * *"Thick and thin, [vanilla, monochrome, thin tint]."*
+     *
+     * - `vanilla` — the pair this has always had, warm thick and cool thin.
+     * - `monochrome` — white thicks, gray thins. The shapes alone.
+     * - `thin tint` — white thicks, the thins keeping their tint, so the
+     *   thin rhombs are the only thing carrying color.
+     *
+     * All three go through `ink`, so each follows light and dark: white on
+     * a light ground becomes near-black on a dark one, with the tint kept.
+     */
+    typeMode: "vanilla" | "monochrome" | "thin tint";
+    /**
+     * Thick and thin outline themselves — PLAN §31.4, Jake's *"own edges"*.
+     *
+     * The face carries its own edge, in a darkened shade of its own fill,
+     * rather than relying on the edge layer. Distinct from `misc`'s `face
+     * edges`, which outlines in the one ink whatever the face is doing.
+     */
+    typeEdges: boolean;
     bgTint: number;
     /**
      * Milliseconds for one phase-flip transition — PLAN §30.3, §30.17.
@@ -3947,7 +3968,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         {
             key: "type" as const, label: "thick/thin", at: "any" as const,
             in: "color" as const,
-            fill: (r: Rhomb) => classFill(r.cls),
+            fill: (r: Rhomb) => typeFill(r.cls),
         },
         {
             key: "groups" as const, label: "rhomb groups", at: "five" as const,
@@ -3977,6 +3998,30 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
     const faceOn = (key: typeof SYSTEMS[number]["key"]) =>
         tileStyle[`${key}Face` as const] && systemHere(
             SYSTEMS.find((x) => x.key === key)!.at);
+    /**
+     * Thick and thin, in whichever of the three modes is set — §31.4.
+     *
+     * `classFill` stays the vanilla answer and the module-level one, because
+     * the growth view and the necker figure want a rhomb's own color without
+     * a tileStyle to ask. This is the view's reading of it.
+     */
+    const MONO_THICK = "#ffffff", MONO_THIN = "#b8b8b8";
+    function typeFill(cls: number): string {
+        if (tileStyle.typeMode === "vanilla") return classFill(cls);
+        // Odd classes are the thick family, even the thin — the same split
+        // `classFill` makes, so this holds at every n and not just at five.
+        const thick = cls % 2 === 1;
+        // Through `ink`, which reflects a color's luma for dark mode and
+        // keeps its tint — Jake, *"thin tint will follow light/dark mode
+        // rules"*, and white tiles on a dark page would otherwise glare.
+        // Vanilla is left exactly as it was: these two modes are new, and
+        // changing the old pair's behavior is not what was asked.
+        if (tileStyle.typeMode === "monochrome") {
+            return ink(thick ? MONO_THICK : MONO_THIN);
+        }
+        return thick ? ink(MONO_THICK) : classFill(cls);     // thin tint
+    }
+
     /** The systems to paint, in order, with the alpha each wants. */
     const activeSystems = () => SYSTEMS.filter((sys) => faceOn(sys.key))
         .map((sys) => ({ ...sys, alpha: tileStyle[`${sys.key}Opacity` as const] }));
@@ -6007,8 +6052,18 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                     // thing the dropdown could not ask.
                     for (const sys of activeSystems()) {
                         tc.globalAlpha = tileStyle.opacity * sys.alpha;
-                        tc.fillStyle = ramped(tc, rhomb, sv, sys.fill(rhomb));
+                        const base = sys.fill(rhomb);
+                        tc.fillStyle = ramped(tc, rhomb, sv, base);
                         tc.fill();
+                        // OWN EDGES — §31.4. The face outlines itself, in a
+                        // darker shade of what it is painted, so the shapes
+                        // read without the edge layer and without the one
+                        // flat ink `face edges` uses.
+                        if (sys.key === "type" && tileStyle.typeEdges) {
+                            tc.strokeStyle = shade(base, -0.45);
+                            tc.lineWidth = 1;
+                            tc.stroke();
+                        }
                     }
                     tc.globalAlpha = tileStyle.opacity;   // back, for the dressings
                 }
@@ -7287,6 +7342,43 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                 const pct = percentBox(line, tileStyle[opKey],
                     `How strongly ${sys.label} is painted, 0 to 100. Scroll it.`,
                     (v) => { tileStyle[opKey] = v; syncPanel(); draw(); });
+                // Thick and thin alone carry a MODE and their own edges —
+                // §31.4. The other systems have one palette each and nothing
+                // to choose between.
+                if (sys.key === "type") {
+                    const pick = document.createElement("select");
+                    pick.className = "line-pick";
+                    pick.style.width = "104px";
+                    pick.title = "What thick and thin are painted. vanilla: the warm "
+                        + "and cool pair. monochrome: white thicks, gray thins — the "
+                        + "shapes alone. thin tint: white thicks with the thins "
+                        + "keeping their color, so the thin rhombs are the only thing "
+                        + "carrying one. All three follow light and dark.";
+                    for (const v of ["vanilla", "monochrome", "thin tint"] as const) {
+                        const o = document.createElement("option");
+                        o.value = v;
+                        o.textContent = v;
+                        pick.appendChild(o);
+                    }
+                    pick.value = tileStyle.typeMode;
+                    pick.addEventListener("change", () => {
+                        tileStyle.typeMode = pick.value as TileStyle["typeMode"];
+                        syncPanel();
+                        draw();
+                    });
+                    line.appendChild(pick);
+                    const own = checkbox(line, "own edges", tileStyle.typeEdges, (v) => {
+                        tileStyle.typeEdges = v;
+                        syncPanel();
+                        draw();
+                    });
+                    own.title = "Outline each tile in a darker shade of its own fill, "
+                        + "so the shapes read without the edge layer.";
+                    panelSyncs.push(() => {
+                        if (pick.value !== tileStyle.typeMode) pick.value = tileStyle.typeMode;
+                        own.checked = tileStyle.typeEdges;
+                    });
+                }
                 into.appendChild(line);
                 panelSyncs.push(() => {
                     box.checked = tileStyle[faceKey];

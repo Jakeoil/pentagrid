@@ -63,6 +63,7 @@ const ENUMS: Record<string, readonly string[]> = {
     "growth.edgeStyle": ["none", "normal", "bold"],
     "growth.paths": ["high", "low", "both"],
     "growth.indexStyle": ["none", "numbers", "pool"],
+    "tileStyle.typeMode": ["vanilla", "monochrome", "thin tint"],
 };
 
 /**

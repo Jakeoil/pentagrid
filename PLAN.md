@@ -397,12 +397,13 @@ The hand-written one listed eight of nineteen sections for months.
 
 </details>
 
-<details><summary><a href="#31-faces-and-the-sliding-rhombs-treatment-jake-2026-12-15--in-progress">31. `faces`, and the sliding rhombs' treatment (Jake, 2026-12-15) — IN PROGRESS</a> &mdash; 4 sections</summary>
+<details><summary><a href="#31-faces-and-the-sliding-rhombs-treatment-jake-2026-12-15--in-progress">31. `faces`, and the sliding rhombs' treatment (Jake, 2026-12-15) — IN PROGRESS</a> &mdash; 5 sections</summary>
 
 - [31.1 The regroup — BUILT](#311-the-regroup--built)
 - [31.2 Three corrections, and the layout — BUILT](#312-three-corrections-and-the-layout--built)
 - [31.3 bg-tint — BUILT](#313-bg-tint--built)
-- [31.4 Still to build](#314-still-to-build)
+- [31.4 Thick and thin: three palettes, and their own edges — BUILT](#314-thick-and-thin-three-palettes-and-their-own-edges--built)
+- [31.5 Still to build](#315-still-to-build)
 
 </details>
 <!-- plantoc:end -->
@@ -15666,7 +15667,43 @@ The later one wins, so `bgTint` was dropped and the test failed for a reason
 that looked like the feature. A duplicate key in an object literal is not an
 error anywhere in this toolchain.
 
-### 31.4 Still to build
+### 31.4 Thick and thin: three palettes, and their own edges — BUILT
+
+> Thick and thin, \[vanilla, monochrome, thin tint\], opacity, own edges.
+> […] vanilla is the current. Monochrome is white with gray thins. Thin
+> tint is thick white with tinted thins. thin tint will follow light/dark
+> mode rules.
+
+`typeMode`, a dropdown on the thick/thin line, and `typeEdges` beside it.
+Measured:
+
+| mode | thick | thin |
+|---|---|---|
+| vanilla | `#e8c170` | `#7eb8da` |
+| monochrome | `#ffffff` | `#b8b8b8` |
+| thin tint | `#ffffff` | `#7eb8da` |
+
+**The two new modes go through `ink`, and vanilla does not.** `ink` reflects
+a color's luma and keeps its tint, so in dark mode monochrome measures
+`#000000` / `#474747` and thin tint `#000000` with its thin untouched.
+Vanilla is left exactly as it was: the old pair's behavior was not what was
+asked about, and changing it would be a change nobody requested.
+
+**White reflecting to black is right, not a bug.** A monochrome tile is the
+ground in either theme — invisible on white paper, invisible on a dark one —
+and is read by its edges. Which is precisely why `own edges` belongs in the
+same sentence as the palettes: it is what makes monochrome legible at all.
+`own edges` strokes each face in a darkened shade of its OWN fill, which is
+what distinguishes it from `misc`'s `face edges`, outlining in one flat ink
+whatever the face is doing.
+
+**A test that nearly tested light twice.** Switching the stub to dark by
+spreading into `document.documentElement.dataset` does not stick — the stub's
+`dataset` is a Proxy — so the dark-mode half passed by measuring light again.
+`tools/theme.test.mjs` already had the answer: replace `documentElement`
+wholesale, which is what the test does now.
+
+### 31.5 Still to build
 
 **Thick and thin gains a mode** — `[vanilla, monochrome, thin tint]`, plus
 `own edges`:

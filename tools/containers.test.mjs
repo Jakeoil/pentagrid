@@ -5302,6 +5302,71 @@ test("a gamma move plays its faults in sequence, and locks the input meanwhile",
     }
 });
 
+test("thick and thin have three palettes, and two of them follow dark mode", () => {
+    // PLAN §31.4. Jake, 2026-12-15: "Thick and thin, [vanilla, monochrome,
+    // thin tint] […] vanilla is the current. Monochrome is white with gray
+    // thins. Thin tint is thick white with tinted thins. thin tint will
+    // follow light/dark mode rules."
+    const h = createPentagrid({ container: sizedHost(600, 600),
+                                features: { penroseTiles: true } });
+    const layer = h.stack.get("penrose-tiles");
+    const fills = () => {
+        const seen = [];
+        const real = layer.ctx.fill;
+        layer.ctx.fill = () => { seen.push(String(layer.ctx.fillStyle)); };
+        h.redraw();
+        layer.ctx.fill = real;
+        return [...new Set(seen)];
+    };
+    const mode = (m) => { h.setTileStyle({ typeMode: m }); return fills(); };
+
+    const vanilla = mode("vanilla");
+    assert.equal(vanilla.length, 2, `vanilla drew ${vanilla.join(" ")}`);
+    assert.deepEqual(mode("monochrome"), ["#ffffff", "#b8b8b8"]);
+    // Thin tint keeps the thin's own color and whitens the thick, so it
+    // shares exactly one ink with each of the other two.
+    const tint = mode("thin tint");
+    assert.equal(tint[0], "#ffffff", `thin tint's thick is ${tint[0]}`);
+    assert.equal(tint[1], vanilla[1], "thin tint lost the thin's own color");
+
+    // DARK MODE. `ink` reflects a color's luma and keeps its tint, so white
+    // becomes black — which is right rather than a bug: a monochrome tile is
+    // the ground in either theme, and is read by its edges. Vanilla is left
+    // alone deliberately; changing the old pair was not the ask.
+    // Replacing `documentElement` wholesale, the way tools/theme.test.mjs
+    // builds its DARK document: the stub's `dataset` is a Proxy and a spread
+    // into it does not stick, which is a silent way to test light twice.
+    const doc = globalThis.document;
+    const was = doc.documentElement;
+    doc.documentElement = { dataset: { theme: "dark" } };
+    try {
+        assert.deepEqual(mode("monochrome"), ["#000000", "#474747"],
+                         "monochrome did not reflect for dark mode");
+        const dt = mode("thin tint");
+        assert.equal(dt[0], "#000000", "thin tint's thick did not reflect");
+        assert.equal(dt[1], vanilla[1], "thin tint's thin should keep its tint");
+        assert.deepEqual(mode("vanilla"), vanilla, "vanilla should not have moved");
+    } finally {
+        doc.documentElement = was;
+    }
+
+    // `own edges`: the face outlines itself, so the shapes read with the
+    // edge layer off — which is what makes monochrome legible at all.
+    h.setTileStyle({ typeMode: "monochrome", typeEdges: false });
+    const bare = (() => {
+        let n = 0; const real = layer.ctx.stroke;
+        layer.ctx.stroke = () => { n++; }; h.redraw(); layer.ctx.stroke = real;
+        return n;
+    })();
+    h.setTileStyle({ typeEdges: true });
+    const owned = (() => {
+        let n = 0; const real = layer.ctx.stroke;
+        layer.ctx.stroke = () => { n++; }; h.redraw(); layer.ctx.stroke = real;
+        return n;
+    })();
+    assert.ok(owned > bare, `own edges drew ${owned} strokes against ${bare}`);
+});
+
 test("the growth pages start where Jake asked, and reset comes back to it", () => {
     // PLAN §20.16e. Jake, 2026-12-12: "The defaults on grow are rather
     // screwy. No way to reset (button?) I would like it to start with a sun

@@ -38,8 +38,10 @@ test("the state is the size PLAN 9.2 says it is", () => {
     // that briefly sat beside it is gone: the half figure is what a halted γ
     // looks like, not a mode (§30.17).
     // 11 numbers: `bgTint` joined 2026-12-15 — how strongly a 2k-gon
-    // paints its own background, off by default (PLAN §31.3).
-    assert.equal(say(by.tileStyle), "43 bool, 7 enum, 11 number");
+    // paints its own background, off by default (PLAN §31.3). 44 bool and
+    // 8 enum the same day: `typeEdges` and `typeMode`, thick and thin
+    // outlining themselves and choosing their palette (§31.4).
+    assert.equal(say(by.tileStyle), "44 bool, 8 enum, 11 number");
     assert.equal(say(by.grid), "0 bool, 0 enum, 2 number");
     // 10 numbers: `patchRadius` joined 2026-12-12, how much plane to build
     // tiles on (§20.16d), and `slide` 2026-12-13, how far the chosen pair has
@@ -93,12 +95,12 @@ test("the state is the size PLAN 9.2 says it is", () => {
     // pool balls for 12/23/34/45, and a pool ball on every vertex whose
     // environment is not one of Penrose's seven (section 22).
     const bits = FIELDS.filter((f) => f.kind === "bool").length;
-    assert.equal(bits, 75, `${bits} booleans, not 75`);
+    assert.equal(bits, 76, `${bits} booleans, not 76`);
     assert.equal(Math.ceil(bits / 6), 13);
-    assert.equal(FIELDS.filter((f) => f.kind === "enum").length, 10, "ten enums");
+    assert.equal(FIELDS.filter((f) => f.kind === "enum").length, 11, "eleven enums");
     // Twenty-one: `patchRadius` (§20.16d) and `slide` (§29).
     assert.equal(FIELDS.filter((f) => f.kind === "number").length, 23, "twenty-three numbers");
-    assert.equal(FIELDS.length, 108, `${FIELDS.length} fields, not 108`);
+    assert.equal(FIELDS.length, 110, `${FIELDS.length} fields, not 110`);
 });
 
 test("the read side PLAN 9.1 asks for is on the handle, paired with every setter", () => {
