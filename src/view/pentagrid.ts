@@ -9317,52 +9317,74 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
      */
     /** The γ the picture is of. Not the model's while a flip is playing. */
     let shownGamma: number[] | null = [...gammaSet.model.gamma];
-    let flipQueue: number[][] = [];
+    /** The move being walked: where it started, which way, how far. */
+    let flipPath: { from: number[]; unit: number[]; span: number } | null = null;
+    /** How far along the move the picture has got, and the fault it is playing. */
+    let flipDone = 0;
+    let flipNext: { at: number; gamma: number[] } | null = null;
     let flipFrom: number[] | null = null;
     let flipStart = 0;
     let flipRaf = 0;
-    const flipBusy = () => flipQueue.length > 0;
+    const flipBusy = () => flipPath !== null;
 
     /** Every singular γ strictly between two γ on one straight path. */
-    function faultsBetween(from: readonly number[], to: readonly number[]): number[][] {
-        const dir = to.map((v, j) => v - from[j]);
-        const span = Math.hypot(...dir);
-        if (span < 1e-12) return [];
-        const unit = dir.map((v) => v / span);
-        const out: number[][] = [];
-        let at = 0;
-        // A cap, because the count rises with the window: the solver only
-        // sees triples in view, so a zoomed-out patch has far more roots in
-        // the same move. Past the cap the rest of the move is instant.
-        for (let guard = 0; guard < 24 && at < span; guard++) {
-            const here = from.map((v, j) => v + at * unit[j]);
-            // `nearestConcurrency` directly, NOT `gammaSet.snapAlong`: that
-            // one answers only while the SNAP MODE is on, which is a way of
-            // dragging and has nothing to do with whether a move crossed a
-            // singularity. Measured the hard way — the animation queued zero
-            // frames until this was changed.
-            const hit = nearestConcurrency(model, here, unit, gridVisibleRect(),
-                                           { lo: 1e-9, hi: span - at });
-            if (!hit) break;
-            at += hit.t;
-            out.push(from.map((v, j) => v + at * unit[j]));
-        }
-        return out;
+    /**
+     * The NEXT fault along a move, or null — PLAN §30.18.
+     *
+     * One root at a time, asked for when it is wanted. Jake: *"the solver
+     * could be delayed until the lookahead shows it's not needed."* The
+     * enumerate-everything version had to cap itself at two dozen, because
+     * the count rises with the window — the solver only sees triples in
+     * view, so the same move over a zoomed-out patch crosses far more — and
+     * a cap is a number nobody can choose correctly. A lookahead needs no
+     * cap: it stops when there is nothing ahead, and the common case,
+     * a move that crosses nothing, costs exactly one solve.
+     *
+     * `nearestConcurrency` directly, NOT `gammaSet.snapAlong`: that one
+     * answers only while the SNAP MODE is on, which is a way of dragging and
+     * has nothing to do with whether a move crossed a singularity. Measured
+     * the hard way — the animation queued nothing at all until this changed.
+     */
+    function nextFault(
+        at: number, from: readonly number[], unit: readonly number[], span: number,
+    ): { at: number; gamma: number[] } | null {
+        if (at >= span) return null;
+        const here = from.map((v, j) => v + at * unit[j]);
+        const hit = nearestConcurrency(model, here, unit, gridVisibleRect(),
+                                       { lo: 1e-9, hi: span - at });
+        if (!hit) return null;
+        const next = at + hit.t;
+        return { at: next, gamma: from.map((v, j) => v + next * unit[j]) };
+    }
+
+    /** Stop replaying and show the grid as it really is. */
+    function flipSettle() {
+        flipPath = null;
+        flipNext = null;
+        flipFrom = null;
+        flipPhase = 0.5;
+        flipRaf = 0;
+        gammaSet.reportAnimating(false);     // the lock lifts with it
+        syncPanel();
+        draw();
     }
 
     function flipTick(now: number) {
         flipRaf = 0;
-        const target = flipQueue[0];
-        if (!target || !flipFrom) { flipQueue = []; flipFrom = null; draw(); return; }
-        const span = Math.max(1, tileStyle.flipMs);
-        const u = Math.min(1, (now - flipStart) / span);
+        if (!flipPath || !flipNext || !flipFrom) { flipSettle(); return; }
+        const ms = Math.max(1, tileStyle.flipMs);
+        const u = Math.min(1, (now - flipStart) / ms);
         flipPhase = u;
         withGamma(flipFrom, () => draw());
         if (u >= 1) {
-            flipFrom = target;
-            flipQueue.shift();
+            // This fault is done. Look ahead ONE, and settle if there is
+            // nothing more — so a move pays for exactly the faults it has,
+            // plus the one solve that says there are no more.
+            flipDone = flipNext.at;
+            flipFrom = flipNext.gamma;
+            flipNext = nextFault(flipDone, flipPath.from, flipPath.unit, flipPath.span);
+            if (!flipNext) { flipSettle(); return; }
             flipStart = now;
-            if (!flipQueue.length) { flipFrom = null; flipPhase = 0.5; draw(); return; }
         }
         flipRaf = requestAnimationFrame(flipTick);
     }
@@ -9383,15 +9405,27 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         if (tileStyle.flipMs > 0 && was && !flipBusy()
             && typeof requestAnimationFrame === "function"
             && (features.penroseTiles || features.penroseEdges)) {
-            const faults = faultsBetween(was, shownGamma);
-            if (faults.length) {
-                flipQueue = faults;
-                flipFrom = was;
-                flipStart = typeof performance === "object"
-                    ? performance.now() : Date.now();
-                flipPhase = 0;
-                flipRaf = requestAnimationFrame(flipTick);
-                return;                         // the frame loop draws from here
+            const dir = shownGamma.map((v, j) => v - was[j]);
+            const span = Math.hypot(...dir);
+            if (span > 1e-12) {
+                const unit = dir.map((v) => v / span);
+                // ONE solve to find out whether anything happens at all.
+                // A move that crosses nothing — the common case — costs this
+                // and no more, and draws instantly as it always did.
+                const first = nextFault(0, was, unit, span);
+                if (first) {
+                    flipPath = { from: [...was], unit, span };
+                    flipDone = 0;
+                    flipNext = first;
+                    flipFrom = was;
+                    flipStart = typeof performance === "object"
+                        ? performance.now() : Date.now();
+                    flipPhase = 0;
+                    gammaSet.reportAnimating(true);     // the lock goes on
+                    syncPanel();
+                    flipRaf = requestAnimationFrame(flipTick);
+                    return;                     // the frame loop draws from here
+                }
             }
         }
         draw();

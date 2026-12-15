@@ -5222,6 +5222,53 @@ test("a standing wall does not slide, because it has no single surface", () => {
               "`both` settled every wall, which is not what `both` means");
 });
 
+test("a gamma move plays its faults in sequence, and locks the input meanwhile", () => {
+    // PLAN §30.17-18. Jake: "each fault transition should play in sequence",
+    // and "The reticulum could be locked out until animation catches up."
+    //
+    // A hand-cranked clock, because a real one makes this untestable, and a
+    // SMALL window on purpose: every animation frame is a full redraw, so a
+    // patch the size of the other tests here turns a few hundred frames into
+    // minutes. 240x240 keeps it honest and quick.
+    const realRaf = globalThis.requestAnimationFrame;
+    const realPerf = globalThis.performance;
+    let now = 0;
+    const frames = [];
+    globalThis.requestAnimationFrame = (fn) => frames.push(fn);
+    globalThis.performance = { now: () => now };
+    try {
+        const h = createPentagrid({ container: sizedHost(240, 240),
+                                    features: { penroseTiles: true } });
+        const g = h.gamma;
+        g.setLocked(-1);
+        h.setTileStyle({ flipMs: 50 });
+        const drain = (cap = 400) => {
+            let n = 0;
+            while (frames.length && n < cap) { now += 16; frames.shift()(now); n++; }
+            return n;
+        };
+        g.setValues([0.20, 0.20, 0.20, 0.240, 0.16]);
+        drain();
+        assert.equal(g.animating(), false, "it did not settle");
+
+        g.setValues([0.20, 0.20, 0.20, 0.290, 0.11]);
+        assert.equal(g.animating(), true, "the move did not start an animation");
+        const ran = drain();
+        assert.ok(ran > 3, `only ${ran} frames for a move over a fault`);
+        assert.equal(g.animating(), false, "the lock did not lift");
+
+        // THE LOOKAHEAD: a move that crosses nothing costs one solve and
+        // draws at once — no cap, no queue, no frames.
+        const before = frames.length;
+        g.setValues([0.20, 0.20, 0.20, 0.2901, 0.1099]);
+        assert.equal(frames.length, before, "a move crossing nothing animated");
+        assert.equal(g.animating(), false);
+    } finally {
+        globalThis.requestAnimationFrame = realRaf;
+        globalThis.performance = realPerf;
+    }
+});
+
 test("the growth pages start where Jake asked, and reset comes back to it", () => {
     // PLAN §20.16e. Jake, 2026-12-12: "The defaults on grow are rather
     // screwy. No way to reset (button?) I would like it to start with a sun

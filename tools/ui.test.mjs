@@ -3,7 +3,8 @@
 
 import test from "node:test";
 import assert from "node:assert/strict";
-import "./domstub.mjs";
+import { readFileSync } from "node:fs";
+import { makeStub } from "./domstub.mjs";
 import { createGammaBank } from "../dist/ui/dials.js";
 import { createFloatingPanel } from "../dist/ui/floating.js";
 import { createReticulum } from "../dist/ui/reticulum.js";
@@ -998,4 +999,41 @@ test("a floating panel can be raised without being moved", () => {
     assert.equal(a.element.style.left, left, "raise moved the panel");
     assert.equal(a.element.style.top, top, "raise moved the panel");
     assert.ok(z(a) > z(b), "the last raised should be in front");
+});
+
+
+test("the reticulum is locked out while the picture catches up", () => {
+    // PLAN §30.18. Jake, 2026-12-14: "The reticulum could be locked out until
+    // animation catches up."
+    //
+    // A phase flip replays the states a γ move passed through, so for its
+    // duration the drawing is behind the model. Refusing the next move is
+    // Jake's answer to that lag — better than letting the two drift, and
+    // better than cancelling the motion halfway.
+    //
+    // WHAT THIS PROVES, exactly: that the flag round-trips on the set, and
+    // that both input paths in `view/controls.ts` consult it. It does NOT
+    // drive a pointer — a drag needs the reticulum's own geometry, and a
+    // simulated one that silently does nothing would assert nothing. The
+    // flag going true and false across a real animation is measured in
+    // `tools/containers.test.mjs`.
+    const set = createGammaSet({ n: 5 });
+    assert.equal(set.animating(), false, "a fresh set should not be animating");
+    set.reportAnimating(true);
+    assert.equal(set.animating(), true);
+    set.reportAnimating(false);
+    assert.equal(set.animating(), false);
+
+    // It must NOT notify: a view sets it while drawing, and a listener here
+    // would call that draw again — the same rule `reportConcurrencies` has.
+    let told = 0;
+    set.onChange(() => { told++; });
+    set.reportAnimating(true);
+    assert.equal(told, 0, "reportAnimating notified, which would loop the draw");
+
+    const src = readFileSync("src/view/controls.ts", "utf8");
+    assert.match(src, /if \(set\.animating\(\)\) return;/,
+                 "the reticulum's onChange does not check the lock");
+    assert.match(src, /if \(!set\.animating\(\)\) set\.setSum/,
+                 "the sum strip does not check the lock");
 });

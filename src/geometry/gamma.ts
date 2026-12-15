@@ -242,6 +242,18 @@ export interface GammaSet {
      * set it, because the view registers its listener before any control does.
      */
     reportConcurrencies: (n: number) => void;
+    /**
+     * Whether a view is mid-animation, reported BY the view — PLAN §30.18.
+     *
+     * Jake, 2026-12-14: *"The reticulum could be locked out until animation
+     * catches up."* The picture lags the model while a phase flip plays, and
+     * his answer to that lag is to refuse input rather than to let the two
+     * drift or to cancel the motion. Only a view knows it is animating, so
+     * like `reportConcurrencies` this is pushed in, and for the same reason
+     * it does NOT notify: a view sets it while drawing.
+     */
+    reportAnimating: (on: boolean) => void;
+    animating: () => boolean;
     concurrencies: () => number;
 
     onChange: (cb: () => void) => void;
@@ -373,6 +385,7 @@ export function createGammaSet(options: GammaSetOptions = {}): GammaSet {
     let snapping = false;
     let snapProvider: SnapProvider | null = null;
     let concurrent = 0;
+    let animating = false;
     /** Hills for dales: the lift read as 5 − s. A convention, carried. §17.9. */
     let heightFlip = false;
     // Whether the offsets are all equal — Lutfalla's Gn(r). Tracked rather than
@@ -580,6 +593,8 @@ export function createGammaSet(options: GammaSetOptions = {}): GammaSet {
         snapAlong: (g, dir, window) =>
             (snapping && snapProvider ? snapProvider(g, dir, window) : null),
         reportConcurrencies: (k) => { concurrent = k; },
+        reportAnimating: (on) => { animating = on; },
+        animating: () => animating,
         concurrencies: () => concurrent,
         setHeightFlip: (on) => {
             if (on === heightFlip) return;

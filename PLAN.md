@@ -15533,5 +15533,46 @@ every other rhomb.
   there is one: *"the solver could be delayed until the lookahead shows it's
   not needed."*
 
+
+#### 30.18 The lock and the lookahead — BUILT
+
+Both Jake's, and both better than what they replaced.
+
+**The lookahead replaces a cap.** The first version enumerated every root in
+the move up front and capped itself at two dozen, because the count rises
+with the window — the solver only sees triples in view, so the same move over
+a zoomed-out patch crosses far more. A cap is a number nobody can choose
+correctly. Jake: *"the solver could be delayed until the lookahead shows it's
+not needed."* So the walk asks for ONE root at a time, when it wants it, and
+stops when there is nothing ahead. No cap is needed, and the common case — a
+move that crosses nothing — costs exactly one solve and draws at once, as it
+always did.
+
+**The lock is reported, not enforced.** `reportAnimating` / `animating` on
+the γ set, shaped like `reportConcurrencies`: only a view knows it is
+animating, so the view pushes it, and like that one it deliberately does NOT
+notify — a listener would call the draw that set it. `view/controls.ts` then
+refuses in both input paths, the reticulum's `onChange` and the Σ strip's.
+
+Jake's rule, and it is the right one: *"The reticulum could be locked out
+until animation catches up."* The alternative on offer was to let model and
+picture drift, or to cancel the motion half-played. Refusing the next move
+keeps them honest about where they are going and disagreeing only about how
+far along they are.
+
+**Measured**, hand-cranked clock: the lock is false before a move, true the
+instant one starts, still true partway through, and false again when it
+settles; a move crossing nothing queues no frames and never sets it.
+
+**What the tests prove, said plainly**, because one of them proves less than
+it looks. The end-to-end behavior — sequence, lookahead, lock on and off — is
+driven in `tools/containers.test.mjs` with a replaced `requestAnimationFrame`
+and a 240×240 window, deliberately small: every animation frame is a full
+redraw, and at the size of the other tests a few hundred frames take minutes.
+The `tools/ui.test.mjs` one covers the flag's round trip, that it does not
+notify, and that both call sites consult it — it does NOT drive a pointer. A
+simulated drag that silently does nothing would assert nothing, which is what
+the first attempt did.
+
 <!-- plantoc:back -->
 <sub>[&uarr; contents](#contents)</sub>

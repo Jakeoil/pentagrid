@@ -569,6 +569,13 @@ export function mountReticulum(
         directions: set.model.directions as readonly (readonly [number, number])[],
         colors: opts.colors,
         onChange: (j, raw, how) => {
+            // LOCKED WHILE THE PICTURE CATCHES UP — PLAN §30.18. Jake,
+            // 2026-12-14: *"The reticulum could be locked out until animation
+            // catches up."* A phase flip plays the states a γ move passed
+            // through, so for its duration the drawing is behind the model.
+            // Refusing the next move is his answer to that, and a better one
+            // than letting the two drift or cancelling the motion halfway.
+            if (set.animating()) return;
             // A drag takes the nearest singularity either way; a notch takes
             // the first one between here and where it was going, and otherwise
             // lands on the round offset it meant to.
@@ -614,7 +621,7 @@ export function mountReticulum(
         // draws, and the view's γ listener is registered before this one, so
         // by the time `render` runs the number is the one just drawn.
         singular: () => set.snapping() && set.concurrencies() > 0,
-        onChange: (v) => set.setSum(v, true),
+        onChange: (v) => { if (!set.animating()) set.setSum(v, true); },
         onRelease: () => {
             if (symmetric) { sumFloat = true; render(); return; }
             set.setLocked(-1);
