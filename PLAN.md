@@ -397,7 +397,7 @@ The hand-written one listed eight of nineteen sections for months.
 
 </details>
 
-<details><summary><a href="#31-faces-and-the-sliding-rhombs-treatment-jake-2026-12-15--built">31. `faces`, and the sliding rhombs' treatment (Jake, 2026-12-15) — BUILT</a> &mdash; 15 sections</summary>
+<details><summary><a href="#31-faces-and-the-sliding-rhombs-treatment-jake-2026-12-15--built">31. `faces`, and the sliding rhombs' treatment (Jake, 2026-12-15) — BUILT</a> &mdash; 16 sections</summary>
 
 - [31.1 The regroup — BUILT](#311-the-regroup--built)
 - [31.2 Three corrections, and the layout — BUILT](#312-three-corrections-and-the-layout--built)
@@ -413,7 +413,8 @@ The hand-written one listed eight of nineteen sections for months.
 - [31.12 A sliding tile is a tile — the whole pipeline](#3112-a-sliding-tile-is-a-tile--the-whole-pipeline)
 - [31.13 The tile turns over — what flips is the identity](#3113-the-tile-turns-over--what-flips-is-the-identity)
 - [31.14 Four ways to animate the turn — PARKED, for choosing](#3114-four-ways-to-animate-the-turn--parked-for-choosing)
-- [31.15 The chosen path: pentagon → star → pentagon, one outline](#3115-the-chosen-path-pentagon--star--pentagon-one-outline)
+- [31.15 The chosen path: pentagon → star → pentagon, one outline — BUILT](#3115-the-chosen-path-pentagon--star--pentagon-one-outline--built)
+- [31.16 The morph, built](#3116-the-morph-built)
 
 </details>
 <!-- plantoc:end -->
@@ -16290,7 +16291,7 @@ strongest candidate of the lot where the Pentaplex is on: it needs none of
 that machinery, it is rigid where the rhomb's flip cannot be, and the
 measurement has already settled both the step and the angle.
 
-### 31.15 The chosen path: pentagon → star → pentagon, one outline
+### 31.15 The chosen path: pentagon → star → pentagon, one outline — BUILT
 
 > I think I'm opting for the non-rotation transform. up pentagon to down
 > pentagon with an outer decagram shape (20 sides) of their composite in the
@@ -16350,7 +16351,7 @@ are.
 
 **What this already satisfies.** The ends are exact, not approximate, so
 §31.13's rule — leave matching the canvas you left, arrive matching the one
-you arrive at — holds by construction rather than by test. And no rotation
+you arrive at — holds by construction rather than by test. (Built as §31.16.) And no rotation
 means no orientation question at all: the figure never turns, it turns INSIDE
 OUT, which is what "up pentagon to down pentagon" means.
 
@@ -16360,6 +16361,67 @@ after, pair for pair, so no color has to cross-fade during the trip. That
 sample was all orange, though — whether a white Pe3 ever pairs with an orange
 Pe1 across a flip is not settled by it, and if one does, the morph needs a
 color fade along with the shape.
+
+### 31.16 The morph, built
+
+`drawPentaMorph`, a pass of its own in the necker layer, outside the shard
+loop and unclipped — which is what an OVERLAY means and why it cannot live
+inside the loop: a pentagon reaches past its tile and a shard clip would cut
+it.
+
+**The ends are the canvas, by construction.** `pentaPieces` is asked for the
+pentagons of the two SEATINGS — every face at its leaving placement carrying
+its leaving K-tuples, and again at its arriving ones — so what is drawn at
+u = 0 and u = 1 is the same call the tile pass makes, not an imitation of it.
+Measured, with the inlay and `off Penrose` on: **138 of 138** paths at the
+first frame are on the canvas the move is leaving, **120 of 120** at the last
+are on the canvas it arrives at, and the two canvases differ enough to mean
+it — the u = 0 figure matches the arriving canvas 32 of 138.
+
+**The midpoint, measured at both ends of the knob** (the clock set so a tick
+lands exactly on u = ½):
+
+| `morph` | tip : valley | corners | what it is |
+|---|---|---|---|
+| 100 | 1.17557 = 2 sin 36° | 20 | the composite star — their union |
+| 50 | 1.0633 | 20 | a shallower star |
+| 0 | 1.0515 = 1/cos 18° | **10** | the decagon — their intersection |
+
+At 0 the tips land on the apothem, which is the decagon's own, so they are
+collinear with its edges and the outline reads as ten corners again. Exactly
+what §31.15 predicted from the geometry, to six decimals.
+
+**Three things the building taught.**
+
+1. **Not every pentagon turns.** Some of a 2k-gon's pentagons survive the flip
+   unturned — the same phase either side, at most translated — and handing
+   those to the 20-gon makes a six-pointed artifact out of a shape that was
+   never going to change. Measured: 18 of 66 at the first frame, every one a
+   pair whose two phases agreed. They interpolate corner to corner instead,
+   which is the pentagon exactly at both ends. The test for a turn is the
+   phase difference mod 72°, and 36° is far enough from 0 that no threshold is
+   delicate.
+2. **The tile pass must be told to leave them alone.** `drawRhombs` draws the
+   penta pieces per tile, so with the morph running the same pentagons were
+   drawn twice — once whole, once cut by the shard clips. `pentaFace` and
+   `pentaEdge` are switched off around the shard loop and restored in a
+   `finally`.
+3. **Round last.** A test compared the morph's outline against the canvas by
+   rounding coordinates to 0.1 px and then dropping collinear vertices. At
+   that rounding the noise is ±0.05 px against segments a pixel long, so a
+   cross product that should be 1e-16 comes out 0.06 and every collinear
+   vertex survives: the figure measured 78% right when it was exactly right.
+   Collinearity is a question about the real numbers.
+
+**Where the control is**: the `morph` box in the **pentaplex** row, beside
+`overlay` — scrollable, 0 to 100, defaulting to 100. It belongs to the
+dressing rather than to the `singularities` fold, which §30.3 keeps for the
+flip's own controls.
+
+**What is not built**: the k-gon claiming the dressing's ground (§31.14), so
+a pentagon still crosses the page's own background rather than blue; and
+`pentaShape`'s curved variants — innie and outie — are traced straight while
+morphing, since what a bent edge should do mid-turn is its own question.
 
 <!-- plantoc:back -->
 <sub>[&uarr; contents](#contents)</sub>

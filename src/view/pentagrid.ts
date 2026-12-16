@@ -671,6 +671,25 @@ export interface TileStyle {
      * All three go through `ink`, so each follows light and dark: white on
      * a light ground becomes near-black on a dark one, with the tint kept.
      */
+    /**
+     * What a P1 pentagon's midpoint shape is while it crosses a flip, 0 to 1
+     * — PLAN §31.15. Jake, 2026-12-16: *"up pentagon to down pentagon with an
+     * outer decagram shape (20 sides) of their composite in the middle or a
+     * decagram(10 sides) mid point. Never and intersecting double edge."*
+     *
+     * His two candidates are the two ends of one knob. The figure is drawn as
+     * a 20-gon — ten tips at the ten corner directions, ten valleys between
+     * them — and at the midpoint every tip stands at the same radius `m`:
+     *
+     * - **1** — `m = R`, the 20-sided composite star: both pentagons at full
+     *   size, so the figure is their union.
+     * - **0** — `m = R cos 36°`, the 10-sided decagon: the tips pulled in
+     *   flush with its edges, so the figure is their intersection.
+     *
+     * Never self-intersecting at any value, and never a doubled edge: the two
+     * pentagons are one outline, computed, not two drawn over each other.
+     */
+    morphStar: number;
     typeMode: "vanilla" | "monochrome" | "thin tint";
     /**
      * Thick and thin outline themselves — PLAN §31.4, Jake's *"own edges"*.
@@ -3784,6 +3803,161 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
     let flipPhase = 0.5;
     const flipAt = (): number => flipPhase;
 
+    /**
+     * The P1 pentagons crossing a phase flip — PLAN §31.15, §31.16.
+     *
+     * Jake, 2026-12-16: *"I think I'm opting for the non-rotation transform.
+     * up pentagon to down pentagon with an outer decagram shape (20 sides) of
+     * their composite in the middle or a decagram(10 sides) mid point. Never
+     * and intersecting double edge."*
+     *
+     * A change of REGISTER from everything else in the figure: the sliding
+     * TILES are drawn by the tile pipeline shard by shard (§31.12), but the
+     * dressing's pentagons are drawn here, as objects, once, unclipped — which
+     * is what `pentaOverlay` means and why this belongs outside the shard
+     * loop. A pentagon reaches past its tile, and a shard clip would cut it.
+     *
+     * **The ends are the canvas, by construction.** `pentaPieces` is asked for
+     * the pentagons of the two SEATINGS — every face at its leaving placement
+     * with its leaving K-tuples, and again at its arriving ones — so the
+     * figure at u = 0 and u = 1 is the same call the tile pass makes, not an
+     * imitation of it.
+     *
+     * **The morph.** Measured in §31.14: a pentagon steps 1/φ and turns
+     * exactly 36°, at constant size. So the pair is traced as ONE 20-gon — ten
+     * tips at the ten corner directions, the leaving five at radius A and the
+     * arriving five at B, with ten valleys at cos36°/cos18° between them. At
+     * u = 0, (A, B) = (R, R cos 36°) IS the leaving pentagon: the retracted
+     * tips and the valleys all land on its edges. At u = 1 it is the arriving
+     * one. Between, `morphStar` picks the midpoint — the composite star or
+     * the decagon — and nothing ever crosses itself, because the vertex
+     * angles only increase.
+     *
+     * A pentagon with no partner — the leaving side is often the ambiguous
+     * reading and carries more of them (§31.14) — fades rather than morphing.
+     */
+    function drawPentaMorph(
+        tc: CanvasRenderingContext2D, from: Rhomb[], to: Rhomb[],
+        u: number, cx: number, cy: number,
+    ) {
+        if (!tileStyle.pentaFace && !tileStyle.pentaEdge) return;
+        const A = [...pentaPieces(from, cx, cy).values()];
+        const B = [...pentaPieces(to, cx, cy).values()];
+        if (A.length === 0 && B.length === 0) return;
+
+        const mid = (pts: readonly Vec2[]): Vec2 => {
+            let x = 0, y = 0;
+            for (const [px, py] of pts) { x += px; y += py; }
+            return [x / pts.length, y / pts.length];
+        };
+        const span = (pts: readonly Vec2[], c: Vec2) => {
+            let t = 0;
+            for (const [px, py] of pts) t += Math.hypot(px - c[0], py - c[1]);
+            return t / pts.length;
+        };
+
+        // Pair by KIND and nearest center. The step is 1/φ of a tiling unit
+        // and the pentagons are a whole unit apart, so nearest is unambiguous.
+        const taken = new Set<number>();
+        const pairs: { f?: Piece; t?: Piece }[] = [];
+        for (const f of A) {
+            const c = mid(f.pts);
+            let best = -1, near = Infinity;
+            B.forEach((t, idx) => {
+                if (taken.has(idx) || t.kind !== f.kind) return;
+                const d = Math.hypot(...mid(t.pts).map((v, k) => v - c[k]) as [number, number]);
+                if (d < near) { near = d; best = idx; }
+            });
+            if (best >= 0) { taken.add(best); pairs.push({ f, t: B[best] }); }
+            else pairs.push({ f });
+        }
+        B.forEach((t, idx) => { if (!taken.has(idx)) pairs.push({ t }); });
+
+        const COS36 = Math.cos(Math.PI / 5), COS18 = Math.cos(Math.PI / 10);
+        const star = Math.min(1, Math.max(0, tileStyle.morphStar));
+        tc.save();
+        tc.lineJoin = "round";
+        for (const { f, t } of pairs) {
+            // The one that has no partner is not morphing anywhere: it fades.
+            const alpha = f && t ? f.alpha + u * (t.alpha - f.alpha)
+                : f ? f.alpha * (1 - u) : t!.alpha * u;
+            if (alpha <= 0.001) continue;
+            const kind = (u < 0.5 ? f ?? t : t ?? f)!.kind;
+            const host = (u < 0.5 ? f ?? t : t ?? f)!;
+            let pts: Vec2[];
+            // A pentagon that TURNS is the one this is for. Some of a 2k-gon's
+            // pentagons survive the flip unturned — the same phase either side,
+            // at most translated — and handing those to the 20-gon makes a
+            // six-pointed artifact out of a shape that was never going to
+            // change. Measured: 18 of 66 at the first frame, each one a pair
+            // whose two phases agreed. They interpolate corner to corner
+            // instead, which is exactly the pentagon at both ends.
+            const fifth = 2 * Math.PI / 5;
+            const phaseOf = (q: readonly Vec2[], c: Vec2) => {
+                const a = Math.atan2(q[0][1] - c[1], q[0][0] - c[0]);
+                return ((a % fifth) + fifth) % fifth;
+            };
+            const byAngle = (q: readonly Vec2[], c: Vec2) => [...q].sort((x, y) =>
+                Math.atan2(x[1] - c[1], x[0] - c[0]) - Math.atan2(y[1] - c[1], y[0] - c[0]));
+            let turning = false;
+            if (f && t) {
+                const dp = Math.abs(phaseOf(t.pts, mid(t.pts)) - phaseOf(f.pts, mid(f.pts)));
+                turning = Math.min(dp, fifth - dp) > 0.1;        // 36° is 0.628
+            }
+            if (f && t && !turning) {
+                const cf = mid(f.pts), ct = mid(t.pts);
+                const qf = byAngle(f.pts, cf), qt = byAngle(t.pts, ct);
+                pts = qf.map((q, k) => [q[0] + u * (qt[k][0] - q[0]),
+                                        q[1] + u * (qt[k][1] - q[1])] as Vec2);
+            } else if (f && t) {
+                const cf = mid(f.pts), ct = mid(t.pts);
+                const c: Vec2 = [cf[0] + u * (ct[0] - cf[0]), cf[1] + u * (ct[1] - cf[1])];
+                const R = (span(f.pts, cf) + span(t.pts, ct)) / 2;
+                const apo = R * COS36, val = R * COS36 / COS18;
+                const m = apo + star * (R - apo);
+                // Piecewise in u with the knot at the midpoint, so both halves
+                // are one speed and the midpoint is exactly `m`.
+                const reach = (a: number, b: number) => (u < 0.5
+                    ? a + (m - a) * (2 * u) : m + (b - m) * (2 * u - 1));
+                const rA = reach(R, apo), rB = reach(apo, R);
+                const tips = [
+                    ...f.pts.map((q) => ({ a: Math.atan2(q[1] - cf[1], q[0] - cf[0]), r: rA })),
+                    ...t.pts.map((q) => ({ a: Math.atan2(q[1] - ct[1], q[0] - ct[0]), r: rB })),
+                ].sort((x, y) => x.a - y.a);
+                pts = [];
+                for (let k = 0; k < tips.length; k++) {
+                    const next = tips[(k + 1) % tips.length];
+                    pts.push([c[0] + tips[k].r * Math.cos(tips[k].a),
+                              c[1] + tips[k].r * Math.sin(tips[k].a)]);
+                    // The valley between this tip and the next, at the angle
+                    // halfway round — plus π where the list wraps.
+                    const half = next.a < tips[k].a
+                        ? (tips[k].a + next.a) / 2 + Math.PI : (tips[k].a + next.a) / 2;
+                    pts.push([c[0] + val * Math.cos(half), c[1] + val * Math.sin(half)]);
+                }
+            } else {
+                pts = (f ?? t)!.pts.map((q) => [q[0], q[1]] as Vec2);
+            }
+            tc.globalAlpha = tileStyle.opacity * alpha;
+            tc.beginPath();
+            pts.forEach((q, k) => {
+                const [x, y] = mathToScreen(q[0], q[1], cx, cy);
+                if (k === 0) tc.moveTo(x, y); else tc.lineTo(x, y);
+            });
+            tc.closePath();
+            if (tileStyle.pentaFace) {
+                tc.fillStyle = ramped(tc, host.rhomb, host.sv, p1Fill(kind));
+                tc.fill();
+            }
+            if (tileStyle.pentaEdge) {
+                tc.strokeStyle = PENTA_EDGE();
+                tc.lineWidth = tileStyle.boldEdges ? PENTA_EDGE_BOLD : PENTA_EDGE_W;
+                tc.stroke();
+            }
+        }
+        tc.restore();
+    }
+
     function drawNecker(tc: CanvasRenderingContext2D, cx: number, cy: number) {
         for (const r of currentResolutions()) {
             const ends = flipEnds(r.families);
@@ -3850,6 +4024,8 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                 rhomb: Rhomb;
             }
             const shards: Shard[] = [];
+            /** The faces at their two placements, for the P1 morph (§31.16). */
+            const leaving: Rhomb[] = [], arriving: Rhomb[] = [];
             // A vertex's height is the popcount of its mask, so a face's four
             // corners stand at +0, +1, +2, +1 above its base and the center
             // at +1 — a flat parallelogram, tilted along its long diagonal.
@@ -3919,11 +4095,14 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                  * it is the only honest instant for the turn, and the tile
                  * stays opaque through it, which a cross-fade could not do.
                  */
-                const seat = (mask: number): Rhomb => {
+                const seat = (mask: number, at: readonly number[] = mid): Rhomb => {
                     const kTuples = [kOf(mask), kOf(mask | 1 << i),
                                      kOf(mask | 1 << i | 1 << j), kOf(mask | 1 << j)];
+                    const quad = ([[0, 0], [1, 0], [1, 1], [0, 1]] as const).map(
+                        ([a2, b2]) => [at[0] + a2 * vi[0] + b2 * vj[0],
+                                       at[1] + a2 * vi[1] + b2 * vj[1]] as [number, number]);
                     return {
-                        vertices: corners, kTuples, cls, thick: cls % 2 === 1,
+                        vertices: quad, kTuples, cls, thick: cls % 2 === 1,
                         j: z.fams[i], k: z.fams[j],
                         nj: kTuples[0][z.fams[i]], nk: kTuples[0][z.fams[j]],
                         // Its provenance is the concurrency it is sliding
@@ -3936,6 +4115,10 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                 // `a` is the from side and `b` the to side since §31.8, so
                 // the turn follows the direction of travel without being told.
                 const rhomb = seat(u < 0.5 ? a[p] : b[p]);
+                // And the two SEATINGS, at their own placements, for the
+                // dressing's own pass to morph between (§31.16).
+                leaving.push(seat(a[p], pa));
+                arriving.push(seat(b[p], pb));
                 for (let c = 0; c < 4; c++) {
                     const d = (c + 1) % 4;
                     shards.push({
@@ -3953,6 +4136,16 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
             // `heightFlip` turns the whole convention over, which is why the
             // sign is taken from it rather than from the index.
             shards.sort((m, q) => m.depth - q.depth);
+            // THE DRESSING'S PENTAGONS ARE NOT THE TILE'S, here — §31.16. In
+            // the patch they are drawn per tile and deduplicated by center;
+            // across a flip they are objects that morph, drawn once and
+            // unclipped by `drawPentaMorph` below. Both would be two pictures
+            // of the same pentagons, one of them cut by the shard clips, so
+            // the tile pass is asked to leave them alone for the duration.
+            const pFace = tileStyle.pentaFace, pEdge = tileStyle.pentaEdge;
+            const morphing = pFace || pEdge;
+            if (morphing) { tileStyle.pentaFace = false; tileStyle.pentaEdge = false; }
+            try {
             for (const sh of shards) {
                 tc.save();
                 tc.beginPath();
@@ -3982,6 +4175,12 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                 if (features.penroseEdges) drawRhombs(tc, [sh.rhomb], cx, cy, false);
                 tc.restore();
             }
+            } finally {
+                tileStyle.pentaFace = pFace;
+                tileStyle.pentaEdge = pEdge;
+            }
+            // The P1 figure, over the tiles and over the gap between them.
+            if (morphing) drawPentaMorph(tc, leaving, arriving, u, cx, cy);
             tc.restore();
         }
     }
@@ -7893,6 +8092,43 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                     + "that proposes them, so nothing crosses an edge and every rhomb carries "
                     + "a self-contained figure. Measured: only the thick's yellow lies inside "
                     + "its own tile to begin with, and 61.7% of the pentagon area does.";
+                // THE FLIP'S MIDPOINT SHAPE — PLAN §31.15/§31.16. A
+                // scrollable box like `bg-tint`, 0 to 100, and the two ends
+                // are Jake's two candidates rather than a taste dial: 100 is
+                // the 20-sided composite star, 0 the 10-sided decagon.
+                const morphBox = document.createElement("input");
+                morphBox.type = "number";
+                morphBox.className = "pct-box ms-box";
+                morphBox.min = "0"; morphBox.max = "100"; morphBox.step = "5";
+                morphBox.value = String(Math.round(tileStyle.morphStar * 100));
+                morphBox.title = "What a pentagon looks like halfway through a phase "
+                    + "flip, when one turns into the other 36° away. 100: the "
+                    + "20-sided composite star, both pentagons at full size — their "
+                    + "union. 0: the 10-sided decagon, the tips pulled in flush — "
+                    + "their intersection. Anything between is a shallower star. "
+                    + "Only visible while a flip is playing, and never a crossing "
+                    + "edge at any setting. Scroll it.";
+                const setMorph = (v: number) => {
+                    const c = Math.min(100, Math.max(0, Math.round(v / 5) * 5));
+                    morphBox.value = String(c);
+                    tileStyle.morphStar = c / 100;
+                    syncPanel();
+                    draw();
+                };
+                morphBox.addEventListener("input",
+                    () => setMorph(Number(morphBox.value) || 0));
+                morphBox.addEventListener("wheel", (e) => {
+                    const ev = e as WheelEvent;
+                    ev.preventDefault();
+                    setMorph((Number(morphBox.value) || 0) + (ev.deltaY < 0 ? 5 : -5));
+                }, { passive: false });
+                const morphName = document.createElement("span");
+                morphName.className = "panel-group";
+                morphName.textContent = "morph";
+                pRow.append(morphName, morphBox);
+                panelSyncs.push(() => {
+                    morphBox.value = String(Math.round(tileStyle.morphStar * 100));
+                });
                 dress(pLine2, "nextPenta", "deflation", "penta one generation down: the P1 "
                     + "pentagons of the deflated tiling, at 1/φ, clipped to the tile they "
                     + "fall in — an inlay in its own right, and the next generation's own "

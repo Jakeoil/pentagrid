@@ -5764,14 +5764,21 @@ test("a sliding rhomb wears whatever the canvas is wearing", () => {
     assert.ok(plain.fills > 0, "the figure drew nothing to begin with");
     assert.deepEqual(plain.sizes, [4], "a bare sliding tile is a quad and nothing else");
 
-    // THE PENTAPLEX INLAY, which is the one Jake named: the pentagons are
-    // drawn INSIDE the sliding rhombs, so five-cornered paths appear where
-    // there were only quads.
+    // THE PENTAPLEX, which is the one Jake named. Since §31.16 its pentagons
+    // are not drawn by the tile pass here at all: they are objects that MORPH
+    // across the flip, drawn once and unclipped, as 20-gons — ten tips and
+    // ten valleys. A halted singularity is the transition stopped at its
+    // midpoint (§30.6), so what stands here is the halfway shape.
     h.setTileStyle({ pentaFace: true });
     const penta = shot();
     assert.ok(penta.fills > plain.fills,
-              `the inlay added nothing: ${penta.fills} fills against ${plain.fills}`);
-    assert.ok(penta.sizes.includes(5), `the inlay drew no pentagons: ${penta.sizes}`);
+              `the dressing added nothing: ${penta.fills} fills against ${plain.fills}`);
+    assert.ok(penta.sizes.includes(20),
+              `the P1 figure is not the morph: ${penta.sizes}`);
+    // And NOT as a per-tile inlay as well, which would be the same pentagons
+    // twice, one of the two cut by the shard clips.
+    assert.ok(!penta.sizes.includes(5),
+              `the tile pass drew its own pentagons too: ${penta.sizes}`);
     h.setTileStyle({ pentaFace: false });
 
     // THE BANDS travel with the tile too.
@@ -5820,17 +5827,32 @@ test("a slide leaves one canvas and lands on the other, dressings and all", () =
         h.setTileStyle({ flipMs: 100, pentaFace: true, offPenrose: true });
         h.setView({ scale: 12, x: 0, y: 0 });
 
+        // RAW coordinates, rounded only at the very end. Rounding first and
+        // testing collinearity after is a trap this test fell into: at 0.1 px
+        // the noise is ±0.05 against segments a pixel long, so a cross product
+        // that should be 1e-16 comes out 0.06 and every collinear vertex
+        // survives.
         const grab = (layer) => {
             let cur = null;
             const out = [];
-            layer.ctx.moveTo = (x, y) => { cur = [`${x.toFixed(1)},${y.toFixed(1)}`]; };
-            layer.ctx.lineTo = (x, y) => { if (cur) cur.push(`${x.toFixed(1)},${y.toFixed(1)}`); };
-            layer.ctx.fill = () => { if (cur) out.push(cur.join(" ")); };
+            layer.ctx.moveTo = (x, y) => { cur = [[x, y]]; };
+            layer.ctx.lineTo = (x, y) => { if (cur) cur.push([x, y]); };
+            layer.ctx.fill = () => { if (cur) out.push(cur.map((q) => q.slice())); };
             return out;
         };
-        // The same polygon can be traced from a different corner, so compare
-        // the SET of corners rather than the order they were walked in.
-        const canon = (p) => [...new Set(p.split(" "))].sort().join(" ");
+        // Compare the SHAPE, not the walk. Two reasons, both measured: the
+        // same polygon is traced from different corners by the two passes,
+        // and since §31.16 the P1 figure is a 20-gon whose retracted tips and
+        // valleys sit ON the pentagon's edges at the ends of the morph — the
+        // same outline, with collinear vertices along it.
+        const canon = (q) => {
+            const corner = q.filter(([x, y], i) => {
+                const a = q[(i - 1 + q.length) % q.length], b = q[(i + 1) % q.length];
+                return Math.abs((x - a[0]) * (b[1] - a[1]) - (y - a[1]) * (b[0] - a[0])) > 1e-6;
+            });
+            return [...new Set((corner.length ? corner : q)
+                .map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`))].sort().join(" ");
+        };
         const necker = grab(h.stack.get("necker"));
         const tiles = grab(h.stack.get("penrose-tiles"));
         const take = (a) => { const out = [...a]; a.length = 0; return out; };
@@ -5871,6 +5893,102 @@ test("a slide leaves one canvas and lands on the other, dressings and all", () =
         // not two ways of saying the same thing.
         assert.ok(score(first, after) < 0.5,
                   "the two canvases are the same, so this proves nothing");
+    } finally {
+        globalThis.requestAnimationFrame = realRaf;
+        globalThis.performance = realPerf;
+    }
+});
+
+test("a pentagon crossing a flip morphs through Jake's two midpoints", () => {
+    // PLAN §31.15, §31.16. Jake, 2026-12-16: "up pentagon to down pentagon
+    // with an outer decagram shape (20 sides) of their composite in the middle
+    // or a decagram(10 sides) mid point. Never and intersecting double edge."
+    //
+    // Both of those are one knob. The figure is a 20-gon — ten tips at the ten
+    // corner directions, ten valleys at cos36/cos18 between them — and at the
+    // midpoint every tip stands at the same radius: R for the composite star,
+    // R cos 36 for the decagon, where the tips lie flush with its edges and
+    // the outline has ten corners again.
+    const realRaf = globalThis.requestAnimationFrame;
+    const realPerf = globalThis.performance;
+    try {
+        // `flipMs` 32 against a 16 ms clock puts a tick exactly on u = 1/2,
+        // which is the only frame this is about.
+        const midFrame = (morphStar) => {
+            let now = 0;
+            const frames = [];
+            globalThis.requestAnimationFrame = (fn) => frames.push(fn);
+            globalThis.performance = { now: () => now };
+            const h = createPentagrid({ container: sizedHost(240, 240),
+                                        features: { penroseTiles: true } });
+            const g = h.gamma;
+            g.setLocked(-1);
+            h.setTileStyle({ flipMs: 32, pentaFace: true, offPenrose: true, morphStar });
+            h.setView({ scale: 12, x: 0, y: 0 });
+            const layer = h.stack.get("necker");
+            let cur = null;
+            let out = [];
+            layer.ctx.moveTo = (x, y) => { cur = [[x, y]]; };
+            layer.ctx.lineTo = (x, y) => { if (cur) cur.push([x, y]); };
+            layer.ctx.fill = () => { if (cur) out.push(cur.map((q) => q.slice())); };
+            const star = [0.4, 0.4, 0.4, 0.4, 0.4];
+            const drain = () => { while (frames.length) { now += 16; frames.shift()(now); } };
+            g.setValues(star); drain();
+            g.setValues(star.map((v, k) => (k === 4 ? 0.440 : v))); drain();
+            g.setValues(star.map((v, k) => (k === 4 ? 0.441 : v)));
+            let mid = [];
+            let n = 0;
+            while (frames.length) {
+                out = [];
+                if (n) now += 16;
+                frames.shift()(now);
+                if (n === 1) mid = out;          // 16 of 32 ms: exactly halfway
+                n++;
+            }
+            return mid.filter((p) => p.length === 20);
+        };
+        const shape = (p) => {
+            let x = 0, y = 0;
+            for (const [a, b] of p) { x += a; y += b; }
+            const c = [x / p.length, y / p.length];
+            const rs = p.map(([a, b]) => Math.hypot(a - c[0], b - c[1]));
+            const corner = p.filter(([a, b], i) => {
+                const u = p[(i - 1 + p.length) % p.length], v = p[(i + 1) % p.length];
+                return Math.abs((a - u[0]) * (v[1] - u[1]) - (b - u[1]) * (v[0] - u[0])) > 1e-6;
+            }).length;
+            return { ratio: Math.max(...rs) / Math.min(...rs), corner };
+        };
+
+        // THE COMPOSITE STAR: tips at R, valleys at R cos36/cos18, so the
+        // ratio is cos18/cos36 = 2 sin 36 = 1.17557 — and twenty corners.
+        const star = midFrame(1);
+        assert.ok(star.length > 0, "no pentagon morphed at all");
+        for (const p of star) {
+            const { ratio, corner } = shape(p);
+            assert.ok(Math.abs(ratio - 2 * Math.sin(Math.PI / 5)) < 1e-6,
+                      `the star's tip:valley is ${ratio}, not 2 sin 36`);
+            assert.equal(corner, 20, "the composite star is not twenty-cornered");
+        }
+
+        // THE DECAGON: the tips pulled in to the apothem, which is the
+        // decagon's own, so they are collinear with its edges and the outline
+        // reads as ten corners. The ratio is then cos18/1 the other way round:
+        // the valleys are the far points, at 1/cos18 of the apothem.
+        const decagon = midFrame(0);
+        assert.equal(decagon.length, star.length, "a different number of pentagons morphed");
+        for (const p of decagon) {
+            const { ratio, corner } = shape(p);
+            assert.ok(Math.abs(ratio - 1 / Math.cos(Math.PI / 10)) < 1e-6,
+                      `the decagon's radii are ${ratio} apart, not 1/cos 18`);
+            assert.equal(corner, 10, "the decagon is not ten-cornered");
+        }
+
+        // And between them a shallower star, which is the point of a knob.
+        for (const p of midFrame(0.5)) {
+            const { ratio } = shape(p);
+            assert.ok(ratio > 1 / Math.cos(Math.PI / 10) && ratio < 2 * Math.sin(Math.PI / 5),
+                      `half way is ${ratio}, outside the two ends`);
+        }
     } finally {
         globalThis.requestAnimationFrame = realRaf;
         globalThis.performance = realPerf;
