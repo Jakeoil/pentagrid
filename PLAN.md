@@ -397,7 +397,7 @@ The hand-written one listed eight of nineteen sections for months.
 
 </details>
 
-<details><summary><a href="#31-faces-and-the-sliding-rhombs-treatment-jake-2026-12-15--built">31. `faces`, and the sliding rhombs' treatment (Jake, 2026-12-15) — BUILT</a> &mdash; 14 sections</summary>
+<details><summary><a href="#31-faces-and-the-sliding-rhombs-treatment-jake-2026-12-15--built">31. `faces`, and the sliding rhombs' treatment (Jake, 2026-12-15) — BUILT</a> &mdash; 15 sections</summary>
 
 - [31.1 The regroup — BUILT](#311-the-regroup--built)
 - [31.2 Three corrections, and the layout — BUILT](#312-three-corrections-and-the-layout--built)
@@ -413,6 +413,7 @@ The hand-written one listed eight of nineteen sections for months.
 - [31.12 A sliding tile is a tile — the whole pipeline](#3112-a-sliding-tile-is-a-tile--the-whole-pipeline)
 - [31.13 The tile turns over — what flips is the identity](#3113-the-tile-turns-over--what-flips-is-the-identity)
 - [31.14 Four ways to animate the turn — PARKED, for choosing](#3114-four-ways-to-animate-the-turn--parked-for-choosing)
+- [31.15 The chosen path: pentagon → star → pentagon, one outline](#3115-the-chosen-path-pentagon--star--pentagon-one-outline)
 
 </details>
 <!-- plantoc:end -->
@@ -16149,12 +16150,216 @@ tile through the real pipeline.
   slides only as a hint, would be defensible and is nearly what the half
   slides of §31.6 already do.
 
+**9 — the Pentaplex route, Jake's own.**
+
+> For Pentaplex, I'm thinking of simply transforming the white and orange
+> pentagons and translating them to their new position. The blue area's can
+> just be "base" blue. The pentagon just needs to be reflected, but there is
+> the pentagon->decagon-pentagon. pentagon->decagram->reflected pentagon.
+> pentagon, rotate 36, pentagon. Add that to the list.
+
+A change of REGISTER, not another path: animate the P1 objects rather than the
+tiles that carry them. Measured at star, γ₄ 440 → 441, inlay on and `off
+Penrose` on — every pentagon the flip changes, before against after:
+
+| measured | value |
+|---|---|
+| size | identical, to the last digit — r = 4.58 px at scale 12 |
+| shape | a regular pentagon throughout: nothing grows, shrinks or bends |
+| step | 7.42 px = **1/φ** of a tiling unit (one of them 2.83 px = **φ⁻³**) |
+| phase | exactly **+36°** |
+| phases in the whole figure | two, 18° and 54° — which differ by 36° |
+
+So Jake's description is exact: a pentagon **translates a short step and turns
+36°**, and 36° is the whole of its change, because the P1 pentagons stand in
+only two orientations and a flip takes one to the other. The sites march along
+a line across the patch — the fault line, *"a whole series of tiles change"* —
+each with its own pentagon stepping and turning.
+
+**And 36° IS the reflection.** A regular pentagon's rotation symmetry is 72°,
+so a half turn is 180° ≡ 36° (mod 72°): the point reflection and the 36°
+rotation are the same map on a pentagon. That is why this route escapes the
+problem #1 has. A rhomb's mirror forces determinant zero and an edge-on
+instant; a pentagon's does not, because the pentagon is mirror-symmetric
+itself. **The Pentaplex figure can be flipped rigidly, and the rhomb cannot.**
+
+Jake's three ways from a pentagon to its 36° turn, and what each is:
+
+| route | what it is |
+|---|---|
+| pentagon → **decagon** → pentagon | their INTERSECTION: the two pentagons overlap in a regular decagon, so it grows into the common part and shrinks out of it |
+| pentagon → **decagram** → reflected pentagon | their UNION: overlaid they make the ten-pointed star, so it grows into the envelope and retracts |
+| pentagon, **rotate 36**, pentagon | the rigid one — nothing degenerates and nothing grows |
+
+The first two are duals of one another, which is the pleasing part: one route
+is the overlap of start and end, the other is their envelope, and the third is
+the motion that needs neither.
+
+**Why 52 go and only 17 arrive.** Not per-tile shares — the count of traced
+pentagons is the same in both pentaplex modes. It is the AMBIGUITY: the
+leaving side is in the (2,3,4,3) band and draws both readings at half
+strength, the arriving side draws one at full. The same fact §31.13 measured
+as seven pentagons where the canvas wants three.
+
+**As an OVERLAY, which is where this wants to live.**
+
+> It might be interesting to do this with an overlay instead of an inlay.
+
+`pentaOverlay` already exists and is the DEFAULT; the inlay is the other
+setting, and the only difference between them is one clip — as an inlay each
+pentagon is trimmed to the tile that reported it, as an overlay it is traced
+whole and deduplicated by center. Which is exactly the difference between a
+pentagon that is a piece of a tile and a pentagon that is an OBJECT.
+
+- **Rigid body, nothing to re-clip.** A whole pentagon steps 1/φ and turns
+  36°, and that is the entire animation. As an inlay the same motion needs
+  each moving share re-trimmed to a moving tile every frame, which fights the
+  rigid motion rather than expressing it.
+- **It leaves the tile pipeline.** §31.12's shard clip would CUT an overlay
+  pentagon wherever it reaches past its tile, so the pentagon pass has to run
+  outside the shard loop as its own unclipped pass. That is the structural
+  cost, and also the prize: the P1 figure becomes a layer of its own, animated
+  as objects, over tiles that need not animate at all.
+- **It sidesteps §31.13 entirely.** The identity turn exists because a TILE's
+  dressing is read from its K-tuple. A pentagon that is its own object is
+  paired by position and phase instead — the 1/φ step and the 36° turn
+  identify which becomes which without ambiguity — so nothing has to switch at
+  the midpoint.
+- **The blue is ground**, as Jake says: not drawn per tile at all, just the
+  base the pentagons sit on.
+
+`pentaPieces` already hands the pentagons back as objects with a center, a
+kind and an alpha, so the collection exists. What does not exist is the
+pairing across the flip, and that is the one thing the measurement above
+supplies.
+
+**The trip, and the ground it crosses.**
+
+> The leaving pentagon would match the old partners overlay pentagon.
+> transforming during the trip, it would arrive perfectly in it's new shape.
+> There is also a *real* unused background hexagon (kgon) which is set to the
+> system background color. It may look good to have the pentagon travel whole
+> in this area (the transforming pentagon). But that's an esthetic I would
+> like to test. maybe the dressing could claim it's own base/background for
+> the kgon to use. Keep in mind the dressing edges, probably no biggie.
+
+The ends are the same criterion as §31.13, said for pentagons: leave matching
+the pentagon that was there, arrive matching the one that will be. The
+pairing above is what makes that checkable rather than hopeful.
+
+**The hexagon really is empty.** The stacked rhombs are filtered out of the
+tile pass (`isStacked`), and `bgTint` defaults to 0, so a 2k-gon today is an
+outline over the page's own ground and nothing else — §31.3 put the tint on a
+dial and left it off. That is the room Jake means, and it is the only place in
+the picture with nothing in it.
+
+Three things to decide by looking, not by argument:
+
+1. **Whole across the gap.** The overlay clips nothing, so a pentagon crossing
+   the 2k-gon whole costs nothing to draw. What has to be decided is the
+   order: the pentagon over the k-gon's tint, or under it.
+2. **The dressing claims the ground.** `p1Ground()` is already one function —
+   the blue, with the palette switch honored — so filling the 2k-gon with it
+   while the P1 dressing is on is a one-line claim. Then the pentagon travels
+   over the same blue it stands on at both ends and the trip reads as
+   continuous, where today it crosses a hole. Worth having as the dressing's
+   OWN answer to `bg-tint` rather than a second dial: the k-gon asks whatever
+   dressing is on what color it should be, and the system background is only
+   the answer when nothing is on.
+3. **The dressing edges.** `pentaEdge` strokes each pentagon and the 2k-gon's
+   own outline is a 1px `#777`, so a traveling outline has nothing to collide
+   with inside the gap — Jake's *"probably no biggie"*, with one thing to
+   watch: with `bold` on, the pentagon's edge is the heavier of the two and
+   will read as the stronger figure in there.
+
+**And what the midpoint would look like.** The two legal phases are 18° and
+54°. A pentagon parked halfway through its trip stands at **36°** — not a
+phase the tiling ever has, exactly between the two it does. So a halted
+singularity would show a pentagon in the one orientation that belongs to
+neither reading, sitting in the empty hexagon: a marker for "neither side",
+which is what the held figure means (§30.6). That is an argument for the
+pentagon traveling whole, and the thing most worth looking at first.
+
 **If asked to pick**: #7 under the hood with #5 as the display option. #7 is
 the one that cannot lie and cannot break the ends; #5 is the one worth looking
 at, and it is the only candidate that is a measurement of the solid rather
 than a drawing of an idea. The two combine — the dressing fades, the quad
 tips — and the shard transform in #4 is the mechanism either way, so building
-that first makes all of 1, 3, 4, 5 and 6 cheap.
+that first makes all of 1, 3, 4, 5 and 6 cheap. #9 is the exception and the
+strongest candidate of the lot where the Pentaplex is on: it needs none of
+that machinery, it is rigid where the rhomb's flip cannot be, and the
+measurement has already settled both the step and the angle.
+
+### 31.15 The chosen path: pentagon → star → pentagon, one outline
+
+> I think I'm opting for the non-rotation transform. up pentagon to down
+> pentagon with an outer decagram shape (20 sides) of their composite in the
+> middle or a decagram(10 sides) mid point. Never and intersecting double
+> edge.
+
+So: no rotation, no squash, no ghosting. The pentagon MORPHS — up pentagon to
+down pentagon through a ten-pointed figure — and at every instant it is ONE
+simple closed outline. *"Never an intersecting double edge"* is the governing
+rule: two overlapping pentagons with their crossing edges showing is exactly
+what this must not be, so the two are never drawn as two. The boundary is
+computed and drawn once.
+
+**One naming note.** The simple ten-sided figure is the **decagon** — the
+intersection of the two pentagons. A decagram proper, {10/3}, is the
+self-intersecting star polygon, which Jake's own rule forbids; what he is
+describing by "decagram" is the outer boundary of the composite, and that is
+the 20-sided figure he names first.
+
+**The geometry, measured and exact** (circumradius R, the two pentagons 36°
+apart about one center):
+
+| quantity | value |
+|---|---|
+| pentagon apothem | cos 36° = **0.80902** R |
+| where an up edge crosses a down edge — the valleys | cos 36° / cos 18° = **0.85065** R |
+| tip to valley on the composite | 1 / 0.85065 = **1.17557** = 2 sin 36° |
+| the valleys, joined | a REGULAR decagon, side 0.52573 R |
+| its apothem | 0.80902 R — **the same as the pentagon's** |
+| area of the decagon | 2/√5 = **0.8944** of a pentagon |
+| area of the composite star | 2 − 2/√5 = **1.1056** of a pentagon |
+
+The last two are each other: the intersection loses exactly what the union
+gains, since |A∩B| + |A∪B| = 2|pentagon|. So Jake's two candidate midpoints
+sit symmetrically either side of the pentagon's own area, one 10.6% under and
+one 10.6% over. Nothing in the morph has to breathe more than that.
+
+**And both are one knob.** Draw the figure as a **20-gon**: ten TIPS at the
+ten corner directions — five belonging to the up pentagon at radius A, five
+to the down at radius B, alternating — and ten VALLEYS fixed at 0.85065 R
+between them. Then
+
+- (A, B) = (R, 0.80902 R) **is** the up pentagon: the retracted down tips and
+  the valleys all land on its edges, exactly (measured: every one at the
+  apothem, 0.809017).
+- (A, B) = (0.80902 R, R) is the down pentagon, the same way.
+- at the midpoint A = B = m, and m is the knob: **m = R** gives the 20-sided
+  composite star, **m = 0.80902 R** gives the 10-sided decagon — the tips
+  pulled in flush with its edges, since the decagon's apothem is the
+  pentagon's.
+
+So the two designs Jake is choosing between are the two ends of a single
+parameter, and he can look at both on a slider instead of picking blind.
+Everything between them is simple too: one closed outline whose vertex angles
+are strictly increasing, so no edge can ever cross another, whatever A and B
+are.
+
+**What this already satisfies.** The ends are exact, not approximate, so
+§31.13's rule — leave matching the canvas you left, arrive matching the one
+you arrive at — holds by construction rather than by test. And no rotation
+means no orientation question at all: the figure never turns, it turns INSIDE
+OUT, which is what "up pentagon to down pentagon" means.
+
+**One thing measured, one thing not.** Along the fault measured (star, γ₄ 440
+→ 441) every paired pentagon keeps its KIND: the ink is `#e46c0a` before and
+after, pair for pair, so no color has to cross-fade during the trip. That
+sample was all orange, though — whether a white Pe3 ever pairs with an orange
+Pe1 across a flip is not settled by it, and if one does, the morph needs a
+color fade along with the shape.
 
 <!-- plantoc:back -->
 <sub>[&uarr; contents](#contents)</sub>
