@@ -3829,13 +3829,6 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                 return [x, y];
             };
             tc.save();
-            // OPAQUE STAYS OPAQUE — Jake, 2026-12-15: *"faces listed as
-            // opaque should remain opaque hide parts of faces covered by
-            // others."* It was drawn at half weight so the pile would read
-            // through itself; that made the overlap a blend when it should
-            // be an occlusion. The tile's own opacity, and the DEPTH ORDER
-            // below does the rest.
-            tc.globalAlpha = tileStyle.opacity;
             /**
              * One triangle of one sliding rhomb — PLAN §31.10.
              *
@@ -3853,11 +3846,8 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
              */
             interface Shard {
                 tri: [number, number][];
-                edge: [[number, number], [number, number]];
                 depth: number;
-                fill: string;
                 rhomb: Rhomb;
-                quad: [number, number][];
             }
             const shards: Shard[] = [];
             // A vertex's height is the popcount of its mask, so a face's four
@@ -3865,29 +3855,27 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
             // at +1 — a flat parallelogram, tilted along its long diagonal.
             const RISE = [0, 1, 2, 1];
             const flip = gammaSet.getHeightFlip() ? -1 : 1;
+            /**
+             * A corner's whole K-tuple, from the base corner's — §31.12.
+             *
+             * One generator in the mask is one step in that family, which is
+             * the de Bruijn correspondence itself. So a sliding face can be
+             * handed to the tile pipeline as a REAL rhomb, dual vertices and
+             * all, rather than a quad with a color on it.
+             */
+            const kOf = (mask: number): number[] => {
+                const K = [...anchor.K];
+                for (let l = 0; l < z.k; l++) if (mask >> l & 1) K[z.fams[l]]++;
+                return K;
+            };
             for (let p = 0; p < z.pairs.length; p++) {
                 const [i, j] = z.pairs[p];
                 const pa = off(a[p]), pb = off(b[p]);
                 const mid: [number, number] = [pa[0] + u * (pb[0] - pa[0]),
                                                pa[1] + u * (pb[1] - pa[1])];
                 const vi = directions[z.fams[i]], vj = directions[z.fams[j]];
-                // A SLIDING TILE IS A TILE — Jake, 2026-12-14: *"it has
-                // colors in it. It should only create the tiles that are
-                // already there."* It was drawn in the 2k-gon's own ink,
-                // which is the color of the REGION, not of what is moving
-                // through it. These are the patch's own rhombs on their way
-                // from one seat to the next, so they wear what a rhomb of
-                // their class wears.
                 const sep = Math.abs(z.fams[i] - z.fams[j]);
                 const cls = Math.min(sep, model.n - sep);
-                // `typeFill`, so a sliding tile follows the palette the rest
-                // of the patch is wearing — vanilla, monochrome or thin tint
-                // (§31.4) — rather than the vanilla pair regardless.
-                const ink0 = typeFill(cls);
-                // The height moves with it: a whole step sets a bit, so a
-                // fraction of a step is a fraction of a RISE. That is what
-                // makes the slope Jake asked for read during the motion, and
-                // what makes the midpoint one flat height (§30.9).
                 const level = anchor.index
                     + popcount(a[p]) + u * (popcount(b[p]) - popcount(a[p]));
                 const corners = ([[0, 0], [1, 0], [1, 1], [0, 1]] as const).map(
@@ -3895,28 +3883,68 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                                    mid[1] + a2 * vi[1] + b2 * vj[1]] as [number, number]);
                 const quad = corners.map(([x, y]) =>
                     mathToScreen(x, y, cx, cy)) as [number, number][];
-                const mean: [number, number] = [
-                    (corners[0][0] + corners[2][0]) / 2,
-                    (corners[0][1] + corners[2][1]) / 2,
-                ];
-                const center = mathToScreen(mean[0], mean[1], cx, cy);
-                const fill = tileStyle.ramp > 0
-                    ? rampColor(ink0, rampT(level)) : ink0;
-                const rhomb = { j: z.fams[i], k: z.fams[j],
-                                vertices: corners } as unknown as Rhomb;
+                const center = mathToScreen((corners[0][0] + corners[2][0]) / 2,
+                                            (corners[0][1] + corners[2][1]) / 2, cx, cy);
+                /**
+                 * THE SLIDING TILE IS A TILE — Jake, 2026-12-15: *"use the
+                 * rhomb result after inlay application to the thin and thick
+                 * rhombs […] In other words, depend on the final canvas
+                 * output."*
+                 *
+                 * So it is not painted here at all. It is built as a proper
+                 * `Rhomb` — dual vertices and all — and handed to
+                 * `drawRhombs`, the same pass every other tile goes through:
+                 * the active systems, own edges, the pentaplex inlay, kites,
+                 * next-gen, curves, the bands, ammann and the outlines.
+                 *
+                 * AND IT TURNS OVER ON THE WAY — PLAN §31.13. Jake: *"Oh no.
+                 * The tile doesn't just translate, it should also flip on the
+                 * axis perpendicular to the direction!"* He is right, and the
+                 * thing that flips is the IDENTITY. The quad cannot tell: a
+                 * parallelogram is centrally symmetric, which is why the
+                 * measurement in `tools/zono3.test.mjs` reads the move as a
+                 * pure translation and can say nothing about orientation. The
+                 * K-tuples can. Across the crossing every corner takes one
+                 * step in the third family, which moves the tile's levels
+                 * from (1,2,3,2) to (2,3,4,3) — a DIFFERENT dressing, and off
+                 * the class the ambiguous one, which draws both readings.
+                 * Measured before the fix: at the end of the slide a tile
+                 * drew SEVEN inlay pentagons where the settled canvas draws
+                 * three.
+                 *
+                 * So the tile carries the seat it is LEAVING while it is on
+                 * that side of the midpoint, and the seat it is ARRIVING at
+                 * once past it. The midpoint IS the singularity (§30.6) —
+                 * the one place where the two readings are equally true — so
+                 * it is the only honest instant for the turn, and the tile
+                 * stays opaque through it, which a cross-fade could not do.
+                 */
+                const seat = (mask: number): Rhomb => {
+                    const kTuples = [kOf(mask), kOf(mask | 1 << i),
+                                     kOf(mask | 1 << i | 1 << j), kOf(mask | 1 << j)];
+                    return {
+                        vertices: corners, kTuples, cls, thick: cls % 2 === 1,
+                        j: z.fams[i], k: z.fams[j],
+                        nj: kTuples[0][z.fams[i]], nk: kTuples[0][z.fams[j]],
+                        // Its provenance is the concurrency it is sliding
+                        // across. `pentaPieces` keys on this plus j and k, so
+                        // the faces of one 2k-gon stay distinguishable while
+                        // sharing a point.
+                        x0: r.x, y0: r.y,
+                    };
+                };
+                // `a` is the from side and `b` the to side since §31.8, so
+                // the turn follows the direction of travel without being told.
+                const rhomb = seat(u < 0.5 ? a[p] : b[p]);
                 for (let c = 0; c < 4; c++) {
                     const d = (c + 1) % 4;
                     shards.push({
                         tri: [center, quad[c], quad[d]],
-                        // The one side of this triangle that is a rhomb EDGE;
-                        // the other two are the cuts, and drawing those would
-                        // put a cross through every tile.
-                        edge: [quad[c], quad[d]],
                         // The mean of the three corners' heights, center
                         // included — which puts the two shards at the low end
                         // of a rhomb behind the two at the high end.
                         depth: flip * (level + (1 + RISE[c] + RISE[d]) / 3),
-                        fill, rhomb, quad,
+                        rhomb,
                     });
                 }
             }
@@ -3926,43 +3954,33 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
             // sign is taken from it rather than from the index.
             shards.sort((m, q) => m.depth - q.depth);
             for (const sh of shards) {
+                tc.save();
                 tc.beginPath();
+                // Grown half a pixel about its centroid: two shards of one
+                // rhomb are the same picture, so an overlap between them is
+                // invisible, where the hairline a shared clip edge leaves is
+                // not. Across rhombs it costs half a pixel of occlusion.
+                const gx = (sh.tri[0][0] + sh.tri[1][0] + sh.tri[2][0]) / 3;
+                const gy = (sh.tri[0][1] + sh.tri[1][1] + sh.tri[2][1]) / 3;
                 sh.tri.forEach(([x, y], ci) => {
-                    if (ci === 0) tc.moveTo(x, y); else tc.lineTo(x, y);
+                    const dx = x - gx, dy = y - gy;
+                    const len = Math.hypot(dx, dy) || 1;
+                    const px = x + 0.5 * dx / len, py = y + 0.5 * dy / len;
+                    if (ci === 0) tc.moveTo(px, py); else tc.lineTo(px, py);
                 });
                 tc.closePath();
-                tc.fillStyle = sh.fill;
-                tc.fill();
-                // The cut is a seam between two fills, and antialiasing leaves
-                // a hairline along it. Stroking the triangle in its own fill
-                // covers that; the real edge treatment goes on top.
-                tc.strokeStyle = sh.fill;
-                tc.lineWidth = 1;
-                tc.stroke();
-                // THE BANDS, if they are on — Jake: *"If bands are on, show
-                // treatment on sliding rhomb."* The same `drawBands` every
-                // other tile gets, handed a rhomb made of where this face
-                // is RIGHT NOW: the band is a property of the tile, so it
-                // travels with it, and the clip is this shard so a band is
-                // occluded exactly as its tile is.
-                if (tileStyle.band > 0) {
-                    tc.save();
-                    tc.clip();
-                    tc.globalAlpha = tileStyle.opacity * tileStyle.bandOpacity;
-                    drawBands(tc, sh.rhomb, sh.quad, cx, cy);
-                    tc.restore();
-                }
-                // THE EDGE TREATMENT the rest of the tiling is using — Jake:
-                // *"Use the current edge treatment for the sliding rhombs."*
-                // It had a hairline of its own, which said "this is a
-                // different kind of thing" when the whole point is that it
-                // is not.
-                tc.beginPath();
-                tc.moveTo(sh.edge[0][0], sh.edge[0][1]);
-                tc.lineTo(sh.edge[1][0], sh.edge[1][1]);
-                tc.strokeStyle = ink(tileStyle.boldEdges ? "#222" : "#777");
-                tc.lineWidth = tileStyle.boldEdges ? 2 : 1;
-                tc.stroke();
+                tc.clip();
+                // The tile as the page paints a tile: faces, dressings, the
+                // inlay, the bands — `drawRhombs` owns every one of them and
+                // its own opacity with them.
+                drawRhombs(tc, [sh.rhomb], cx, cy, true);
+                // And its OUTLINE only if the page is outlining tiles. Jake:
+                // *"Note that thick-thin edges may be on or off."* The stroke
+                // is `drawRhombs` again, traced round the whole rhomb, so the
+                // two diagonal cuts are never drawn — the clip is what hides
+                // the parts of the outline another shard covers.
+                if (features.penroseEdges) drawRhombs(tc, [sh.rhomb], cx, cy, false);
+                tc.restore();
             }
             tc.restore();
         }
@@ -8431,7 +8449,19 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
             // arrow tiles for the LI phase flips and the W/X/Y/Z/M vertex
             // types exist, since those generalize by NOT picking. Worth
             // knowing before investing in the placement.
-            const edgeRow = row(panelFor("orientation"), "orientation");
+            // LABELED `AR Orientation`, keyed `orientation` — PLAN §31.11. Jake,
+            // 2026-12-15: *"I'm looking for the PENROSE edge treatments. The
+            // arrows and arcs. Can't find them on the panels."* They were
+            // both there; the word was not. A row whose label column reads
+            // `orientation` over an unlabeled dropdown reading `none` names
+            // neither the arrows nor the curves inside it, and a panel row's
+            // label is the only thing a reader can search. Jake named it:
+            // *"It should say AR Orientation for the arrow rhomb concept."*
+            // The KEY stays `orientation` — every `exposeRows` list, test and
+            // PLAN section addresses it by that, and the two are separable by
+            // design.
+            const edgeRow = row(panelFor("orientation"), "orientation",
+                                "AR Orientation");
             if (model.n === 5) {
                 // One dropdown, not a checkbox plus a modifier: "none" is the
                 // layer off, and the other three are the three ways to draw the

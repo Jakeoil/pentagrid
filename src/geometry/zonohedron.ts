@@ -127,6 +127,16 @@ export interface ZonoAnchor {
     origin: Vec2;
     /** Its de Bruijn index, so a corner's height is RISE*(index + popcount). */
     index: number;
+    /**
+     * Its whole K-tuple — PLAN §31.12.
+     *
+     * The componentwise minimum over the zonogon's corners, which `index` is
+     * already the sum of. Returned too because a face of the solid is a real
+     * tile with real dual vertices: add 1 to K_fams[l] for each generator in
+     * a corner's mask and that corner's K-tuple is exact, which is what lets a
+     * SLIDING rhomb be handed to the tile pipeline rather than approximated.
+     */
+    K: number[];
 }
 
 /**
@@ -165,7 +175,7 @@ export function zonogonAnchor(
         x -= dirs[z.fams[l]][0];
         y -= dirs[z.fams[l]][1];
     }
-    return { origin: [x, y], index };
+    return { origin: [x, y], index, K: kmin };
 }
 
 /** Past five generators the reading count runs away, so it is not enumerated. */

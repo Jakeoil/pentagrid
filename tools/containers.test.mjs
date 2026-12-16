@@ -3703,6 +3703,26 @@ test("the ammann switch draws red bars over the faces, and misc keeps what is ag
     const misc = rowOf("misc");
     assert.deepEqual(misc, ["ammann", "face edges"], `misc reads ${misc.join(" ")}`);
     assert.deepEqual(rowOf("off Penrose"), ["off Penrose"]);
+    // What the label COLUMN of a row reads, which is not its key.
+    const labelOf = (name) => {
+        let text = null;
+        const walk = (el) => {
+            for (const c of el.children ?? []) {
+                if (c.dataset?.row === name) {
+                    const t = (c.children ?? []).find((x) => x.className === "panel-label");
+                    text = t ? t.textContent : "";
+                }
+                walk(c);
+            }
+        };
+        walk(panel);
+        return text;
+    };
+    // Keyed `orientation`, LABELED `AR Orientation` — PLAN §31.11: the key is what
+    // every exposeRows list and test addresses, the label is what a reader
+    // searches for, and they are not the same word.
+    assert.equal(labelOf("orientation"), "AR Orientation",
+                 "the arrows row does not say AR Orientation");
     assert.ok(rowOf("orientation").includes("curves"),
               `orientation reads ${rowOf("orientation").join(" ")}`);
     // `VE balls` lived here for two days and moved to the vertex fold on
@@ -5665,7 +5685,11 @@ test("a sliding rhomb is four triangles, drawn back to front", () => {
         const seen = [];
         layer.ctx.moveTo = (x, y) => { cur = [`${x.toFixed(2)},${y.toFixed(2)}`]; };
         layer.ctx.lineTo = (x, y) => { if (cur) cur.push(`${x.toFixed(2)},${y.toFixed(2)}`); };
-        layer.ctx.fill = () => { if (cur) seen.push(cur.join(" ")); };
+        // The CLIP is where the split lives — PLAN §31.12. The fill is the
+        // tile pipeline's, traced round the whole rhomb and round whatever
+        // the dressings draw inside it, so counting fills measures the
+        // dressings; the clips are the shards.
+        layer.ctx.clip = () => { if (cur) seen.push(cur.join(" ")); };
         const star = [0.4, 0.4, 0.4, 0.4, 0.4];
         const drain = () => { while (frames.length) { now += 16; frames.shift()(now); } };
         g.setValues(star); drain();
@@ -5681,20 +5705,19 @@ test("a sliding rhomb is four triangles, drawn back to front", () => {
     try {
         const plain = midFrame(false);
         assert.ok(plain.length > 8, `only ${plain.length} pieces drawn`);
-        // FOUR TRIANGLES, cut on the diagonals: every filled path has three
-        // corners, and each group of four shares the rhomb's center.
+        // FOUR TRIANGLES, cut on the diagonals: every shard is a triangle,
+        // and they come four to a rhomb.
         for (const path of plain) {
             assert.equal(path.split(" ").length, 3, `not a triangle: ${path}`);
         }
-        assert.equal(plain.length % 4, 0, `${plain.length} pieces is not whole rhombs`);
-        const centers = new Map();
-        for (const path of plain) {
-            const c = path.split(" ")[0];
-            centers.set(c, (centers.get(c) ?? 0) + 1);
-        }
-        for (const [c, k] of centers) {
-            assert.equal(k % 4, 0, `${k} triangles share the center ${c}`);
-        }
+        assert.equal(plain.length % 4, 0, `${plain.length} shards is not whole rhombs`);
+        // Each four meet at the rhomb's center — not at one identical point,
+        // because each shard is grown half a pixel about its own centroid to
+        // hide the seam, so they agree to within a pixel and no closer.
+        const first = plain.map((q) => q.split(" ")[0].split(",").map(Number));
+        const near = first.filter(([x, y]) =>
+            Math.hypot(x - first[0][0], y - first[0][1]) < 2).length;
+        assert.ok(near >= 4, `only ${near} shards meet the first one's center`);
 
         // BACK TO FRONT, and not by face index: `heightFlip` turns the lift
         // over, so the same triangles come out in a different order. Nothing
@@ -5705,6 +5728,149 @@ test("a sliding rhomb is four triangles, drawn back to front", () => {
                          "flipping the height convention moved a tile");
         assert.notDeepEqual(flipped, plain,
                             "the draw order ignores the height, so it is not a depth order");
+    } finally {
+        globalThis.requestAnimationFrame = realRaf;
+        globalThis.performance = realPerf;
+    }
+});
+
+test("a sliding rhomb wears whatever the canvas is wearing", () => {
+    // PLAN §31.12. Jake, 2026-12-15: "For the animation, where possible, but
+    // especially with pentaplex inlay: use the rhomb result after inlay
+    // application to the thin and thick rhombs. Note that thick-thin edges
+    // may be on or off. In other words, depend on the final canvas output."
+    //
+    // So a sliding tile is not painted by the figure at all: it is built as a
+    // real `Rhomb` — dual vertices and all, from the seat it is leaving — and
+    // handed to `drawRhombs`, the pass every other tile goes through.
+    const h = createPentagrid({ container: sizedHost(240, 240),
+                                features: { penroseTiles: true } });
+    h.gamma.setLocked(-1);
+    h.gamma.setValues([0, 0, 0, 0, 0]);        // every family through a point
+    const layer = h.stack.get("necker");
+    let fills = 0, strokes = 0, pts = 0;
+    const sizes = new Set();
+    layer.ctx.moveTo = () => { pts = 1; };
+    layer.ctx.lineTo = () => { pts++; };
+    layer.ctx.fill = () => { fills++; sizes.add(pts); };
+    layer.ctx.stroke = () => { strokes++; };
+    const shot = () => {
+        fills = 0; strokes = 0; sizes.clear();
+        h.redraw();
+        return { fills, strokes, sizes: [...sizes].sort((a, b) => a - b) };
+    };
+
+    const plain = shot();
+    assert.ok(plain.fills > 0, "the figure drew nothing to begin with");
+    assert.deepEqual(plain.sizes, [4], "a bare sliding tile is a quad and nothing else");
+
+    // THE PENTAPLEX INLAY, which is the one Jake named: the pentagons are
+    // drawn INSIDE the sliding rhombs, so five-cornered paths appear where
+    // there were only quads.
+    h.setTileStyle({ pentaFace: true });
+    const penta = shot();
+    assert.ok(penta.fills > plain.fills,
+              `the inlay added nothing: ${penta.fills} fills against ${plain.fills}`);
+    assert.ok(penta.sizes.includes(5), `the inlay drew no pentagons: ${penta.sizes}`);
+    h.setTileStyle({ pentaFace: false });
+
+    // THE BANDS travel with the tile too.
+    h.setTileStyle({ band: 0.4 });
+    assert.ok(shot().fills > plain.fills, "the bands did not reach the sliding tiles");
+    h.setTileStyle({ band: 0 });
+
+    // AND THE EDGES MAY BE OFF. One outline per shard with the edge layer on,
+    // and none of its own with it off — the clip is what hides the parts of an
+    // outline another shard covers, so the cuts are never drawn either way.
+    h.setFeatures({ penroseEdges: true }, { merge: true });
+    const edged = shot();
+    assert.equal(edged.strokes, plain.fills,
+                 `${edged.strokes} outlines for ${plain.fills} shards`);
+    h.setFeatures({ penroseEdges: false }, { merge: true });
+    assert.equal(shot().strokes, 0, "a sliding tile outlined itself with edges off");
+});
+
+test("a slide leaves one canvas and lands on the other, dressings and all", () => {
+    // PLAN §31.13. Jake, 2026-12-15: "Oh no. The tile doesn't just translate,
+    // it should also flip on the axis perpendicular to the direction!"
+    //
+    // He is right, and the thing that flips is the IDENTITY. The quad cannot
+    // tell — a parallelogram is centrally symmetric, which is why the move
+    // measures as a pure translation in tools/zono3.test.mjs and that
+    // measurement says nothing about orientation. The K-tuples can: across
+    // the crossing every corner takes one step in the third family, which
+    // moves the tile's levels from (1,2,3,2) to (2,3,4,3) — a different
+    // dressing, and off the class the ambiguous one that draws BOTH readings.
+    // Measured before the fix: at the end of the slide one tile drew seven
+    // inlay pentagons where the settled canvas draws three.
+    const realRaf = globalThis.requestAnimationFrame;
+    const realPerf = globalThis.performance;
+    let now = 0;
+    const frames = [];
+    globalThis.requestAnimationFrame = (fn) => frames.push(fn);
+    globalThis.performance = { now: () => now };
+    try {
+        const h = createPentagrid({ container: sizedHost(240, 240),
+                                    features: { penroseTiles: true } });
+        const g = h.gamma;
+        g.setLocked(-1);
+        // `offPenrose` because the dressings need an index range they can
+        // place themselves in, and this gamma is off the class — which is
+        // also the case that has an ambiguous band to fall into.
+        h.setTileStyle({ flipMs: 100, pentaFace: true, offPenrose: true });
+        h.setView({ scale: 12, x: 0, y: 0 });
+
+        const grab = (layer) => {
+            let cur = null;
+            const out = [];
+            layer.ctx.moveTo = (x, y) => { cur = [`${x.toFixed(1)},${y.toFixed(1)}`]; };
+            layer.ctx.lineTo = (x, y) => { if (cur) cur.push(`${x.toFixed(1)},${y.toFixed(1)}`); };
+            layer.ctx.fill = () => { if (cur) out.push(cur.join(" ")); };
+            return out;
+        };
+        // The same polygon can be traced from a different corner, so compare
+        // the SET of corners rather than the order they were walked in.
+        const canon = (p) => [...new Set(p.split(" "))].sort().join(" ");
+        const necker = grab(h.stack.get("necker"));
+        const tiles = grab(h.stack.get("penrose-tiles"));
+        const take = (a) => { const out = [...a]; a.length = 0; return out; };
+        const canvas = () => { necker.length = 0; h.redraw(); take(necker); 
+                               return new Set(take(tiles).map(canon)); };
+        const drain = () => { while (frames.length) { now += 16; frames.shift()(now); } };
+        const score = (paths, set) =>
+            paths.filter((p) => set.has(canon(p))).length / (paths.length || 1);
+
+        const star = [0.4, 0.4, 0.4, 0.4, 0.4];
+        g.setValues(star); drain();
+        g.setValues(star.map((v, k) => (k === 4 ? 0.440 : v))); drain();
+        const before = canvas();
+
+        g.setValues(star.map((v, k) => (k === 4 ? 0.441 : v)));
+        assert.ok(frames.length, "the move did not animate");
+        take(necker); take(tiles);
+        frames.shift()(now);                       // the tick at zero: u = 0
+        const first = take(necker);
+        take(tiles);
+        let last = [];
+        while (frames.length) {
+            now += 16;
+            frames.shift()(now);
+            const seen = take(necker);
+            take(tiles);
+            if (seen.length) last = seen;
+        }
+        const after = canvas();
+
+        assert.ok(first.length > 8 && last.length > 8,
+                  `${first.length} and ${last.length} pieces at the two ends`);
+        assert.equal(score(first, before), 1,
+                     "the slide did not start on the canvas it was leaving");
+        assert.equal(score(last, after), 1,
+                     "the slide did not land on the canvas it was arriving at");
+        // And the two ends are genuinely different pictures, so the above is
+        // not two ways of saying the same thing.
+        assert.ok(score(first, after) < 0.5,
+                  "the two canvases are the same, so this proves nothing");
     } finally {
         globalThis.requestAnimationFrame = realRaf;
         globalThis.performance = realPerf;

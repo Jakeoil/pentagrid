@@ -397,7 +397,7 @@ The hand-written one listed eight of nineteen sections for months.
 
 </details>
 
-<details><summary><a href="#31-faces-and-the-sliding-rhombs-treatment-jake-2026-12-15--built">31. `faces`, and the sliding rhombs' treatment (Jake, 2026-12-15) — BUILT</a> &mdash; 10 sections</summary>
+<details><summary><a href="#31-faces-and-the-sliding-rhombs-treatment-jake-2026-12-15--built">31. `faces`, and the sliding rhombs' treatment (Jake, 2026-12-15) — BUILT</a> &mdash; 14 sections</summary>
 
 - [31.1 The regroup — BUILT](#311-the-regroup--built)
 - [31.2 Three corrections, and the layout — BUILT](#312-three-corrections-and-the-layout--built)
@@ -409,6 +409,10 @@ The hand-written one listed eight of nineteen sections for months.
 - [31.7 `color default false` — WITHDRAWN](#317-color-default-false--withdrawn)
 - [31.9 The lock, and the ways out of it — BUILT](#319-the-lock-and-the-ways-out-of-it--built)
 - [31.10 The header's busy chip, and per-triangle occlusion — BUILT](#3110-the-headers-busy-chip-and-per-triangle-occlusion--built)
+- [31.11 Where the arrows and the arcs are — the label, not the row](#3111-where-the-arrows-and-the-arcs-are--the-label-not-the-row)
+- [31.12 A sliding tile is a tile — the whole pipeline](#3112-a-sliding-tile-is-a-tile--the-whole-pipeline)
+- [31.13 The tile turns over — what flips is the identity](#3113-the-tile-turns-over--what-flips-is-the-identity)
+- [31.14 Four ways to animate the turn — PARKED, for choosing](#3114-four-ways-to-animate-the-turn--parked-for-choosing)
 
 </details>
 <!-- plantoc:end -->
@@ -15909,6 +15913,248 @@ Measured: every filled path has three corners, they come in fours sharing the
 rhomb's center, and turning `heightFlip` over reorders the same triangles
 without moving one of them — which is what makes it a depth order rather than
 a face order.
+
+### 31.11 Where the arrows and the arcs are — the label, not the row
+
+> I'm looking for the PENROSE edge treatments. The arrows and arcs. Can't
+> find them on the panels.
+
+Both were there. The word was not.
+
+| treatment | section | row | control |
+|---|---|---|---|
+| arcs | general | `edges` | `arcs`, beside `bold` |
+| arrows | Penrose MLD | `orientation` | a dropdown: none / arrows / colored arrows / dots |
+| dots | Penrose MLD | `orientation` | its own checkbox, beside the dropdown |
+| curves | Penrose MLD | `orientation` | `curves` |
+
+The arrows row is the one that could not be found, and the reason is plain
+once written down: its label column read **orientation**, and the control
+under it is an unlabeled dropdown reading **none**. Nothing visible on the
+panel said *arrows* until it was opened — and a row's label is the only thing
+a reader can search. `row()` has carried a `display` apart from its key since
+it was written, so the row now reads **AR Orientation** — Jake named it:
+*"It should say AR Orientation for the arrow rhomb concept"* — while staying
+keyed `orientation`, which is how every `exposeRows` list, test and PLAN
+section addresses it.
+
+**Why the two are in different sections at all** — §27.1, and it is not an
+accident worth undoing: *"the arcs draw both; the arrows choose."* The arcs
+are the same curve on every tile and hold at any LI class, so they are
+GENERAL; the arrows PICK one of a tile's two readings, which only the Penrose
+class forces, so they are MLD. §27.5 still says both move to GENERAL once the
+arrow tiles for the LI phase flips exist, since those generalize by not
+picking.
+
+### 31.12 A sliding tile is a tile — the whole pipeline
+
+> For the animation, where possible, but especially with pentaplex inlay: use
+> the rhomb result after inlay application to the thin and thick rhombs. Note
+> that thick-thin edges may be on or off. In other words, depend on the final
+> canvas output.
+
+`drawNecker` was painting the sliding rhombs itself — a fill, maybe a band, an
+edge — which meant a growing list of treatments it had to remember to copy and
+a picture that was never quite the canvas's. It no longer paints them at all.
+
+**Each sliding face is built as a real `Rhomb` and handed to `drawRhombs`**,
+the same pass every other tile goes through: the active systems, own edges,
+the pentaplex inlay and its lenses, the group inlays, kites, next-gen, the
+curves, the bands, ammann, the isogloss and the outlines. Whatever the canvas
+is doing, a sliding tile does.
+
+What makes that possible is the K-tuple. A vertex's mask is one step per
+generator, which is the de Bruijn correspondence itself, so `zonogonAnchor`
+now returns the base corner's whole `K` alongside its index and a face's four
+corners follow by adding 1 per generator in each corner's mask. The rhomb is
+the seat the tile is **leaving** — `a`, which has been the from-side since
+§31.8 — so it carries honest dual vertices, and the ramp shades it by where it
+came from, which is the slope Jake asked for in §30.9.
+
+| field | where it comes from |
+|---|---|
+| `vertices` | the interpolated position, this frame |
+| `kTuples` | the anchor's K plus one step per generator in each corner's mask |
+| `cls`, `thick` | the separation of the two families |
+| `j`, `k`, `nj`, `nk` | the families, and their lines out of the K-tuple |
+| `x0`, `y0` | the concurrency it is sliding across |
+
+**The shard is now the CLIP, not the fill.** `drawRhombs` traces the whole
+rhomb, so clipping it to one triangle gives that quarter of the finished tile
+— dressings, inlay and outline included — and the two diagonal cuts are never
+stroked, because nothing ever traces them. Each clip is grown half a pixel
+about its own centroid: two shards of one rhomb are the same picture, so an
+overlap between them is invisible where the hairline a shared clip edge leaves
+is not.
+
+**Edges follow the page.** The outline is `drawRhombs` again with `fill:
+false`, and only when `penroseEdges` is on. Measured at Γ = 0: one outline per
+shard with the edge layer on, none with it off; the pentaplex inlay adds
+five-cornered paths inside the sliding tiles where there were only quads; the
+bands reach them too.
+
+**What a sliding tile still does not wear**: the arrows, the dots and the arcs
+(`penrose-decor`). They are a pass over the laid-out patch rather than a
+per-tile drawing, and a tile in transit has no settled reading for an arrow to
+point at — which is the §30.12 question about what the matching rules even
+mean mid-flip, and not a thing to fake here.
+
+### 31.13 The tile turns over — what flips is the identity
+
+> Oh no. The tile doesn't just translate, it should also flip on the axis
+> perpendicular to the direction!
+
+Right, and worth saying exactly why the old measurement missed it. A rhomb is
+**centrally symmetric**, so its quad cannot tell a translation from a turn:
+`tools/zono3.test.mjs` reads the move as a pure translation and is correct
+about every point of the outline while saying nothing whatever about
+orientation. Nothing in the figure COULD show the difference until a tile
+carried a decoration — which is why this surfaced the day the pentaplex inlay
+reached the sliding rhombs (§31.12).
+
+**What actually turns over is the K-tuple.** Crossing the singularity takes
+every corner one step in the third family, so the tile's levels go from
+(1,2,3,2) to (2,3,4,3) — a different dressing, and off the class the
+AMBIGUOUS one, which draws both readings at half strength (§17, Jake: *"in
+those spots draw both"*). Measured at star with γ₄ 440 → 441, the inlay on
+and `off Penrose` on: at the end of the slide one tile drew **seven** inlay
+pentagons where the settled canvas draws **three** — its own three and the
+other reading's four.
+
+Not a rigid motion, then: no rotation or mirror of the drawn pentagons takes
+one picture to the other, and the measurement says so — 0 of 4 under a 180°
+turn, 0 of 4 under either diagonal mirror.
+
+**The turn happens at the midpoint.** The tile carries the seat it is leaving
+while it is on that side, and the seat it is arriving at once past it — `a`
+and `b`, which have been the from and to sides since §31.8, so it follows the
+direction of travel without being told. The midpoint IS the singularity
+(§30.6), the one instant at which the two readings are equally true, so it is
+the only honest place for the change — and the tile stays opaque through it,
+which a cross-fade between the two identities could not do.
+
+**Measured after**: every path the sliding tiles draw at u = 0 is on the
+canvas the move is leaving (480 of 480), every path at u = 1 is on the canvas
+it arrives at (384 of 384), and the two canvases differ enough for that to
+mean something — the u = 0 figure matches the arriving canvas only 176 of 480.
+Compare polygons as SETS of corners: the same pentagon is traced from
+different corners by the two passes, and comparing the walk order counts
+identical pictures as different.
+
+### 31.14 Four ways to animate the turn — PARKED, for choosing
+
+> 1. The rhomb would get thinner and thinner until it hit the center and
+> expanded reversed. 2. Rhomb would double image the mirror increasing
+> intensity of the goal side and decreasing intensity of the start side. 3 The
+> rhomb would rotate 90 degrees while it traveled to the center and complete
+> it's rotation when it reached the goal. There's also the folded rug
+> simulation where we pull the two corners down the rail. this would involve
+> distortion. Just documen it. Any ideas?
+
+Nothing is built for these. What follows is the catalog, what each costs, and
+the one fact that turns out to free the choice.
+
+**The frame to see them all in.** The two placements are the same
+parallelogram in two places, so an animation is a PATH between them through
+the affine maps. The straight line through translation is what is built.
+Jake's four are other paths:
+
+| # | path | determinant on the way | midpoint figure |
+|---|---|---|---|
+| 1 | squash to a line and reopen | +1 → **0** → −1 | three segments, no area |
+| 2 | two ghosts, intensity traded | +1 throughout (two copies) | both at half strength |
+| 3 | turn through 90° to 180° | +1 throughout | the rhomb across its own seat |
+| 4 | folded rug: corners pulled down the rail | not affine at all | a buckled quad |
+
+**The freeing fact, from §31.13.** The end states are NOT related by any rigid
+motion of the picture — measured, 0 of 4 pentagons land under a 180° turn and
+0 of 4 under either diagonal mirror. The arriving tile is the OTHER READING,
+and the identity switch at the midpoint is what makes the slide land on the
+canvas. So none of these four is forced by the geometry and none of them is
+wrong by it either: the path is an **aesthetic** choice over a correct
+skeleton. Which also means any of them can be had without touching the ends.
+
+Two hard constraints they all inherit:
+
+- **the ends are settled** (§31.12, §31.13): at u = 0 every path drawn must be
+  on the canvas being left, at u = 1 on the canvas being arrived at. The test
+  measures exactly that, and it does not care what happens between.
+- **the midpoint is a picture you PARK on.** A snap halts γ on the
+  singularity and the held figure is the transition stopped at ½ (§30.6), so
+  whatever the midpoint looks like is what a halted grid looks like. That is
+  the column to read the table by.
+
+**On each.**
+
+**1 — squash and reopen.** This is the honest one: a path from a map to its
+MIRROR must pass through determinant zero, so the tile really does go
+edge-on. It is also the physical Necker flip — the face tipping about the
+hinge it shares in the rhombohedron — and if it is computed that way (rotate
+the face in 3D about the hinge edge, then project) it stays an exact
+parallelogram throughout, so the existing quad machinery draws it with no new
+geometry. Its cost is the midpoint: three tiles of zero area is a poor thing
+to park on. Fixable by not parking there — hold the figure at, say, u = 0.4 —
+but that is an admission that the midpoint is the one phase this treatment
+cannot show.
+
+**2 — two ghosts.** Already the page's own idiom: where a tile is ambiguous
+off the class it draws BOTH readings at half strength (Jake, §17: *"in those
+spots draw both"*), and mid-flip is exactly such a place. Cheapest to build —
+the shard loop runs `drawRhombs` twice with the two identities and the alphas
+traded — and the midpoint is the best of the four: the two dissections at half
+each, which IS what a singularity is. Its cost is the one Jake already ruled
+on in §31.5: *"faces listed as opaque should remain opaque."* Two half-alpha
+copies are not opaque. Worth asking whether that rule was about the three
+tiles hiding each other (which the shard order now handles) rather than about
+a tile and its own ghost.
+
+**3 — turn through 180°.** Orientation-PRESERVING, so it never degenerates and
+never needs a distortion: 90° at the center, 180° on arrival, where central
+symmetry puts the rhomb back on a legal seat. The midpoint is legible — a
+rhomb lying across its own hexagon. Its cost is that it says something false:
+the arriving tile is not the departing one turned, and a viewer who believes
+the animation will read the dressing as having been carried round when it was
+in fact exchanged. Mitigated by turning the tile and switching the identity at
+the midpoint anyway, where the turn hides the switch.
+
+**4 — the folded rug.** The only non-affine one, and the only one that needs
+new drawing machinery — except that the machinery is already there. The shard
+loop (§31.12) clips per triangle and draws the whole tile inside the clip, so
+giving each shard its own `setTransform` makes the drawing **piecewise
+affine** at no structural cost, and subdividing further than four is just a
+loop bound. That is the same trick that would animate a rug, a fold, or any
+warp: the dressings come along for free because each shard paints the real
+tile through the real pipeline.
+
+**Ideas of my own.**
+
+- **5 — the hinge, honestly.** #1 computed from the lift rather than drawn as
+  a squash: the face rotates about its hinge edge of the rhombohedron through
+  180°, and what the plane sees is the projection. It costs the same as #1,
+  and it is TRUE — the thing on screen is the solid turning. It also answers
+  "which axis?", which #1 leaves to taste: the hinge is a real edge, and it is
+  perpendicular to the travel only for some faces.
+- **6 — the flip propagates.** Use the shards as a wave: the low end of the
+  tile goes first and the high end follows, so the turn travels across the
+  tile instead of happening to all of it at once. Pure shear, cheap, and it
+  gives the midpoint something to look at — half the tile arrived, half not.
+- **7 — move the frame, fade the dressing.** Keep the faces opaque and the
+  motion a translation (what is built), and fade only the DRESSING out of the
+  leaving reading and into the arriving one. It separates the two things that
+  are happening — a tile moves, a reading changes — instead of conflating
+  them into one gesture, and it keeps §31.5's rule intact.
+- **8 — do nothing in between, and say so.** The midpoint is the only state
+  with a claim to truth; the in-between is a courtesy to the eye. A treatment
+  that goes from-reading → held midpoint figure → to-reading, with the
+  slides only as a hint, would be defensible and is nearly what the half
+  slides of §31.6 already do.
+
+**If asked to pick**: #7 under the hood with #5 as the display option. #7 is
+the one that cannot lie and cannot break the ends; #5 is the one worth looking
+at, and it is the only candidate that is a measurement of the solid rather
+than a drawing of an idea. The two combine — the dressing fades, the quad
+tips — and the shard transform in #4 is the mechanism either way, so building
+that first makes all of 1, 3, 4, 5 and 6 cheap.
 
 <!-- plantoc:back -->
 <sub>[&uarr; contents](#contents)</sub>
