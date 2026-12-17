@@ -485,6 +485,22 @@ export interface TileStyle {
      */
     p1Palette: "classic" | "afterimage" | "patriotic";
     /**
+     * The GROUP pentaplex's palette, apart from the tile figure's — PLAN
+     * §31.23. Jake, 2026-12-17: *"give group pentaplex it's own pallet."*
+     * Same three inks; the point is that the two figures, one inflation
+     * apart, can be told from each other by color instead of by alpha.
+     */
+    groupPalette: "classic" | "afterimage" | "patriotic";
+    /**
+     * How strongly the tile's own pentaplex figure is painted, 0 to 1 — Jake,
+     * 2026-12-17: *"add an opacity control on each."* Over the top of
+     * `opacity`, like every other dressing's, so the figure can be laid in
+     * faintly over a patch that is itself solid.
+     */
+    pentaOpacity: number;
+    /** The same for the GROUP pentaplex, which is its own figure (§31.23). */
+    groupPentaOpacity: number;
+    /**
      * Outline each face from the tile layer, so the edges can be seen with the
      * `edges` feature off. The edge layer carries the arrows, the arcs and the
      * pseudo edges with it; this is the outline alone, which is what examining
@@ -1545,6 +1561,24 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
     };
     const p1Fill = (kind: keyof typeof P1_FILL) => p1Color(P1_FILL[kind]);
     const p1Ground = () => p1Color(P1_STAR);
+    /**
+     * The GROUP pentaplex's own palette — PLAN §31.23. Jake, 2026-12-17:
+     * *"penrose pentaplex: pallet classic, give group pentaplex it's own
+     * pallet."*
+     *
+     * The two figures are one inflation apart and are read against each
+     * other, which is the whole reason for drawing both; sharing one palette
+     * made that comparison a matter of alpha. So the group asks
+     * `groupPalette` and the tile's own figure asks `p1Palette`, and either
+     * can be the odd one out.
+     */
+    const groupColor = (hex: string) => {
+        if (tileStyle.groupPalette === "afterimage") return afterimage(hex);
+        if (tileStyle.groupPalette === "patriotic") return P1_PATRIOTIC[hex] ?? hex;
+        return hex;
+    };
+    const groupFill = (kind: keyof typeof P1_FILL) => groupColor(P1_FILL[kind]);
+    const groupGround = () => groupColor(P1_STAR);
 
     /** Whether any face dressing is on, and so wants the tiles layer drawn. */
     const dressed = () => tileStyle.pentaFace || tileStyle.pentaEdge
@@ -3967,7 +4001,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
             } else {
                 pts = (f ?? t)!.pts.map((q) => [q[0], q[1]] as Vec2);
             }
-            tc.globalAlpha = tileStyle.opacity * alpha;
+            tc.globalAlpha = tileStyle.opacity * tileStyle.pentaOpacity * alpha;
             /**
              * THE 18° CURVE — PLAN §31.22. Jake's decided midpoint shape, and
              * it is the one already on the page: `bend18` is half of the 72°
@@ -4562,7 +4596,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                         if (centerKey(u[0], u[1]) === centerKey(w[0], w[1])) shared++;
                 if (shared !== 1) continue;
                 done.add(pair);
-                tc.globalAlpha = tileStyle.opacity
+                tc.globalAlpha = tileStyle.opacity * tileStyle.pentaOpacity
                     * Math.min(A.piece.alpha, B.piece.alpha);
                 tc.fillStyle = ramped(tc, A.piece.rhomb, A.piece.sv, p1Ground());
                 if (form === "bend36") {
@@ -5024,7 +5058,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         tc.lineJoin = "round";
         const inlay = !tileStyle.pentaOverlay;
         for (const piece of pieces.values()) {
-            tc.globalAlpha = tileStyle.opacity * piece.alpha;
+            tc.globalAlpha = tileStyle.opacity * tileStyle.pentaOpacity * piece.alpha;
             // As an inlay, the tile is a CLIP. The canvas's own clip, so the
             // innie/outie curves and the bends pass through it untouched, and
             // the cut adds no line of its own — a stroke inside a clip is
@@ -5144,9 +5178,9 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
             // The ground: the group itself, blue. The path is still the union
             // the clip was made from — the star family and the Pe5 have no
             // geometry of their own, they are what the pentagons leave.
-            tc.globalAlpha = tileStyle.opacity;
+            tc.globalAlpha = tileStyle.opacity * tileStyle.groupPentaOpacity;
             if (part === "face") {
-                tc.fillStyle = p1Ground();
+                tc.fillStyle = groupGround();
                 tc.fill();
             } else {
                 tc.strokeStyle = ink("#555");
@@ -5246,7 +5280,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         const PHI3 = PHI * PHI * PHI;
 
         tc.save();
-        tc.globalAlpha = tileStyle.opacity;
+        tc.globalAlpha = tileStyle.opacity * tileStyle.groupPentaOpacity;
         tc.lineJoin = "round";
         for (const c of found.clusters) {
             if (!c.kind) continue;                  // cut by the patch edge
@@ -5263,7 +5297,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
             }
             tc.closePath();
             if (part === "face") {
-                tc.fillStyle = p1Ground();
+                tc.fillStyle = groupGround();
                 tc.fill();
             } else {
                 tc.strokeStyle = PENTA_EDGE();     // Jake: "edges are black."
@@ -5294,8 +5328,8 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         // an outline of the ground would just be the inflated tiling, and
         // `big-rhombs` draws that already.
         if (part === "face") {
-            tc.globalAlpha = tileStyle.opacity;
-            tc.fillStyle = p1Ground();
+            tc.globalAlpha = tileStyle.opacity * tileStyle.groupPentaOpacity;
+            tc.fillStyle = groupGround();
             tc.beginPath();
             for (const q of tiles) {
                 q.forEach(([x, y], i) => {
@@ -5313,7 +5347,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
             tc.lineJoin = "round";
         }
         for (const q of list) {
-            tc.globalAlpha = tileStyle.opacity * q.alpha;
+            tc.globalAlpha = tileStyle.opacity * tileStyle.groupPentaOpacity * q.alpha;
             tc.beginPath();
             q.pts.forEach(([x, y], i) => {
                 const [px, py] = mathToScreen(x, y, cx, cy);
@@ -5323,7 +5357,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
             if (part === "face") { tc.fillStyle = q.style; tc.fill(); }
             else tc.stroke();
         }
-        tc.globalAlpha = tileStyle.opacity;
+        tc.globalAlpha = tileStyle.opacity * tileStyle.groupPentaOpacity;
         tc.restore();
     }
 
@@ -7284,6 +7318,54 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
      * remembering: with a thunk, `syncPanel` puts the box right whatever
      * moved the state — a reset, an attribute, a query, the session, a host.
      */
+            /**
+     * 0 to 100 in the box, 0 to 1 underneath. Scrollable.
+     *
+     * Panel scope since PLAN §31.23, because the pentaplex and the group
+     * pentaplex want one too and it was declared inside the `faces` block.
+     * Like `checkbox` and `slider` it takes a THUNK to bind itself to the
+     * state and register its own read-back (§31.20).
+     */
+    const percentBox = (
+        parent: HTMLElement, value: number | (() => number), title: string,
+        onInput: (v: number) => void, modifier = "",
+    ) => {
+        const read = typeof value === "function" ? value : null;
+        const at = read ? read() : value as number;
+        const box = document.createElement("input");
+        box.type = "number";
+        // A modifier where the caller gives one, the way `cut-box` and
+        // `ms-box` do: a test enumerates the BARE `pct-box` elements to check
+        // the faces fold offers one opacity per system, and a figure's
+        // opacity is not one of those.
+        box.className = modifier ? `pct-box ${modifier}` : "pct-box";
+        box.min = "0"; box.max = "100"; box.step = "5";
+        box.value = String(Math.round(at * 100));
+        box.title = title;
+        if (read) {
+            panelSyncs.push(() => {
+                const want = String(Math.round(read() * 100));
+                if (box.value !== want) box.value = want;
+            });
+        }
+        const set = (pct: number) => {
+            const c = Math.min(100, Math.max(0, Math.round(pct)));
+            box.value = String(c);
+            onInput(c / 100);
+        };
+        box.addEventListener("input", () => set(Number(box.value) || 0));
+        // Jake: "the opacity boxes are scrollable." Not passive, since
+        // the panel must not scroll under the pointer while the box is
+        // taking the gesture.
+        box.addEventListener("wheel", (e) => {
+            const ev = e as WheelEvent;
+            ev.preventDefault();
+            set((Number(box.value) || 0) + (ev.deltaY < 0 ? 5 : -5));
+        }, { passive: false });
+        parent.appendChild(box);
+        return box;
+    };
+
     function checkbox(
         parent: HTMLElement, label: string, checked: boolean | (() => boolean),
         onChange: (v: boolean) => void, swatch?: string,
@@ -7699,7 +7781,9 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                 const on: string[] = [];
                 if (!hFold.open) {
                     if (tileStyle.isogloss) on.push("isogloss");
-                    if (tileStyle.ramp > 0) on.push(`${Math.round(tileStyle.ramp * 100)}%`);
+                    if (tileStyle.ramp > 0) {
+                        on.push(tileStyle.ramp >= 0.75 ? "full" : "light");
+                    }
                 }
                 hHead.textContent = on.length ? `height · ${on.join(" ")}` : "height";
             };
@@ -7712,13 +7796,45 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                 draw();
             });
             iso.title = "Contour lines across each tile, perpendicular to its long diagonal.";
-            slider(hBody, "shading",
-                "Strength of the Wieringa height ramp: lighter towards the top of the "
+            // A DROPDOWN, not a slider — PLAN §31.23. Jake, 2026-12-17:
+            // *"height only needs a shading switch, maybe a dropdown."* The
+            // strength is still the number it always was — `ramp`, 0 for off,
+            // which is why there is no separate switch — but a reader wants
+            // the ramp on or off and occasionally gentle, not a hunt for 45%.
+            // Three named stops, and a value from anywhere else (an
+            // attribute, a link, a saved setup) is shown as the nearest.
+            const RAMPS = [["off", 0], ["light", 0.5], ["full", 1]] as const;
+            const shadePick = document.createElement("select");
+            shadePick.className = "line-pick";
+            shadePick.style.width = "74px";
+            shadePick.title = "The Wieringa height ramp: lighter towards the top of the "
                 + "patch, darker towards the bottom, each tile a gradient from its low "
-                + "corner to its high. Over any color, bands included. 0 is off — the "
-                + "ramp has no separate switch, because a strength of nothing is none.",
-                { min: 0, max: 1, step: 0.05 }, () => tileStyle.ramp, (v) => `${Math.round(v * 100)}%`,
-                (v) => { tileStyle.ramp = v; syncPanel(); draw(); });
+                + "corner to its high. Over any color, bands included. off, light (half "
+                + "strength) or full — and a strength from somewhere else reads as the "
+                + "nearest of the three.";
+            for (const [text] of RAMPS) {
+                const o = document.createElement("option");
+                o.value = text;
+                o.textContent = text;
+                shadePick.appendChild(o);
+            }
+            const shadeName = document.createElement("span");
+            shadeName.className = "panel-group";
+            shadeName.textContent = "shading";
+            hBody.append(shadeName, shadePick);
+            const nearestRamp = () => RAMPS.reduce((best, r) =>
+                Math.abs(r[1] - tileStyle.ramp) < Math.abs(best[1] - tileStyle.ramp)
+                    ? r : best, RAMPS[0])[0];
+            shadePick.value = nearestRamp();
+            shadePick.addEventListener("change", () => {
+                tileStyle.ramp = (RAMPS.find((r) => r[0] === shadePick.value) ?? RAMPS[0])[1];
+                syncPanel();
+                draw();
+            });
+            panelSyncs.push(() => {
+                const want = nearestRamp();
+                if (shadePick.value !== want) shadePick.value = want;
+            });
             hSync();
             // The general `opacity` slider is GONE — Jake, 2026-12-15:
             // *"Get rid of the general `opacity` slider."* Each system
@@ -7733,35 +7849,6 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                 + "paint in the order listed, so two at half strength show where the "
                 + "two classifications agree. The bands are the third, over both. "
                 + "What is placed BY a rhomb group is in `for groups` instead.";
-
-            /** 0 to 100 in the box, 0 to 1 underneath. Scrollable. */
-            const percentBox = (
-                parent: HTMLElement, value: number, title: string,
-                onInput: (v: number) => void,
-            ) => {
-                const box = document.createElement("input");
-                box.type = "number";
-                box.className = "pct-box";
-                box.min = "0"; box.max = "100"; box.step = "5";
-                box.value = String(Math.round(value * 100));
-                box.title = title;
-                const set = (pct: number) => {
-                    const c = Math.min(100, Math.max(0, Math.round(pct)));
-                    box.value = String(c);
-                    onInput(c / 100);
-                };
-                box.addEventListener("input", () => set(Number(box.value) || 0));
-                // Jake: "the opacity boxes are scrollable." Not passive, since
-                // the panel must not scroll under the pointer while the box is
-                // taking the gesture.
-                box.addEventListener("wheel", (e) => {
-                    const ev = e as WheelEvent;
-                    ev.preventDefault();
-                    set((Number(box.value) || 0) + (ev.deltaY < 0 ? 5 : -5));
-                }, { passive: false });
-                parent.appendChild(box);
-                return box;
-            };
 
             /**
              * One system's line: its name, a face switch and an opacity.
@@ -8260,8 +8347,34 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                     + "pentagons of the deflated tiling, at 1/φ, clipped to the tile they "
                     + "fall in — an inlay in its own right, and the next generation's own "
                     + "rhomb edges are not drawn.");
-                // Three palettes, one dropdown. It was a two-way switch over
-                // one boolean until the flag arrived; see `TileStyle`.
+                // Three palettes, one dropdown — and TWO of them since §31.23,
+                // the tile's own figure and the group's, so it is a builder.
+                const palettePick = (
+                    into: HTMLElement, read: () => TileStyle["p1Palette"],
+                    write: (v: TileStyle["p1Palette"]) => void, title: string,
+                ) => {
+                    const pick = document.createElement("select");
+                    pick.className = "line-pick";
+                    pick.style.width = "92px";
+                    pick.title = title;
+                    for (const v of ["classic", "afterimage", "patriotic"] as const) {
+                        const o = document.createElement("option");
+                        o.value = v;
+                        o.textContent = v;
+                        pick.appendChild(o);
+                    }
+                    pick.value = read();
+                    pick.addEventListener("change", () => {
+                        write(pick.value as TileStyle["p1Palette"]);
+                        syncPanel();
+                        draw();
+                    });
+                    panelSyncs.push(() => {
+                        if (pick.value !== read()) pick.value = read();
+                    });
+                    into.appendChild(pick);
+                    return pick;
+                };
                 const after = document.createElement("select");
                 after.className = "line-pick";
                 after.style.width = "92px";
@@ -8286,6 +8399,15 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                 });
                 panelSyncs.push(() => { after.value = tileStyle.p1Palette; });
                 pLine2.appendChild(after);
+                // ITS OWN OPACITY — Jake, 2026-12-17: *"add an opacity control
+                // on each."* Over the top of the general one, so the figure
+                // can be laid in faintly over a patch that is itself solid.
+                percentBox(pLine2, () => tileStyle.pentaOpacity,
+                    "How strongly the pentaplex figure is painted, 0 to 100 — its "
+                    + "ground, its pentagons and its outlines together, over whatever "
+                    + "is coloring the tiles. Scroll it.",
+                    (v) => { tileStyle.pentaOpacity = v; syncPanel(); draw(); },
+                    "fig-box");
 
                 // And the rest, a fold each. They used to be three groups on
                 // one `penrose face` row, which Jake asked to be rid of: the
@@ -8323,8 +8445,20 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                 // left: the filter WOULD answer at any n, but five switches
                 // reach five of a heptagrid's eight levels and how many to
                 // offer is a design question — PLAN §27.5.
+                // THE GROUPS, SEPARATED — Jake, 2026-12-17: *"edges. separate
+                // related functions with light vertical bar. Like the 1 2 3 4 5
+                // pair are related."* `bold` and `arcs` are how every edge is
+                // drawn; the five indexes and `pairs` are WHICH edges and in
+                // what color. One hairline says that, where a gap would read
+                // as nothing.
+                const groupBar = (into: HTMLElement) => {
+                    const bar = document.createElement("span");
+                    bar.className = "group-bar";
+                    into.appendChild(bar);
+                };
+                groupBar(eRow);
                 for (const m of INDEXES) {
-                    const box = checkbox(eRow, String(m), tileStyle[outlineKey(m)], (v) => {
+                    const box = checkbox(eRow, String(m), () => tileStyle[outlineKey(m)], (v) => {
                         tileStyle[outlineKey(m)] = v;
                         syncPanel();
                         draw();
@@ -8357,6 +8491,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                     + "which is how 2–3 and 3–4 can be told apart, the two terrace "
                     + "families of §17.17. Off: the one heavy near-black.";
                 panelSyncs.push(() => { pairBox.checked = tileStyle.outlinePairs; });
+                groupBar(eRow);
 
                 // How those edges are drawn — PLAN §11.16. On its own line
                 // under the index switches, because it is about the treatment
@@ -8769,6 +8904,22 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                 });
                 gpE.title = "The group pentaplex as outlines and nothing else, so it can "
                     + "be read over a colored patch.";
+                // ITS OWN PALETTE AND ITS OWN OPACITY — §31.23. The two
+                // figures are one inflation apart and are read against each
+                // other, which is the whole reason for drawing both; sharing
+                // one palette made that comparison a matter of alpha.
+                palettePick(gpRow, () => tileStyle.groupPalette,
+                    (v) => { tileStyle.groupPalette = v; },
+                    "The GROUP pentaplex's own palette, apart from the tile figure's "
+                    + "above: classic, afterimage or patriotic. Set them differently and "
+                    + "the two generations can be told apart by color rather than by "
+                    + "which is fainter.");
+                percentBox(gpRow, () => tileStyle.groupPentaOpacity,
+                    "How strongly the GROUP pentaplex is painted, 0 to 100 — over "
+                    + "whatever is coloring the tiles, and apart from the tile figure's "
+                    + "own opacity. Scroll it.",
+                    (v) => { tileStyle.groupPentaOpacity = v; syncPanel(); draw(); },
+                    "fig-box");
 
                 const bRow = subFold("big-rhombs",
                     "The generation ABOVE as tiles: the inflation "

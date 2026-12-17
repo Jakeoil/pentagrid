@@ -56,6 +56,8 @@ const ENUMS: Record<string, readonly string[]> = {
     "tileStyle.pentaShape": ["penta", "innie", "outie"],
     "tileStyle.pentaBoundary": ["circle", "bisector", "bend18", "bend36"],
     "tileStyle.p1Palette": ["classic", "afterimage", "patriotic"],
+    // The group pentaplex's own — PLAN §31.23.
+    "tileStyle.groupPalette": ["classic", "afterimage", "patriotic"],
     "tileStyle.friendPalette": ["reitebuch", "christmas", "patriotic"],
     "tileStyle.cutColor": ["green", "indigo", "blue", "mint", "yellow"],
     "tileStyle.arrowStyle": ["plain", "colored", "dots"],

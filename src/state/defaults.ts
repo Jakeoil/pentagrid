@@ -76,6 +76,9 @@ export const TILE_DEFAULTS: TileStyle = {
     decaDown: false, decaFifth: 0,
     bigRhombsFace: false, bigRhombsGrid: false,
     faceEdges: false, p1Palette: "classic",
+    // The group pentaplex reads against the tile's own figure, so it carries
+    // its own palette and its own opacity — PLAN §31.23.
+    groupPalette: "classic", pentaOpacity: 1, groupPentaOpacity: 1,
     boldEdges: false, arrowStyle: "plain", arrowDots: false,
     vertexMark: "dot", offPenrose: false,
     // The outlines, one switch per de Bruijn index AS THE MARKS NUMBER IT:

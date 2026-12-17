@@ -328,6 +328,45 @@ button.preset.not-penrose::after { content: " *"; color: #e0894f; }
     margin: 0;
 }
 
+/* `faces` AS A BOX — PLAN §31.23. Jake, 2026-12-17: "faces visually
+   confusing. It should be boxed, top left header faces with summary and folds
+   and controls organized underneath." Shut it still flows inline with the
+   other folds, which is §31.2's rule; OPEN it takes its row back and becomes
+   a box with its name in the top left corner and everything stacked below. */
+.system-fold[open] {
+    display: block;
+    width: 100%;
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    padding: 3px 6px 5px;
+    margin: 2px 0;
+    background: color-mix(in srgb, var(--panel) 92%, var(--ink) 8%);
+}
+.system-fold[open] > summary {
+    font-weight: 600;
+    margin-bottom: 4px;
+    padding-bottom: 3px;
+    border-bottom: 1px solid var(--rule);
+}
+/* Every line in the box starts at the same column, name included, so the
+   switches down the right line up instead of stepping with the names. */
+.system-fold[open] .system-lines > * { padding: 1px 0; }
+.system-fold[open] .faces-fold > summary,
+.system-fold[open] .system-line > .system-name { min-width: 84px; }
+
+/* RELATED CONTROLS, GROUPED — §31.23. Jake: "edges. separate related
+   functions with light vertical bar. Like the 1 2 3 4 5 pair are related." A
+   hairline between groups, in the rule color, so the eye reads the row as
+   three things rather than eleven. */
+.group-bar {
+    display: inline-block;
+    align-self: stretch;
+    width: 1px;
+    min-height: 1.1em;
+    margin: 0 2px;
+    background: var(--rule);
+}
+
 /* A fold that is a LINE inside `faces` — the height controls, PLAN §31.
    Laid out like a system line, since that is what it sits among. */
 .faces-fold { margin: 2px 0; }
@@ -343,6 +382,10 @@ button.preset.not-penrose::after { content: " *"; color: #e0894f; }
     background: var(--panel); color: var(--ink); cursor: ns-resize;
 }
 .pct-box:hover { background: var(--hover); border-color: #7a9; }
+/* A FIGURE's opacity — the pentaplex and the group pentaplex, PLAN §31.23.
+   The same box as a system's, under its own name so the systems can still be
+   counted: `cut-box` and `ms-box` are named apart for the same reason. */
+.fig-box { width: 46px; }
 .pct-box:focus-visible { outline: 2px solid #6a8; outline-offset: 1px; }
 .system-fold summary { cursor: pointer; }
 

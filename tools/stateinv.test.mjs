@@ -52,7 +52,11 @@ test("the state is the size PLAN 9.2 says it is", () => {
     // by default, which also stops a transition already running (§31.19).
     // 11 numbers again: `morphStar` left on 2026-12-17 — the midpoint shape
     // of a phase flip is settled, the 18° curve decagon, not a dial (§31.22).
-    assert.equal(say(by.tileStyle), "46 bool, 8 enum, 11 number");
+    // 9 enum and 13 numbers: `groupPalette`, `pentaOpacity` and
+    // `groupPentaOpacity` joined 2026-12-17 — the group pentaplex reads
+    // against the tile's own figure, so it carries its own palette, and each
+    // figure carries its own strength (PLAN §31.23).
+    assert.equal(say(by.tileStyle), "46 bool, 9 enum, 13 number");
     assert.equal(say(by.grid), "0 bool, 0 enum, 2 number");
     // 10 numbers: `patchRadius` joined 2026-12-12, how much plane to build
     // tiles on (§20.16d), and `slide` 2026-12-13, how far the chosen pair has
@@ -108,10 +112,10 @@ test("the state is the size PLAN 9.2 says it is", () => {
     const bits = FIELDS.filter((f) => f.kind === "bool").length;
     assert.equal(bits, 78, `${bits} booleans, not 78`);
     assert.equal(Math.ceil(bits / 6), 13);
-    assert.equal(FIELDS.filter((f) => f.kind === "enum").length, 11, "eleven enums");
+    assert.equal(FIELDS.filter((f) => f.kind === "enum").length, 12, "twelve enums");
     // Twenty-one: `patchRadius` (§20.16d) and `slide` (§29).
-    assert.equal(FIELDS.filter((f) => f.kind === "number").length, 23, "twenty-three numbers");
-    assert.equal(FIELDS.length, 112, `${FIELDS.length} fields, not 112`);
+    assert.equal(FIELDS.filter((f) => f.kind === "number").length, 25, "twenty-five numbers");
+    assert.equal(FIELDS.length, 115, `${FIELDS.length} fields, not 115`);
 });
 
 test("the read side PLAN 9.1 asks for is on the handle, paired with every setter", () => {

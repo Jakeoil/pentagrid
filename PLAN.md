@@ -397,7 +397,7 @@ The hand-written one listed eight of nineteen sections for months.
 
 </details>
 
-<details><summary><a href="#31-faces-and-the-sliding-rhombs-treatment-jake-2026-12-15--built">31. `faces`, and the sliding rhombs' treatment (Jake, 2026-12-15) — BUILT</a> &mdash; 20 sections</summary>
+<details><summary><a href="#31-faces-and-the-sliding-rhombs-treatment-jake-2026-12-15--built">31. `faces`, and the sliding rhombs' treatment (Jake, 2026-12-15) — BUILT</a> &mdash; 23 sections</summary>
 
 - [31.1 The regroup — BUILT](#311-the-regroup--built)
 - [31.2 Three corrections, and the layout — BUILT](#312-three-corrections-and-the-layout--built)
@@ -419,6 +419,9 @@ The hand-written one listed eight of nineteen sections for months.
 - [31.18 The box, back](#3118-the-box-back)
 - [31.19 The animation's own fold, and three gates that forgot the dressings](#3119-the-animations-own-fold-and-three-gates-that-forgot-the-dressings)
 - [31.20 The panel told the truth about four of its controls](#3120-the-panel-told-the-truth-about-four-of-its-controls)
+- [31.21 The ground state, and a bare B — BUILT](#3121-the-ground-state-and-a-bare-b--built)
+- [31.22a The boundary ladder may inform the morph — NOTE](#3122a-the-boundary-ladder-may-inform-the-morph--note)
+- [31.23 The panel, organized — BUILT](#3123-the-panel-organized--built)
 
 </details>
 <!-- plantoc:end -->
@@ -16603,6 +16606,106 @@ so there is now a test that reads the CSS for it.
 to the end state"* — and leaves the setting alone, so the next move animates
 again. The titles now say so, in those words, and name where the permanent
 switch lives (§31.19).
+
+### 31.21 The ground state, and a bare B — BUILT
+
+> I'm not sure what reset-panels does but their ground state should be: sun
+> with gamma 0 floating. Also reset page does that too.
+>
+> Make a change to panel B default. No edges of faces. This works because it
+> reminds users to merge panels if they want to use larger screen.
+>
+> *(and, correcting a first reading)* I said sun with gamma_0 floating.
+
+**γ₀ is the floater**, not the released total: the index computed from the
+other four to hold Σγ, which is where every preset in the catalog leaves it.
+Measured — the sun in, γ₀ holding, γ₃ to 0.25: γ₀ goes to 0.15 and the sum
+stays at 1. All three entry points land there now: the page at load, `reset γ
+panels`, and `reset page`.
+
+**Under it, a bug of long standing.** A page's own `gamma:` was being mangled
+at startup. The set begins with the last index holding the total, so a
+straight `setValues` rewrote that entry to whatever the stored sum was —
+moiré asked for the sun and came up with **(0.2, 0.2, 0.2, 0.2, −0.8)**, which
+is not the sun and not any class anybody chose. The lock comes off first now,
+the way a preset does, and γ₀ takes the slack after. `split.html` passes its
+own γ too and is unaffected: its sum is zero, so γ₀ recomputes to the 0.07 it
+wrote.
+
+**B arrives bare**, no faces and no edges. An empty second canvas is a
+question, and the merge button on its own header is the answer.
+
+### 31.22a The boundary ladder may inform the morph — NOTE
+
+> Make a note that the circle/bisectors/18 and 26 ladder value may also inform
+> the 'morph' treatment.
+
+`pentaBoundary` already offers four ways to draw the line between two P1
+colors: the **circle** (the pentagon's own circumscribed arc, 72°), the
+**bisector** (the wedge construction, falling back to the circle where the
+wedges cannot be had), **bend18** and **bend36** — two straight legs meeting
+over the chord at 18° or 36°, which is the arc's tangent angle and half of it.
+
+§31.22 took `bend18` for the flip's midpoint because it matches the shape
+already on the page. The note Jake wants recorded is that the OTHER three are
+candidates for the same job: the midpoint decagon could be drawn with true
+72° arcs (circle), with the wedge boundary (bisector), or with the deeper 36°
+bend — and whichever the reader has chosen for the pentagons is an argument
+for using it on the figure they turn into. That would make the midpoint shape
+follow `pentaBoundary` rather than naming its own angle, which is one field
+fewer and one agreement more. Not built: the taper to a straight end would
+have to be worked out for an arc, where for a bend it is one multiplication.
+
+### 31.23 The panel, organized — BUILT
+
+> faces visually confusing. It should be boxed, top left header faces with
+> summary and folds and controls organized underneath.
+>
+> height only needs a shading switch, maybe a dropdown
+>
+> Thick/thin should have an opacity box (in general avoid sliders use percent
+> here, but ladders can be good because they include can function and number)
+>
+> kowalewski should also have opacity.
+>
+> edges. separate related functions with light vertical bar. Like the 1 2 3 4
+> 5 pair are related.
+>
+> penrose pentaplex: pallet classic, give group pentaplex it's own pallet. and
+> add an opacity control on each.
+
+**`faces` is a box.** Shut it still flows inline with the other folds, which
+is §31.2's rule; open it takes its row back, draws a border, puts its name in
+the top left over a rule, and stacks everything underneath at one column.
+
+**Thick/thin and Kowalewski already had their opacity** — a scrollable percent
+box each, beside the face switch, since §27.4 step 5. Nothing was missing but
+the arrangement, which is what the box fixes.
+
+**`height` is a dropdown**: off, light, full. The strength is still `ramp`,
+the number it always was, with 0 for off — what changed is that a reader
+wants the ramp on or off and occasionally gentle, not a hunt for 45%. A value
+from anywhere else — an attribute, a link, a saved setup — reads as the
+nearest of the three, and the shut fold names the stop rather than a percent.
+
+**`edges` is three groups, with a hairline between them**: how every edge is
+drawn (`bold`, `arcs`), which edges and in what color (the five indexes and
+`pairs`), and the circular cut on its own line. A gap would have read as
+nothing; `.group-bar` is one pixel of the rule color.
+
+**Two pentaplex figures, two palettes, two strengths.** The group pentaplex
+asks `groupPalette` where the tile's own figure asks `p1Palette`, and each has
+its own opacity over the top of the general one. The two are one inflation
+apart and are read against each other, which is the whole reason for drawing
+both — sharing one palette made that comparison a matter of alpha. Measured:
+with both on, moving the group to `patriotic` changes the inks on the canvas;
+with the group off, it changes nothing.
+
+**And a repeat of §31.20's lesson, caught by a test rather than by Jake.** The
+two new opacity boxes took the bare `pct-box` class, which a test enumerates
+to check the faces fold offers one opacity per system — it read five where it
+wanted three. They carry a `fig-box` modifier now, the way `cut-box` and
+`ms-box` do, and for exactly that reason.
 
 <!-- plantoc:back -->
 <sub>[&uarr; contents](#contents)</sub>

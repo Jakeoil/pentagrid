@@ -3478,8 +3478,13 @@ test("a shut dressing fold names what is switched on; open it is just the name",
         look(panel);
         return hit ? String(hit.textContent) : "(no height fold)";
     };
+    // The ramp is a DROPDOWN since §31.23 — off, light, full — so the shut
+    // fold names the stop rather than a percent, and a strength from anywhere
+    // else reads as the nearest of the three.
     h.setTileStyle({ isogloss: true, ramp: 0.4 });
-    assert.equal(heightSummary(), "height · isogloss 40%");
+    assert.equal(heightSummary(), "height · isogloss light");
+    h.setTileStyle({ ramp: 1 });
+    assert.equal(heightSummary(), "height · isogloss full");
     h.setTileStyle({ isogloss: false, ramp: 0 });
     assert.equal(heightSummary(), "height", "a bare height fold lost its name");
 
@@ -6208,6 +6213,67 @@ test("every switch and slider reads its state back, so a reset shows the truth",
     assert.equal(h.getTileStyle().band, 0, "reset did not put the band back");
     assert.ok(!ranges.some((r) => Number(r.value) === 0.6),
               "a slider still shows the value the reset threw away");
+});
+
+test("the two pentaplex figures carry their own palette and their own strength", () => {
+    // PLAN §31.23. Jake, 2026-12-17: "penrose pentaplex: pallet classic, give
+    // group pentaplex it's own pallet. and add an opacity control on each."
+    //
+    // The two figures are one inflation apart and are read against each other,
+    // which is the whole reason for drawing both; sharing one palette made
+    // that comparison a matter of alpha.
+    const panel = sizedHost(800, 300);
+    const h = createPentagrid({ container: sizedHost(800, 800), panel,
+                                features: { penroseTiles: true } });
+    h.gamma.setLocked(-1);
+    h.gamma.setValues([0.0817, 0.3391, -0.2234, 0.1109, -0.3083]);
+    const st = h.getTileStyle();
+    assert.equal(st.p1Palette, "classic", "the tile figure's palette is not classic");
+    assert.equal(st.groupPalette, "classic", "the group's palette is not classic");
+    assert.equal(st.pentaOpacity, 1);
+    assert.equal(st.groupPentaOpacity, 1);
+
+    // TWO palette dropdowns and two figure opacities in the panel, apart from
+    // the systems' own three.
+    const picks = [], figs = [], systems = [];
+    const walk = (el) => {
+        for (const c of el.children ?? []) {
+            if (c.tagName === "select"
+                && (c.children ?? []).some((o) => o.value === "afterimage")) picks.push(c);
+            if (String(c.className).includes("fig-box")) figs.push(c);
+            else if (String(c.className) === "pct-box") systems.push(c);
+            walk(c);
+        }
+    };
+    walk(panel);
+    assert.equal(picks.length, 2, `${picks.length} palette dropdowns, not two`);
+    assert.equal(figs.length, 2, `${figs.length} figure opacities, not two`);
+    assert.equal(systems.length, 3, "a figure's opacity was counted as a system's");
+
+    // THE GROUP'S PALETTE MOVES ITS INKS AND NOT THE TILE FIGURE'S. Measured
+    // on the canvas: patriotic rewrites the P1 three, so the group pentaplex
+    // changes color while the tile's own pentagons do not.
+    const layer = h.stack.get("penrose-tiles");
+    const inks = () => {
+        const seen = [];
+        const real = layer.ctx.fill;
+        layer.ctx.fill = () => { seen.push(String(layer.ctx.fillStyle)); };
+        h.redraw();
+        layer.ctx.fill = real;
+        return new Set(seen);
+    };
+    h.setTileStyle({ pentaFace: true, groupPentaFace: true, offPenrose: true });
+    const both = inks();
+    h.setTileStyle({ groupPalette: "patriotic" });
+    const moved = inks();
+    assert.notDeepEqual([...moved].sort(), [...both].sort(),
+                        "the group's palette changed nothing");
+    // And the tile figure's own inks are still in there.
+    h.setTileStyle({ groupPentaFace: false, groupPalette: "classic" });
+    const tileOnly = inks();
+    h.setTileStyle({ groupPalette: "patriotic" });
+    assert.deepEqual([...inks()].sort(), [...tileOnly].sort(),
+                     "the group's palette moved the tile figure's inks too");
 });
 
 test("thick and thin have three palettes, and two of them follow dark mode", () => {
