@@ -397,7 +397,7 @@ The hand-written one listed eight of nineteen sections for months.
 
 </details>
 
-<details><summary><a href="#31-faces-and-the-sliding-rhombs-treatment-jake-2026-12-15--built">31. `faces`, and the sliding rhombs' treatment (Jake, 2026-12-15) — BUILT</a> &mdash; 18 sections</summary>
+<details><summary><a href="#31-faces-and-the-sliding-rhombs-treatment-jake-2026-12-15--built">31. `faces`, and the sliding rhombs' treatment (Jake, 2026-12-15) — BUILT</a> &mdash; 19 sections</summary>
 
 - [31.1 The regroup — BUILT](#311-the-regroup--built)
 - [31.2 Three corrections, and the layout — BUILT](#312-three-corrections-and-the-layout--built)
@@ -417,6 +417,7 @@ The hand-written one listed eight of nineteen sections for months.
 - [31.16 The morph, built](#3116-the-morph-built)
 - [31.17 The phase-flip fold — BUILT](#3117-the-phase-flip-fold--built)
 - [31.18 The box, back](#3118-the-box-back)
+- [31.19 The animation's own fold, and three gates that forgot the dressings](#3119-the-animations-own-fold-and-three-gates-that-forgot-the-dressings)
 
 </details>
 <!-- plantoc:end -->
@@ -16475,6 +16476,71 @@ values of a continuous quantity is worse than one that reaches them *and* the
 values between, unless the between is meaningless. Here it is not — 50 is a
 shallow star nobody had seen until the box was built, which is how both named
 shapes came to be measured in the first place (§31.16).
+
+### 31.19 The animation's own fold, and three gates that forgot the dressings
+
+> In singularity show an animation fold with a checkmark(on/off kill switch
+> default off) and the speeds scrollable 10ms,30ms,100ms, 300ms, 1s, 3s,10s.
+> default 300ms
+>
+> Animation not occuring when faces checkmark is off. There are still faces
+> technically. And edges count.
+
+**The fold**, inside `singularities` where a phase flip lives. §30.3 said the
+speed was the only control a singularity gets — *"The only control on the
+GENERAL singularites for is their animation speed"* — and that still holds:
+the switch is not a second control of the figure, it is whether the figure
+MOVES.
+
+- **`on`, off by default.** A γ move with it off lands where it lands and
+  draws once, which is what every page did before §30.15 and what a reader
+  who has not asked to watch a transition should get.
+- **Turning it off is the cancel**, and it lives in `setTileStyle` rather
+  than on the checkbox, so every way of turning it off works the same: the
+  panel, an attribute, a query, the session, a host's own call. A walk in
+  flight is dropped where it stands.
+- **Seven speeds, Jake's ladder**: 10 ms, 30 ms, 100 ms, 300 ms, 1 s, 3 s,
+  10 s, default 300 ms. Each is about three times the last, which is how a
+  duration reads — the difference between 300 ms and 1 s is a difference,
+  where the difference between 300 and 350 is nothing. The box is TEXT and
+  read-only, because `1s` is not a number; scrolling or clicking steps the
+  ladder.
+
+**And the gates.** Jake is right twice over — *"There are still faces
+technically. And edges count."* The tiles layer raises itself for a dressing
+(`visible` there is `penroseTiles || dressed()`), so with faces and edges off
+and the pentaplex on there IS a picture. Three gates in a row asked only
+about faces and edges:
+
+| gate | what it decided | what it did |
+|---|---|---|
+| `necker` layer's `visible` | whether the figure draws | hid it |
+| the arming condition | whether a move animates | drew once, instantly |
+| **the SCAN's `tilingNeedsIt`** | whether there are any resolutions at all | left the figure EMPTY |
+
+The third is the one that mattered. With the scan skipped, `currentResolutions()`
+comes back empty, so even with the first two fixed the animation ran seven
+frames and drew nothing — measured exactly that way before the third fix.
+This is §20.16b's mistake for the third time, and the lesson is the same each
+time: a gate that lists its readers goes stale the moment something new reads
+it. Measured after: with faces and edges both off and the pentaplex on, a
+move across a fault arms and the figure draws 444 calls.
+
+**A note on the fix that did not land.** Two of these edits were written in a
+script that asserted its way to a failure before writing the file, so the
+first attempt silently applied none of them — the panel grew its switch while
+the gate kept ignoring it, which measured as "the switch does nothing". Worth
+remembering: a batch edit that asserts must be checked by reading the file
+back, not by the exit line.
+
+**And a measurement trap, which cost more than the bug.** Running more than one
+test suite at a time makes every one of them crawl, and the numbers that come
+out are not about the code. Measured: `tools/baseline.test.mjs` read **400 s**
+while another suite was running and **7.7 s** alone — at the same commit. A
+full suite read **43 minutes** under the same conditions. Before believing any
+timing, check that nothing else is running; before believing a REGRESSION,
+measure the old commit too. A worktree at the old commit is the cheap way —
+`git worktree add`, build, time — and it needs no stash.
 
 <!-- plantoc:back -->
 <sub>[&uarr; contents](#contents)</sub>

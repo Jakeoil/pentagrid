@@ -721,13 +721,26 @@ export interface TileStyle {
     typeEdges: boolean;
     bgTint: number;
     /**
+     * The animation's kill switch — PLAN §31.19. Jake, 2026-12-17: *"In
+     * singularity show an animation fold with a checkmark(on/off kill switch
+     * default off)."*
+     *
+     * **Off by default.** A γ move with this off lands where it lands and
+     * draws once, which is what every page did before §30.15 and what a
+     * reader who has not asked to watch the transition should get. Switching
+     * it off while a walk is in flight DROPS that walk — it is the cancel,
+     * and the one that cannot be missed.
+     */
+    flipOn: boolean;
+    /**
      * Milliseconds for one phase-flip transition — PLAN §30.3, §30.17.
      *
      * Jake: *"The only control on the GENERAL singularites for is their
      * animation speed."* So this is the whole of it. **0 is instantaneous**,
      * which is what a duration of nothing should mean — it was briefly the
      * still frame instead, and Jake: *"The default of zero is non-sensical.
-     * It should mean instantanouse."* Default 100.
+     * It should mean instantanouse."* Default **300**, one of the seven
+     * steps §31.19 put on the box — 10, 30, 100, 300 ms, 1, 3, 10 s.
      *
      * A scrollable box, not a slider — Jake, 2026-12-14 — like the system
      * opacities beside it.
@@ -1368,7 +1381,15 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         // faces and edges off. Jake, 2026-12-14: "with edges and faces
         // disable […] nothing special (new)." That is §20.16b's gate
         // catching a new reader, the same way it caught the roof.
-        const tilingNeedsIt = features.penroseTiles || features.penroseEdges;
+        // A DRESSING NEEDS IT TOO — PLAN §31.19. The tiles layer raises itself
+        // for a dressing, and `necker` now does as well, so with faces and
+        // edges off and the pentaplex on there is a picture that depends on
+        // this scan. Without the third term the scan was skipped, every
+        // resolution came back empty, and the flip animated nothing at all —
+        // which is what Jake saw: *"Animation not occuring when faces
+        // checkmark is off."* The third occurrence of §20.16b's gate.
+        const tilingNeedsIt = features.penroseTiles || features.penroseEdges
+            || dressed();
         // The dots read it too — a dot at a concurrency is drawn as one
         // (PLAN §20.15) — and they are often the ONLY thing on, with the
         // tiling off and no meter, which is exactly how you look at a grid.
@@ -2223,7 +2244,14 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         // `currentResolutions()` is empty and it draws nothing. That is
         // Jake's rule — the half necker is what a halted γ LOOKS like, not a
         // mode you turn on.
-        visible: () => features.penroseTiles || features.penroseEdges,
+        // AND THE DRESSINGS — PLAN §31.19. Jake, 2026-12-17: *"Animation not
+        // occuring when faces checkmark is off. There are still faces
+        // technically. And edges count."* Right twice over: the tiles layer
+        // raises itself for a dressing — `visible` there is `penroseTiles ||
+        // dressed()` — so with faces and edges off and the pentaplex on there
+        // IS a picture, and the one thing that could not draw was the figure
+        // the flip is about. The same mistake §20.16b caught, one gate along.
+        visible: () => features.penroseTiles || features.penroseEdges || dressed(),
         draw: (c) => drawNecker(c.ctx, c.cx, c.cy),
     });
     stack.add({
@@ -8859,7 +8887,10 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                     ...(features.pseudoEdges ? ["pseudo"] : []),
                     ...(tileStyle.bgTint > 0
                         ? [`tint ${Math.round(tileStyle.bgTint * 100)}%`] : []),
-                    ...(tileStyle.flipMs > 0 ? [`${tileStyle.flipMs}ms`] : []),
+                    // The animation is a fold of its own inside this one
+                    // (§31.19), and it names its own state; shut, this says
+                    // only that there is one running.
+                    ...(tileStyle.flipOn ? ["animated"] : []),
                 ]);
             featureToggle(singRow, "pseudoEdges", "pseudo edges");
             // The 2k-gon's own background — §31.3. A scrollable box like
@@ -8893,42 +8924,97 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
             tintName.textContent = "bg-tint";
             singRow.append(tintName, tintBox);
 
-            // And the one control the brief allows — §30.3: *"The only
-            // control on the GENERAL singularites for is their animation
-            // speed."* Scrollable, not a slider (Jake, 2026-12-14), and 0 is
-            // the still frame rather than a separate switch.
+            // ── animation, a fold of its own ─────────────────────
+            //
+            // Jake, 2026-12-17: *"In singularity show an animation fold with
+            // a checkmark(on/off kill switch default off) and the speeds
+            // scrollable 10ms,30ms,100ms, 300ms, 1s, 3s,10s. default 300ms."*
+            //
+            // §30.3 said the speed was the only control a singularity gets —
+            // *"The only control on the GENERAL singularites for is their
+            // animation speed"* — and that still holds: the switch is not a
+            // second control of the figure, it is whether the figure MOVES.
+            const animOuter = document.createElement("div");
+            animOuter.className = "panel-row inline-fold";
+            const animFold = document.createElement("details");
+            animFold.className = "row-fold dress-fold";
+            const animHead = document.createElement("summary");
+            animFold.appendChild(animHead);
+            const animBody = document.createElement("div");
+            animBody.className = "dress-line";
+            animFold.appendChild(animBody);
+            animOuter.appendChild(animFold);
+
+            const animBox = checkbox(animBody, "on", tileStyle.flipOn, (v) => {
+                tileStyle.flipOn = v;
+                // SWITCHING IT OFF IS THE CANCEL — §31.19. A walk in flight
+                // is dropped where it stands and the true γ drawn, so the
+                // kill switch kills what is already running and not merely
+                // what would run next.
+                if (!v) flipCancel();
+                syncPanel();
+                draw();
+            });
+            animBox.title = "Play a γ move as a transition: every fault it crosses in "
+                + "sequence, with the dials refused until the picture catches up. Off, "
+                + "a move lands where it lands and draws once — and turning it off "
+                + "while one is playing stops that one too.";
+
+            // THE SEVEN STEPS, not a free number — Jake's own ladder. Each is
+            // about three times the last, which is how a duration reads: the
+            // difference between 300 ms and 1 s is a difference, where the
+            // difference between 300 and 350 is nothing.
+            const MS_STEPS = [10, 30, 100, 300, 1000, 3000, 10000] as const;
+            const msLabel = (v: number) =>
+                (v >= 1000 ? `${v / 1000}s` : `${v}ms`);
             const msBox = document.createElement("input");
-            msBox.type = "number";
-            // Its own modifier beside `pct-box`, the way `cut-box` is: a test
-            // enumerates the bare `pct-box` elements to check the color row
-            // offers one opacity per system, and a speed box is not one.
+            // TEXT, not a number box: the ladder's top three read in seconds
+            // and `1s` is not a number. Read-only, so the only ways to change
+            // it are the two that step the ladder.
+            msBox.type = "text";
+            msBox.readOnly = true;
             msBox.className = "pct-box ms-box";
-            msBox.min = "0"; msBox.max = "5000"; msBox.step = "50";
-            msBox.value = String(Math.round(tileStyle.flipMs));
-            msBox.title = "Milliseconds for one phase-flip transition. 0 holds the "
-                + "figure still at its exact midpoint, which is the singularity "
-                + "itself; above 0 the same figure runs, every 2k-gon in view "
-                + "together. Scroll it.";
-            const setMs = (v: number) => {
-                const c = Math.min(5000, Math.max(0, Math.round(v / 50) * 50));
-                msBox.value = String(c);
-                tileStyle.flipMs = c;
+            msBox.value = msLabel(tileStyle.flipMs);
+            msBox.title = "How long one phase-flip transition takes: 10ms, 30ms, 100ms, "
+                + "300ms, 1s, 3s, 10s. Scroll it, or click to step up. A long move "
+                + "crosses many faults and pays this for each of them, so the slow end "
+                + "is for watching one fault rather than a journey.";
+            const stepMs = (by: number) => {
+                const at = MS_STEPS.findIndex((v) => v >= tileStyle.flipMs);
+                const i = Math.min(MS_STEPS.length - 1,
+                                   Math.max(0, (at < 0 ? MS_STEPS.length - 1 : at) + by));
+                tileStyle.flipMs = MS_STEPS[i];
+                msBox.value = msLabel(tileStyle.flipMs);
                 syncPanel();
                 draw();
             };
-            msBox.addEventListener("input", () => setMs(Number(msBox.value) || 0));
             msBox.addEventListener("wheel", (e) => {
                 const ev = e as WheelEvent;
                 ev.preventDefault();
-                setMs((Number(msBox.value) || 0) + (ev.deltaY < 0 ? 50 : -50));
+                stepMs(ev.deltaY < 0 ? 1 : -1);
             }, { passive: false });
+            msBox.addEventListener("click", () => stepMs(1));
             const msName = document.createElement("span");
             msName.className = "panel-group";
             msName.textContent = "speed";
-            singRow.append(msName, msBox);
-            panelSyncs.push(() => {
-                const want = String(Math.round(tileStyle.flipMs));
+            animBody.append(msName, msBox);
+
+            const animSync = () => {
+                animOuter.classList.toggle("fold-open", animFold.open);
+                animBox.checked = tileStyle.flipOn;
+                const want = msLabel(tileStyle.flipMs);
                 if (msBox.value !== want) msBox.value = want;
+                const on = animFold.open ? []
+                    : [tileStyle.flipOn ? msLabel(tileStyle.flipMs) : "off"];
+                animHead.textContent = `animation · ${on.join(" ")}`;
+                if (animFold.open) animHead.textContent = "animation";
+            };
+            animFold.addEventListener("toggle", animSync);
+            panelSyncs.push(animSync);
+            animSync();
+            // Inside `singularities`, which is where a phase flip lives.
+            singRow.appendChild(animOuter);
+            panelSyncs.push(() => {
                 const tw = String(Math.round(tileStyle.bgTint * 100));
                 if (tintBox.value !== tw) tintBox.value = tw;
             });
@@ -10194,9 +10280,12 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         rhombCache = null;
         const was = shownGamma;
         shownGamma = [...gammaSet.model.gamma];
-        const canFlip = tileStyle.flipMs > 0 && was && !flipBusy() && !flipSkip
+        const canFlip = tileStyle.flipOn && tileStyle.flipMs > 0
+            && was && !flipBusy() && !flipSkip
             && typeof requestAnimationFrame === "function"
-            && (features.penroseTiles || features.penroseEdges);
+            // Whatever would DRAW the figure is reason enough to animate it:
+            // faces, edges, or a dressing standing in for both (§31.19).
+            && (features.penroseTiles || features.penroseEdges || dressed());
         // Nothing measured this γ, so nothing may be remembered about it.
         if (!canFlip) shownSingular = null;
         if (canFlip && was) {
@@ -10587,7 +10676,16 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         // a page's own setup — has to move the controls with it. Without it a
         // folded row went on claiming nothing was switched on while the
         // picture showed otherwise.
-        setTileStyle: (st) => { Object.assign(tileStyle, st); syncPanel(); draw(); },
+        setTileStyle: (st) => {
+            Object.assign(tileStyle, st);
+            // THE KILL SWITCH KILLS WHAT IS RUNNING — §31.19, and here rather
+            // than on the checkbox so that every way of turning it off works
+            // the same: the panel, an attribute, a query, the session, a
+            // host's own call.
+            if (!tileStyle.flipOn && flipBusy()) flipCancel();
+            syncPanel();
+            draw();
+        },
         // Copies, not the live objects: see the interface. Shallow is enough —
         // every field of both is a primitive, which tools/stateinv.test.mjs
         // counts and so would notice if one stopped being.

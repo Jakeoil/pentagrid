@@ -381,7 +381,7 @@ field takes its default — so an older embed meets a newer page without
 rotting. An attribute that is absent is a default too, which is why
 `copy setup` emits only what differs from the page's own baseline.
 
-**112 fields** in all: 77 booleans, 11 enums, 24 numbers.
+**113 fields** in all: 78 booleans, 11 enums, 24 numbers.
 
 ### Features — which layers exist
 
@@ -474,7 +474,8 @@ The Penrose side's dressings: colors, the decorations, the shading.
 | `data-outline-pairs` | present / `false` | `false` |
 | `data-ve-balls` | present / `false` | `false` |
 | `data-bg-tint` | a number | `0` |
-| `data-flip-ms` | a number | `100` |
+| `data-flip-on` | present / `false` | `false` |
+| `data-flip-ms` | a number | `300` |
 | `data-outline-cut` | present / `false` | `false` |
 | `data-cut-width` | a number | `-0.12` |
 | `data-cut-color` | `green` · `indigo` · `blue` · `mint` · `yellow` | `green` |

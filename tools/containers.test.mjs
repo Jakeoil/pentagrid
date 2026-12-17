@@ -3408,7 +3408,7 @@ test("a shut dressing fold names what is switched on; open it is just the name",
     // shape being a choice with no off.
     for (const name of ["pentaplex", "next-rhomb", "kites", "misc",
                         "for groups", "edges", "vertex", "friends",
-                        "singularities", "phase flip"]) {
+                        "singularities", "phase flip", "animation"]) {
         assert.ok(name in named, `no ${name} fold: saw ${Object.keys(named)}`);
     }
 
@@ -3423,10 +3423,10 @@ test("a shut dressing fold names what is switched on; open it is just the name",
     // `misc` names only what it still holds: `off Penrose` became a row of
     // its own at PLAN §27.4 step 4 and is not a fold at all.
     assert.deepEqual(summary(),
-                     ["edges", "for groups", "friends", "kites · face",
-                      "misc · ammann", "next-rhomb", "pentaplex · edge",
-                      "phase flip · decagram",
-                      "singularities · 100ms", "vertex"].sort(),
+                     ["animation · off", "edges", "for groups", "friends",
+                      "kites · face", "misc · ammann", "next-rhomb",
+                      "pentaplex · edge", "phase flip · decagram",
+                      "singularities", "vertex"].sort(),
                      `shut folds read ${summary().join(" | ")}`);
 
     // Both halves of a pair, and the pair reads both.
@@ -3502,7 +3502,7 @@ test("a shut dressing fold names what is switched on; open it is just the name",
         (f.on?.toggle ?? []).forEach((fn) => fn());
     }
     assert.deepEqual(summary(),
-                     ["edges", "for groups", "friends", "kites",
+                     ["animation", "edges", "for groups", "friends", "kites",
                       "misc", "next-rhomb", "pentaplex", "phase flip",
                       "singularities", "vertex"]);
     for (const f of folds) {
@@ -5306,7 +5306,7 @@ test("a gamma move plays its faults in sequence, and locks the input meanwhile",
                                     features: { penroseTiles: true } });
         const g = h.gamma;
         g.setLocked(-1);
-        h.setTileStyle({ flipMs: 50 });
+        h.setTileStyle({ flipOn: true, flipMs: 50 });
         const drain = (cap = 400) => {
             let n = 0;
             while (frames.length && n < cap) { now += 16; frames.shift()(now); n++; }
@@ -5354,7 +5354,7 @@ test("a move onto a singularity slides halfway and stays, and off it finishes", 
                                     features: { penroseTiles: true } });
         const g = h.gamma;
         g.setLocked(-1);
-        h.setTileStyle({ flipMs: 50 });
+        h.setTileStyle({ flipOn: true, flipMs: 50 });
 
         // The sliding rhombs, as polygons. Deduped: the frame that finishes a
         // walk draws twice — the last tick, then the settle — and both are the
@@ -5451,7 +5451,7 @@ test("the same fault crossed backwards runs the animation backwards", () => {
                                     features: { penroseTiles: true } });
         const g = h.gamma;
         g.setLocked(-1);
-        h.setTileStyle({ flipMs: 50 });
+        h.setTileStyle({ flipOn: true, flipMs: 50 });
         // Zoomed OUT on purpose: the fault between 440 and 441 is a {0,3,4}
         // concurrency about 3 tiling units from the origin, and the solver
         // only sees what is on screen — at the default scale this window ends
@@ -5529,7 +5529,7 @@ test("reset page goes home at once, and lets go of a walk in flight", () => {
                                     features: { penroseTiles: true } });
         const g = h.gamma;
         g.setLocked(-1);
-        h.setTileStyle({ flipMs: 100 });
+        h.setTileStyle({ flipOn: true, flipMs: 100 });
         const home = g.values();
         const drain = (cap = 4000) => {
             let n = 0;
@@ -5547,7 +5547,11 @@ test("reset page goes home at once, and lets go of a walk in flight", () => {
         assert.equal(g.animating(), false, "reset page left the input locked");
         assert.deepEqual(g.values(), home, "reset page did not go home");
 
-        // THE RESCUE. A walk in flight, and reset as the way out of it.
+        // THE RESCUE. A walk in flight, and reset as the way out of it. The
+        // switch has to be put back ON first: it is off in the page's own
+        // defaults since §31.19, so the reset above turned it off with
+        // everything else — which is the setting working, not a surprise.
+        h.setTileStyle({ flipOn: true });
         g.setValues([0.20, 0.20, 0.20, 0.290, 0.11]);
         assert.equal(g.animating(), true, "nothing to rescue");
         assert.ok(frames.length > 0);
@@ -5610,7 +5614,7 @@ test("a view answers the header's cancel by dropping its walk", () => {
                                     features: { penroseTiles: true } });
         const g = h.gamma;
         g.setLocked(-1);
-        h.setTileStyle({ flipMs: 100 });
+        h.setTileStyle({ flipOn: true, flipMs: 100 });
         g.setValues([0.20, 0.20, 0.20, 0.240, 0.16]);
         while (frames.length) { now += 16; frames.shift()(now); }
 
@@ -5643,7 +5647,7 @@ test("a frame that throws does not weld the animation lock on", () => {
                                     features: { penroseTiles: true } });
         const g = h.gamma;
         g.setLocked(-1);
-        h.setTileStyle({ flipMs: 100 });
+        h.setTileStyle({ flipOn: true, flipMs: 100 });
         g.setValues([0.20, 0.20, 0.20, 0.240, 0.16]);
         while (frames.length) { now += 16; frames.shift()(now); }
 
@@ -5690,7 +5694,7 @@ test("a sliding rhomb is four triangles, drawn back to front", () => {
         const g = h.gamma;
         g.setLocked(-1);
         g.setHeightFlip(heightFlip);
-        h.setTileStyle({ flipMs: 100, ramp: 1 });
+        h.setTileStyle({ flipOn: true, flipMs: 100, ramp: 1 });
         h.setView({ scale: 12, x: 0, y: 0 });
         const layer = h.stack.get("necker");
         let cur = null;
@@ -5836,7 +5840,7 @@ test("a slide leaves one canvas and lands on the other, dressings and all", () =
         // `offPenrose` because the dressings need an index range they can
         // place themselves in, and this gamma is off the class — which is
         // also the case that has an ambiguous band to fall into.
-        h.setTileStyle({ flipMs: 100, pentaFace: true, offPenrose: true });
+        h.setTileStyle({ flipOn: true, flipMs: 100, pentaFace: true, offPenrose: true });
         h.setView({ scale: 12, x: 0, y: 0 });
 
         // RAW coordinates, rounded only at the very end. Rounding first and
@@ -5935,7 +5939,8 @@ test("a pentagon crossing a flip morphs through Jake's two midpoints", () => {
                                         features: { penroseTiles: true } });
             const g = h.gamma;
             g.setLocked(-1);
-            h.setTileStyle({ flipMs: 32, pentaFace: true, offPenrose: true, morphStar });
+            h.setTileStyle({ flipOn: true, flipMs: 32, pentaFace: true,
+                             offPenrose: true, morphStar });
             h.setView({ scale: 12, x: 0, y: 0 });
             const layer = h.stack.get("necker");
             let cur = null;
@@ -6027,6 +6032,126 @@ test("a pentagon crossing a flip morphs through Jake's two midpoints", () => {
                          "claim ground did not lay the P1 blue");
         assert.deepEqual(kgonFills({ claimGround: true, pentaFace: false }), [],
                          "the ground was claimed with no dressing to claim it");
+    } finally {
+        globalThis.requestAnimationFrame = realRaf;
+        globalThis.performance = realPerf;
+    }
+});
+
+test("the animation has a kill switch, off by default, with seven speeds", () => {
+    // PLAN §31.19. Jake, 2026-12-17: "In singularity show an animation fold
+    // with a checkmark(on/off kill switch default off) and the speeds
+    // scrollable 10ms,30ms,100ms, 300ms, 1s, 3s,10s. default 300ms."
+    const realRaf = globalThis.requestAnimationFrame;
+    const realPerf = globalThis.performance;
+    let now = 0;
+    const frames = [];
+    globalThis.requestAnimationFrame = (fn) => frames.push(fn);
+    globalThis.performance = { now: () => now };
+    try {
+        const panel = sizedHost(800, 300);
+        const h = createPentagrid({ container: sizedHost(240, 240), panel,
+                                    controls: makeStub(),
+                                    features: { penroseTiles: true } });
+        const g = h.gamma;
+        g.setLocked(-1);
+        h.setView({ scale: 12, x: 0, y: 0 });
+        assert.equal(h.getTileStyle().flipOn, false, "the animation is on by default");
+        assert.equal(h.getTileStyle().flipMs, 300, "the default speed is not 300 ms");
+
+        const star = [0.4, 0.4, 0.4, 0.4, 0.4];
+        const drain = () => { while (frames.length) { now += 16; frames.shift()(now); } };
+        g.setValues(star); drain();
+
+        // OFF: a move that crosses a fault draws once and queues nothing.
+        g.setValues(star.map((v, k) => (k === 4 ? 0.440 : v)));
+        assert.equal(frames.length, 0, "the switch is off and it animated anyway");
+        assert.equal(g.animating(), false);
+
+        // ON: the same kind of move plays.
+        h.setTileStyle({ flipOn: true });
+        g.setValues(star.map((v, k) => (k === 4 ? 0.441 : v)));
+        assert.ok(frames.length > 0, "the switch is on and nothing animated");
+        assert.equal(g.animating(), true);
+
+        // AND OFF AGAIN IS THE CANCEL — however it is turned off, not only
+        // from the checkbox: a walk in flight is dropped where it stands.
+        now += 16;
+        frames.shift()(now);
+        h.setTileStyle({ flipOn: false });
+        assert.equal(g.animating(), false, "switching it off left a walk running");
+        drain();
+        assert.equal(g.animating(), false, "a stale frame put the lock back on");
+
+        // THE LADDER: seven steps, scrollable, shown with its unit.
+        const box = (() => {
+            let hit = null;
+            const walk = (el) => {
+                for (const c of el.children ?? []) {
+                    if (String(c.className).includes("ms-box") && c.type === "text") hit = c;
+                    walk(c);
+                }
+            };
+            walk(panel);
+            return hit;
+        })();
+        assert.ok(box, "no speed box in the panel");
+        assert.equal(box.value, "300ms");
+        const scroll = (up) => (box.on?.wheel ?? [])
+            .forEach((fn) => fn({ deltaY: up ? -1 : 1, preventDefault() {} }));
+        const seen = [box.value];
+        for (let i = 0; i < 4; i++) { scroll(true); seen.push(box.value); }
+        assert.deepEqual(seen, ["300ms", "1s", "3s", "10s", "10s"],
+                         `scrolling up read ${seen.join(" ")}`);
+        const down = [];
+        for (let i = 0; i < 7; i++) { scroll(false); down.push(box.value); }
+        assert.deepEqual(down, ["3s", "1s", "300ms", "100ms", "30ms", "10ms", "10ms"],
+                         `scrolling down read ${down.join(" ")}`);
+        assert.equal(h.getTileStyle().flipMs, 10, "the box and the state disagree");
+    } finally {
+        globalThis.requestAnimationFrame = realRaf;
+        globalThis.performance = realPerf;
+    }
+});
+
+test("a dressing is reason enough to animate, with faces and edges both off", () => {
+    // PLAN §31.19. Jake, 2026-12-17: "Animation not occuring when faces
+    // checkmark is off. There are still faces technically. And edges count."
+    //
+    // Right twice over. The tiles layer raises itself for a dressing, so with
+    // faces and edges off and the pentaplex on there IS a picture — and three
+    // gates in a row asked only about faces and edges: the necker layer's
+    // `visible`, the arming condition, and the SCAN, which decides whether
+    // there are any resolutions to draw at all. The third was the one that
+    // made the figure empty rather than merely hidden.
+    const realRaf = globalThis.requestAnimationFrame;
+    const realPerf = globalThis.performance;
+    let now = 0;
+    const frames = [];
+    globalThis.requestAnimationFrame = (fn) => frames.push(fn);
+    globalThis.performance = { now: () => now };
+    try {
+        const h = createPentagrid({ container: sizedHost(240, 240),
+                                    features: { penroseTiles: false,
+                                                penroseEdges: false } });
+        const g = h.gamma;
+        g.setLocked(-1);
+        h.setTileStyle({ flipOn: true, flipMs: 100,
+                         pentaFace: true, offPenrose: true });
+        h.setView({ scale: 12, x: 0, y: 0 });
+        const layer = h.stack.get("necker");
+        let calls = 0;
+        layer.ctx.fill = () => { calls++; };
+        layer.ctx.stroke = () => { calls++; };
+        const star = [0.4, 0.4, 0.4, 0.4, 0.4];
+        const drain = () => { while (frames.length) { now += 16; frames.shift()(now); } };
+        g.setValues(star); drain();
+        g.setValues(star.map((v, k) => (k === 4 ? 0.440 : v))); drain();
+        calls = 0;
+        g.setValues(star.map((v, k) => (k === 4 ? 0.441 : v)));
+        assert.equal(g.animating(), true, "a dressing was not reason enough to animate");
+        drain();
+        assert.ok(calls > 0, "it animated but the figure drew nothing");
     } finally {
         globalThis.requestAnimationFrame = realRaf;
         globalThis.performance = realPerf;

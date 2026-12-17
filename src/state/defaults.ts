@@ -93,7 +93,8 @@ export const TILE_DEFAULTS: TileStyle = {
     bgTint: 0,
     // How long one phase-flip transition takes, in milliseconds — §30.17.
     // 0 is instantaneous, which is what a duration of nothing should mean.
-    flipMs: 100,
+    // Off by default, and 300 ms when it is on — PLAN §31.19.
+    flipOn: false, flipMs: 300,
     outlineCut: false, cutWidth: -0.12,
     // And how the band is painted: one of Figure 7's five friend colors, with
     // the fill and the arcs on their own switches. Fill alone is that figure's
