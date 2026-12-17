@@ -3402,9 +3402,13 @@ test("a shut dressing fold names what is switched on; open it is just the name",
     // LEFT it at §31: it is a line inside `faces` now, not a row of its own,
     // so it no longer flows inline with the dressings.
     // `singularities` became a fold at PLAN §31.2 and flows with the rest.
+    // `phase flip` joined at PLAN §31.17, inside the pentaplex fold: the two
+    // controls that say what the dressing does while a pentagon crosses a
+    // flip. Like `singularities` it always names something, the midpoint
+    // shape being a choice with no off.
     for (const name of ["pentaplex", "next-rhomb", "kites", "misc",
                         "for groups", "edges", "vertex", "friends",
-                        "singularities"]) {
+                        "singularities", "phase flip"]) {
         assert.ok(name in named, `no ${name} fold: saw ${Object.keys(named)}`);
     }
 
@@ -3421,6 +3425,7 @@ test("a shut dressing fold names what is switched on; open it is just the name",
     assert.deepEqual(summary(),
                      ["edges", "for groups", "friends", "kites · face",
                       "misc · ammann", "next-rhomb", "pentaplex · edge",
+                      "phase flip · decagram",
                       "singularities · 100ms", "vertex"].sort(),
                      `shut folds read ${summary().join(" | ")}`);
 
@@ -3498,7 +3503,8 @@ test("a shut dressing fold names what is switched on; open it is just the name",
     }
     assert.deepEqual(summary(),
                      ["edges", "for groups", "friends", "kites",
-                      "misc", "next-rhomb", "pentaplex", "singularities", "vertex"]);
+                      "misc", "next-rhomb", "pentaplex", "phase flip",
+                      "singularities", "vertex"]);
     for (const f of folds) {
         assert.equal(rowOfFold(f).classList.contains("fold-open"), true,
                      "an open fold did not take its row back");
@@ -4603,14 +4609,20 @@ test("the pentaplex is a collapsible section, in Jake's order", () => {
         return out;
     };
     const rows = (lines.children ?? []).filter((c) => has(c, "penta-line"));
-    assert.equal(rows.length, 2, `${rows.length} lines of controls, not two`);
+    // A THIRD line since PLAN §31.17: the `phase flip` fold, which Jake asked
+    // for inside this section — *"The pentaplex section should have a
+    // phase-flip fold. checkbox: claim ground: choice decagon or degagram."*
+    assert.equal(rows.length, 3, `${rows.length} lines of controls, not three`);
     assert.deepEqual(read(rows[0]), ["edge", "face", "pick3", "pick4", "overlay"],
                      `the first line reads ${read(rows[0]).join(", ")}`);
     assert.deepEqual(read(rows[1]), ["deflation", "pick3"],
                      `the second line reads ${read(rows[1]).join(", ")}`);
+    assert.deepEqual(read(rows[2]), ["claim ground"],
+                     `the phase-flip fold reads ${read(rows[2]).join(", ")}`);
     // And in order over the whole fold, which is the spec as Jake wrote it.
     assert.deepEqual(read(lines),
-                     ["edge", "face", "pick3", "pick4", "overlay", "deflation", "pick3"],
+                     ["edge", "face", "pick3", "pick4", "overlay", "deflation", "pick3",
+                      "claim ground"],
                      `the pentaplex controls read ${read(lines).join(", ")}`);
 });
 
@@ -5983,12 +5995,38 @@ test("a pentagon crossing a flip morphs through Jake's two midpoints", () => {
             assert.equal(corner, 10, "the decagon is not ten-cornered");
         }
 
-        // And between them a shallower star, which is the point of a knob.
+        // And between them a shallower star, which is why the box came back
+        // after a day as the two names — §31.18.
         for (const p of midFrame(0.5)) {
             const { ratio } = shape(p);
             assert.ok(ratio > 1 / Math.cos(Math.PI / 10) && ratio < 2 * Math.sin(Math.PI / 5),
                       `half way is ${ratio}, outside the two ends`);
         }
+
+        // AND THE GROUND, the other half of the fold — §31.17. A 2k-gon takes
+        // the P1 blue only when the dressing has claimed it AND the face that
+        // lays that blue on a tile is on.
+        const kgonFills = (style) => {
+            const h = createPentagrid({ container: sizedHost(240, 240),
+                                        features: { penroseTiles: true } });
+            h.gamma.setLocked(-1);
+            h.gamma.setValues([0, 0, 0, 0, 0]);
+            h.setTileStyle({ pentaFace: true, offPenrose: true, ...style });
+            const layer = h.stack.get("penrose-tiles");
+            const inks = [];
+            let n = 0;
+            layer.ctx.moveTo = () => { n = 1; };
+            layer.ctx.lineTo = () => { n++; };
+            // Six corners or more is a 2k-gon; a tile is four.
+            layer.ctx.fill = () => { if (n >= 6) inks.push(String(layer.ctx.fillStyle)); };
+            h.redraw();
+            return [...new Set(inks)];
+        };
+        assert.deepEqual(kgonFills({}), [], "a 2k-gon painted itself unasked");
+        assert.deepEqual(kgonFills({ claimGround: true }), ["#0000ff"],
+                         "claim ground did not lay the P1 blue");
+        assert.deepEqual(kgonFills({ claimGround: true, pentaFace: false }), [],
+                         "the ground was claimed with no dressing to claim it");
     } finally {
         globalThis.requestAnimationFrame = realRaf;
         globalThis.performance = realPerf;

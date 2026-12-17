@@ -397,7 +397,7 @@ The hand-written one listed eight of nineteen sections for months.
 
 </details>
 
-<details><summary><a href="#31-faces-and-the-sliding-rhombs-treatment-jake-2026-12-15--built">31. `faces`, and the sliding rhombs' treatment (Jake, 2026-12-15) — BUILT</a> &mdash; 16 sections</summary>
+<details><summary><a href="#31-faces-and-the-sliding-rhombs-treatment-jake-2026-12-15--built">31. `faces`, and the sliding rhombs' treatment (Jake, 2026-12-15) — BUILT</a> &mdash; 18 sections</summary>
 
 - [31.1 The regroup — BUILT](#311-the-regroup--built)
 - [31.2 Three corrections, and the layout — BUILT](#312-three-corrections-and-the-layout--built)
@@ -415,6 +415,8 @@ The hand-written one listed eight of nineteen sections for months.
 - [31.14 Four ways to animate the turn — PARKED, for choosing](#3114-four-ways-to-animate-the-turn--parked-for-choosing)
 - [31.15 The chosen path: pentagon → star → pentagon, one outline — BUILT](#3115-the-chosen-path-pentagon--star--pentagon-one-outline--built)
 - [31.16 The morph, built](#3116-the-morph-built)
+- [31.17 The phase-flip fold — BUILT](#3117-the-phase-flip-fold--built)
+- [31.18 The box, back](#3118-the-box-back)
 
 </details>
 <!-- plantoc:end -->
@@ -16413,15 +16415,66 @@ what §31.15 predicted from the geometry, to six decimals.
    vertex survives: the figure measured 78% right when it was exactly right.
    Collinearity is a question about the real numbers.
 
-**Where the control is**: the `morph` box in the **pentaplex** row, beside
-`overlay` — scrollable, 0 to 100, defaulting to 100. It belongs to the
-dressing rather than to the `singularities` fold, which §30.3 keeps for the
-flip's own controls.
+**Where the control is**: the `phase flip` fold inside the **pentaplex**
+section — see §31.17, which replaced the 0-to-100 box this shipped with.
 
-**What is not built**: the k-gon claiming the dressing's ground (§31.14), so
-a pentagon still crosses the page's own background rather than blue; and
-`pentaShape`'s curved variants — innie and outie — are traced straight while
-morphing, since what a bent edge should do mid-turn is its own question.
+**What is not built**: `pentaShape`'s curved variants — innie and outie — are
+traced straight while morphing, since what a bent edge should do mid-turn is
+its own question. (The k-gon claiming the dressing's ground followed in
+§31.17.)
+
+### 31.17 The phase-flip fold — BUILT
+
+> The pentaplex section should have a phase-flip fold. checkbox: claim
+> ground: choice decagon or degagram.
+
+Both of its controls are about one moment — what the dressing does while a
+pentagon crosses a flip — and neither is touched once set, which is what a
+fold is for. It is the pentaplex section's third line, and shut it names
+what is in force: *phase flip · ground decagram*.
+
+**`claim ground`**, the §31.14 idea built. A 2k-gon is the one empty place in
+the picture — its superposed rhombs are filtered out of the tile pass — so a
+pentagon crossing it travels over the page's own background. With this on the
+2k-gon is painted `p1Ground()`, the same blue the pentagons stand on
+everywhere else, and `bgTint` still lies over the top of it, being a tint.
+Gated on the P1 FACE, which is the switch that lays that blue on a tile:
+claiming a ground the rest of the patch has not got would be a hole of the
+opposite kind. Measured: nothing painted with the box off, `#0000ff` with it
+on, nothing again with the face off.
+
+**`morph`**, the box of §31.16, moved into the fold. It was briefly the two
+NAMES as a dropdown — decagram and decagon, those being the two shapes that
+have names — and Jake asked for the box back the same day (§31.18). The ends
+are the named shapes; the middle is a shallower star:
+
+| `morph` | tips at | corners | what it is |
+|---|---|---|---|
+| 100 | R | 20 | their union, the ten-pointed star — the decagram |
+| 0 | R cos 36° | 10 | their intersection — the decagon |
+
+Shut, the fold names the end it is at — *phase flip · ground decagram* — and
+says `morph 45` where it is at neither.
+
+### 31.18 The box, back
+
+> Not paying attention. me restore morph box
+
+Restored, inside the `phase flip` fold where §31.17 put the dropdown. The
+two-way choice was faithful to the words — *"choice decagon or degagram"* —
+and wrong about the thing: the named shapes are the ENDS of a continuum the
+drawing computes anyway, and a box offers both the names and everything
+between for the same room on the panel. The dropdown lasted one build.
+
+`morphShape` the enum is gone again and `morphStar` the number is back, so
+the inventory reads 45 bool, 8 enum, 12 number on `tileStyle` — 112 fields,
+`claimGround` being the day's net addition.
+
+**The rule this is an instance of**: a control that names the two interesting
+values of a continuous quantity is worse than one that reaches them *and* the
+values between, unless the between is meaningless. Here it is not — 50 is a
+shallow star nobody had seen until the box was built, which is how both named
+shapes came to be measured in the first place (§31.16).
 
 <!-- plantoc:back -->
 <sub>[&uarr; contents](#contents)</sub>

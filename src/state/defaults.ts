@@ -52,9 +52,8 @@ export const TILE_DEFAULTS: TileStyle = {
     isogloss: false, ramp: 0, opacity: 1, band: 0, bandOpacity: 1,
     curves: false, pentaFace: false, pentaEdge: false, pentaShape: "penta",
     pentaOverlay: true,
-    // The star, not the decagon: Jake named the composite first, and it is the
-    // bigger of the two reads (PLAN §31.15).
-    morphStar: 1,
+    // The star, not the decagon: Jake named the composite first (PLAN §31.15).
+    morphStar: 1, claimGround: false,
     pentaBoundary: "circle",
     nextgenFace: false, nextgenEdge: false,
     kitesFace: false, kitesEdge: false, ammann: false, nextPenta: false,

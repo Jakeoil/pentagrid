@@ -672,10 +672,10 @@ export interface TileStyle {
      * a light ground becomes near-black on a dark one, with the tint kept.
      */
     /**
-     * What a P1 pentagon's midpoint shape is while it crosses a flip, 0 to 1
-     * — PLAN §31.15. Jake, 2026-12-16: *"up pentagon to down pentagon with an
-     * outer decagram shape (20 sides) of their composite in the middle or a
-     * decagram(10 sides) mid point. Never and intersecting double edge."*
+     * What a P1 pentagon is halfway through a phase flip, 0 to 1 — PLAN
+     * §31.15, §31.18. Jake, 2026-12-16: *"up pentagon to down pentagon with
+     * an outer decagram shape (20 sides) of their composite in the middle or
+     * a decagram(10 sides) mid point."*
      *
      * His two candidates are the two ends of one knob. The figure is drawn as
      * a 20-gon — ten tips at the ten corner directions, ten valleys between
@@ -686,10 +686,30 @@ export interface TileStyle {
      * - **0** — `m = R cos 36°`, the 10-sided decagon: the tips pulled in
      *   flush with its edges, so the figure is their intersection.
      *
+     * Briefly a two-way choice, since those are the two shapes with names
+     * (§31.17); Jake asked for the box back the same day, and he is right —
+     * the ends are the named shapes but the middle is a shallower star, and
+     * there is no reading of the geometry that makes those unavailable.
+     *
      * Never self-intersecting at any value, and never a doubled edge: the two
-     * pentagons are one outline, computed, not two drawn over each other.
+     * pentagons are one computed outline, not two drawn over each other.
      */
     morphStar: number;
+    /**
+     * The 2k-gon takes the DRESSING's ground — PLAN §31.14, §31.17.
+     *
+     * Jake, 2026-12-16: *"maybe the dressing could claim it's own
+     * base/background for the kgon to use"*, and *"checkbox: claim ground."*
+     *
+     * A 2k-gon is the one empty place in the picture: its superposed rhombs
+     * are filtered out of the tile pass, so it is an outline over the page's
+     * own ground unless `bgTint` paints it. With this on it is painted the
+     * P1 blue instead — the same `p1Ground` the pentagons stand on
+     * everywhere else — so a pentagon crossing the gap travels over the
+     * ground it lives on rather than over a hole. `bgTint` still lies on top
+     * of it, being a tint.
+     */
+    claimGround: boolean;
     typeMode: "vanilla" | "monochrome" | "thin tint";
     /**
      * Thick and thin outline themselves — PLAN §31.4, Jake's *"own edges"*.
@@ -4196,6 +4216,18 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
             });
             tc.closePath();
             if (fill) {
+                // THE DRESSING'S GROUND, if it has claimed this — §31.17. The
+                // blue the pentagons stand on everywhere else, under the tint
+                // rather than instead of it, and on exactly the condition that
+                // lays that blue on a tile: the P1 face pass.
+                if (tileStyle.claimGround
+                    && (tileStyle.pentaFace || tileStyle.nextPenta)) {
+                    tc.save();
+                    tc.globalAlpha = tileStyle.opacity;
+                    tc.fillStyle = p1Ground();
+                    tc.fill();
+                    tc.restore();
+                }
                 // The background only as far as `bgTint` asks — §31.3. At 0
                 // the 2k-gon is an outline over whatever is inside it.
                 const style = tileStyle.bgTint > 0 ? resolutionFill(r) : null;
@@ -8092,22 +8124,58 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                     + "that proposes them, so nothing crosses an edge and every rhomb carries "
                     + "a self-contained figure. Measured: only the thick's yellow lies inside "
                     + "its own tile to begin with, and 61.7% of the pentagon area does.";
-                // THE FLIP'S MIDPOINT SHAPE — PLAN §31.15/§31.16. A
-                // scrollable box like `bg-tint`, 0 to 100, and the two ends
-                // are Jake's two candidates rather than a taste dial: 100 is
-                // the 20-sided composite star, 0 the 10-sided decagon.
+                // ── phase flip, a fold of its own ────────────────
+                //
+                // Jake, 2026-12-16: *"The pentaplex section should have a
+                // phase-flip fold. checkbox: claim ground: choice decagon or
+                // degagram."* Both of its controls are about one moment —
+                // what the dressing does while a pentagon crosses a flip —
+                // and neither is touched once set, which is what a fold is
+                // for. Shut, it says which of the two are in force.
+                const flipOuter = document.createElement("div");
+                flipOuter.className = "penta-line inline-fold";
+                const flipFold = document.createElement("details");
+                flipFold.className = "row-fold dress-fold";
+                const flipHead = document.createElement("summary");
+                flipFold.appendChild(flipHead);
+                const flipBody = document.createElement("div");
+                flipBody.className = "dress-line";
+                flipFold.appendChild(flipBody);
+                flipOuter.appendChild(flipFold);
+
+                // The ground, first: it is the one that changes the picture
+                // when nothing is moving.
+                const groundBox = checkbox(flipBody, "claim ground",
+                    tileStyle.claimGround, (v) => {
+                        tileStyle.claimGround = v;
+                        syncPanel();
+                        draw();
+                    });
+                groundBox.title = "Paint the 2k-gon the P1 blue — the same ground the "
+                    + "pentagons stand on everywhere else — instead of leaving the page's "
+                    + "own background showing through. A singularity is the one empty "
+                    + "place in the picture, since its superposed rhombs are not drawn, "
+                    + "so a pentagon crossing it travels over a hole without this. "
+                    + "Needs the P1 face, which is what lays that blue on a tile.";
+
+                // And what the pentagon is halfway across — §31.15, §31.18.
+                // A scrollable box like `bg-tint`: 100 is the 20-sided
+                // composite star and 0 the 10-sided decagon, which are the two
+                // shapes with names, and everything between is a shallower
+                // star. It was briefly the two names as a dropdown; Jake asked
+                // for the box back, and the middle is why.
                 const morphBox = document.createElement("input");
                 morphBox.type = "number";
                 morphBox.className = "pct-box ms-box";
                 morphBox.min = "0"; morphBox.max = "100"; morphBox.step = "5";
                 morphBox.value = String(Math.round(tileStyle.morphStar * 100));
-                morphBox.title = "What a pentagon looks like halfway through a phase "
-                    + "flip, when one turns into the other 36° away. 100: the "
-                    + "20-sided composite star, both pentagons at full size — their "
-                    + "union. 0: the 10-sided decagon, the tips pulled in flush — "
-                    + "their intersection. Anything between is a shallower star. "
-                    + "Only visible while a flip is playing, and never a crossing "
-                    + "edge at any setting. Scroll it.";
+                morphBox.title = "What a pentagon is at the midpoint of a flip, where it "
+                    + "is turning into the one 36° from it. 100: both pentagons at full "
+                    + "size — their union, the ten-pointed star of 20 sides, which is the "
+                    + "decagram. 0: the tips pulled in flush — their intersection, the "
+                    + "10-sided decagon. Between: a shallower star. Never a crossing edge "
+                    + "at any setting, since the two pentagons are one computed outline. "
+                    + "Scroll it.";
                 const setMorph = (v: number) => {
                     const c = Math.min(100, Math.max(0, Math.round(v / 5) * 5));
                     morphBox.value = String(c);
@@ -8125,11 +8193,29 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                 const morphName = document.createElement("span");
                 morphName.className = "panel-group";
                 morphName.textContent = "morph";
-                pRow.append(morphName, morphBox);
-                panelSyncs.push(() => {
+                flipBody.append(morphName, morphBox);
+
+                const flipSync = () => {
+                    flipOuter.classList.toggle("fold-open", flipFold.open);
+                    groundBox.checked = tileStyle.claimGround;
                     morphBox.value = String(Math.round(tileStyle.morphStar * 100));
-                });
-                dress(pLine2, "nextPenta", "deflation", "penta one generation down: the P1 "
+                    // Shut, it names the two settings the way `singularities`
+                    // names its speed: the shape has no off, so it always says
+                    // which end of the knob it is at.
+                    const pct = Math.round(tileStyle.morphStar * 100);
+                    const on = flipFold.open ? [] : [
+                        ...(tileStyle.claimGround ? ["ground"] : []),
+                        pct === 100 ? "decagram" : pct === 0 ? "decagon" : `morph ${pct}`,
+                    ];
+                    flipHead.textContent = on.length
+                        ? `phase flip · ${on.join(" ")}` : "phase flip";
+                };
+                flipFold.addEventListener("toggle", flipSync);
+                panelSyncs.push(flipSync);
+                flipSync();
+                pLines.appendChild(flipOuter);
+
+                                dress(pLine2, "nextPenta", "deflation", "penta one generation down: the P1 "
                     + "pentagons of the deflated tiling, at 1/φ, clipped to the tile they "
                     + "fall in — an inlay in its own right, and the next generation's own "
                     + "rhomb edges are not drawn.");
