@@ -109,6 +109,11 @@
 }
 @keyframes ret-busy-pulse { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
 .ret-busy-word { letter-spacing: 0.02em; }
+/* An author `display` beats the UA's own `[hidden] { display: none }`, so the
+   chip needs this or it is on screen forever, pulsing at a reader with nothing
+   to cancel — Jake, 2026-12-17: "It is always blinking even." The same rule
+   `.ret-presets` and `button.ret-restore` carry, for the same reason. */
+.float-extras .ret-busy[hidden] { display: none; }
 .float-extras .ret-busy-stop {
     background: transparent;
     border: none;

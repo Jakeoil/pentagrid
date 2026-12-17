@@ -50,7 +50,9 @@ test("the state is the size PLAN 9.2 says it is", () => {
     // nothing in the geometry makes it unavailable (§31.18).
     // 46 bool: `flipOn` joined 2026-12-17 — the animation's kill switch, off
     // by default, which also stops a transition already running (§31.19).
-    assert.equal(say(by.tileStyle), "46 bool, 8 enum, 12 number");
+    // 11 numbers again: `morphStar` left on 2026-12-17 — the midpoint shape
+    // of a phase flip is settled, the 18° curve decagon, not a dial (§31.22).
+    assert.equal(say(by.tileStyle), "46 bool, 8 enum, 11 number");
     assert.equal(say(by.grid), "0 bool, 0 enum, 2 number");
     // 10 numbers: `patchRadius` joined 2026-12-12, how much plane to build
     // tiles on (§20.16d), and `slide` 2026-12-13, how far the chosen pair has
@@ -108,8 +110,8 @@ test("the state is the size PLAN 9.2 says it is", () => {
     assert.equal(Math.ceil(bits / 6), 13);
     assert.equal(FIELDS.filter((f) => f.kind === "enum").length, 11, "eleven enums");
     // Twenty-one: `patchRadius` (§20.16d) and `slide` (§29).
-    assert.equal(FIELDS.filter((f) => f.kind === "number").length, 24, "twenty-four numbers");
-    assert.equal(FIELDS.length, 113, `${FIELDS.length} fields, not 113`);
+    assert.equal(FIELDS.filter((f) => f.kind === "number").length, 23, "twenty-three numbers");
+    assert.equal(FIELDS.length, 112, `${FIELDS.length} fields, not 112`);
 });
 
 test("the read side PLAN 9.1 asks for is on the handle, paired with every setter", () => {

@@ -1295,8 +1295,8 @@ export function mountFloatingReticulum(
     const busy = document.createElement("span");
     busy.className = "ret-busy";
     busy.hidden = true;
-    busy.title = "A phase flip is playing: the picture is behind γ, and the "
-        + "dials are refused until it catches up.";
+    busy.title = "A phase flip is playing: the picture is behind γ, and the dials "
+        + "are refused until it catches up. The ✕ skips to the end.";
     const dot = document.createElement("span");
     dot.className = "ret-busy-dot";
     const word = document.createElement("span");
@@ -1306,7 +1306,10 @@ export function mountFloatingReticulum(
     stopBtn.type = "button";
     stopBtn.className = "ret-busy-stop";
     stopBtn.textContent = "\u2715";
-    stopBtn.title = "Stop the animation and jump to γ as it is now.";
+    stopBtn.title = "SKIP TO THE END: stop this transition, draw γ exactly as it "
+        + "already is, and let the dials go. The animation stays on for next time — "
+        + "this cancels the one that is playing, not the setting. (To turn it off "
+        + "for good, the switch is in singularities > animation.)";
     stopBtn.addEventListener("click", () => set.stopAnimating());
     busy.appendChild(dot);
     busy.appendChild(word);

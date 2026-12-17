@@ -1072,6 +1072,17 @@ test("the reticulum is locked out while the picture catches up", () => {
     set.reportAnimating(true);
     assert.equal(told, 0, "reportAnimating notified, which would loop the draw");
 
+    // AND IT IS HIDDEN WHEN IDLE — PLAN §31.20. Jake, 2026-12-17: *"On
+    // reticulum there is a flipping indicator. It is always blinking even."*
+    // An author `display` beats the UA's own `[hidden] { display: none }`, so
+    // a chip styled `display: inline-flex` is on screen forever however
+    // faithfully `hidden` is set — pulsing at a reader with nothing to cancel,
+    // which is also why the ✕ looked dead. Three other classes in this very
+    // file carry the companion rule for the same reason.
+    const css = readFileSync("lib/css/reticulum.css", "utf8");
+    assert.match(css, /\.ret-busy\[hidden\]\s*\{[^}]*display:\s*none/,
+                 "the busy chip has no [hidden] rule, so it never goes away");
+
     const src = readFileSync("src/view/controls.ts", "utf8");
     // And the refusal RE-RENDERS — PLAN §31.9. The reticulum moves its own
     // handle and asks afterwards, so refusing without a render left the dial

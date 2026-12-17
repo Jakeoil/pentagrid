@@ -397,7 +397,7 @@ The hand-written one listed eight of nineteen sections for months.
 
 </details>
 
-<details><summary><a href="#31-faces-and-the-sliding-rhombs-treatment-jake-2026-12-15--built">31. `faces`, and the sliding rhombs' treatment (Jake, 2026-12-15) — BUILT</a> &mdash; 19 sections</summary>
+<details><summary><a href="#31-faces-and-the-sliding-rhombs-treatment-jake-2026-12-15--built">31. `faces`, and the sliding rhombs' treatment (Jake, 2026-12-15) — BUILT</a> &mdash; 20 sections</summary>
 
 - [31.1 The regroup — BUILT](#311-the-regroup--built)
 - [31.2 Three corrections, and the layout — BUILT](#312-three-corrections-and-the-layout--built)
@@ -418,6 +418,7 @@ The hand-written one listed eight of nineteen sections for months.
 - [31.17 The phase-flip fold — BUILT](#3117-the-phase-flip-fold--built)
 - [31.18 The box, back](#3118-the-box-back)
 - [31.19 The animation's own fold, and three gates that forgot the dressings](#3119-the-animations-own-fold-and-three-gates-that-forgot-the-dressings)
+- [31.20 The panel told the truth about four of its controls](#3120-the-panel-told-the-truth-about-four-of-its-controls)
 
 </details>
 <!-- plantoc:end -->
@@ -16541,6 +16542,67 @@ full suite read **43 minutes** under the same conditions. Before believing any
 timing, check that nothing else is running; before believing a REGRESSION,
 measure the old commit too. A worktree at the old commit is the cheap way —
 `git worktree add`, build, time — and it needs no stash.
+
+### 31.20 The panel told the truth about four of its controls
+
+> After page reset. Turning on Penrose->pentaples->edge and/or face does not
+> turn them on. toggling them succeeds though.
+>
+> Page reset doesn't seem actually be resetting the page to known defaults.
+> For example I see penteplex edge and face left on. Off penrose too.
+>
+> Reticulums status is ambiguous after page reset.
+>
+> On reticulum there is a flipping indicator. *It is always blinking* even.
+> What is the cancellation procedure? Press the button? Press the X?
+> Cancellation procedure should just skip to the end state, turning off
+> animation for just that instant.
+
+Four reports, three bugs, and the first two are one bug seen from both sides.
+
+**`reset page` was resetting.** The STATE went home; the BOXES did not. A box
+built from a plain value never reads that value again, so after a reset it
+showed whatever it showed before — and a box showing the opposite of the
+state sets it to what it already is on the first click and changes it on the
+second. That is the whole of *"toggling them succeeds though"*.
+
+Measured, the gap was not two controls but **seventeen**: nine from `dress()`
+— pentaFace, pentaEdge, nextgenFace, nextgenEdge, nextPenta, kitesFace,
+kitesEdge, ammann, curves — plus `off Penrose`, `overlay`, `bold`, `face
+edges`, `isogloss`, and the `band`, `band opacity` and `shading` sliders, none
+of which had a read-back at all. Every other switch in the panel had one
+because `featureToggle` registers it centrally; the tileStyle ones were left
+to each caller, and most callers did not.
+
+**So the read-back belongs to the constructor.** `checkbox` and `slider` now
+take their value as a plain number or boolean OR as a thunk, and a thunk
+registers the sync itself:
+
+```ts
+checkbox(pRow, "overlay", () => tileStyle.pentaOverlay, (v) => { … })
+```
+
+Nothing depends on a caller remembering, and whatever moves the state — a
+reset, an attribute, a query, the session, a host's own call — the panel
+follows. Measured after: of every switch the test can name, none disagrees
+with the state a reset put back, and a slider no longer shows a value the
+reset threw away.
+
+**The flipping indicator was always on.** `.ret-busy` is styled
+`display: inline-flex`, and an author `display` beats the UA's own
+`[hidden] { display: none }` — so the chip sat in the bar forever, pulsing at
+a reader with nothing to cancel. Which answers the other two: the reticulum's
+status was *ambiguous* because the status was a lie, and the ✕ *"doesn't seem
+to work"* (§31.17) because there was usually nothing for it to do. Three other
+classes in `lib/css/reticulum.css` carry the companion `[hidden]` rule and
+`site.css` has a comment about the trap; this is the fourth time it has bitten,
+so there is now a test that reads the CSS for it.
+
+**The cancellation procedure is the ✕, and it already does what Jake asks.**
+`stopAnimating` drops the walk and draws γ exactly as it already is — *"skip
+to the end state"* — and leaves the setting alone, so the next move animates
+again. The titles now say so, in those words, and name where the permanent
+switch lives (§31.19).
 
 <!-- plantoc:back -->
 <sub>[&uarr; contents](#contents)</sub>

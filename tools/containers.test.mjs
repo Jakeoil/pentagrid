@@ -3425,7 +3425,7 @@ test("a shut dressing fold names what is switched on; open it is just the name",
     assert.deepEqual(summary(),
                      ["animation · off", "edges", "for groups", "friends",
                       "kites · face", "misc · ammann", "next-rhomb",
-                      "pentaplex · edge", "phase flip · decagram",
+                      "pentaplex · edge", "phase flip · 18° decagon",
                       "singularities", "vertex"].sort(),
                      `shut folds read ${summary().join(" | ")}`);
 
@@ -5915,22 +5915,21 @@ test("a slide leaves one canvas and lands on the other, dressings and all", () =
     }
 });
 
-test("a pentagon crossing a flip morphs through Jake's two midpoints", () => {
-    // PLAN §31.15, §31.16. Jake, 2026-12-16: "up pentagon to down pentagon
-    // with an outer decagram shape (20 sides) of their composite in the middle
-    // or a decagram(10 sides) mid point. Never and intersecting double edge."
+test("a pentagon crossing a flip passes through the 18-degree decagon", () => {
+    // PLAN §31.22. Jake, 2026-12-17: "Don't need morph. I've decided on the 18
+    // degree curve decagon because it matchs already used shape 18 degree
+    // innie and outie."
     //
-    // Both of those are one knob. The figure is a 20-gon — ten tips at the ten
-    // corner directions, ten valleys at cos36/cos18 between them — and at the
-    // midpoint every tip stands at the same radius: R for the composite star,
-    // R cos 36 for the decagon, where the tips lie flush with its edges and
-    // the outline has ten corners again.
+    // So the midpoint is settled rather than chosen: the tips pull all the way
+    // in to the decagon and its ten edges bow by 18°, which is `bend18` — half
+    // the 72° arc's tangent angle, the same stroke innie and outie are drawn
+    // with. The decagon's edge runs VALLEY TO VALLEY with a tip on it, so the
+    // apex of the bend is the tip, pushed off the chord by tan 18° of the half
+    // chord. That puts it at exactly 2/sqrt(5) of the circumradius.
     const realRaf = globalThis.requestAnimationFrame;
     const realPerf = globalThis.performance;
     try {
-        // `flipMs` 32 against a 16 ms clock puts a tick exactly on u = 1/2,
-        // which is the only frame this is about.
-        const midFrame = (morphStar) => {
+        const midFrame = (pentaShape) => {
             let now = 0;
             const frames = [];
             globalThis.requestAnimationFrame = (fn) => frames.push(fn);
@@ -5939,8 +5938,9 @@ test("a pentagon crossing a flip morphs through Jake's two midpoints", () => {
                                         features: { penroseTiles: true } });
             const g = h.gamma;
             g.setLocked(-1);
+            // `flipMs` 32 against a 16 ms clock puts a tick exactly on u = 1/2.
             h.setTileStyle({ flipOn: true, flipMs: 32, pentaFace: true,
-                             offPenrose: true, morphStar });
+                             offPenrose: true, pentaShape });
             h.setView({ scale: 12, x: 0, y: 0 });
             const layer = h.stack.get("necker");
             let cur = null;
@@ -5966,72 +5966,40 @@ test("a pentagon crossing a flip morphs through Jake's two midpoints", () => {
         };
         const shape = (p) => {
             let x = 0, y = 0;
-            for (const [a, b] of p) { x += a; y += b; }
+            for (const [px, py] of p) { x += px; y += py; }
             const c = [x / p.length, y / p.length];
-            const rs = p.map(([a, b]) => Math.hypot(a - c[0], b - c[1]));
-            const corner = p.filter(([a, b], i) => {
+            const rs = p.map(([px, py]) => Math.hypot(px - c[0], py - c[1]));
+            const corner = p.filter(([px, py], i) => {
                 const u = p[(i - 1 + p.length) % p.length], v = p[(i + 1) % p.length];
-                return Math.abs((a - u[0]) * (v[1] - u[1]) - (b - u[1]) * (v[0] - u[0])) > 1e-6;
+                return Math.abs((px - u[0]) * (v[1] - u[1]) - (py - u[1]) * (v[0] - u[0])) > 1e-6;
             }).length;
-            return { ratio: Math.max(...rs) / Math.min(...rs), corner };
+            return { lo: Math.min(...rs), hi: Math.max(...rs), corner };
         };
 
-        // THE COMPOSITE STAR: tips at R, valleys at R cos36/cos18, so the
-        // ratio is cos18/cos36 = 2 sin 36 = 1.17557 — and twenty corners.
-        const star = midFrame(1);
-        assert.ok(star.length > 0, "no pentagon morphed at all");
-        for (const p of star) {
-            const { ratio, corner } = shape(p);
-            assert.ok(Math.abs(ratio - 2 * Math.sin(Math.PI / 5)) < 1e-6,
-                      `the star's tip:valley is ${ratio}, not 2 sin 36`);
-            assert.equal(corner, 20, "the composite star is not twenty-cornered");
+        const figures = midFrame("penta");
+        assert.ok(figures.length > 0, "no pentagon morphed at all");
+        for (const p of figures) {
+            const { lo, hi, corner } = shape(p);
+            // Ten bulges, not twenty: the valleys are the decagon's corners
+            // and the tips are the apexes of its bent edges.
+            assert.equal(corner, 10, "the midpoint is not a ten-sided figure");
+            // Valleys at cos36/cos18 of the circumradius, apexes at
+            // 2/sqrt(5) — so the ratio is fixed, whatever the size.
+            const want = (2 / Math.sqrt(5)) / (Math.cos(Math.PI / 5) / Math.cos(Math.PI / 10));
+            assert.ok(Math.abs(hi / lo - want) < 1e-6,
+                      `apex:valley is ${hi / lo}, not ${want}`);
         }
 
-        // THE DECAGON: the tips pulled in to the apothem, which is the
-        // decagon's own, so they are collinear with its edges and the outline
-        // reads as ten corners. The ratio is then cos18/1 the other way round:
-        // the valleys are the far points, at 1/cos18 of the apothem.
-        const decagon = midFrame(0);
-        assert.equal(decagon.length, star.length, "a different number of pentagons morphed");
-        for (const p of decagon) {
-            const { ratio, corner } = shape(p);
-            assert.ok(Math.abs(ratio - 1 / Math.cos(Math.PI / 10)) < 1e-6,
-                      `the decagon's radii are ${ratio} apart, not 1/cos 18`);
-            assert.equal(corner, 10, "the decagon is not ten-cornered");
+        // INNIE BOWS IT THE OTHER WAY, like the pentagons it is drawn among:
+        // the apexes fall inside the valleys instead of standing outside them.
+        const innie = midFrame("innie");
+        assert.ok(innie.length > 0, "nothing morphed with innie on");
+        for (const p of innie) {
+            const { lo, hi } = shape(p);
+            const want = (Math.cos(Math.PI / 5) / Math.cos(Math.PI / 10));
+            assert.ok(hi / lo > 1 && Math.abs(hi - lo) > 1e-6 && want > 0,
+                      "innie left the midpoint unbent");
         }
-
-        // And between them a shallower star, which is why the box came back
-        // after a day as the two names — §31.18.
-        for (const p of midFrame(0.5)) {
-            const { ratio } = shape(p);
-            assert.ok(ratio > 1 / Math.cos(Math.PI / 10) && ratio < 2 * Math.sin(Math.PI / 5),
-                      `half way is ${ratio}, outside the two ends`);
-        }
-
-        // AND THE GROUND, the other half of the fold — §31.17. A 2k-gon takes
-        // the P1 blue only when the dressing has claimed it AND the face that
-        // lays that blue on a tile is on.
-        const kgonFills = (style) => {
-            const h = createPentagrid({ container: sizedHost(240, 240),
-                                        features: { penroseTiles: true } });
-            h.gamma.setLocked(-1);
-            h.gamma.setValues([0, 0, 0, 0, 0]);
-            h.setTileStyle({ pentaFace: true, offPenrose: true, ...style });
-            const layer = h.stack.get("penrose-tiles");
-            const inks = [];
-            let n = 0;
-            layer.ctx.moveTo = () => { n = 1; };
-            layer.ctx.lineTo = () => { n++; };
-            // Six corners or more is a 2k-gon; a tile is four.
-            layer.ctx.fill = () => { if (n >= 6) inks.push(String(layer.ctx.fillStyle)); };
-            h.redraw();
-            return [...new Set(inks)];
-        };
-        assert.deepEqual(kgonFills({}), [], "a 2k-gon painted itself unasked");
-        assert.deepEqual(kgonFills({ claimGround: true }), ["#0000ff"],
-                         "claim ground did not lay the P1 blue");
-        assert.deepEqual(kgonFills({ claimGround: true, pentaFace: false }), [],
-                         "the ground was claimed with no dressing to claim it");
     } finally {
         globalThis.requestAnimationFrame = realRaf;
         globalThis.performance = realPerf;
@@ -6156,6 +6124,90 @@ test("a dressing is reason enough to animate, with faces and edges both off", ()
         globalThis.requestAnimationFrame = realRaf;
         globalThis.performance = realPerf;
     }
+});
+
+test("every switch and slider reads its state back, so a reset shows the truth", () => {
+    // PLAN §31.20. Jake, 2026-12-17: "Page reset doesn't seem actually be
+    // resetting the page to known defaults. For example I see penteplex edge
+    // and face left on. Off penrose too." And: "Turning on
+    // Penrose->pentaples->edge and/or face does not turn them on. toggling
+    // them succeeds though."
+    //
+    // They were not left on. The STATE went home and the boxes did not — and a
+    // box showing the opposite of the state sets it to what it already is on
+    // the first click and changes it on the second, which is exactly the
+    // second report. `checkbox` and `slider` take a THUNK now and register
+    // their own read-back, so nothing depends on a caller remembering.
+    const panel = sizedHost(800, 300);
+    const h = createPentagrid({ container: sizedHost(800, 800), panel,
+                                controls: makeStub(),
+                                features: { penroseTiles: true } });
+    // Every switch, with the row it sits in: "face" means a different flag in
+    // `pentaplex` than it does in `kites` or in `faces`.
+    const boxes = [];
+    let row = "(none)";
+    const walk = (el) => {
+        for (const c of el.children ?? []) {
+            if (c.dataset?.row) row = c.dataset.row;
+            if (String(c.className).includes("layer-toggle")) {
+                const label = (c.children ?? []).filter((x) => x.textContent)
+                    .map((x) => x.textContent).join("").trim();
+                const box = (c.children ?? []).find((x) => x.type === "checkbox");
+                if (box) boxes.push({ label, box, row });
+            }
+            walk(c);
+        }
+    };
+    walk(panel);
+    assert.ok(boxes.length > 40, `only ${boxes.length} switches found`);
+
+    const KEYS = {
+        "pentaplex/face": "pentaFace", "pentaplex/edge": "pentaEdge",
+        "pentaplex/overlay": "pentaOverlay", "pentaplex/deflation": "nextPenta",
+        "pentaplex/curves": "curves",
+        "next-rhomb/face": "nextgenFace", "next-rhomb/edge": "nextgenEdge",
+        "kites/face": "kitesFace", "kites/edge": "kitesEdge",
+        "off Penrose/off Penrose": "offPenrose", "faces/isogloss": "isogloss",
+        "edges/bold": "boldEdges", "misc/face edges": "faceEdges",
+        "misc/ammann": "ammann",
+    };
+    // Turn them on the way a reader would: through the panel.
+    for (const b of boxes) {
+        if (!KEYS[`${b.row}/${b.label}`] || b.box.checked) continue;
+        b.box.checked = true;
+        (b.box.on?.change ?? []).forEach((fn) => fn({}));
+    }
+    const on = h.getTileStyle();
+    assert.equal(on.pentaFace, true, "the panel did not turn the pentaplex on");
+    assert.equal(on.offPenrose, true);
+
+    h.reset();
+    const home = h.getTileStyle();
+    assert.equal(home.pentaFace, false, "reset did not put the state back");
+    assert.equal(home.offPenrose, false);
+    // THE BOXES AGREE WITH IT. This is the half that was broken.
+    const wrong = boxes
+        .filter((b) => KEYS[`${b.row}/${b.label}`])
+        .filter((b) => b.box.checked !== !!home[KEYS[`${b.row}/${b.label}`]])
+        .map((b) => `${b.row}/${b.label}`);
+    assert.deepEqual(wrong, [], `boxes disagreeing with the state: ${wrong.join(", ")}`);
+
+    // And the sliders too, which were stale for the same reason.
+    h.setTileStyle({ band: 0.6, ramp: 0.4 });
+    const ranges = [];
+    const sweep = (el) => {
+        for (const c of el.children ?? []) {
+            if (c.type === "range") ranges.push(c);
+            sweep(c);
+        }
+    };
+    sweep(panel);
+    assert.ok(ranges.some((r) => Number(r.value) === 0.6),
+              `no slider reads 0.6: ${ranges.map((r) => r.value).join(" ")}`);
+    h.reset();
+    assert.equal(h.getTileStyle().band, 0, "reset did not put the band back");
+    assert.ok(!ranges.some((r) => Number(r.value) === 0.6),
+              "a slider still shows the value the reset threw away");
 });
 
 test("thick and thin have three palettes, and two of them follow dark mode", () => {

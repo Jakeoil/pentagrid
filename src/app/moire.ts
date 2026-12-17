@@ -137,11 +137,35 @@ export function mergeFromQuery(search: string): boolean {
 }
 
 if (aHost && bHost && bar && grid) {
-    // Regular, spread, Σγ = 0: Penrose, and NOT the uniform family. An evenly
-    // spread class is the singular one — γ = (0,0,0,0,0) is every family's
-    // line 0 through the origin — and it is no way to meet a class. PLAN
-    // §12.1b-i, which is the mistake that cost a measurement.
-    const START = [0.0817, 0.3391, -0.2234, 0.1109, -0.3083];
+    // THE GROUND STATE — Jake, 2026-12-17: *"their ground state should be:
+    // sun with gamma 0 floating. Also reset page does that too."* The sun is
+    // the uniform fifth, Σγ = 1, which is class 0; *floating* is the total
+    // held by nobody, so every dial moves on its own. The note above it stood
+    // for two months and is now overruled by the reader it was for: an evenly
+    // spread Σγ = 0 is a poor place to arrive, but the SUN is not that — it is
+    // the Penrose class at its most legible, and the one picture everybody
+    // knows.
+    const START = [0.2, 0.2, 0.2, 0.2, 0.2];
+    /**
+     * Put a side in the ground state — Jake, 2026-12-17: *"sun with gamma_0
+     * floating."*
+     *
+     * γ₀ is the FLOATER: the index computed from the other four to hold Σγ, so
+     * moving any other dial moves γ₀ to compensate and the total stays at the
+     * sun's own 1. Measured: with the sun in and γ₀ holding, γ₃ → 0.25 puts
+     * γ₀ at 0.15 and the sum at 1. The same convention every preset in the
+     * catalog lands on — `setLocked(0)` after the values.
+     *
+     * The lock comes OFF first: with an index holding, `setValues` rewrites
+     * that index to whatever the stored sum was, which is how the sun arrived
+     * as (0.2, 0.2, 0.2, 0.2, −0.8) in the first place.
+     */
+    const ground = (h: PentagridHandle | null) => {
+        if (!h) return;
+        h.gamma.setLocked(-1);          // nothing holds the total...
+        h.gamma.setValues(START);       // ...so all five land as written...
+        h.gamma.setLocked(0);           // ...and γ₀ takes the slack from here
+    };
 
     // Declared first so each side's relay can reach the other. Unlike pair.ts,
     // which says "they are only ever called after both exist", here they are
@@ -249,7 +273,8 @@ if (aHost && bHost && bar && grid) {
     };
 
     const make = (host: HTMLElement, panel: HTMLElement | undefined, session: string,
-                  other: () => PentagridHandle | null, self: () => PentagridHandle | null) =>
+                  other: () => PentagridHandle | null, self: () => PentagridHandle | null,
+                  drawn = true) =>
         createPentagrid({
             session,
             container: host,
@@ -259,7 +284,12 @@ if (aHost && bHost && bar && grid) {
             recenterButton: false,
             features: {
                 gridLines: false, axes: false, center: true,
-                penroseTiles: true, penroseEdges: true,
+                // B ARRIVES BARE — Jake, 2026-12-17: *"Make a change to panel
+                // B default. No edges of faces. This works because it reminds
+                // users to merge panels if they want to use larger screen."*
+                // An empty second canvas is a question, and the answer is the
+                // merge button on its own header.
+                penroseTiles: drawn, penroseEdges: drawn,
             },
             // Its own half of the URL. Without this each side reads
             // `location.search` and a flat parameter lands on both — the
@@ -272,7 +302,7 @@ if (aHost && bHost && bar && grid) {
 
     const A = make(aHost, byId("moire-a-panel"), "moire-a", () => b, () => a);
     a = A;
-    const B = make(bHost, byId("moire-b-panel"), "moire-b", () => a, () => b);
+    const B = make(bHost, byId("moire-b-panel"), "moire-b", () => a, () => b, false);
     b = B;
     A.exposeRows(ROWS);
     B.exposeRows(ROWS);
@@ -783,12 +813,21 @@ if (aHost && bHost && bar && grid) {
     findRet.addEventListener("click", () => {
         bRet.panel.resetPlace();
         aRet.panel.resetPlace();
+        // And the γ they hold goes home with them — §31.21. A panel put back
+        // in its place that still carries a wandered γ is only half found.
+        ground(b);
+        ground(a);
     });
 
     resetAll.addEventListener("click", () => {
         setMerged(false);
         A.reset();
         B.reset();
+        // The page's own defaults put γ back to what each side was BUILT with,
+        // which is `START`; this says so out loud and sets the lock with it,
+        // since a lock is not part of `gamma:` (§31.21).
+        ground(A);
+        ground(B);
         bRet.panel.resetPlace();
         aRet.panel.resetPlace();          // last, so A is in front
         // Both sides reset to the same page defaults, so the pair arrives in

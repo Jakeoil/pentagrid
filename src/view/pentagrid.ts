@@ -672,30 +672,6 @@ export interface TileStyle {
      * a light ground becomes near-black on a dark one, with the tint kept.
      */
     /**
-     * What a P1 pentagon is halfway through a phase flip, 0 to 1 — PLAN
-     * §31.15, §31.18. Jake, 2026-12-16: *"up pentagon to down pentagon with
-     * an outer decagram shape (20 sides) of their composite in the middle or
-     * a decagram(10 sides) mid point."*
-     *
-     * His two candidates are the two ends of one knob. The figure is drawn as
-     * a 20-gon — ten tips at the ten corner directions, ten valleys between
-     * them — and at the midpoint every tip stands at the same radius `m`:
-     *
-     * - **1** — `m = R`, the 20-sided composite star: both pentagons at full
-     *   size, so the figure is their union.
-     * - **0** — `m = R cos 36°`, the 10-sided decagon: the tips pulled in
-     *   flush with its edges, so the figure is their intersection.
-     *
-     * Briefly a two-way choice, since those are the two shapes with names
-     * (§31.17); Jake asked for the box back the same day, and he is right —
-     * the ends are the named shapes but the middle is a shallower star, and
-     * there is no reading of the geometry that makes those unavailable.
-     *
-     * Never self-intersecting at any value, and never a doubled edge: the two
-     * pentagons are one computed outline, not two drawn over each other.
-     */
-    morphStar: number;
-    /**
      * The 2k-gon takes the DRESSING's ground — PLAN §31.14, §31.17.
      *
      * Jake, 2026-12-16: *"maybe the dressing could claim it's own
@@ -3922,7 +3898,6 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         B.forEach((t, idx) => { if (!taken.has(idx)) pairs.push({ t }); });
 
         const COS36 = Math.cos(Math.PI / 5), COS18 = Math.cos(Math.PI / 10);
-        const star = Math.min(1, Math.max(0, tileStyle.morphStar));
         tc.save();
         tc.lineJoin = "round";
         for (const { f, t } of pairs) {
@@ -3962,7 +3937,13 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                 const c: Vec2 = [cf[0] + u * (ct[0] - cf[0]), cf[1] + u * (ct[1] - cf[1])];
                 const R = (span(f.pts, cf) + span(t.pts, ct)) / 2;
                 const apo = R * COS36, val = R * COS36 / COS18;
-                const m = apo + star * (R - apo);
+                // THE MIDPOINT IS THE DECAGON — PLAN §31.22. Jake,
+                // 2026-12-17: *"Don't need morph. I've decided on the 18
+                // degree curve decagon because it matchs already used shape
+                // 18 degree innie and outie."* So the tips pull all the way
+                // in to the apothem, where they lie flush with the decagon's
+                // edges, and the knob that used to choose this is gone.
+                const m = apo;
                 // Piecewise in u with the knot at the midpoint, so both halves
                 // are one speed and the midpoint is exactly `m`.
                 const reach = (a: number, b: number) => (u < 0.5
@@ -3987,11 +3968,44 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                 pts = (f ?? t)!.pts.map((q) => [q[0], q[1]] as Vec2);
             }
             tc.globalAlpha = tileStyle.opacity * alpha;
+            /**
+             * THE 18° CURVE — PLAN §31.22. Jake's decided midpoint shape, and
+             * it is the one already on the page: `bend18` is half of the 72°
+             * arc's tangent angle, the shallow bend innie and outie are drawn
+             * with, so the figure a flip passes through is made of the same
+             * stroke as the figure it passes between.
+             *
+             * Tapered by |2u − 1|, which is zero at both ENDS: a flip has to
+             * leave and land on the canvas exactly (§31.13), and the canvas's
+             * pentagons are straight unless `pentaShape` says otherwise.
+             * Innie bows it inward, everything else outward.
+             */
+            const bend = (Math.PI / 10) * (1 - Math.abs(2 * u - 1));
+            const sp = pts.map((q) => mathToScreen(q[0], q[1], cx, cy));
+            // THE BEND IS THE DECAGON'S, not the 20-gon's. Its edge runs
+            // VALLEY TO VALLEY with a tip sitting on it, so the apex of an
+            // 18° bend is the tip itself, pushed off the chord by tan 18° of
+            // the half chord — bending all twenty segments instead would make
+            // a twenty-petal figure out of a ten-sided one.
+            if (bend > 1e-6 && f && t) {
+                let gx = 0, gy = 0;
+                for (const [px, py] of sp) { gx += px; gy += py; }
+                gx /= sp.length; gy /= sp.length;
+                const sign = tileStyle.pentaShape === "innie" ? -1 : 1;
+                for (let k = 0; k < sp.length; k += 2) {       // the tips
+                    const a = sp[(k - 1 + sp.length) % sp.length];
+                    const b = sp[(k + 1) % sp.length];
+                    const ex = b[0] - a[0], ey = b[1] - a[1];
+                    const len = Math.hypot(ex, ey) || 1;
+                    let nx = -ey / len, ny = ex / len;
+                    // Away from the figure's own center, like every other bend.
+                    if (nx * (sp[k][0] - gx) + ny * (sp[k][1] - gy) < 0) { nx = -nx; ny = -ny; }
+                    const h = (len / 2) * Math.tan(bend) * sign;
+                    sp[k] = [sp[k][0] + nx * h, sp[k][1] + ny * h];
+                }
+            }
             tc.beginPath();
-            pts.forEach((q, k) => {
-                const [x, y] = mathToScreen(q[0], q[1], cx, cy);
-                if (k === 0) tc.moveTo(x, y); else tc.lineTo(x, y);
-            });
+            sp.forEach(([x, y], k) => { if (k === 0) tc.moveTo(x, y); else tc.lineTo(x, y); });
             tc.closePath();
             if (tileStyle.pentaFace) {
                 tc.fillStyle = ramped(tc, host.rhomb, host.sv, p1Fill(kind));
@@ -7252,15 +7266,35 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         return wrap;
     }
 
+    /**
+     * A switch. Pass a THUNK rather than a value to bind it to the state —
+     * PLAN §31.20.
+     *
+     * Jake, 2026-12-17: *"Page reset doesn't seem actually be resetting the
+     * page to known defaults. For example I see penteplex edge and face left
+     * on."* They were not left on: the STATE went home and the boxes did not,
+     * because a box built from a plain value never reads that value again.
+     * Which also explains the other half of it — *"Turning on
+     * Penrose->pentaples->edge and/or face does not turn them on. toggling
+     * them succeeds though"* — a box showing the opposite of the state sets
+     * it to what it already is on the first click and changes it on the
+     * second.
+     *
+     * So the read-back belongs to the constructor, not to each caller
+     * remembering: with a thunk, `syncPanel` puts the box right whatever
+     * moved the state — a reset, an attribute, a query, the session, a host.
+     */
     function checkbox(
-        parent: HTMLElement, label: string, checked: boolean,
+        parent: HTMLElement, label: string, checked: boolean | (() => boolean),
         onChange: (v: boolean) => void, swatch?: string,
     ): HTMLInputElement {
+        const read = typeof checked === "function" ? checked : null;
         const lbl = document.createElement("label");
         lbl.className = "layer-toggle";
         const cb = document.createElement("input");
         cb.type = "checkbox";
-        cb.checked = checked;
+        cb.checked = read ? read() : checked as boolean;
+        if (read) panelSyncs.push(() => { cb.checked = read(); });
         cb.addEventListener("change", () => onChange(cb.checked));
         lbl.appendChild(cb);
         if (swatch) {
@@ -7286,11 +7320,19 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
      * the slider under the pointer, the jitter Jake saw. Tabular digits so the
      * text does not wobble either.
      */
+    /**
+     * A slider, with the same rule as `checkbox`: a THUNK binds it to the
+     * state and registers its own read-back (§31.20). A slider built from a
+     * plain number is as stale after a reset as a box was.
+     */
     function slider(
         parent: HTMLElement, name: string, title: string,
-        range: { min: number; max: number; step: number }, value: number,
+        range: { min: number; max: number; step: number },
+        value: number | (() => number),
         format: (v: number) => string, onInput: (v: number) => void,
     ): HTMLLabelElement {
+        const read = typeof value === "function" ? value : null;
+        const at: number = read ? read() : value as number;
         const wrap = document.createElement("label");
         wrap.className = "band-setting";
         wrap.title = title;
@@ -7300,11 +7342,11 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         input.type = "range";
         input.min = String(range.min); input.max = String(range.max);
         input.step = String(range.step);
-        input.value = String(value);
+        input.value = String(at);
         input.style.width = "80px";
         const val = document.createElement("span");
         val.className = "slider-val";
-        val.textContent = format(value);
+        val.textContent = format(at);
         const set = (v: number) => {
             const c = Math.min(range.max, Math.max(range.min, v));
             // Back onto the step, or a wheel's worth of 0.02s drifts into
@@ -7315,6 +7357,14 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
             val.textContent = format(r);
             onInput(r);
         };
+        if (read) {
+            panelSyncs.push(() => {
+                const want = read();
+                if (parseFloat(input.value) !== want) input.value = String(want);
+                const text = format(want);
+                if (val.textContent !== text) val.textContent = text;
+            });
+        }
         input.addEventListener("input", () => {
             const v = parseFloat(input.value);
             val.textContent = format(v);
@@ -7577,7 +7627,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
             + "not — two gaps in the ratio φ, in Conway's musical sequence, and φ bars "
             + "to a gridline. Under the tiles, as a grid object should be.";
         slider(extras, "gridline width", "How thick the grid lines are drawn.",
-            { min: 0.5, max: 4, step: 0.5 }, grid.gridLineWidth, (v) => v.toFixed(1),
+            { min: 0.5, max: 4, step: 0.5 }, () => grid.gridLineWidth, (v) => v.toFixed(1),
             (v) => { grid.gridLineWidth = v; draw(); });
 
         // ── Penrose: the system, then the dressings over it ───────────
@@ -7656,7 +7706,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
             hFold.addEventListener("toggle", hSync);
             panelSyncs.push(hSync);
 
-            const iso = checkbox(hBody, "isogloss", tileStyle.isogloss, (v) => {
+            const iso = checkbox(hBody, "isogloss", () => tileStyle.isogloss, (v) => {
                 tileStyle.isogloss = v;
                 syncPanel();
                 draw();
@@ -7667,7 +7717,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                 + "patch, darker towards the bottom, each tile a gradient from its low "
                 + "corner to its high. Over any color, bands included. 0 is off — the "
                 + "ramp has no separate switch, because a strength of nothing is none.",
-                { min: 0, max: 1, step: 0.05 }, tileStyle.ramp, (v) => `${Math.round(v * 100)}%`,
+                { min: 0, max: 1, step: 0.05 }, () => tileStyle.ramp, (v) => `${Math.round(v * 100)}%`,
                 (v) => { tileStyle.ramp = v; syncPanel(); draw(); });
             hSync();
             // The general `opacity` slider is GONE — Jake, 2026-12-15:
@@ -7826,7 +7876,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                 + "square covers the tile and it reads as the two gridline colors "
                 + "blended — which is what the `families` system used to be. A "
                 + "2k-gon takes none: a stack has no one pair of families to color.",
-                { min: 0, max: 1, step: 0.02 }, tileStyle.band,
+                { min: 0, max: 1, step: 0.02 }, () => tileStyle.band,
                 (v) => `${Math.round(v * 100)}%`,
                 (v) => { tileStyle.band = v; syncPanel(); draw(); });
             slider(bandLine, "opacity",
@@ -7834,7 +7884,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                 + "them. The width says how much of the tile they cover and this "
                 + "says how much of it shows through — the two questions the one "
                 + "number could not ask apart.",
-                { min: 0, max: 1, step: 0.05 }, tileStyle.bandOpacity,
+                { min: 0, max: 1, step: 0.05 }, () => tileStyle.bandOpacity,
                 (v) => `${Math.round(v * 100)}%`,
                 (v) => { tileStyle.bandOpacity = v; syncPanel(); draw(); });
 
@@ -7917,7 +7967,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                     | "curves",
                 label: string, title: string,
             ) => {
-                const cb = checkbox(parent, label, tileStyle[key], (v) => {
+                const cb = checkbox(parent, label, () => !!tileStyle[key], (v) => {
                     tileStyle[key] = v;
                     syncPanel();          // a shut fold names what is on
                     draw();
@@ -7956,7 +8006,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                     + "they come out straight exactly when the tiling is Penrose. Every LI "
                     + "class carries them; a superposed 2k-gon tile carries none.");
             }
-            const fe = checkbox(mRow, "face edges", tileStyle.faceEdges, (v) => {
+            const fe = checkbox(mRow, "face edges", () => tileStyle.faceEdges, (v) => {
                 tileStyle.faceEdges = v;
                 syncPanel();
                 draw();
@@ -8002,7 +8052,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                         ...(tileStyle.outlineCut ? ["cut"] : [])]
                     : []),
             ]);
-            const bold = checkbox(eRow, "bold", tileStyle.boldEdges, (v) => {
+            const bold = checkbox(eRow, "bold", () => tileStyle.boldEdges, (v) => {
                 tileStyle.boldEdges = v;
                 syncPanel();          // a shut fold names what is on
                 draw();
@@ -8141,7 +8191,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                 // Where the figure LIES: over the patch, or set into each tile.
                 // PLAN §5.6-a axis A. On by default, because overlay is what
                 // the decoration has always been.
-                const over = checkbox(pRow, "overlay", tileStyle.pentaOverlay, (v) => {
+                const over = checkbox(pRow, "overlay", () => tileStyle.pentaOverlay, (v) => {
                     tileStyle.pentaOverlay = v;
                     draw();
                 });
@@ -8186,54 +8236,17 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                     + "so a pentagon crossing it travels over a hole without this. "
                     + "Needs the P1 face, which is what lays that blue on a tile.";
 
-                // And what the pentagon is halfway across — §31.15, §31.18.
-                // A scrollable box like `bg-tint`: 100 is the 20-sided
-                // composite star and 0 the 10-sided decagon, which are the two
-                // shapes with names, and everything between is a shallower
-                // star. It was briefly the two names as a dropdown; Jake asked
-                // for the box back, and the middle is why.
-                const morphBox = document.createElement("input");
-                morphBox.type = "number";
-                morphBox.className = "pct-box ms-box";
-                morphBox.min = "0"; morphBox.max = "100"; morphBox.step = "5";
-                morphBox.value = String(Math.round(tileStyle.morphStar * 100));
-                morphBox.title = "What a pentagon is at the midpoint of a flip, where it "
-                    + "is turning into the one 36° from it. 100: both pentagons at full "
-                    + "size — their union, the ten-pointed star of 20 sides, which is the "
-                    + "decagram. 0: the tips pulled in flush — their intersection, the "
-                    + "10-sided decagon. Between: a shallower star. Never a crossing edge "
-                    + "at any setting, since the two pentagons are one computed outline. "
-                    + "Scroll it.";
-                const setMorph = (v: number) => {
-                    const c = Math.min(100, Math.max(0, Math.round(v / 5) * 5));
-                    morphBox.value = String(c);
-                    tileStyle.morphStar = c / 100;
-                    syncPanel();
-                    draw();
-                };
-                morphBox.addEventListener("input",
-                    () => setMorph(Number(morphBox.value) || 0));
-                morphBox.addEventListener("wheel", (e) => {
-                    const ev = e as WheelEvent;
-                    ev.preventDefault();
-                    setMorph((Number(morphBox.value) || 0) + (ev.deltaY < 0 ? 5 : -5));
-                }, { passive: false });
-                const morphName = document.createElement("span");
-                morphName.className = "panel-group";
-                morphName.textContent = "morph";
-                flipBody.append(morphName, morphBox);
-
                 const flipSync = () => {
                     flipOuter.classList.toggle("fold-open", flipFold.open);
                     groundBox.checked = tileStyle.claimGround;
-                    morphBox.value = String(Math.round(tileStyle.morphStar * 100));
                     // Shut, it names the two settings the way `singularities`
                     // names its speed: the shape has no off, so it always says
                     // which end of the knob it is at.
-                    const pct = Math.round(tileStyle.morphStar * 100);
                     const on = flipFold.open ? [] : [
                         ...(tileStyle.claimGround ? ["ground"] : []),
-                        pct === 100 ? "decagram" : pct === 0 ? "decagon" : `morph ${pct}`,
+                        // The midpoint shape is settled, not chosen (§31.22),
+                        // so the fold names the one control it still has.
+                        "18° decagon",
                     ];
                     flipHead.textContent = on.length
                         ? `phase flip · ${on.join(" ")}` : "phase flip";
@@ -8606,7 +8619,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                 // The row has no label of its own — the checkbox says the
                 // name, and the heading above it says the rest.
                 const offRow = row(panelFor("off Penrose"), "off Penrose", "");
-                const offP = checkbox(offRow, "off Penrose", tileStyle.offPenrose, (v) => {
+                const offP = checkbox(offRow, "off Penrose", () => tileStyle.offPenrose, (v) => {
                     tileStyle.offPenrose = v;
                     syncPanel();
                     draw();
@@ -10004,8 +10017,22 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
     // The default is the sun — uniform 1/5, total 1 — not the singular Gamma = 0
     // the set starts on. Jake: "the default preset is decagon. Not a good one."
     // A page that wants the singular point asks for it (step 7 does).
-    if (config.gamma) gammaSet.setValues(config.gamma);
-    else gammaSet.setSum(1, true);
+    if (config.gamma) {
+        // LANDING IT INTACT — PLAN §31.21. The set starts with the last index
+        // holding the total, so a straight `setValues` rewrites that entry to
+        // whatever the stored sum was: measured, moiré asked for the sun and
+        // came up with (0.2, 0.2, 0.2, 0.2, **−0.8**). A page's own γ is the
+        // five numbers it wrote, so the lock comes off first — the same two
+        // lines a preset uses, and for the same reason. It stays off, which
+        // is Jake's *"gamma 0 floating"*: the total held by nobody.
+        gammaSet.setLocked(-1);
+        gammaSet.setValues(config.gamma);
+        // And γ₀ takes the slack — Jake, 2026-12-17: *"sun with gamma_0
+        // floating."* The index computed from the other four to hold Σγ, which
+        // is where every preset in the catalog leaves it, so a page's own γ
+        // and a preset behave the same from the first dial onward.
+        gammaSet.setLocked(0);
+    } else gammaSet.setSum(1, true);
 
     // One subscription: any change to γ, the lock, the sum, the symmetry, the
     // guard or λ lands here rather than each call site remembering to redraw.
