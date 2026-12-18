@@ -39,7 +39,20 @@
                         display: inline-flex; align-items: center; justify-content: center;
                         font: 600 11px ui-monospace, Menlo, Consolas, monospace;
                         text-shadow: 0 0 2px rgba(0, 0, 0, 0.65); }
-        @media (max-width: 760px) { .df-split { flex-direction: column; }
+        .df-entry { margin: 14px 0 20px; }
+        .df-entry h4 { margin: 0 0 3px; font-size: 14.5px; }
+        .df-entry-note { margin: 0 0 8px; font-size: 12.5px; color: var(--ink-soft);
+                         max-width: 70ch; }
+        .df-entry-data { margin: 6px 0 0; font-size: 11.5px; color: var(--ink-soft);
+                         font-family: ui-monospace, Menlo, Consolas, monospace; }
+        .df-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+        .df-cell { margin: 0; border: 1px solid var(--rule); border-radius: 6px;
+                   padding: 5px; background: var(--panel); }
+        .df-cell canvas { width: 100%; display: block; }
+        .df-cell figcaption { font-size: 11.5px; color: var(--ink-soft);
+                              text-align: center; padding-top: 3px; }
+        @media (max-width: 760px) { .df-row { grid-template-columns: 1fr; }
+                                    .df-split { flex-direction: column; }
                                     .df-side { flex: 1 1 auto; width: 100%; } }
     </style>
 </head>
@@ -138,6 +151,30 @@
     there either is or is not an assignment of these two tiles whose arrows match all
     the way round it. If there is, the construction holds for the hexagon case and the
     octagon is next; if there is not, the paper's claim fails at the first fence.</p>
+
+    <h3>Catalog: Penrose &rarr; general transitions</h3>
+    <p>One hexagon at a time, from Jake's own scenario: start at the <b>sun</b>, move
+    all five offsets together with &Sigma;&gamma; floating, and land <i>on</i> each
+    singularity the symmetric ray meets &mdash; with the solver, since the roots are
+    isolated and any step size walks straight past them. Each entry shows the same
+    hexagon just before the flip, at it, and just after.</p>
+
+    <p class="note">The arrows are solved over a radius-6 patch, centered on the
+    hexagon, and drawn over a radius-2 one: every tile with an extreme corner keeps its
+    Penrose reading, every ambiguous tile may be any of the four, and the assignment
+    shown is one in which all shared edges agree. <b>The range matters, and not only
+    its size.</b> Ambiguity is decided by the index window the patch actually realizes,
+    so a patch that is small, or near the origin, can show four levels where the plane
+    has five &mdash; at class &phi;<sup>&minus;6</sup> a radius-6 patch at the origin
+    sees four levels and nothing ambiguous, while the same radius around this flip,
+    fifteen units out, sees five.</p>
+
+    <div class="df-opts">
+        <label><input type="checkbox" id="df-cat-arrows"> arrows</label>
+        <label><input type="checkbox" id="df-cat-indexes"> indexes</label>
+        <label><input type="checkbox" id="df-cat-ves"> VE letters</label>
+    </div>
+    <div id="df-catalog"></div>
 
     <p class="note">PLAN &sect;30.5. The hexagon transitions themselves are
     <a href="./moire.html">moir&eacute;</a>, with <span class="df-word">off Penrose</span>

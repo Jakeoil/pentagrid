@@ -6,6 +6,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { rhombArrows, rhombPentagons } from "../dist/geometry/decor.js";
 import { VE_CODE, PENROSE_CODES } from "../dist/geometry/vertexenv.js";
+import { makeDirections } from "../dist/geometry/pentagrid.js";
+import { nearestConcurrency, scanRegions } from "../dist/geometry/regularity.js";
+import { resolveConcurrency } from "../dist/geometry/resolve.js";
 import { POOL } from "../dist/view/pool.js";
 
 /**
@@ -136,4 +139,54 @@ test("the nine non-Penrose vertices are the ones the panel offers", () => {
     const src = readFileSync("src/app/defect.ts", "utf8");
     assert.ok(src.includes("PENROSE_CODES.includes"),
               "the panel does not filter the Penrose seven out");
+});
+
+test("the catalog's two entries are the classes they claim, in Q(phi)", () => {
+    // PLAN §30.5d. Jake, 2026-12-18: "Do those two, phi^-2 and phi^-6, on the
+    // defect page." The scenario is his: from the sun, all five offsets
+    // together, Σγ floating, landing ON each singularity the symmetric ray
+    // meets. This checks that entries 1 and 2 ARE those classes — the page
+    // computes them, so a drift in the solver would move them silently.
+    const PHI = (1 + Math.sqrt(5)) / 2;
+    const dirs = makeDirections(true);
+    const RAY = [1, 1, 1, 1, 1].map((v) => v / Math.sqrt(5));
+    const RECT = { xMin: -6, xMax: 6, yMin: -6, yMax: 6 };
+    const classOf = (hops) => {
+        let at = 0;
+        let g = [0.2, 0.2, 0.2, 0.2, 0.2];
+        for (let i = 0; i < hops; i++) {
+            const hit = nearestConcurrency({ n: 5, directions: dirs, gamma: g },
+                                           g, RAY, RECT, { lo: 1e-7, hi: 0.35 });
+            at += hit.t;
+            g = [0.2, 0.2, 0.2, 0.2, 0.2].map((v, j) => v + at * RAY[j]);
+        }
+        const sum = g.reduce((a, b) => a + b, 0);
+        return { gamma: g, cls: sum - Math.floor(sum) };
+    };
+    // Entry 1: the fifth singularity, class phi^-2 = (3 - sqrt5)/2.
+    const five = classOf(5);
+    assert.ok(Math.abs(five.cls - Math.pow(PHI, -2)) < 1e-12,
+              `the fifth flip is at ${five.cls}, not phi^-2`);
+    // Entry 2: the first, class phi^-6 = 9 - 4*sqrt5.
+    const one = classOf(1);
+    assert.ok(Math.abs(one.cls - Math.pow(PHI, -6)) < 1e-12,
+              `the first flip is at ${one.cls}, not phi^-6`);
+    assert.ok(Math.abs(one.cls - (9 - 4 * Math.sqrt(5))) < 1e-12, "and not 9 - 4 root 5");
+
+    // Both are hexagons, and the grid point is NOT where the hexagon is —
+    // the trap §30.5b records, worth a guard of its own.
+    for (const { gamma } of [five, one]) {
+        let at = 0;
+        let g = [0.2, 0.2, 0.2, 0.2, 0.2];
+        const pg = { n: 5, directions: dirs, gamma };
+        const found = scanRegions(pg, RECT, { candidate: 6, concurrentTol: 1e-7, scale: 60 });
+        const three = found.concurrencies.filter((c) => c.lines === 3);
+        assert.ok(three.length > 0, "no hexagon at a singularity of the symmetric ray");
+        const res = resolveConcurrency(pg, three[0]);
+        assert.ok(res && res.code.length === 3, `not a hexagon: ${res && res.code}`);
+        assert.ok(Math.hypot(res.x - three[0].x, res.y - three[0].y) > 1,
+                  "the grid point and the dual point coincided, so the trap is gone "
+                  + "— check that this test still guards what it says");
+        void at; void g;
+    }
 });

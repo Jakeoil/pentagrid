@@ -28,7 +28,7 @@
 // Penrose readings, which is why `extremeCorner` choosing between v0 and v2
 // is a choice of PLACEMENT and not of tile. T, t, T′, t′: the paper's count.
 
-import { rhombArrows, rhombPentagons, PENTA_R } from "../geometry/decor.js";
+import { rhombArrows, rhombPentagons, extremeCorner, PENTA_R } from "../geometry/decor.js";
 import { P1_FILL, P1_STAR } from "../geometry/clusters.js";
 import { VE_CODE, PENROSE_CODES } from "../geometry/vertexenv.js";
 import { POOL } from "../view/pool.js";
@@ -325,3 +325,413 @@ if (canvas) {
     draw();
 }
 void PHI;
+
+// ── THE CATALOG ─────────────────────────────────────────────────────
+//
+// Penrose → general transitions, one hexagon at a time — PLAN §30.5d. Jake,
+// 2026-12-18: *"Show me the hex and surrounding area. Keep the range modest.
+// Show the before/singularity/and after. […] Note the class where it occurs.
+// Lowest algebraic term Q(φ) if possible."*
+//
+// The scenario is his: start at the sun, move all five offsets together with
+// Σγ floating, and land ON each singularity the symmetric ray meets — with
+// the solver, since the roots are isolated and any step walks past them.
+// Each entry draws one hexagon just before the flip, at it, and just after.
+
+import { collectRhombs, makeDirections } from "../geometry/pentagrid.js";
+import { nearestConcurrency, scanRegions } from "../geometry/regularity.js";
+import { resolveConcurrency } from "../geometry/resolve.js";
+import { vertexIndex } from "../geometry/roof.js";
+import { vertexStars } from "../geometry/vertexenv.js";
+import type { Pentagrid } from "../geometry/types.js";
+import type { Resolution } from "../geometry/resolve.js";
+
+const CAT_DIRS = makeDirections(true);
+const RAY = [1, 1, 1, 1, 1].map((v) => v / Math.sqrt(5));
+const SUN: number[] = [0.2, 0.2, 0.2, 0.2, 0.2];
+/** How much plane the arrows are solved over, and how much is drawn. */
+const SOLVE_R = 6, SHOW_R = 2.0, NUDGE = 2e-4;
+const GRID_RECT = { xMin: -SOLVE_R, xMax: SOLVE_R, yMin: -SOLVE_R, yMax: SOLVE_R };
+const vkey = (x: number, y: number) => `${x.toFixed(5)},${y.toFixed(5)}`;
+
+interface Opt { kind: "Penrose" | "defect"; arrows: ReturnType<typeof rhombArrows> }
+interface Solved {
+    rhombs: Rhomb[];
+    opt: Opt[];                       // the chosen word, per tile
+    level: Map<string, number>;       // the de Bruijn level at each vertex
+    ambiguous: number;
+}
+
+const same = (p: { double: boolean; dx: number; dy: number },
+              q: { double: boolean; dx: number; dy: number }) =>
+    p.double === q.double && Math.abs(p.dx - q.dx) < 1e-9 && Math.abs(p.dy - q.dy) < 1e-9;
+
+/** The n-th singularity along the symmetric ray, and where it is in the GRID. */
+function symmetricFlip(n: number) {
+    let at = 0;
+    let g = [...SUN];
+    let where: { x: number; y: number } | null = null;
+    for (let i = 0; i < n; i++) {
+        const hit = nearestConcurrency({ n: 5, directions: CAT_DIRS, gamma: g } as Pentagrid,
+                                       g, RAY, GRID_RECT, { lo: 1e-7, hi: 0.35 });
+        if (!hit) break;
+        at += hit.t;
+        g = SUN.map((v, j) => v + at * RAY[j]);
+        where = hit;
+    }
+    return { gamma: g, where };
+}
+
+/**
+ * The hexagon that flip stands for.
+ *
+ * THE TWO PLANES: `nearestConcurrency` answers where three LINES meet, in the
+ * grid; the tiles and the 2k-gon live in the DUAL, and `Resolution` carries
+ * its own place there. They are eight units apart for the γ below, and
+ * centering a picture on the wrong one draws ordinary tiling (PLAN §30.5b).
+ */
+function hexagonOf(gamma: number[], where: { x: number; y: number } | null): Resolution | null {
+    if (!where) return null;
+    const pg = { n: 5, directions: CAT_DIRS, gamma } as Pentagrid;
+    const found = scanRegions(pg, GRID_RECT,
+                              { candidate: 6, concurrentTol: 1e-7, scale: 60 });
+    const here = found.concurrencies
+        .find((c) => Math.hypot(c.x - where.x, c.y - where.y) < 1e-3);
+    return here ? resolveConcurrency(pg, here) : null;
+}
+
+/** Arrow the patch with the four tiles, as §30.5b does. */
+function solveArrows(gamma: number[], about: Vec2, drop?: (r: Rhomb) => boolean): Solved | null {
+    const pg = { n: 5, directions: CAT_DIRS, gamma } as Pentagrid;
+    let rhombs = collectRhombs(pg, {
+        xMin: about[0] - SOLVE_R, xMax: about[0] + SOLVE_R,
+        yMin: about[1] - SOLVE_R, yMax: about[1] + SOLVE_R,
+    });
+    if (drop) rhombs = rhombs.filter((r) => !drop(r));
+    let lo = Infinity, hi = -Infinity;
+    for (const r of rhombs) for (const t of r.kTuples) {
+        const m = vertexIndex(t);
+        if (m < lo) lo = m;
+        if (m > hi) hi = m;
+    }
+    const levels = hi - lo + 1;
+    const word = (r: Rhomb, pick: (i: number) => 0 | 2) =>
+        [0, 1, 2, 3].map((i) => rhombArrows(pg, r, lo, levels, pick(i))[i]);
+    const dom = rhombs.map((r) => {
+        const e = extremeCorner(r, lo, levels);
+        const all: Opt[] = [
+            { kind: "Penrose", arrows: word(r, () => 0) },
+            { kind: "Penrose", arrows: word(r, () => 2) },
+            { kind: "defect", arrows: word(r, (i) => (i === 0 || i === 2 ? 0 : 2)) },
+            { kind: "defect", arrows: word(r, (i) => (i === 0 || i === 2 ? 2 : 0)) },
+        ];
+        return e === null ? all : [all[e === 0 ? 0 : 1]];
+    });
+    const ambiguous = dom.filter((d) => d.length > 1).length;
+    const owners = new Map<string, { idx: number; i: number }[]>();
+    rhombs.forEach((r, idx) => {
+        for (let i = 0; i < 4; i++) {
+            const k = [vkey(...r.vertices[i] as [number, number]),
+                       vkey(...r.vertices[(i + 1) % 4] as [number, number])].sort().join("|");
+            if (!owners.has(k)) owners.set(k, []);
+            owners.get(k)!.push({ idx, i });
+        }
+    });
+    const pairs = [...owners.values()].filter((o) => o.length === 2);
+    const queue = [...pairs];
+    while (queue.length) {
+        const [A, B] = queue.shift()!;
+        for (const [X, Y] of [[A, B], [B, A]]) {
+            const before = dom[X.idx].length;
+            dom[X.idx] = dom[X.idx].filter((ox) =>
+                dom[Y.idx].some((oy) => same(ox.arrows[X.i], oy.arrows[Y.i])));
+            if (!dom[X.idx].length) return null;
+            if (dom[X.idx].length < before) {
+                for (const e of pairs) {
+                    if (e[0].idx === X.idx || e[1].idx === X.idx) queue.push(e);
+                }
+            }
+        }
+    }
+    const pick: number[] = dom.map((d) => (d.length === 1 ? 0 : -1));
+    const nb: [number, number, number][][] = rhombs.map(() => []);
+    for (const [A, B] of pairs) {
+        nb[A.idx].push([A.i, B.idx, B.i]);
+        nb[B.idx].push([B.i, A.idx, A.i]);
+    }
+    const fits = (i: number, c: number) => nb[i].every(([mine, other, theirs]) =>
+        pick[other] < 0 || same(dom[i][c].arrows[mine], dom[other][pick[other]].arrows[theirs]));
+    const open = rhombs.map((_, i) => i).filter((i) => dom[i].length > 1);
+    const walk = (k: number): boolean => {
+        if (k === open.length) return true;
+        const i = open[k];
+        for (let c = 0; c < dom[i].length; c++) {
+            pick[i] = c;
+            if (fits(i, c) && walk(k + 1)) return true;
+        }
+        pick[i] = -1;
+        return false;
+    };
+    if (!walk(0)) return null;
+    const level = new Map<string, number>();
+    for (const r of rhombs) {
+        for (let i = 0; i < 4; i++) {
+            level.set(vkey(...r.vertices[i] as [number, number]),
+                      vertexIndex(r.kTuples[i]) - lo + 1);
+        }
+    }
+    return { rhombs, opt: dom.map((d, i) => d[pick[i]]), level, ambiguous };
+}
+
+/** What each panel shows, which the catalog's own switches drive. */
+const catShow = { arrows: true, indexes: true, ves: true };
+
+const TILE_FILL: Record<string, string> = {
+    T: "#f4f1ea", t: "#fbfaf6", "T′": "#ffe2b8", "t′": "#ffeed6",
+};
+
+/** One panel: the tiles round a hexagon, at one γ. */
+function drawPanel(
+    cv: HTMLCanvasElement, st: Solved | null, center: Vec2,
+    hexagon: readonly Vec2[] | null,
+) {
+    const dpr = globalThis.devicePixelRatio || 1;
+    const side = Math.round((cv.clientWidth || 300) * dpr);
+    cv.width = side;
+    cv.height = side;
+    cv.style.height = `${Math.round(side / dpr)}px`;
+    const tc = cv.getContext("2d");
+    if (!tc) return;
+    tc.clearRect(0, 0, side, side);
+    if (!st) {
+        tc.fillStyle = "#b00";
+        tc.font = `${13 * dpr}px system-ui, sans-serif`;
+        tc.fillText("no consistent arrowing", 10 * dpr, 20 * dpr);
+        return;
+    }
+    const S = side / (2 * SHOW_R);
+    const X = (p: readonly number[]) => (p[0] - center[0]) * S + side / 2;
+    const Y = (p: readonly number[]) => side / 2 - (p[1] - center[1]) * S;
+    const near = (p: readonly number[]) => Math.abs(p[0] - center[0]) < SHOW_R + 1.3
+        && Math.abs(p[1] - center[1]) < SHOW_R + 1.3;
+    const trace = (pts: readonly (readonly number[])[]) => {
+        tc.beginPath();
+        pts.forEach((p, i) => {
+            if (i === 0) tc.moveTo(X(p), Y(p)); else tc.lineTo(X(p), Y(p));
+        });
+        tc.closePath();
+    };
+
+    const shown: { r: Rhomb; o: Opt; name: string }[] = [];
+    st.rhombs.forEach((r, i) => {
+        const mid = [(r.vertices[0][0] + r.vertices[2][0]) / 2,
+                     (r.vertices[0][1] + r.vertices[2][1]) / 2];
+        if (!near(mid)) return;
+        const o = st.opt[i];
+        const name = (r.thick ? "T" : "t") + (o.kind === "defect" ? "′" : "");
+        shown.push({ r, o, name });
+        trace(r.vertices);
+        tc.fillStyle = TILE_FILL[name];
+        tc.fill();
+        tc.strokeStyle = EDGE;
+        tc.lineWidth = 1.4 * dpr;
+        tc.stroke();
+        tc.fillStyle = o.kind === "defect" ? "#b45309" : "#8a8a8a";
+        tc.font = `${12 * dpr}px ui-monospace, Menlo, monospace`;
+        tc.textAlign = "center";
+        tc.fillText(name, X(mid), Y(mid) + 4 * dpr);
+    });
+
+    if (catShow.arrows) {
+        for (const { o } of shown) {
+            for (const a of o.arrows) {
+                const n = [-a.dy, a.dx];
+                const L = 0.22, Wd = 0.09;
+                for (const t of (a.double ? [-0.08, 0.07] : [0])) {
+                    const c = [a.x + a.dx * L * t, a.y + a.dy * L * t];
+                    const tip = [c[0] + a.dx * L / 2, c[1] + a.dy * L / 2];
+                    const b1 = [c[0] - a.dx * L / 2 + n[0] * Wd, c[1] - a.dy * L / 2 + n[1] * Wd];
+                    const b2 = [c[0] - a.dx * L / 2 - n[0] * Wd, c[1] - a.dy * L / 2 - n[1] * Wd];
+                    tc.beginPath();
+                    tc.moveTo(X(b1), Y(b1));
+                    tc.lineTo(X(tip), Y(tip));
+                    tc.lineTo(X(b2), Y(b2));
+                    tc.strokeStyle = a.double ? DOUBLE : SINGLE;
+                    tc.lineWidth = 2 * dpr;
+                    tc.lineCap = "round";
+                    tc.lineJoin = "round";
+                    tc.stroke();
+                }
+            }
+        }
+    }
+
+    if (catShow.indexes || catShow.ves) {
+        for (const [, star] of vertexStars(st.rhombs)) {
+            const at = [star.x, star.y];
+            if (!near(at)) continue;
+            const lvl = st.level.get(vkey(star.x, star.y));
+            if (catShow.indexes && lvl !== undefined) {
+                const ball = POOL[lvl] ?? POOL[0];
+                tc.beginPath();
+                tc.arc(X(at), Y(at), 7 * dpr, 0, 2 * Math.PI);
+                tc.fillStyle = ball.body;
+                tc.fill();
+                tc.strokeStyle = "#333";
+                tc.lineWidth = 0.8 * dpr;
+                tc.stroke();
+                tc.fillStyle = "#fff";
+                tc.font = `${9.5 * dpr}px ui-monospace, Menlo, monospace`;
+                tc.textAlign = "center";
+                tc.fillText(String(lvl), X(at), Y(at) + 3.4 * dpr);
+            }
+            if (catShow.ves && star.code && !PENROSE_CODES.includes(star.code)) {
+                tc.fillStyle = "#0a7";
+                tc.font = `700 ${12 * dpr}px ui-monospace, Menlo, monospace`;
+                tc.textAlign = "center";
+                tc.fillText(star.code, X(at), Y(at) - 11 * dpr);
+            }
+        }
+    }
+
+    if (hexagon) {
+        trace(hexagon);
+        tc.strokeStyle = SEAM;
+        tc.lineWidth = 2.4 * dpr;
+        tc.setLineDash([6 * dpr, 4 * dpr]);
+        tc.stroke();
+        tc.setLineDash([]);
+    }
+}
+
+/** One catalog entry: a flip, its three panels, and what they hold. */
+interface Entry {
+    flip: number;
+    title: string;
+    note: string;
+    panels: [HTMLCanvasElement, HTMLCanvasElement, HTMLCanvasElement];
+    state: { before: Solved | null; at: Solved | null; after: Solved | null;
+             center: Vec2; hexagon: readonly Vec2[] | null } | null;
+}
+const entries: Entry[] = [];
+
+function buildEntry(e: Entry) {
+    const { gamma, where } = symmetricFlip(e.flip);
+    const res = hexagonOf(gamma, where);
+    if (!res) { e.state = null; return; }
+    const center: Vec2 = [res.x, res.y];
+    // The tiles the hexagon stands for: the superposed ones, dropped so the
+    // middle panel shows what a singularity IS — one region, not three tiles.
+    const inside = (r: Rhomb) => {
+        const c = [(r.vertices[0][0] + r.vertices[2][0]) / 2,
+                   (r.vertices[0][1] + r.vertices[2][1]) / 2];
+        let sign = 0;
+        for (let i = 0; i < res.outline.length; i++) {
+            const a = res.outline[i], b = res.outline[(i + 1) % res.outline.length];
+            const cr = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+            if (Math.abs(cr) < 1e-9) continue;
+            if (!sign) sign = Math.sign(cr);
+            else if (Math.sign(cr) !== sign) return false;
+        }
+        return true;
+    };
+    e.state = {
+        before: solveArrows(gamma.map((v) => v - NUDGE), center),
+        at: solveArrows(gamma, center, inside),
+        after: solveArrows(gamma.map((v) => v + NUDGE), center),
+        center, hexagon: res.outline,
+    };
+    // what the hexagon holds, before and after
+    const triple = (st: Solved | null) => {
+        if (!st) return "—";
+        return st.rhombs.map((r, i) => ({
+            name: (r.thick ? "T" : "t") + (st.opt[i].kind === "defect" ? "′" : ""),
+            d: Math.hypot((r.vertices[0][0] + r.vertices[2][0]) / 2 - center[0],
+                          (r.vertices[0][1] + r.vertices[2][1]) / 2 - center[1]),
+        })).sort((a, b) => a.d - b.d).slice(0, 3).map((x) => x.name).join(" ");
+    };
+    const sum = gamma.reduce((a, b) => a + b, 0);
+    const cls = sum - Math.floor(sum);
+    const data = document.getElementById(`df-cat-${e.flip}-data`);
+    if (data) {
+        const amb = (st: Solved | null) => st ? `${st.ambiguous}/${st.rhombs.length}` : "—";
+        data.textContent = `class Σγ mod 1 = ${cls.toFixed(9)} · ${res.name} ${res.code}`
+            + ` · families ${res.families.join("")}`
+            + ` · the hexagon holds ${triple(e.state.before)} → ${triple(e.state.after)}`
+            + ` · ambiguous tiles, radius ${SOLVE_R}: ${amb(e.state.before)} before,`
+            + ` ${amb(e.state.after)} after`;
+    }
+}
+
+function drawCatalog() {
+    for (const e of entries) {
+        if (!e.state) continue;
+        const { before, at, after, center, hexagon } = e.state;
+        drawPanel(e.panels[0], before, center, hexagon);
+        drawPanel(e.panels[1], at, center, hexagon);
+        drawPanel(e.panels[2], after, center, hexagon);
+    }
+}
+
+function buildCatalog() {
+    const host = document.getElementById("df-catalog");
+    if (!host) return;
+    const wanted: { flip: number; title: string; note: string }[] = [
+        { flip: 5, title: "Entry 1 — class φ⁻² = (3 − √5)/2 = 0.381966",
+          note: "The fifth singularity out of the sun, and the tidiest class of the "
+              + "first eight. Two of the hexagon's three tiles come back NEW." },
+        { flip: 1, title: "Entry 2 — class φ⁻⁶ = 9 − 4√5 = 0.055728",
+          note: "The FIRST singularity out of the sun, and the smallest departure "
+              + "from Penrose along this ray. Before the flip this patch shows only "
+              + "FOUR index levels and not one tile is ambiguous — the arrow rule "
+              + "still decides everything. Crossing it, the fifth level is in the "
+              + "patch and 179 tiles lose their extreme at once: the window is the "
+              + "whole patch's, so one vertex arriving at a new level changes what "
+              + "every middle tile is allowed to be." },
+    ];
+    for (const w of wanted) {
+        const sec = document.createElement("section");
+        sec.className = "df-entry";
+        const h = document.createElement("h4");
+        h.textContent = w.title;
+        const note = document.createElement("p");
+        note.className = "df-entry-note";
+        note.textContent = w.note;
+        const row = document.createElement("div");
+        row.className = "df-row";
+        const panels: HTMLCanvasElement[] = [];
+        for (const label of ["before", "the singularity", "after"]) {
+            const cell = document.createElement("figure");
+            cell.className = "df-cell";
+            const cv = document.createElement("canvas");
+            const cap = document.createElement("figcaption");
+            cap.textContent = label;
+            cell.append(cv, cap);
+            row.appendChild(cell);
+            panels.push(cv);
+        }
+        const data = document.createElement("p");
+        data.className = "df-entry-data";
+        data.id = `df-cat-${w.flip}-data`;
+        sec.append(h, note, row, data);
+        host.appendChild(sec);
+        const entry: Entry = { ...w, panels: panels as Entry["panels"], state: null };
+        entries.push(entry);
+        buildEntry(entry);
+    }
+    drawCatalog();
+}
+
+if (document.getElementById("df-catalog")) {
+    for (const [id, key] of [["df-cat-arrows", "arrows"], ["df-cat-indexes", "indexes"],
+                             ["df-cat-ves", "ves"]] as const) {
+        const box = document.getElementById(id) as HTMLInputElement | null;
+        if (!box) continue;
+        box.checked = catShow[key];
+        box.addEventListener("change", () => { catShow[key] = box.checked; drawCatalog(); });
+    }
+    buildCatalog();
+    if (typeof ResizeObserver !== "undefined" && entries[0]) {
+        new ResizeObserver(() => drawCatalog()).observe(entries[0].panels[0]);
+    }
+}

@@ -397,7 +397,7 @@ The hand-written one listed eight of nineteen sections for months.
 
 </details>
 
-<details><summary><a href="#31-faces-and-the-sliding-rhombs-treatment-jake-2026-12-15--built">31. `faces`, and the sliding rhombs' treatment (Jake, 2026-12-15) — BUILT</a> &mdash; 23 sections</summary>
+<details><summary><a href="#31-faces-and-the-sliding-rhombs-treatment-jake-2026-12-15--built">31. `faces`, and the sliding rhombs' treatment (Jake, 2026-12-15) — BUILT</a> &mdash; 24 sections</summary>
 
 - [31.1 The regroup — BUILT](#311-the-regroup--built)
 - [31.2 Three corrections, and the layout — BUILT](#312-three-corrections-and-the-layout--built)
@@ -422,6 +422,7 @@ The hand-written one listed eight of nineteen sections for months.
 - [31.21 The ground state, and a bare B — BUILT](#3121-the-ground-state-and-a-bare-b--built)
 - [31.22a The boundary ladder may inform the morph — NOTE](#3122a-the-boundary-ladder-may-inform-the-morph--note)
 - [31.23 The panel, organized — BUILT](#3123-the-panel-organized--built)
+- [30.5d The catalog: two Penrose → general transitions — BUILT](#305d-the-catalog-two-penrose--general-transitions--built)
 
 </details>
 <!-- plantoc:end -->
@@ -15187,14 +15188,25 @@ in the finished tiling**.
 | T, t (old) | 121 + 88 = **209** | 62.8% |
 | T′, t′ (new) | 80 + 44 = **124** | 37.2% |
 
-**At the flip site itself**: the two thins nearest the concurrency are
-index-forced Penrose, and the two thick tiles beside them are ambiguous and
-pinned by their neighbors to **T′** — which is the paper's fig. 4b, *a local
-structural excitation of a hexagon*, happening in our own tiling. Pinned, not
-chosen: nothing in the search preferred a defect there.
+**At the flip site itself** — and the first reading of this was taken in the
+wrong coordinates, which is worth recording. `nearestConcurrency` answers in
+the GRID, where three lines meet; the tiles and the hexagon live in the DUAL,
+and `Resolution` carries its own `x, y` there. For the γ measured here the
+two are **eight units apart**, so "the tiles nearest the flip" were ordinary
+tiling eight units away. Centered properly, the hexagon holds:
+
+| | its three tiles |
+|---|---|
+| before | **t, t, T** — all Penrose |
+| after | **t′, T, t′** — two of the three are new |
+
+Which is the paper's fig. 4b, *a local structural excitation of a hexagon*,
+happening in our own tiling: old tiles in, new tiles out.
 
 Pinned in `tools/hexexp.test.mjs`, which runs the scenario rather than
-recording its answer.
+recording its answer. **The grid/dual confusion is the thing to watch** in
+anything built on top of this: a concurrency's coordinates and its
+resolution's are not in the same plane, and nothing in either type says so.
 
 **What this does not settle.** One γ, one window, one patch — a consistent
 arrowing here is not a proof that the four tiles suffice everywhere, and the
@@ -16843,6 +16855,60 @@ two new opacity boxes took the bare `pct-box` class, which a test enumerates
 to check the faces fold offers one opacity per system — it read five where it
 wanted three. They carry a `fig-box` modifier now, the way `cut-box` and
 `ms-box` do, and for exactly that reason.
+
+### 30.5d The catalog: two Penrose → general transitions — BUILT
+
+> Show me the hex and surrounding area. Keep the range modest. Show the
+> before/singularity/and after. (images) Option to label indexes, label V3's.
+> Arrows. […] Note the class where it occurs. Lowest algebraic term Q(φ) if
+> possible. Do 1, or 5 at max. […] Do those two, phi^-2 and phi^-6, on the
+> defect page.
+
+Two entries on `defect.html`, each three panels — before, the singularity,
+after — drawn by the page from the scenario rather than from stored pictures.
+Switches for arrows, indexes and VE letters sit above them. The scenario is
+Jake's: from the sun, all five offsets together with Σγ floating, landing ON
+each singularity the symmetric ray meets, which takes the solver — the roots
+are isolated and any step size walks past them.
+
+**The classes are exact.** Every singularity along the symmetric ray has a
+class in Q(φ), and the first eight came out as:
+
+| # | class | in φ or √5 |
+|---|---|---|
+| 1 | 0.055728090 | **φ⁻⁶** = 9 − 4√5 |
+| 2 | 0.180339887 | 5√5 − 11 |
+| 3 | 0.257354214 | (43 − 19√5)/2 |
+| 4 | 0.304951685 | 14√5 − 31 |
+| 5 | 0.381966011 | **φ⁻²** = (3 − √5)/2 |
+| 6 | 0.506577809 | (17√5 − 37)/2 |
+| 7 | 0.583592135 | 14 − 6√5 |
+| 8 | 0.708203932 | 3√5 − 6 = 3φ⁻³ |
+
+The two tidiest are the two built: **φ⁻²** (entry 1) and **φ⁻⁶** (entry 2).
+
+**Entry 1, class φ⁻².** A thin hexagon, code 113, families {0,1,3}. The
+hexagon holds **t t T** before and **t′ T t′** after: two of its three tiles
+come back new. The paper's fig. 4b, in our own tiling.
+
+**Entry 2, class φ⁻⁶.** A thick hexagon, code 122. Before the flip the patch
+shows only FOUR index levels and **not one tile is ambiguous** — the arrow
+rule decides everything. After it, the fifth level is in the patch and 179
+tiles lose their extreme at once.
+
+**And that last fact is about the PATCH, not the flip.** The new level turned
+out to come from a single vertex 5.6 units out, near the window's edge — not
+from the hexagon. `extremeCorner` measures levels over the patch it is given,
+so a patch that is small, or near the origin, can show four levels where the
+plane has five: at φ⁻⁶ a radius-6 patch at the ORIGIN sees four levels and no
+ambiguity at all, while the same radius around this flip, fifteen units out,
+sees five. **Range means where as well as how big**, and the first version of
+this note said the opposite until the level-6 vertices were actually located.
+
+Checked at both entries: after the flip the nearest ambiguous tile is 0.50
+from the hexagon's center — its own tiles. Pinned in `tools/defect.test.mjs`,
+which recomputes both classes from the scenario and guards the grid/dual trap
+with an assertion that the two points are more than a unit apart.
 
 <!-- plantoc:back -->
 <sub>[&uarr; contents](#contents)</sub>
