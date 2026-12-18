@@ -30,6 +30,8 @@
 
 import { rhombArrows, rhombPentagons, PENTA_R } from "../geometry/decor.js";
 import { P1_FILL, P1_STAR } from "../geometry/clusters.js";
+import { VE_CODE, PENROSE_CODES } from "../geometry/vertexenv.js";
+import { POOL } from "../view/pool.js";
 import type { Rhomb, Vec2 } from "../geometry/types.js";
 
 const PHI = (1 + Math.sqrt(5)) / 2;
@@ -241,7 +243,59 @@ function chevron(
     }
 }
 
+/**
+ * THE NON-PENROSE VERTICES, down the right — Jake, 2026-12-18: *"Highlight
+ * non penrose vertices with their letter and index coded stripe (Yellow, b,
+ * r, p, o). On defect page right."*
+ *
+ * Sixteen vertex environments exist at n = 5 and a Penrose patch shows seven
+ * of them; the other NINE are what a generalized tiling adds, and they are
+ * the ones to look for when a hexagon flips off the class. Each is drawn as
+ * its letter over a stripe in the five index colors — 1 yellow, 2 blue,
+ * 3 red, 4 purple, 5 orange, `view/pool.ts`'s own — because the fifth level
+ * is exactly what opens off the class and the stripe is where it shows.
+ */
+function buildVertexKey() {
+    const host = document.getElementById("df-vertices");
+    if (!host) return;
+    host.innerHTML = "";
+    const rows: [string, string][] = Object.entries(VE_CODE)
+        .filter(([, code]) => !PENROSE_CODES.includes(code));
+    for (const [word, code] of rows) {
+        const row = document.createElement("div");
+        row.className = "df-ve";
+        const ball = document.createElement("span");
+        ball.className = "df-ball";
+        ball.textContent = code;
+        // The stripe: the five index colors, in order, across the ball's face.
+        ball.style.background = "linear-gradient(90deg, "
+            + [1, 2, 3, 4, 5].map((i) => POOL[i].body).join(", ") + ")";
+        const name = document.createElement("span");
+        name.className = "df-ve-word";
+        name.textContent = word;
+        row.append(ball, name);
+        host.appendChild(row);
+    }
+    const note = document.createElement("div");
+    note.className = "df-ve-note";
+    note.textContent = `${rows.length} of the sixteen — the seven a Penrose patch `
+        + "shows are not here.";
+    host.appendChild(note);
+    // And the stripe's own key: one swatch per index.
+    const key = document.createElement("div");
+    key.className = "df-ve-key";
+    for (const i of [1, 2, 3, 4, 5]) {
+        const sw = document.createElement("span");
+        sw.className = "df-ve-swatch";
+        sw.style.background = POOL[i].body;
+        sw.textContent = String(i);
+        key.appendChild(sw);
+    }
+    host.appendChild(key);
+}
+
 if (canvas) {
+    buildVertexKey();
     for (const [id, key] of [["df-pentagons", "pentagons"], ["df-arrows", "arrows"],
                              ["df-seam", "seam"], ["df-labels", "labels"]] as const) {
         bind(id, key);

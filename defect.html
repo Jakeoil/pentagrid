@@ -19,6 +19,28 @@
         .df-frame { border: 1px solid var(--rule); border-radius: 6px; padding: 6px;
                     background: var(--panel); }
         .df-word { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12.5px; }
+        .df-split { display: flex; gap: 16px; align-items: flex-start; }
+        .df-split .df-frame { flex: 1 1 auto; min-width: 0; }
+        .df-side { flex: 0 0 210px; border: 1px solid var(--rule); border-radius: 6px;
+                   padding: 8px 10px; background: var(--panel); }
+        .df-side h3 { margin: 0 0 4px; font-size: 14px; }
+        .df-side-note { font-size: 11.5px; color: var(--ink-soft); margin: 0 0 8px; }
+        .df-ve { display: flex; align-items: center; gap: 8px; margin: 3px 0; }
+        .df-ball { width: 22px; height: 22px; border-radius: 50%; flex: 0 0 auto;
+                   display: inline-flex; align-items: center; justify-content: center;
+                   font: 600 12px ui-monospace, Menlo, Consolas, monospace;
+                   color: #fff; text-shadow: 0 0 2px rgba(0, 0, 0, 0.65);
+                   border: 1px solid var(--rule); }
+        .df-ve-word { font: 11.5px ui-monospace, Menlo, Consolas, monospace;
+                      color: var(--ink-soft); }
+        .df-ve-note { font-size: 11px; color: var(--ink-faint); margin-top: 8px; }
+        .df-ve-key { display: flex; gap: 4px; margin-top: 6px; }
+        .df-ve-swatch { width: 20px; height: 18px; border-radius: 3px; color: #fff;
+                        display: inline-flex; align-items: center; justify-content: center;
+                        font: 600 11px ui-monospace, Menlo, Consolas, monospace;
+                        text-shadow: 0 0 2px rgba(0, 0, 0, 0.65); }
+        @media (max-width: 760px) { .df-split { flex-direction: column; }
+                                    .df-side { flex: 1 1 auto; width: 100%; } }
     </style>
 </head>
 <body>
@@ -58,8 +80,18 @@
     </div>
     <div class="df-legend" id="df-legend"></div>
 
-    <div class="df-frame">
-        <canvas id="df-view"></canvas>
+    <div class="df-split">
+        <div class="df-frame">
+            <canvas id="df-view"></canvas>
+        </div>
+        <aside class="df-side">
+            <h3>Non-Penrose vertices</h3>
+            <p class="df-side-note">Sixteen vertex environments exist at n&nbsp;=&nbsp;5
+            and a Penrose patch shows seven. These are the other nine &mdash; what a
+            generalized tiling adds, and what to look for when a hexagon flips off the
+            class. The stripe is the index, 1 to 5.</p>
+            <div id="df-vertices"></div>
+        </aside>
     </div>
 
     <h3>Checked against the document</h3>

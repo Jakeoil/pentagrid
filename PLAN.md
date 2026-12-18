@@ -10971,13 +10971,13 @@ Reitebuch says in the text (p. 268), and what his Figure 8 shows when you
 enlarge it:
 
 <!-- sic -->
-> *"For each pair of tilings with neighbouring shifts n and n+1, where they
+> *"For each pair of tilings with neighboring shifts n and n+1, where they
 > have common vertices, the heights are always different, and in each pair
 > always the same tiling has the top vertex… **Some of the vertices of the
-> tiling on top, which are not contained in the neighbouring tiling, are below
-> edges of the bottom tiling and vice versa, so the edge graphs of neighbouring
+> tiling on top, which are not contained in the neighboring tiling, are below
+> edges of the bottom tiling and vice versa, so the edge graphs of neighboring
 > tilings are linked into each other.**… For each of the five pairs… with not
-> neighbouring shifts, there are no common vertices… **Also here, the edge
+> neighboring shifts, there are no common vertices… **Also here, the edge
 > graphs of all pairs of tilings are linked into each other.**"*
 
 The 88/12 split on a gap-1 pair is that sentence exactly: mostly one on top,
@@ -15159,10 +15159,68 @@ definite placement instead.
   one.
 
 **Built: `defect.html`**, the research page — the four tiles drawn with the
-pentaplex and the arrows, the cut shown on both diagonals, and the table
-above. Next is the experiment the paper's fig. 4b describes: from the sun,
-symmetric, Σγ floating, raise γ until a hexagon flips off the class, and ask
-whether T′ and t′ can be laid in it so the arrows agree all the way round.
+pentaplex and the arrows, the cut shown on both diagonals, the table above,
+and the nine non-Penrose vertices down the right.
+
+#### 30.5b The hexagon experiment — RUN, and the answer is yes
+
+Jake's scenario, exactly: from the **sun**, all five offsets moving together,
+Σγ floating; land ON each singularity the symmetric ray meets — with the
+solver, since a step of 0.002 walks straight past them — and step a hair
+beyond the third, which is a hexagon flip completed. There Σγ = **1.2579**,
+off the class, and the index window is open to **five levels**.
+
+The patch in a ±6 window: **333 tiles, 225 of them ambiguous** — no extreme
+corner, so the arrow rule says nothing about them. Give every ambiguous tile
+the four words it could wear (two Penrose placements, two defect ones), give
+every tile that HAS an extreme its one Penrose word, and ask whether the 621
+shared edges can all agree. Arc-consistency alone settles 331 of the 333;
+backtracking finishes it; and then every one of the **621 shared edges agrees
+in the finished tiling**.
+
+> **So the four tiles do fit, and they are necessary.** 124 tiles have no
+> Penrose option left — the patch cannot be arrowed with T and t alone — and
+> 207 cannot be anything else.
+
+| | count | share |
+|---|---|---|
+| T, t (old) | 121 + 88 = **209** | 62.8% |
+| T′, t′ (new) | 80 + 44 = **124** | 37.2% |
+
+**At the flip site itself**: the two thins nearest the concurrency are
+index-forced Penrose, and the two thick tiles beside them are ambiguous and
+pinned by their neighbors to **T′** — which is the paper's fig. 4b, *a local
+structural excitation of a hexagon*, happening in our own tiling. Pinned, not
+chosen: nothing in the search preferred a defect there.
+
+Pinned in `tools/hexexp.test.mjs`, which runs the scenario rather than
+recording its answer.
+
+**What this does not settle.** One γ, one window, one patch — a consistent
+arrowing here is not a proof that the four tiles suffice everywhere, and the
+boundary tiles of a finite patch are unconstrained on their outer edges,
+which makes the problem easier than the plane's. The honest claim is the
+paper's claim survived its first real test, in the case Jake named.
+
+#### 30.5c The nine vertices a generalized tiling adds
+
+> Highlight non penrose vertices with their letter and index coded stripe
+> (Yellow, b, r, p, o). On defect page right.
+
+Sixteen vertex environments exist at n = 5 (`VE_CODE`) and a Penrose patch
+shows seven (`PENROSE_CODES`: D, Q, K, J, S, T, V). The other **nine** — L,
+M, R, U, W, X, Y, Z and the decagon `*` — are what a generalized tiling adds,
+and they are what to look for when a hexagon flips off the class. They are
+listed down the right of the page, each as its letter over a stripe in the
+five index colors, which are `view/pool.ts`'s own: **1 yellow, 2 blue, 3 red,
+4 purple, 5 orange**. The fifth is the one that only exists off the class, so
+the stripe is where leaving Penrose shows.
+
+The paper counts differently and the two are worth not confusing: it says
+*"8 types of vertices"* for old tiles and *"28 new vertices when new tiles are
+used, 5 of them having a mirror image"* — that is a census of vertex FIGURES
+including which tiles meet there, where `VE_CODE` is a census of wedge WORDS.
+Sixteen words, 28 figures; neither number is wrong.
 
 
 

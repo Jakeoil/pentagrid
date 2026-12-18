@@ -5,6 +5,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { rhombArrows, rhombPentagons } from "../dist/geometry/decor.js";
+import { VE_CODE, PENROSE_CODES } from "../dist/geometry/vertexenv.js";
+import { POOL } from "../dist/view/pool.js";
 
 /**
  * A rhomb with v0 at the bottom, v1 right, v2 top, v3 left.
@@ -108,9 +110,30 @@ test("the decoration really differs between the two readings, so a swap shows", 
 test("the page is wired: canvas, switches, and the nav", () => {
     const html = readFileSync("defect.html", "utf8");
     for (const id of ["df-view", "df-legend", "df-pentagons", "df-arrows",
-                      "df-seam", "df-labels"]) {
+                      "df-seam", "df-labels", "df-vertices"]) {
         assert.ok(html.includes(`id="${id}"`), `defect.html has no #${id}`);
     }
     assert.ok(html.includes("dist/app/defect.js"), "the page does not load its module");
     assert.ok(/<nav class="site"><\/nav>/.test(html), "no empty site bar");
+});
+
+test("the nine non-Penrose vertices are the ones the panel offers", () => {
+    // PLAN §30.5c. Jake, 2026-12-18: "Highlight non penrose vertices with
+    // their letter and index coded stripe (Yellow, b, r, p, o)." Sixteen
+    // environments exist at n = 5 and a Penrose patch shows seven, so the
+    // panel's list is the other nine — and the stripe is `view/pool.ts`'s own
+    // index coloring, which is where the fifth level shows.
+    const codes = Object.values(VE_CODE);
+    assert.equal(codes.length, 16, `${codes.length} environments, not sixteen`);
+    const extra = codes.filter((c) => !PENROSE_CODES.includes(c));
+    assert.equal(extra.length, 9, `${extra.length} non-Penrose vertices, not nine`);
+    assert.deepEqual(extra.sort(), ["*", "L", "M", "R", "U", "W", "X", "Y", "Z"],
+                     `the nine are ${extra.join(" ")}`);
+    // Jake's colors, in his own order: yellow, blue, red, purple, orange.
+    assert.deepEqual([1, 2, 3, 4, 5].map((i) => POOL[i].body),
+                     ["#f2c230", "#2f6fd0", "#d4342a", "#7a3fa8", "#e07a28"],
+                     "the index stripe is not the pool coloring");
+    const src = readFileSync("src/app/defect.ts", "utf8");
+    assert.ok(src.includes("PENROSE_CODES.includes"),
+              "the panel does not filter the Penrose seven out");
 });
