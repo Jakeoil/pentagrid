@@ -9,6 +9,7 @@ import { readFileSync } from "node:fs";
 import { handlers, makeStub } from "./domstub.mjs";
 import { createGrowthView } from "../dist/view/growth.js";
 import { createRegionPanel } from "../dist/view/region-panel.js";
+import { mountFloatingReticulum } from "../dist/view/controls.js";
 import { polygonArea, pointInPolygon, convexBoundary } from "../dist/geometry/acceptance.js";
 import { rhombDeflation, rhombPentagons, dressingReadings } from "../dist/geometry/decor.js";
 import { collectRhombs, makeDirections } from "../dist/geometry/pentagrid.js";
@@ -6274,6 +6275,95 @@ test("the two pentaplex figures carry their own palette and their own strength",
     h.setTileStyle({ groupPalette: "patriotic" });
     assert.deepEqual([...inks()].sort(), [...tileOnly].sort(),
                      "the group's palette moved the tile figure's inks too");
+});
+
+test("the patch can be sized, and frozen so a close-up keeps its tiles", () => {
+    // PLAN §30.6a. Jake, 2026-12-18: "when I'm on moire, I'm using a patch
+    // that varies when I size. A floating patch size setting on the reticulum
+    // that I can freeze so I can do close-ups without the patch moving."
+    const h = createPentagrid({ container: sizedHost(600, 600),
+                                features: { penroseTiles: true } });
+    h.gamma.setLocked(-1);
+    h.gamma.setValues([0.2, 0.2, 0.2, 0.2, 0.2]);
+    const layer = h.stack.get("penrose-tiles");
+    const tiles = () => {
+        let n = 0;
+        const real = layer.ctx.fill;
+        layer.ctx.fill = () => { n++; };
+        h.redraw();
+        layer.ctx.fill = real;
+        return n;
+    };
+    // AUTO is the old behavior: the patch follows the view, so a zoom builds
+    // fewer tiles. That is right for looking around and wrong for looking
+    // closely at one place.
+    h.setView({ scale: 60, x: 0, y: 0 });
+    const wide = tiles();
+    h.setView({ scale: 240, x: 0, y: 0 });
+    assert.ok(tiles() < wide / 2, "auto did not shrink the patch on a zoom");
+
+    // A RADIUS says how much plane in the plane's own units.
+    h.setTileStyle({ collectRadius: 8 });
+    const atEight = tiles();
+    h.setView({ scale: 60, x: 0, y: 0 });
+    assert.equal(tiles(), atEight, "a radius-8 patch changed with the zoom");
+    assert.ok(atEight > wide, "radius 8 is smaller than the wide auto patch");
+
+    // FROZEN holds whatever rect is in force, through zoom AND pan.
+    h.setTileStyle({ collectRadius: 0 });
+    h.setView({ scale: 60, x: 0, y: 0 });
+    const held = tiles();
+    h.setTileStyle({ collectFreeze: true });
+    h.setView({ scale: 240, x: 1.5, y: -1 });
+    assert.equal(tiles(), held, "the frozen patch moved with the view");
+    h.setTileStyle({ collectFreeze: false });
+    assert.ok(tiles() < held / 2, "thawing did not give the view its patch back");
+});
+
+test("the reticulum steps to a singularity and forward off one", () => {
+    // PLAN §30.6b. Jake, 2026-12-17: "Improvement to snap function. After a
+    // singularity, go forward to next non-singularity."
+    const h = createPentagrid({ container: sizedHost(600, 600),
+                                features: { penroseTiles: true } });
+    const g = h.gamma;
+    g.setLocked(-1);
+    g.setValues([0.2, 0.2, 0.2, 0.2, 0.2]);
+    g.setSnapping(true);                 // so a quantized landing still reads as singular
+    const { panel } = mountFloatingReticulum(g, {
+        colors: ["#a", "#b", "#c", "#d", "#e"], buttons: makeStub(),
+    });
+    const hops = [];
+    const walk = (el) => {
+        for (const c of el.children ?? []) {
+            if (String(c.className).includes("ret-hop")) hops.push(c);
+            walk(c);
+        }
+    };
+    walk(panel.element);
+    assert.equal(hops.length, 2, `${hops.length} hop buttons, not two`);
+    const press = (i) => { (hops[i].on?.click ?? []).forEach((fn) => fn({})); h.redraw(); };
+    const sum = () => g.values().reduce((a, b) => a + b, 0);
+
+    h.redraw();
+    assert.equal(g.concurrencies(), 0, "the sun is not regular");
+    const seen = [];
+    for (let i = 0; i < 3; i++) {
+        press(0);
+        seen.push(sum());
+        assert.ok(g.concurrencies() > 0, `step ${i + 1} did not land on a singularity`);
+        press(1);
+        assert.equal(g.concurrencies(), 0, `step ${i + 1} did not get off it`);
+        assert.ok(sum() > seen[seen.length - 1], "going off a singularity went backwards");
+    }
+    // AND IT ADVANCES: three presses, three different singularities, each
+    // further along than the last. Landing is quantized, so a naive probe
+    // finds the root under its own feet forever.
+    assert.deepEqual([...seen].sort((a, b) => a - b), seen, "the steps did not advance");
+    assert.equal(new Set(seen.map((v) => v.toFixed(6))).size, 3, "it stepped onto the same one twice");
+    // The lock is the reader's, not the button's.
+    g.setLocked(2);
+    press(0);
+    assert.equal(g.getLocked(), 2, "the hop kept the lock it borrowed");
 });
 
 test("thick and thin have three palettes, and two of them follow dark mode", () => {

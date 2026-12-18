@@ -241,6 +241,15 @@ export interface GammaSet {
      * again. Readers get it on the next γ change, which is after the draw that
      * set it, because the view registers its listener before any control does.
      */
+    /**
+     * The same question as `snapAlong`, asked whatever the MODE is — PLAN
+     * §30.6b. Snapping is a way of dragging; stepping to or off a singularity
+     * is an action, and an action should not need a mode switched on first.
+     */
+    probeAlong: (
+        gamma: readonly number[], dir: readonly number[],
+        window?: number | { lo: number; hi: number },
+    ) => number | null;
     reportConcurrencies: (n: number) => void;
     /**
      * Whether a view is mid-animation, reported BY the view — PLAN §30.18.
@@ -617,6 +626,7 @@ export function createGammaSet(options: GammaSetOptions = {}): GammaSet {
         setSnapProvider: (fn) => { snapProvider = fn; },
         snapAlong: (g, dir, window) =>
             (snapping && snapProvider ? snapProvider(g, dir, window) : null),
+        probeAlong: (g, dir, window) => (snapProvider ? snapProvider(g, dir, window) : null),
         reportConcurrencies: (k) => { concurrent = k; },
         reportAnimating: (on) => {
             if (on === animating) return;

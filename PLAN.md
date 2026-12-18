@@ -397,7 +397,7 @@ The hand-written one listed eight of nineteen sections for months.
 
 </details>
 
-<details><summary><a href="#31-faces-and-the-sliding-rhombs-treatment-jake-2026-12-15--built">31. `faces`, and the sliding rhombs' treatment (Jake, 2026-12-15) — BUILT</a> &mdash; 26 sections</summary>
+<details><summary><a href="#31-faces-and-the-sliding-rhombs-treatment-jake-2026-12-15--built">31. `faces`, and the sliding rhombs' treatment (Jake, 2026-12-15) — BUILT</a> &mdash; 28 sections</summary>
 
 - [31.1 The regroup — BUILT](#311-the-regroup--built)
 - [31.2 Three corrections, and the layout — BUILT](#312-three-corrections-and-the-layout--built)
@@ -425,6 +425,8 @@ The hand-written one listed eight of nineteen sections for months.
 - [30.5d The catalog: two Penrose → general transitions — BUILT](#305d-the-catalog-two-penrose--general-transitions--built)
 - [30.5e Why the outside changed: the symmetric ray flips everything at once](#305e-why-the-outside-changed-the-symmetric-ray-flips-everything-at-once)
 - [30.5f How far out the fifth index lives](#305f-how-far-out-the-fifth-index-lives)
+- [30.6a The patch, sized and frozen — BUILT](#306a-the-patch-sized-and-frozen--built)
+- [30.6b Step to a singularity, and forward off one — BUILT](#306b-step-to-a-singularity-and-forward-off-one--built)
 
 </details>
 <!-- plantoc:end -->
@@ -16992,6 +16994,72 @@ roots this project missed: out to t = 0.14 along the symmetric ray there are
 ±14 the first root out of the sun is at class **0.00813**, not 0.0557 — so the
 catalog's "first singularity" is only the first one a ±6 window can see, and
 the entry says so now.
+
+### 30.6a The patch, sized and frozen — BUILT
+
+> when I'm on moire, I'm using a patch that varies when I size. A floating
+> patch size setting on the reticulum that I can freeze so I can do close-ups
+> without the patch moving.
+
+Two controls in the reticulum's bar, wired by the page because the reticulum
+knows about γ and nothing else:
+
+- **a radius**, in tiling units about the view's center. **0 is auto** and the
+  old behavior: the patch follows the view, so a zoom builds fewer tiles.
+  Setting it says how much plane there is in the plane's own units, which is
+  what a research measurement means by "a radius-6 patch".
+- **a padlock.** Frozen, the rect in force at that moment is kept through any
+  zoom or pan.
+
+Measured, on the sun: auto gives 333 tiles wide and 92 zoomed in 4×; radius 8
+gives 498 at both; frozen holds 333 through a 4× zoom AND a pan, and thawing
+gives the view its patch back.
+
+Why it matters beyond convenience: a close-up of a patch that is being
+recollected at every zoom is not a close-up of the tiling you were counting.
+Everything measured in §30.5 is "in a radius-R patch", and until now the only
+way to hold R still was not to touch the view.
+
+The capture happens in `setTileStyle`, like §31.19's kill switch, so every
+route to the switch behaves the same. And the cache key drops the view terms
+while frozen, or the same rect would be recollected on every zoom step.
+
+### 30.6b Step to a singularity, and forward off one — BUILT
+
+> Improvement to snap function. After a singularity, go forward to next
+> non-singularity. […] I'd like to implement that snap to/from singularity
+> function.
+
+Two buttons beside `snap`, both stepping along the UNIFORM direction — all
+five offsets together, which is the sum axis and the ray §30.5's scenario
+walks:
+
+- **→✶** the next singularity ahead.
+- **→○** half way to it, which from a singularity is forward into the gap and
+  as far from either end of it as a γ can be. "The next non-singularity" with
+  a definite destination rather than an epsilon nobody can choose.
+
+Actions, not a mode: `probeAlong` asks the view's own solver without the snap
+mode being on, where `snapAlong` keeps its gate because snapping is a way of
+DRAGGING.
+
+Three things the building turned up, each a measurement:
+
+1. **The walk would not advance.** γ is quantized, so landing on a
+   singularity lands a hair short of it — about 6e-5 in the class — and the
+   next probe finds the same root under its own feet. A root within 1e-3 is
+   now taken to be the one being stood on, and the question asked again past
+   it.
+2. **"Off" went backwards.** The first version took the midpoint of the gap
+   using the root behind as well, which from a singularity is the gap you
+   just left. Forward only.
+3. **It stole the lock.** Moving five offsets together needs the total
+   released; the lock is put back afterwards, because which index holds the
+   total is the reader's setting.
+
+Measured: from the sun, →✶ lands on class 0.0557, 0.1803, 0.3820 in turn —
+§30.5d's table — each reporting concurrencies in view, and →○ lands on
+0.1180, 0.2812, 0.5452, each reporting none.
 
 <!-- plantoc:back -->
 <sub>[&uarr; contents](#contents)</sub>

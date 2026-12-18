@@ -720,6 +720,81 @@ export function mountReticulum(
     snapBox.appendChild(document.createTextNode(" snap"));
     tools.appendChild(snapBox);
 
+    /**
+     * STEP TO A SINGULARITY, AND OFF ONE — PLAN §30.6b. Jake, 2026-12-17:
+     * *"Improvement to snap function. After a singularity, go forward to next
+     * non-singularity."* And 2026-12-18: *"I'd like to implement that snap
+     * to/from singularity function."*
+     *
+     * Two actions rather than a mode, along the UNIFORM direction — all five
+     * offsets together, which is the sum axis and the ray the research
+     * scenario walks.
+     *
+     * - **to**: the next concurrency ahead.
+     * - **off**: the midpoint of the gap the current γ is in, which is the
+     *   furthest point from a singularity there is between two of them. From
+     *   a singularity that is "forward to the next non-singularity" with a
+     *   definite destination rather than an epsilon nobody can choose.
+     *
+     * Both read the view's own solver through `probeAlong`, so they see the
+     * same concurrencies the picture does and work with snap off.
+     */
+    {
+        const ray = new Array(set.n).fill(1 / Math.sqrt(set.n));
+        /**
+         * How far ahead the next singularity is, skipping the one we are
+         * already standing on.
+         *
+         * γ is quantized — thousandths on the dials, 1/30000 underneath — so
+         * landing on a singularity lands a hair short of it, and asking again
+         * finds the same root and goes nowhere. Measured: the residual is
+         * about 6e-5 in the class, so a root within 1e-3 is the one under our
+         * feet and the question is what comes after it.
+         */
+        const nextAhead = () => {
+            const g = set.values();
+            const first = set.probeAlong(g, ray, { lo: 1e-9, hi: 0.5 });
+            if (first === null) return null;
+            if (first > 1e-3) return first;
+            return set.probeAlong(g, ray, { lo: first + 1e-6, hi: 0.5 }) ?? null;
+        };
+        const hop = (to: "singular" | "regular") => {
+            const ahead = nextAhead();
+            if (ahead === null) return;
+            // FORWARD, always — Jake: "After a singularity, go forward to next
+            // non-singularity." Half way to the next one is inside the gap we
+            // are in and is the furthest from either end of it.
+            const t = to === "singular" ? ahead : ahead / 2;
+            const g = set.values();
+            // All five move together, which needs the total released — and
+            // then the lock goes back, because which index holds the total is
+            // the reader's setting and not this button's business.
+            const held = set.getLocked();
+            set.setLocked(-1);
+            set.setValues(g.map((v, j) => v + t * ray[j]));
+            set.setLocked(held);
+            render();
+        };
+        const step = (label: string, title: string, to: "singular" | "regular") => {
+            const b = document.createElement("button");
+            b.type = "button";
+            b.className = "ret-hop";
+            b.textContent = label;
+            b.title = title;
+            b.addEventListener("click", () => hop(to));
+            tools.appendChild(b);
+            return b;
+        };
+        step("\u2192\u2736", "Move every offset together to the NEXT singularity ahead "
+            + "— the next γ at which three gridlines meet somewhere in view. The total "
+            + "is released first, so the five move as one and the class moves with them.",
+            "singular");
+        step("\u2192\u25cb", "Move to the middle of the gap between singularities — the "
+            + "furthest a γ can be from one, and what \"off a singularity\" should mean "
+            + "when the step size is nobody's to choose. From a singularity it is the "
+            + "next regular γ in the plain sense.", "regular");
+    }
+
     // The presets, behind a button: a popup of the caps and the singularity
     // catalog. Jake's list and order. A preset is the whole phase vector, so it
     // releases the total first, as the Caps/Hunt rows did; the name goes back to
@@ -1199,8 +1274,25 @@ export function mountReticulum(
     return { element: wrap, sync: () => render(), push, restore, restoreButton: restoreBtn };
 }
 
+/**
+ * The patch a view collects, for the reticulum to drive — PLAN §30.6a.
+ *
+ * The reticulum knows about γ and nothing else, so the page wires this: it is
+ * the one panel always to hand, and Jake asked for the control there rather
+ * than in the layer panel of whichever canvas has focus.
+ */
+export interface PatchControl {
+    /** Tiling units about the view's center; 0 follows the view. */
+    radius: () => number;
+    setRadius: (v: number) => void;
+    frozen: () => boolean;
+    setFrozen: (on: boolean) => void;
+}
+
 export interface FloatingReticulumOptions {
     colors: readonly string[];
+    /** The patch control, if the page has a view to point it at (§30.6a). */
+    patch?: PatchControl;
     /** Where the "show reticulum" and "γ sliders" buttons go. */
     buttons: HTMLElement;
     /**
@@ -1317,6 +1409,66 @@ export function mountFloatingReticulum(
     panel.barExtras.appendChild(busy);
     // Its own channel, so showing the chip cannot wake the draw that set it.
     set.onAnimating(() => { busy.hidden = !set.animating(); });
+
+    /**
+     * THE PATCH, in the bar — PLAN §30.6a. Jake, 2026-12-18: *"A floating
+     * patch size setting on the reticulum that I can freeze so I can do
+     * close-ups without the patch moving."*
+     *
+     * `auto` is the old behavior and the default: the patch follows the view,
+     * so zooming in builds fewer tiles. A radius says how much plane in the
+     * plane's own units, and the padlock holds whatever rect is in force
+     * through any zoom or pan — which is what makes a close-up a close-up of
+     * the SAME tiling rather than of a freshly collected one.
+     */
+    if (opts.patch) {
+        const patch = opts.patch;
+        const wrap = document.createElement("span");
+        wrap.className = "ret-patch";
+        const name = document.createElement("span");
+        name.className = "ret-patch-name";
+        name.textContent = "patch";
+        const box = document.createElement("input");
+        box.type = "number";
+        // Its own class, not the panel's `pct-box`: that one is styled in
+        // `site.css`, and a class an INSTRUMENT assigns has to be styled by
+        // the CSS the instrument ships — `tools/surface.test.mjs` checks it.
+        box.className = "ret-patch-box";
+        box.min = "0"; box.max = "40"; box.step = "1";
+        box.title = "How much plane to build tiles on, as a radius in tiling units "
+            + "about the center of the view. 0 is auto: the patch follows the view, "
+            + "which is what it has always done. Scroll it.";
+        const lock = document.createElement("button");
+        lock.type = "button";
+        lock.className = "ret-patch-lock";
+        lock.title = "Hold the patch still. Frozen, the tiles are collected over the "
+            + "rect that was in force when you locked it, whatever you do to the zoom "
+            + "or the pan — so a close-up is a close-up of the same tiling, not of a "
+            + "smaller one collected afresh.";
+        const sync = () => {
+            const r = Math.round(patch.radius());
+            if (box.value !== String(r)) box.value = String(r);
+            const on = patch.frozen();
+            lock.textContent = on ? "\u{1f512}" : "\u{1f513}";
+            lock.classList.toggle("on", on);
+            box.disabled = on;
+        };
+        const setR = (v: number) => {
+            patch.setRadius(Math.min(40, Math.max(0, Math.round(v))));
+            sync();
+        };
+        box.addEventListener("input", () => setR(Number(box.value) || 0));
+        box.addEventListener("wheel", (e) => {
+            const ev = e as WheelEvent;
+            ev.preventDefault();
+            setR((Number(box.value) || 0) + (ev.deltaY < 0 ? 1 : -1));
+        }, { passive: false });
+        lock.addEventListener("click", () => { patch.setFrozen(!patch.frozen()); sync(); });
+        wrap.append(name, box, lock);
+        panel.barExtras.appendChild(wrap);
+        sync();
+        set.onChange(sync);
+    }
 
     reopen.addEventListener("click", () => {
         panel.show();

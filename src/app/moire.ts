@@ -147,6 +147,18 @@ if (aHost && bHost && bar && grid) {
     // knows.
     const START = [0.2, 0.2, 0.2, 0.2, 0.2];
     /**
+     * One side's patch, as the reticulum's control wants it — PLAN §30.6a.
+     * Thunks for the handle, because the reticula are built after the sides
+     * but the bar's helpers are declared before them.
+     */
+    const patchOf = (side: () => PentagridHandle | null) => ({
+        radius: () => side()?.getTileStyle().collectRadius ?? 0,
+        setRadius: (v: number) => { side()?.setTileStyle({ collectRadius: v }); },
+        frozen: () => side()?.getTileStyle().collectFreeze ?? false,
+        setFrozen: (on: boolean) => { side()?.setTileStyle({ collectFreeze: on }); },
+    });
+
+    /**
      * Put a side in the ground state — Jake, 2026-12-17: *"sun with gamma_0
      * floating."*
      *

@@ -95,6 +95,8 @@ export const TILE_DEFAULTS: TileStyle = {
     bgTint: 0,
     // How long one phase-flip transition takes, in milliseconds — §30.17.
     // 0 is instantaneous, which is what a duration of nothing should mean.
+    // The patch follows the view until someone says otherwise — PLAN §30.6a.
+    collectRadius: 0, collectFreeze: false,
     // Off by default, and 300 ms when it is on — PLAN §31.19.
     flipOn: false, flipMs: 300,
     outlineCut: false, cutWidth: -0.12,

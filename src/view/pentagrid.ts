@@ -713,6 +713,18 @@ export interface TileStyle {
     typeEdges: boolean;
     bgTint: number;
     /**
+     * How much plane to build tiles on, in tiling units, or **0 to follow the
+     * view** — PLAN §30.6a. A radius about the view's center, so 6 means the
+     * patch a research measurement calls radius 6, whatever the zoom is.
+     */
+    collectRadius: number;
+    /**
+     * Hold the patch still — PLAN §30.6a. The rect at the moment this went on
+     * is kept through any zoom or pan, so a close-up looks at the same tiles
+     * the wide view was looking at.
+     */
+    collectFreeze: boolean;
+    /**
      * The animation's kill switch — PLAN §31.19. Jake, 2026-12-17: *"In
      * singularity show an animation fold with a checkmark(on/off kill switch
      * default off)."*
@@ -2110,13 +2122,44 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         return shade(base, Math.sign(t) * Math.abs(t) * RAMP * tileStyle.ramp);
     }
 
-    function currentRhombs(): Rhomb[] {
+    /**
+     * The patch, held still — PLAN §30.6a. Jake, 2026-12-18: *"when I'm on
+     * moire, I'm using a patch that varies when I size. A floating patch size
+     * setting on the reticulum that I can freeze so I can do close-ups
+     * without the patch moving."*
+     *
+     * Normally the collected patch follows the view: zoom in and fewer tiles
+     * are built, which is right for looking around and wrong for looking
+     * CLOSELY at one place — the tiling under the lens keeps being rebuilt
+     * from a different window, so a solved or counted patch is not the same
+     * patch a moment later. Frozen, the rect is whatever it was at the
+     * moment of freezing and stays there through any zoom or pan.
+     */
+    let frozenRect: ViewRect | null = null;
+    /** The rect the patch would be collected over right now. */
+    function collectRect(): ViewRect {
+        if (frozenRect) return frozenRect;
         const base = computeRect();
-        const vis = config.collectRect ? config.collectRect(base) : base;
+        const asked = config.collectRect ? config.collectRect(base) : base;
+        const r = tileStyle.collectRadius;
+        if (r > 0) {
+            // A radius in TILING units about the view's center, not a
+            // multiple of the window: the point of setting it is to say how
+            // much plane there is, in the plane's own units.
+            return { xMin: viewX - r, xMax: viewX + r, yMin: viewY - r, yMax: viewY + r };
+        }
+        return asked;
+    }
+
+    function currentRhombs(): Rhomb[] {
+        const vis = collectRect();
         // The rect is part of the key: a host that widens it for a camera must
         // recollect when the camera moves, and nothing else here would notice.
         const key = [
-            scale, viewX, viewY, gammaSet.exact().join(",") + replayTag,
+            // The view only matters while the patch follows it. Frozen, the
+            // same rect must not be recollected on every zoom step.
+            frozenRect ? "frozen" : `${scale}|${viewX}|${viewY}`,
+            gammaSet.exact().join(",") + replayTag,
             gammaSet.enabledFlags().map((b) => (b ? 1 : 0)).join(""),
             gammaSet.lineFlags().map((n) => (n === null ? "*" : n)).join(","),
             String(gammaSet.isolated()),
@@ -10855,7 +10898,12 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         // folded row went on claiming nothing was switched on while the
         // picture showed otherwise.
         setTileStyle: (st) => {
+            const wasFrozen = tileStyle.collectFreeze;
             Object.assign(tileStyle, st);
+            // FREEZING CAPTURES, thawing lets go — §30.6a. Done here so every
+            // route to the switch behaves the same, as §31.19's kill switch is.
+            if (tileStyle.collectFreeze && !wasFrozen) frozenRect = collectRect();
+            if (!tileStyle.collectFreeze) frozenRect = null;
             // THE KILL SWITCH KILLS WHAT IS RUNNING — §31.19, and here rather
             // than on the checkbox so that every way of turning it off works
             // the same: the panel, an attribute, a query, the session, a
