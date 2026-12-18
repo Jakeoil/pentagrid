@@ -687,7 +687,10 @@ function buildCatalog() {
               + "still decides everything. Crossing it, the fifth level is in the "
               + "patch and 179 tiles lose their extreme at once: the window is the "
               + "whole patch's, so one vertex arriving at a new level changes what "
-              + "every middle tile is allowed to be." },
+              + "every middle tile is allowed to be. CAUTION: the symmetric ray "
+              + "flips the whole plane at once — 66 concurrencies in a ±6 window "
+              + "at this instant — so what changes between these panels is not "
+              + "one hexagon (PLAN §30.5e)." },
     ];
     for (const w of wanted) {
         const sec = document.createElement("section");

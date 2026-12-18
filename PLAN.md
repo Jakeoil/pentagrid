@@ -397,7 +397,7 @@ The hand-written one listed eight of nineteen sections for months.
 
 </details>
 
-<details><summary><a href="#31-faces-and-the-sliding-rhombs-treatment-jake-2026-12-15--built">31. `faces`, and the sliding rhombs' treatment (Jake, 2026-12-15) — BUILT</a> &mdash; 24 sections</summary>
+<details><summary><a href="#31-faces-and-the-sliding-rhombs-treatment-jake-2026-12-15--built">31. `faces`, and the sliding rhombs' treatment (Jake, 2026-12-15) — BUILT</a> &mdash; 26 sections</summary>
 
 - [31.1 The regroup — BUILT](#311-the-regroup--built)
 - [31.2 Three corrections, and the layout — BUILT](#312-three-corrections-and-the-layout--built)
@@ -423,6 +423,8 @@ The hand-written one listed eight of nineteen sections for months.
 - [31.22a The boundary ladder may inform the morph — NOTE](#3122a-the-boundary-ladder-may-inform-the-morph--note)
 - [31.23 The panel, organized — BUILT](#3123-the-panel-organized--built)
 - [30.5d The catalog: two Penrose → general transitions — BUILT](#305d-the-catalog-two-penrose--general-transitions--built)
+- [30.5e Why the outside changed: the symmetric ray flips everything at once](#305e-why-the-outside-changed-the-symmetric-ray-flips-everything-at-once)
+- [30.5f How far out the fifth index lives](#305f-how-far-out-the-fifth-index-lives)
 
 </details>
 <!-- plantoc:end -->
@@ -16909,6 +16911,87 @@ Checked at both entries: after the flip the nearest ambiguous tile is 0.50
 from the hexagon's center — its own tiles. Pinned in `tools/defect.test.mjs`,
 which recomputes both classes from the scenario and guards the grid/dual trap
 with an assertion that the two points are more than a unit apart.
+
+### 30.5e Why the outside changed: the symmetric ray flips everything at once
+
+> I'm a little concerned. In entry 2, tiles outside of the phase-flip area
+> (K-gon) appear to change. This is against my hypothesis. The outside tiles
+> force the tiles that flip, not the other way around.
+>
+> *(hypothesis, very important)* None of the tiles outside of the flip area
+> need to change in a given singularity.
+
+Jake is right that something was wrong, and it is the SCENARIO, not his
+hypothesis — which has not been tested yet at all.
+
+**The symmetric ray is the worst possible probe for a single flip.** Moving
+all five offsets together keeps the five-fold symmetry, so a singularity is
+never one concurrency: measured at the first singular instant out of the sun,
+
+| grid window | three-line concurrencies, all at that instant |
+|---|---|
+| ±6 | **66** |
+| ±12 | 172 |
+| ±20 | 316 |
+
+They all flip together. Within 4 units of the hexagon the catalog draws, **32
+crossings move** — about ten hexagons' worth — which is exactly the "outside
+tiles changing" Jake saw. A generic (non-symmetric) ray has **6** at its first
+singularity in the same window, so the symmetry is most of the effect.
+
+Bisecting the γ interval settles that it is ONE instant and not several
+events: every change falls within 1.4e-9 of t₀.
+
+**So the hypothesis stands untested.** Testing it needs a γ path that crosses
+ONE concurrency in the patch — a generic direction, or better, a direction
+chosen to isolate a chosen triple. That is the next experiment.
+
+**And three ways to say "the same tile", which disagree.** This cost two
+wrong measurements before it was noticed:
+
+| identity | changes when |
+|---|---|
+| vertex coordinates | γ moves at all — every vertex shifts |
+| the four K-tuples | a line sweeps past, anywhere — relabeling, not retiling |
+| **(j, k, n_j, n_k)** — the crossing | **never**: it is the γ-invariant name of a tile |
+
+The crossing is the one to key on. Under it, the isolated step changes 5 tiles
+and all five are at the window's edge, entering or leaving the collection.
+
+### 30.5f How far out the fifth index lives
+
+> I read your concern about the index 5. I could not find any in the local
+> tiling around or after sun + 50-60. I did find some singularities real
+> close. Make sure you didn't err. How far out?
+
+Jake's check is right and the answer is a number. At class 0.058 — just past
+the first singularity a ±6 window finds — the index levels present out to
+radius 22 are 2, 3, 4, 5, 6, and **the nearest level-6 vertex is 17.94 tile
+edges from the origin**. Just BEFORE that singularity, at class 0.0535, there
+is no fifth level anywhere inside radius 22.
+
+Measured across classes, the distance quantizes to even powers of φ:
+
+| class | nearest vertex at the fifth level |
+|---|---|
+| 0.020 | none within 60 |
+| 0.0557 | 46.98 = **φ⁸** |
+| 0.100 | 17.94 = **φ⁶** |
+| 0.250 | 6.85 = **φ⁴** |
+| 0.382 | 2.62 = **φ²** |
+
+So the rule of thumb is **radius ≈ 1/class, rounded up to a power of φ²**, and
+Jake's *"Entry 2 < .0557 is Penrose"* is right in the only sense that can be
+checked locally: at a small class the patch is Penrose out to a radius that
+grows as the class shrinks, and the off-Penrose logic calls it off-class on
+the strength of a number it cannot see evidence for yet.
+
+**And the singularity count depends on the window**, which is why Jake finds
+roots this project missed: out to t = 0.14 along the symmetric ray there are
+**4** singularities visible in a ±6 grid window and **10** in a ±14 one. With
+±14 the first root out of the sun is at class **0.00813**, not 0.0557 — so the
+catalog's "first singularity" is only the first one a ±6 window can see, and
+the entry says so now.
 
 <!-- plantoc:back -->
 <sub>[&uarr; contents](#contents)</sub>
