@@ -15087,6 +15087,85 @@ green arrows on one side of the incline and the red on the other. Recorded as
 a hypothesis to test, not as fact — neither the paper nor the construction has
 been read here. The experiment is the point.
 
+#### 30.5a The paper read, and Jake's construction checked against it
+
+> Off penrose constructs the missing tile by creating an amalgam of the tile
+> and it's reflection. Here is a better solution. […] You can see that I
+> realized the arrow diagrams by switching and reflecting the NW and SE
+> quadrants of the tiles. […] Please use arrow diagram in document as truth.
+> Check my work to make sure it agrees. I make mistakes.... seldom.
+
+**The document is Kléman & Pavlovitch 1986**, *Defects in aperiodic crystals*,
+J. Physique Colloque C3, C3-229 — `jake/defects-aperiodic.pdf`. Fig. 2a gives
+the old tiles T and t with their arrows, fig. 3a the new ones T′ and t′, and
+fig. 4 the hexagon: **4a** a phason excitation, three old tiles flipping to
+three old tiles, and **4b** a *structural* excitation, where the hexagon comes
+back holding T′. That second figure is leaving Penrose, drawn. The text is
+plain about the count: *"the dual … can be constructed with four tiles, two of
+them being the 'old' ones T and t; the new ones, T' and t' have the sizes of
+the old ones, but with different"* — and then the word this repo spells
+`coloring` — *"rules"*, and the rules themselves
+are in their ref. /13/, Pavlovitch & Kléman. **Socolar is an acknowledgement
+and ref. /18/, a personal communication** — so §30.5's "according to Socolar"
+is the right idea under the wrong name.
+
+**Jake's construction.** Cut the rhomb on both diagonals and take one reading
+in the NW and SE quadrants, the other in NE and SW. Because a rhomb is
+centrally symmetric the second reading is the first turned through 180°, so
+taking a quadrant from the other reading IS switching it with the one
+opposite — the paper cut-outs needed a flip because paper has two sides.
+
+**Measured off `rhombArrows`, against the figures:**
+
+| tile | doubles meet at | singles meet at | document |
+|---|---|---|---|
+| T — thick, Penrose | 72°, in | 72°, **out** | fig. 2a ✓ |
+| t — thin, Penrose | 144°, in | 144°, **in** | fig. 2a ✓ |
+| T′ — thick, defect | **108°**, in | 108°, **in** | fig. 3a ✓ |
+| t′ — thin, defect | **36°**, in | 36°, **out** | fig. 3a ✓ |
+
+**It agrees, on both halves of the arrow word and for both shapes.** The rule
+in one sentence: the new tile's doubles meet at the corner of the OTHER kind,
+and the singles swap sense with them — so a defect thick behaves like a
+Penrose thin and a defect thin like a Penrose thick. Jake's work is right.
+
+**And there are FOUR tiles, not six.** Jake, 2026-12-17: *"There are only 4
+tiles. The defect A and B are identical. just a rotation."* Measured:
+swapping the other pair of quadrants gives `DDss` where the first gives
+`ssDD`, and turning a rhomb through 180° carries edge *i* to edge *i+2* — the
+same tile laid the other way up. The same holds for the two PENROSE readings,
+`DssD` and `sDDs`, which makes `extremeCorner`'s choice between v0 and v2 a
+choice of PLACEMENT and not of tile. T, t, T′, t′: the paper's own count, and
+the page drew six until he said so.
+
+That also says what the off-class "amalgam" really is. It is not two tiles
+blended; it is ONE tile superposed on itself at two orientations — which is
+why it reads as a blur and why picking a quadrant pair, as Jake does, picks a
+definite placement instead.
+
+**Two things the checking turned up.**
+
+- **The thin's v0 is its 144° corner**, not its 36° one: the angle at v0 is
+  the angle between the two edge vectors, which `cls` makes 72° on a thick and
+  144° on a thin. The first draft of `defect.html` built the thin with 36° at
+  v0 and drew its arrows at the wrong corner. `decor.ts` has said this in
+  prose since it was written — *"a 72° corner of the thick rhomb, a 144° of
+  the thin"* — and the page still got it wrong, which is what a figure to
+  compare against is for.
+- **The cyclic word does not distinguish them.** `ssDD` is `DssD` turned once,
+  so as a bare sequence a defect reads like a Penrose tile; an early test
+  asserted otherwise and was wrong. What separates them is which CORNER the
+  adjacent doubles share, which is a geometric fact and not a combinatorial
+  one.
+
+**Built: `defect.html`**, the research page — the four tiles drawn with the
+pentaplex and the arrows, the cut shown on both diagonals, and the table
+above. Next is the experiment the paper's fig. 4b describes: from the sun,
+symmetric, Σγ floating, raise γ until a hexagon flips off the class, and ask
+whether T′ and t′ can be laid in it so the arrows agree all the way round.
+
+
+
 ### 30.6 A singularity is the transition stopped at its midpoint
 
 > One of sticking points of this project was how to represent singularities.

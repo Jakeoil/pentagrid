@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Defect tiles</title>
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg">
+    <script src="./boot.js"></script>
+    <link rel="stylesheet" href="./site.css">
+    <style>
+        #df-view { width: 100%; display: block; }
+        .df-opts { display: flex; gap: 16px; flex-wrap: wrap; align-items: center;
+                   margin: 10px 0 4px; font-size: 13px; }
+        .df-opts label { display: flex; gap: 5px; align-items: center; cursor: pointer; }
+        .df-legend { display: flex; gap: 18px; flex-wrap: wrap; align-items: center;
+                     font-size: 12px; color: var(--ink-soft); margin: 2px 0 12px; }
+        .df-key { display: flex; gap: 6px; align-items: center; }
+        .df-swatch { width: 22px; height: 3px; border-radius: 2px; display: inline-block; }
+        .df-frame { border: 1px solid var(--rule); border-radius: 6px; padding: 6px;
+                    background: var(--panel); }
+        .df-word { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12.5px; }
+    </style>
+</head>
+<body>
+<nav class="site"></nav>
+<div class="wrap">
+    <h1>Defect tiles</h1>
+    <h2>Leaving Penrose: the two tiles that are supposed to generalize it</h2>
+
+    <p>On the Penrose class every rhomb has an <b>extreme corner</b> &mdash; the one
+    its double arrows point into &mdash; and the matching rule works. Off the class
+    the index window opens to five levels and the middle tiles, <span class="df-word">(2,3,4,3)</span>,
+    have no extreme: the arrow rule stops working, which is
+    <span class="df-word">extremeCorner</span> returning null, in code, today. What the
+    pages draw there now is an <b>amalgam</b> &mdash; both readings at half strength,
+    one over the other.</p>
+
+    <p>Jake's construction, from paper tiles he cut out: cut the rhomb on both
+    diagonals and take <b>one reading in the NW and SE quadrants and the other in NE
+    and SW</b>. Because a rhomb is centrally symmetric, the second reading is the first
+    turned through 180&deg;, so taking a quadrant from the other reading is exactly
+    <i>switching</i> that quadrant with the one opposite &mdash; his cut-outs needed a
+    flip because paper has two sides.</p>
+
+    <p><b>That gives four tiles in all, not six.</b> Swapping the other pair of
+    quadrants produces <span class="df-word">DDss</span> where the first produces
+    <span class="df-word">ssDD</span>, and turning a rhomb through 180&deg; carries edge
+    <i>i</i> to edge <i>i</i>+2 &mdash; so the two are one tile laid the other way up.
+    The same holds for the two Penrose readings: choosing between v0 and v2 is a choice
+    of <i>placement</i>, not of tile. T, t, T&prime;, t&prime; &mdash; which is the
+    count the paper gives.</p>
+
+    <div class="df-opts">
+        <label><input type="checkbox" id="df-pentagons"> pentaplex</label>
+        <label><input type="checkbox" id="df-arrows"> arrows</label>
+        <label><input type="checkbox" id="df-seam"> the cut</label>
+        <label><input type="checkbox" id="df-labels"> labels</label>
+    </div>
+    <div class="df-legend" id="df-legend"></div>
+
+    <div class="df-frame">
+        <canvas id="df-view"></canvas>
+    </div>
+
+    <h3>Checked against the document</h3>
+    <p>The arrow diagrams are <b>Kl&eacute;man &amp; Pavlovitch 1986</b>, <i>Defects in
+    aperiodic crystals</i> (J. Physique Colloque C3, C3-229): fig.&nbsp;2a gives the old
+    tiles <span class="df-word">T</span> and <span class="df-word">t</span>, fig.&nbsp;3a
+    the new ones <span class="df-word">T&prime;</span> and <span class="df-word">t&prime;</span>.
+    They are the truth here; everything below was measured off
+    <span class="df-word">rhombArrows</span> and compared with them.</p>
+
+    <table>
+        <tr><th>tile</th><th>doubles meet at</th><th>singles meet at</th><th>document</th></tr>
+        <tr><td>T &mdash; thick, Penrose</td><td>72&deg;, pointing in</td><td>72&deg;, pointing <b>out</b></td><td>fig. 2a &check;</td></tr>
+        <tr><td>t &mdash; thin, Penrose</td><td>144&deg;, pointing in</td><td>144&deg;, pointing <b>in</b></td><td>fig. 2a &check;</td></tr>
+        <tr><td>T&prime; &mdash; thick, defect</td><td><b>108&deg;</b>, pointing in</td><td>108&deg;, pointing <b>in</b></td><td>fig. 3a &check;</td></tr>
+        <tr><td>t&prime; &mdash; thin, defect</td><td><b>36&deg;</b>, pointing in</td><td>36&deg;, pointing <b>out</b></td><td>fig. 3a &check;</td></tr>
+    </table>
+    <p class="note">Each row is a tile, not a placement: turning any of the four through
+    180&deg; gives the arrangement that looks like a fifth and is not one.</p>
+
+    <p>So the rule the new tiles follow is one sentence: <b>the doubles meet at the
+    corner of the other kind</b> &mdash; 108&deg; on the thick where T has 72&deg;,
+    36&deg; on the thin where t has 144&deg; &mdash; and the singles swap sense with
+    them, so a defect thick behaves like a Penrose thin and a defect thin like a
+    Penrose thick. The quadrant construction produces exactly that, for both shapes and
+    for both halves of the arrow word. Jake's cut-outs agree with the paper.</p>
+
+    <p class="note">One attribution to keep straight: the four-tile result and these
+    diagrams are Kl&eacute;man and Pavlovitch's, with the arrow rules themselves in their
+    ref.&nbsp;/13/ (Pavlovitch &amp; Kl&eacute;man). Socolar appears in the
+    acknowledgements and as ref.&nbsp;/18/, a personal communication &mdash; so
+    &sect;30.5's "according to Socolar" is the right idea under the wrong name.</p>
+
+    <h3>The experiment</h3>
+    <p>The paper's own fig.&nbsp;4 is the experiment: <b>4a</b> is a local <i>phason</i>
+    excitation of a hexagon &mdash; three old tiles flipping to three old tiles, which is
+    the phase flip the pages already animate &mdash; and <b>4b</b> is a local
+    <i>structural</i> excitation, where the same hexagon comes back holding
+    <span class="df-word">T&prime;</span>. That second one is leaving Penrose, drawn.</p>
+
+    <p>Jake's test scenario: start at the <b>sun</b>,
+    symmetric, with &Sigma;&gamma; floating; raise &gamma; and watch for a transition.
+    Where the flip happens off the class, the hexagon is completely surrounded, so
+    there either is or is not an assignment of these two tiles whose arrows match all
+    the way round it. If there is, the construction holds for the hexagon case and the
+    octagon is next; if there is not, the paper's claim fails at the first fence.</p>
+
+    <p class="note">PLAN &sect;30.5. The hexagon transitions themselves are
+    <a href="./moire.html">moir&eacute;</a>, with <span class="df-word">off Penrose</span>
+    on and the phase-flip animation in <span class="df-word">singularities &rsaquo; animation</span>.</p>
+</div>
+<script type="module" src="./dist/site/nav.js"></script>
+<script type="module" src="./dist/app/defect.js"></script>
+</body>
+</html>

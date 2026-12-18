@@ -47,6 +47,9 @@ export const SITE_PAGES: readonly SitePage[] = [
     { href: "grow7.html", label: "Grow 7", main: true },
     { href: "sunstar.html", label: "Sun & Star" },
     { href: "wiggle.html", label: "Wiggle" },
+    // The research case, PLAN §30.5 — not in the main eight: it is a
+    // workbench for one question, not one of the instruments.
+    { href: "defect.html", label: "Defect tiles" },
 ];
 
 /** The file a path is showing: "" for a directory index, else the last segment. */
