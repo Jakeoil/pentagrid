@@ -3,6 +3,7 @@
 import type { GrowthHandle, GrowthState } from "./growth.js";
 import type { GammaSet } from "../geometry/gamma.js";
 import { describeSum } from "../geometry/gamma.js";
+import { PATCH_MIN } from "../state/defaults.js";
 import { downloadText, svgFilename } from "../svg/download.js";
 
 /**
@@ -1285,8 +1286,21 @@ export interface PatchControl {
     /** Tiling units about the view's center; 0 follows the view. */
     radius: () => number;
     setRadius: (v: number) => void;
+    /**
+     * The radius the patch actually HAS right now, whatever is deciding it —
+     * the view, a forced radius, or a frozen rect. What the box reads out, so
+     * that "following the view" is a number and not a blank (§30.6a).
+     */
+    computed: () => number;
     frozen: () => boolean;
     setFrozen: (on: boolean) => void;
+    /**
+     * Register a read-back: the view calls it whenever its style is written,
+     * from wherever. Without it the box is right only while it is the thing
+     * doing the writing — a reset, the session or an attribute would leave it
+     * reading the radius before last.
+     */
+    watch?: (fn: () => void) => void;
 }
 
 export interface FloatingReticulumOptions {
@@ -1427,7 +1441,10 @@ export function mountFloatingReticulum(
         wrap.className = "ret-patch";
         const name = document.createElement("span");
         name.className = "ret-patch-name";
-        name.textContent = "patch";
+        // `r`, not "patch" — Jake, 2026-12-19: *"We changed from `patch` to
+        // `r`."* It is a radius, and it sits beside ℐ, λ and φ, which are all
+        // one letter.
+        name.textContent = "r";
         const box = document.createElement("input");
         box.type = "number";
         // Its own class, not the panel's `pct-box`: that one is styled in
@@ -1435,39 +1452,91 @@ export function mountFloatingReticulum(
         // the CSS the instrument ships — `tools/surface.test.mjs` checks it.
         box.className = "ret-patch-box";
         box.min = "0"; box.max = "40"; box.step = "1";
-        box.title = "How much plane to build tiles on, as a radius in tiling units "
-            + "about the center of the view. 0 is auto: the patch follows the view, "
-            + "which is what it has always done. Scroll it.";
+        box.title = `How much plane to build tiles on, as a radius in tiling units `
+            + `about the center of the view — a decagon, not the window. Following `
+            + `the view it reads out what that comes to, dimmed; type or scroll to `
+            + `hold a radius of your own (${PATCH_MIN} and up), and 0 to go back to `
+            + `following. A tiling unit is a rhomb edge, so the number moves when λ `
+            + `does.`;
         const lock = document.createElement("button");
         lock.type = "button";
         lock.className = "ret-patch-lock";
+        lock.setAttribute("aria-pressed", "false");
         lock.title = "Hold the patch still. Frozen, the tiles are collected over the "
             + "rect that was in force when you locked it, whatever you do to the zoom "
             + "or the pan — so a close-up is a close-up of the same tiling, not of a "
             + "smaller one collected afresh.";
+        /**
+         * WHOLE UNITS — Jake, 2026-12-19: *"I hope the number is an integer,
+         * I can't tell."* It is, now. Half units read as a decimal in a 34px
+         * box, and a decimal in a box is also what made typing into it fail:
+         * a reader appending to "7.5" gets 7.58.
+         */
+        const show = (v: number) => String(Math.round(v));
+        /**
+         * AUTO READS OUT — Jake, 2026-12-19: *"Since 'patch' size starts
+         * unfrozen, it should display the current computed radius of the
+         * patch. […] It is currently stuck at zero."* So the box always says
+         * what the patch IS. Dimmed while that is the view's answer rather
+         * than the reader's, which is the only thing 0 used to say and said
+         * only to whoever knew.
+         */
         const sync = () => {
-            const r = Math.round(patch.radius());
-            if (box.value !== String(r)) box.value = String(r);
+            if (document.activeElement !== box) {
+                const v = show(patch.computed());
+                if (box.value !== v) box.value = v;
+            }
+            // Held is not "following", whatever the stored radius says: the
+            // floor is not a radius anybody typed, but while it is HELD the
+            // number is a fact about the patch and not about the view.
+            const auto = !patch.frozen() && patch.radius() <= 0;
+            box.classList.toggle("auto", auto);
+            // COLOR-CODED, AND A WORD — Jake, 2026-12-19: *"color code the
+            // lock to show it is locked. It is too small to read."* A 12px
+            // padlock emoji is two states of the same gray blob; "hold" vs a
+            // filled "HELD" says it at a glance and from across the room.
             const on = patch.frozen();
-            lock.textContent = on ? "\u{1f512}" : "\u{1f513}";
+            lock.textContent = on ? "HELD" : "hold";
             lock.classList.toggle("on", on);
+            lock.setAttribute("aria-pressed", String(on));
             box.disabled = on;
         };
         const setR = (v: number) => {
-            patch.setRadius(Math.min(40, Math.max(0, Math.round(v))));
+            // 0 hands it back to the view. Otherwise a whole number, so the
+            // box reads the radius exactly and not a rounding of it — and never
+            // below PATCH_MIN, because a patch that small is not a patch.
+            const r = v < 0.5 ? 0 : Math.min(40, Math.max(PATCH_MIN, Math.round(v)));
+            patch.setRadius(r);
             sync();
         };
         box.addEventListener("input", () => setR(Number(box.value) || 0));
+        // TYPING REPLACES — Jake: *"the box does not hold the number."* The box
+        // is never empty (it reads out what the patch is), so typing into it
+        // appends unless the content is selected: clicking at "12" and typing
+        // 8 asked for 128, which clamps to 40, which is not what anybody meant.
+        box.addEventListener("focus", () => box.select());
+        // Typing 0 means auto, and auto reads the view's radius back — so the
+        // box must not rewrite itself until the reader is done with it.
+        box.addEventListener("blur", () => sync());
         box.addEventListener("wheel", (e) => {
             const ev = e as WheelEvent;
             ev.preventDefault();
-            setR((Number(box.value) || 0) + (ev.deltaY < 0 ? 1 : -1));
+            // From auto, the first notch starts at the radius being shown:
+            // stepping off "what the view gives me" should land next to it,
+            // not at 1.
+            const at = patch.radius() > 0 ? patch.radius() : patch.computed();
+            const next = Math.round(at) + (ev.deltaY < 0 ? 1 : -1);
+            // Scrolling DOWN out of the floor means "follow the view" — the
+            // alternative is a dead notch at the bottom of the ladder.
+            setR(patch.radius() > 0 && next < PATCH_MIN ? 0 : next);
         }, { passive: false });
         lock.addEventListener("click", () => { patch.setFrozen(!patch.frozen()); sync(); });
         wrap.append(name, box, lock);
         panel.barExtras.appendChild(wrap);
         sync();
         set.onChange(sync);
+        // And on the view's own channel: γ moving is not what changes a patch.
+        patch.watch?.(sync);
     }
 
     reopen.addEventListener("click", () => {

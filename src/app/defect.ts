@@ -30,6 +30,7 @@
 
 import { rhombArrows, rhombPentagons, extremeCorner, PENTA_R } from "../geometry/decor.js";
 import { P1_FILL, P1_STAR } from "../geometry/clusters.js";
+import { afterimage } from "../view/afterimage.js";
 import { VE_CODE, PENROSE_CODES } from "../geometry/vertexenv.js";
 import { POOL } from "../view/pool.js";
 import type { Rhomb, Vec2 } from "../geometry/types.js";
@@ -95,11 +96,55 @@ const canvas = document.getElementById("df-view") as HTMLCanvasElement | null;
 const legend = document.getElementById("df-legend");
 const show = { pentagons: true, arrows: true, seam: true, labels: true };
 
+/**
+ * CLASSIC OR AFTERIMAGE — PLAN §30.6e. Jake, 2026-12-19: *"Add a control on
+ * the page that will alternate classic and afterimage coloring."*
+ *
+ * One state for the whole page: the four-tile figure and the catalog's panels
+ * are the same tiles drawn twice, and half a page in each scheme would be two
+ * pictures nobody can read against each other. The formula is the view's own
+ * (`view/afterimage.ts`), so the page agrees with moiré's `p1Palette`.
+ */
+type Palette = "classic" | "afterimage" | "none";
+const palette = { which: "classic" as Palette };
+const pal = (hex: string) => (palette.which === "afterimage" ? afterimage(hex) : hex);
+/** Nothing painted: the pentagons are their outlines, on the plain tile. */
+const bare = () => palette.which === "none";
+/**
+ * BLACK, in every palette — Jake, 2026-12-19: *"I want the same outlines on
+ * the afterimage pentas(black)."* The first version lightened them on the
+ * negative, on the theory that a dark line on a pale ground is what a negative
+ * does; the lines are the drawing, though, not part of the color scheme.
+ */
+const innerInk = () => "rgba(0,0,0,0.5)";
+/** The paper a bare tile sits on, when no palette is painting a ground. */
+const PAPER = "#f4f1ea";
+
 function bind(id: string, key: keyof typeof show) {
     const box = document.getElementById(id) as HTMLInputElement | null;
     if (!box) return;
     box.checked = show[key];
     box.addEventListener("change", () => { show[key] = box.checked; draw(); });
+}
+
+/**
+ * The palette switch, in BOTH switch rows — one state, two boxes. The figure
+ * at the top and the catalog at the bottom are the same tiles, and a reader
+ * looking at either should not have to scroll to the other to change the
+ * scheme. Each box writes the state, syncs its twin and redraws the page.
+ */
+const paletteBoxes: HTMLSelectElement[] = [];
+function bindPalette(id: string) {
+    const box = document.getElementById(id) as HTMLSelectElement | null;
+    if (!box) return;
+    box.value = palette.which;
+    paletteBoxes.push(box);
+    box.addEventListener("change", () => {
+        palette.which = box.value as Palette;
+        for (const b of paletteBoxes) b.value = palette.which;
+        draw();
+        drawCatalog();
+    });
 }
 
 function draw() {
@@ -163,7 +208,7 @@ function drawTile(
 
     // The ground, which the pentagons sit on.
     trace(r.vertices);
-    tc.fillStyle = P1_STAR;
+    tc.fillStyle = bare() ? PAPER : pal(P1_STAR);
     tc.fill();
 
     // THE DECORATION, quadrant by quadrant. A quadrant takes reading 2 when
@@ -178,8 +223,7 @@ function drawTile(
             tc.save();
             trace(quadrant(r, q));
             tc.clip();
-            for (const o of p.orange) { trace(o); tc.fillStyle = P1_FILL.Pe1; tc.fill(); }
-            if (p.yellow) { trace(p.yellow); tc.fillStyle = P1_FILL.Pe3; tc.fill(); }
+            paintPentagons(tc, p, trace, dpr);
             tc.restore();
         }
     }
@@ -217,6 +261,39 @@ function drawTile(
             if (a) chevron(tc, at([a.x, a.y]), [a.dx, -a.dy], a.double, scale, dpr);
         }
     }
+}
+
+/**
+ * The pentagons of one reading, filled and OUTLINED — §30.6e. Jake,
+ * 2026-12-19: *"I would also prefer outlines on the inner boundaries."* The
+ * fills are three flat colors and two of them meet along an edge no stroke
+ * marked, so where one pentagon ended and the next began was a guess.
+ *
+ * Shared by the four-tile figure and the catalog's panels, which is the
+ * other half of what he asked for: *"The pentaplex tile […] in the entry
+ * examples does not follow the T,T′,t,t′ in your illustration."* Now there
+ * is one routine, so it cannot drift again.
+ */
+function paintPentagons(
+    tc: CanvasRenderingContext2D,
+    p: { yellow: Vec2[] | null; orange: Vec2[][] },
+    // Both figures have their own `trace`, in their own coordinates; all this
+    // needs is something that will path a polygon.
+    trace: (pts: readonly Vec2[]) => void,
+    dpr: number,
+) {
+    tc.lineWidth = 0.9 * dpr;
+    tc.strokeStyle = innerInk();
+    const paint = (poly: readonly Vec2[], kind: "Pe1" | "Pe3") => {
+        trace(poly);
+        if (!bare()) {
+            tc.fillStyle = pal(P1_FILL[kind]);
+            tc.fill();
+        }
+        tc.stroke();
+    };
+    for (const o of p.orange) paint(o, "Pe1");
+    if (p.yellow) paint(p.yellow, "Pe3");
 }
 
 /** One or two chevrons at an edge's midpoint, pointing along (dx, dy). */
@@ -300,6 +377,7 @@ if (canvas) {
                              ["df-seam", "seam"], ["df-labels", "labels"]] as const) {
         bind(id, key);
     }
+    bindPalette("df-palette");
     if (legend) {
         legend.innerHTML = "";
         for (const [ink, text] of [[DOUBLE, "double — the two edges at the extreme corner"],
@@ -354,12 +432,26 @@ const SOLVE_R = 6, SHOW_R = 2.0, NUDGE = 2e-4;
 const GRID_RECT = { xMin: -SOLVE_R, xMax: SOLVE_R, yMin: -SOLVE_R, yMax: SOLVE_R };
 const vkey = (x: number, y: number) => `${x.toFixed(5)},${y.toFixed(5)}`;
 
-interface Opt { kind: "Penrose" | "defect"; arrows: ReturnType<typeof rhombArrows> }
+interface Opt {
+    kind: "Penrose" | "defect";
+    arrows: ReturnType<typeof rhombArrows>;
+    /**
+     * Which reading each QUADRANT takes, 0 or 2 — the same four numbers the
+     * arrows were built from. Carried so the panel can paint the tile's
+     * pentaplex the way the four-tile figure does, quadrant by quadrant
+     * (§30.6d): the decoration and the arrows are two readings of one choice,
+     * and deriving it twice is how they come to disagree.
+     */
+    exts: (0 | 2)[];
+}
 interface Solved {
     rhombs: Rhomb[];
     opt: Opt[];                       // the chosen word, per tile
     level: Map<string, number>;       // the de Bruijn level at each vertex
     ambiguous: number;
+    /** The index window the patch realized, which places the dressing. */
+    lo: number;
+    levels: number;
 }
 
 const same = (p: { double: boolean; dx: number; dy: number },
@@ -419,15 +511,21 @@ function solveArrows(gamma: number[], about: Vec2, drop?: (r: Rhomb) => boolean)
         [0, 1, 2, 3].map((i) => rhombArrows(pg, r, lo, levels, pick(i))[i]);
     const dom = rhombs.map((r) => {
         const e = extremeCorner(r, lo, levels);
+        const opt = (kind: Opt["kind"], pick: (i: number) => 0 | 2): Opt =>
+            ({ kind, arrows: word(r, pick), exts: [0, 1, 2, 3].map(pick) });
         const all: Opt[] = [
-            { kind: "Penrose", arrows: word(r, () => 0) },
-            { kind: "Penrose", arrows: word(r, () => 2) },
-            { kind: "defect", arrows: word(r, (i) => (i === 0 || i === 2 ? 0 : 2)) },
-            { kind: "defect", arrows: word(r, (i) => (i === 0 || i === 2 ? 2 : 0)) },
+            opt("Penrose", () => 0),
+            opt("Penrose", () => 2),
+            opt("defect", (i) => (i === 0 || i === 2 ? 0 : 2)),
+            opt("defect", (i) => (i === 0 || i === 2 ? 2 : 0)),
         ];
         return e === null ? all : [all[e === 0 ? 0 : 1]];
     });
     const ambiguous = dom.filter((d) => d.length > 1).length;
+    // `lo` and `levels` go out with the answer: the pentaplex is placed by the
+    // index window, and a panel that re-derived it would be drawing a
+    // different patch's dressing.
+
     const owners = new Map<string, { idx: number; i: number }[]>();
     rhombs.forEach((r, idx) => {
         for (let i = 0; i < 4; i++) {
@@ -480,11 +578,12 @@ function solveArrows(gamma: number[], about: Vec2, drop?: (r: Rhomb) => boolean)
                       vertexIndex(r.kTuples[i]) - lo + 1);
         }
     }
-    return { rhombs, opt: dom.map((d, i) => d[pick[i]]), level, ambiguous };
+    return { rhombs, opt: dom.map((d, i) => d[pick[i]]), level, ambiguous, lo, levels };
 }
 
 /** What each panel shows, which the catalog's own switches drive. */
-const catShow = { arrows: true, indexes: true, ves: true };
+const catShow = { penta: true, arrows: true, seam: true, rhomb: true,
+                  indexes: true, ves: true };
 
 const TILE_FILL: Record<string, string> = {
     T: "#f4f1ea", t: "#fbfaf6", "T′": "#ffe2b8", "t′": "#ffeed6",
@@ -531,37 +630,78 @@ function drawPanel(
         const name = (r.thick ? "T" : "t") + (o.kind === "defect" ? "′" : "");
         shown.push({ r, o, name });
         trace(r.vertices);
-        tc.fillStyle = TILE_FILL[name];
+        // THE GROUND IS THE DRESSING'S — Jake, 2026-12-19: *"It is missing the
+        // blue areas."* Quite: the panel kept its own cream-and-amber tinting
+        // under the pentagons, so the tiles did not look like the four at the
+        // top of the page, where everything no pentagon covers is P1_STAR's
+        // blue. With the dressing off the tint is still what tells a defect
+        // from a Penrose tile at a glance.
+        tc.fillStyle = catShow.penta && !bare() ? pal(P1_STAR) : TILE_FILL[name];
         tc.fill();
-        tc.strokeStyle = EDGE;
-        tc.lineWidth = 1.4 * dpr;
-        tc.stroke();
+        // THE PENTAPLEX, PAINTED IN — PLAN §30.6d. Jake, 2026-12-19: *"Show a
+        // correctly oriented pentaplex T,t and defective tile T′, t′ painted
+        // in the rhombs on the two entries."* Quadrant by quadrant, from the
+        // same `exts` the arrows came out of, which is exactly how the four
+        // tiles at the top of this page are drawn — so a tile in a panel and
+        // the same tile in the figure are one picture, and a reader can match
+        // them by eye.
+        if (catShow.penta) {
+            for (let q = 0; q < 4; q++) {
+                const p = rhombPentagons(r, st.lo, st.levels, o.exts[q]);
+                tc.save();
+                trace(quadrant(r, q));
+                tc.clip();
+                paintPentagons(tc, p, trace, dpr);
+                tc.restore();
+            }
+        }
+        // THE CUT, on a defect — Jake, 2026-12-19: *"Put the cut checkbox on
+        // entry too."* Both diagonals, dashed, on the tiles that take two
+        // readings: the figure's own seam, which is where the paper was cut.
+        if (catShow.seam && o.kind === "defect") {
+            tc.strokeStyle = SEAM;
+            tc.lineWidth = dpr;
+            tc.setLineDash([3 * dpr, 3 * dpr]);
+            for (const [u, w] of [[0, 2], [1, 3]] as const) {
+                tc.beginPath();
+                tc.moveTo(X(r.vertices[u]), Y(r.vertices[u]));
+                tc.lineTo(X(r.vertices[w]), Y(r.vertices[w]));
+                tc.stroke();
+            }
+            tc.setLineDash([]);
+        }
+        // *"and the rhomb outline deserve a checkbox (for entry)"* — with the
+        // dressing on, the tile edges are one line too many if what you are
+        // reading is the pentagons.
+        if (catShow.rhomb) {
+            trace(r.vertices);
+            tc.strokeStyle = EDGE;
+            tc.lineWidth = 1.4 * dpr;
+            tc.stroke();
+        }
+        // Over a dressing the letter needs its own ground to be read on.
+        if (catShow.penta) {
+            tc.beginPath();
+            tc.arc(X(mid), Y(mid), 8.5 * dpr, 0, 2 * Math.PI);
+            tc.fillStyle = "rgba(255,255,255,0.82)";
+            tc.fill();
+        }
         tc.fillStyle = o.kind === "defect" ? "#b45309" : "#8a8a8a";
         tc.font = `${12 * dpr}px ui-monospace, Menlo, monospace`;
         tc.textAlign = "center";
         tc.fillText(name, X(mid), Y(mid) + 4 * dpr);
     });
 
+    // THE SAME ARROWS AS THE FIGURE — Jake, 2026-12-19: *"Why you changed the
+    // style on the arrows between diagram and entry is beyond me."* No reason
+    // at all: the panel had grown its own chevron code with its own
+    // proportions, so the two halves of one page drew one object two ways.
+    // `chevron` is the figure's, and now it is both.
     if (catShow.arrows) {
         for (const { o } of shown) {
             for (const a of o.arrows) {
-                const n = [-a.dy, a.dx];
-                const L = 0.22, Wd = 0.09;
-                for (const t of (a.double ? [-0.08, 0.07] : [0])) {
-                    const c = [a.x + a.dx * L * t, a.y + a.dy * L * t];
-                    const tip = [c[0] + a.dx * L / 2, c[1] + a.dy * L / 2];
-                    const b1 = [c[0] - a.dx * L / 2 + n[0] * Wd, c[1] - a.dy * L / 2 + n[1] * Wd];
-                    const b2 = [c[0] - a.dx * L / 2 - n[0] * Wd, c[1] - a.dy * L / 2 - n[1] * Wd];
-                    tc.beginPath();
-                    tc.moveTo(X(b1), Y(b1));
-                    tc.lineTo(X(tip), Y(tip));
-                    tc.lineTo(X(b2), Y(b2));
-                    tc.strokeStyle = a.double ? DOUBLE : SINGLE;
-                    tc.lineWidth = 2 * dpr;
-                    tc.lineCap = "round";
-                    tc.lineJoin = "round";
-                    tc.stroke();
-                }
+                chevron(tc, [X([a.x, a.y]), Y([a.x, a.y])], [a.dx, -a.dy],
+                        a.double, S, dpr);
             }
         }
     }
@@ -726,13 +866,16 @@ function buildCatalog() {
 }
 
 if (document.getElementById("df-catalog")) {
-    for (const [id, key] of [["df-cat-arrows", "arrows"], ["df-cat-indexes", "indexes"],
+    for (const [id, key] of [["df-cat-penta", "penta"], ["df-cat-arrows", "arrows"],
+                             ["df-cat-seam", "seam"], ["df-cat-rhomb", "rhomb"],
+                             ["df-cat-indexes", "indexes"],
                              ["df-cat-ves", "ves"]] as const) {
         const box = document.getElementById(id) as HTMLInputElement | null;
         if (!box) continue;
         box.checked = catShow[key];
         box.addEventListener("change", () => { catShow[key] = box.checked; drawCatalog(); });
     }
+    bindPalette("df-cat-palette");
     buildCatalog();
     if (typeof ResizeObserver !== "undefined" && entries[0]) {
         new ResizeObserver(() => drawCatalog()).observe(entries[0].panels[0]);

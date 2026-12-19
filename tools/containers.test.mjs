@@ -10,6 +10,7 @@ import { handlers, makeStub } from "./domstub.mjs";
 import { createGrowthView } from "../dist/view/growth.js";
 import { createRegionPanel } from "../dist/view/region-panel.js";
 import { mountFloatingReticulum } from "../dist/view/controls.js";
+import { PATCH_MIN } from "../dist/state/defaults.js";
 import { polygonArea, pointInPolygon, convexBoundary } from "../dist/geometry/acceptance.js";
 import { rhombDeflation, rhombPentagons, dressingReadings } from "../dist/geometry/decor.js";
 import { collectRhombs, makeDirections } from "../dist/geometry/pentagrid.js";
@@ -2414,7 +2415,10 @@ test("the dots are one per tile, inside the face at the corner the greens point 
     // break: measure the nearest EDGE, over every edge of every tile.
     const v = h.getView();
     const pg = { n: 5, directions: makeDirections(true), gamma: [0.2, 0.2, 0.2, 0.2, 0.2] };
-    const span = 400 / v.scale + 2;
+    // The patch has a FLOOR (§30.6g), so at this zoom the view builds tiles out
+    // past the window: the local reconstruction has to reach as far or the
+    // outermost dots have no tile to be measured against.
+    const span = Math.max(400 / v.scale, PATCH_MIN) + 2;
     const rhombs = collectRhombs(pg, { xMin: -span, xMax: span, yMin: -span, yMax: span });
     const segs = [];
     for (const r of rhombs) for (let i = 0; i < 4; i++) segs.push([r.vertices[i], r.vertices[(i + 1) % 4]]);
@@ -6297,27 +6301,213 @@ test("the patch can be sized, and frozen so a close-up keeps its tiles", () => {
     // AUTO is the old behavior: the patch follows the view, so a zoom builds
     // fewer tiles. That is right for looking around and wrong for looking
     // closely at one place.
-    h.setView({ scale: 60, x: 0, y: 0 });
+    //
+    // WITH A FLOOR under it — §30.6g, Jake: "Always a minimum field." At
+    // scale 20 a 600px canvas asks for 15 units either way and gets them; at
+    // 60 it asks for 5 and gets PATCH_MIN, and zooming further in changes
+    // nothing, which is the point of the floor.
+    h.setView({ scale: 20, x: 0, y: 0 });
     const wide = tiles();
+    h.setView({ scale: 60, x: 0, y: 0 });
+    const mid = tiles();
+    assert.ok(mid < wide / 2, "auto did not shrink the patch on a zoom");
     h.setView({ scale: 240, x: 0, y: 0 });
-    assert.ok(tiles() < wide / 2, "auto did not shrink the patch on a zoom");
+    assert.equal(tiles(), mid, "the patch went below the floor on a deeper zoom");
+    assert.ok(Math.abs(h.getPatchRadius() - PATCH_MIN) < 1e-9,
+              `the floored patch reports ${h.getPatchRadius()}, not ${PATCH_MIN}`);
 
     // A RADIUS says how much plane in the plane's own units.
     h.setTileStyle({ collectRadius: 8 });
     const atEight = tiles();
     h.setView({ scale: 60, x: 0, y: 0 });
     assert.equal(tiles(), atEight, "a radius-8 patch changed with the zoom");
-    assert.ok(atEight > wide, "radius 8 is smaller than the wide auto patch");
+    // And it is a patch of PLANE, so it grows as the area does: four times
+    // the tiles for twice the radius. (It is not compared against the auto
+    // patch any more -- that one is padded by a tile and a half on every
+    // side, so the two are not the same kind of number.)
+    h.setTileStyle({ collectRadius: 6 });
+    const atSix = tiles();
+    h.setTileStyle({ collectRadius: 12 });
+    const atTwelve = tiles();
+    assert.ok(Math.abs(atTwelve / atSix - 4) < 0.4,
+              `6 -> 12 gave ${atSix} -> ${atTwelve}, not a factor of four`);
+    h.setTileStyle({ collectRadius: 0 });
 
     // FROZEN holds whatever rect is in force, through zoom AND pan.
     h.setTileStyle({ collectRadius: 0 });
-    h.setView({ scale: 60, x: 0, y: 0 });
+    h.setView({ scale: 20, x: 0, y: 0 });
     const held = tiles();
     h.setTileStyle({ collectFreeze: true });
     h.setView({ scale: 240, x: 1.5, y: -1 });
     assert.equal(tiles(), held, "the frozen patch moved with the view");
     h.setTileStyle({ collectFreeze: false });
     assert.ok(tiles() < held / 2, "thawing did not give the view its patch back");
+});
+
+test("a radius patch is a decagon, not the window", () => {
+    // PLAN §30.6c. Jake, 2026-12-19: *"I was hoping that you used a roughly
+    // dodeconal area rather than the screen rectangle as a boundary."* A
+    // radius is a statement about the plane, and a piece of plane has no
+    // reason to be the shape of a window.
+    //
+    // Read off the CANVAS: every tile the layer fills, by the center of the
+    // path it filled. The decagon has inradius r, so a center can be out as
+    // far as r/cos(18 deg) in the direction of a corner and no further.
+    const h = createPentagrid({ container: sizedHost(600, 600),
+                                features: { penroseTiles: true } });
+    h.gamma.setLocked(-1);
+    h.gamma.setValues([0.2, 0.2, 0.2, 0.2, 0.2]);
+    h.setView({ scale: 60, x: 0, y: 0 });
+    const layer = h.stack.get("penrose-tiles");
+    /** Every filled path's center, in tiling units about the view's center. */
+    const centers = () => {
+        const out = [];
+        let path = [];
+        const ctx = layer.ctx;
+        const real = { moveTo: ctx.moveTo, lineTo: ctx.lineTo, fill: ctx.fill,
+                       beginPath: ctx.beginPath };
+        // 600x600 at scale 60 centered on the origin: screen = 60 * world + 300.
+        const world = ([x, y]) => [(x - 300) / 60, (y - 300) / 60];
+        ctx.beginPath = () => { path = []; };
+        ctx.moveTo = (x, y) => path.push([x, y]);
+        ctx.lineTo = (x, y) => path.push([x, y]);
+        ctx.fill = () => {
+            if (path.length < 3) return;
+            let sx = 0, sy = 0;
+            for (const p of path) { const [wx, wy] = world(p); sx += wx; sy += wy; }
+            out.push([sx / path.length, sy / path.length]);
+        };
+        h.redraw();
+        Object.assign(ctx, real);
+        return out;
+    };
+    /** Furthest a point sticks out of the decagon of inradius 1, and of the circle. */
+    const reach = (pts) => {
+        let poly = 0, circle = 0;
+        for (const [x, y] of pts) {
+            let m = 0;
+            for (let k = 0; k < 5; k++) {
+                const t = k * Math.PI / 5;
+                m = Math.max(m, Math.abs(x * Math.cos(t) + y * Math.sin(t)));
+            }
+            poly = Math.max(poly, m);
+            circle = Math.max(circle, Math.hypot(x, y));
+        }
+        return { poly, circle };
+    };
+
+    const R = 6;
+    h.setTileStyle({ collectRadius: R });
+    const got = centers();
+    assert.ok(got.length > 50, `only ${got.length} tiles came back`);
+    const { poly, circle } = reach(got);
+    // Nothing outside the decagon...
+    assert.ok(poly <= R + 1e-6, `a tile center is ${poly} out, past the decagon at ${R}`);
+    // ...and the corners are USED, which is what makes it a decagon and not a
+    // disc: a center may be as far as R/cos(18 deg) = 1.051 R from the middle.
+    // (Measured 6.045 at R = 6 -- out past the inscribed circle, and well
+    // inside the corner at 6.307, because tile centers do not land in the
+    // very point of a corner.)
+    assert.ok(circle > R + 0.02,
+              `the furthest center is ${circle}, so this is a disc of ${R}, not a decagon`);
+    assert.ok(circle <= R / Math.cos(Math.PI / 10) + 1e-6,
+              `a center is ${circle} out, past the decagon's own corner`);
+});
+
+test("the singularity scan stops where the patch does", () => {
+    // PLAN §30.6c. Jake, 2026-12-19: *"Oddly, singularities are being
+    // displayed outside the patch area. Oddly because the whole point was to
+    // ignore singularities outside the radius."*
+    //
+    // The scan read the WINDOW and the tiles read the patch, so a bounded
+    // patch still reported -- and drew, and snapped to -- concurrencies on
+    // plane it was not building.
+    const h = createPentagrid({ container: sizedHost(600, 600),
+                                features: { penroseTiles: true } });
+    const g = h.gamma;
+    g.setLocked(-1);
+    g.setValues([0.2, 0.2, 0.2, 0.2, 0.2]);
+    g.setSnapping(true);
+    h.setView({ scale: 60, x: 0, y: 0 });
+    // Onto the first singularity along the uniform ray -- class 0.0557, the
+    // one §30.5d's entry 2 is about.
+    const ray = new Array(5).fill(1 / Math.sqrt(5));
+    const v = g.values();
+    const t = g.probeAlong(v, ray, { lo: 1e-9, hi: 0.5 });
+    assert.ok(t !== null, "no singularity ahead of the sun");
+    g.setValues(v.map((x, j) => x + t * ray[j]));
+    h.redraw();
+    const wide = g.concurrencies();
+    assert.ok(wide > 0, "the window should be full of them here");
+
+    // Each smaller patch sees no more than the larger one, and a patch small
+    // enough sees none at all -- where before every one of them saw the
+    // window's count.
+    let last = Infinity;
+    const seen = [];
+    for (const r of [20, 12, 8, 6, 4]) {
+        h.setTileStyle({ collectRadius: r });
+        h.redraw();
+        const n = g.concurrencies();
+        seen.push(`${r}:${n}`);
+        assert.ok(n <= last, `radius ${r} saw ${n}, more than the patch outside it (${seen.join(" ")})`);
+        last = n;
+    }
+    assert.equal(g.concurrencies(), 0,
+                 `a radius-4 patch still reports singularities (${seen.join(" ")})`);
+    // And letting go gives the window back.
+    h.setTileStyle({ collectRadius: 0 });
+    h.redraw();
+    assert.equal(g.concurrencies(), wide, "the count did not come back with the view");
+});
+
+test("the patch control will not hold a radius too small to be a patch", () => {
+    // PLAN §30.6e. Jake, 2026-12-19: *"Radius 4 is too small to be practical.
+    // The radius was partly for efficiency. Make minimum radius something like
+    // 10 or more."* A radius-4 patch has barely an index window and often no
+    // singularity in it at all, so its answers are about the patch and not the
+    // tiling.
+    const h = createPentagrid({ container: sizedHost(600, 600),
+                                features: { penroseTiles: true } });
+    const radius = () => h.getTileStyle().collectRadius;
+    const { panel } = mountFloatingReticulum(h.gamma, {
+        colors: ["#a", "#b", "#c", "#d", "#e"], buttons: makeStub(),
+        patch: {
+            radius, setRadius: (v) => h.setTileStyle({ collectRadius: v }),
+            computed: () => h.getPatchRadius(),
+            frozen: () => h.getTileStyle().collectFreeze,
+            setFrozen: (on) => h.setTileStyle({ collectFreeze: on }),
+            watch: (fn) => h.onStyleChange(fn),
+        },
+    });
+    let box = null;
+    const walk = (el) => {
+        for (const c of el.children ?? []) {
+            if (String(c.className ?? "").split(/\s+/).includes("ret-patch-box")) box = c;
+            walk(c);
+        }
+    };
+    walk(panel.element);
+    assert.ok(box, "no radius box on the bar");
+    const type = (v) => { box.value = String(v); (box.on?.input ?? []).forEach((f) => f({})); };
+    const scroll = (up) => (box.on?.wheel ?? [])
+        .forEach((f) => f({ deltaY: up ? -1 : 1, preventDefault() {} }));
+
+    type(4);
+    assert.equal(radius(), PATCH_MIN, `typing 4 held ${radius()}`);
+    type(12);
+    assert.equal(radius(), 12, "a radius above the floor should be taken as typed");
+    type(0);
+    assert.equal(radius(), 0, "0 should hand the patch back to the view");
+
+    // Scrolling DOWN out of the floor means "follow the view" rather than
+    // sticking at a dead notch.
+    type(PATCH_MIN);
+    scroll(false);
+    assert.equal(radius(), 0, `scrolling below the floor left ${radius()}`);
+    // And up from auto lands at the floor at least, never at 1.
+    scroll(true);
+    assert.ok(radius() >= PATCH_MIN, `one notch up from auto gave ${radius()}`);
 });
 
 test("the reticulum steps to a singularity and forward off one", () => {

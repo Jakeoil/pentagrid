@@ -10,6 +10,7 @@ import { makeDirections } from "../dist/geometry/pentagrid.js";
 import { nearestConcurrency, scanRegions } from "../dist/geometry/regularity.js";
 import { resolveConcurrency } from "../dist/geometry/resolve.js";
 import { POOL } from "../dist/view/pool.js";
+import { afterimage } from "../dist/view/afterimage.js";
 
 /**
  * A rhomb with v0 at the bottom, v1 right, v2 top, v3 left.
@@ -113,7 +114,12 @@ test("the decoration really differs between the two readings, so a swap shows", 
 test("the page is wired: canvas, switches, and the nav", () => {
     const html = readFileSync("defect.html", "utf8");
     for (const id of ["df-view", "df-legend", "df-pentagons", "df-arrows",
-                      "df-seam", "df-labels", "df-vertices"]) {
+                      "df-seam", "df-labels", "df-vertices",
+                      // The catalog's own row — §30.6d added the dressing to it.
+                      "df-cat-penta", "df-cat-arrows", "df-cat-seam",
+                      "df-cat-rhomb", "df-cat-indexes", "df-cat-ves",
+                      // The palette dropdown is in BOTH rows, on one state.
+                      "df-palette", "df-cat-palette"]) {
         assert.ok(html.includes(`id="${id}"`), `defect.html has no #${id}`);
     }
     assert.ok(html.includes("dist/app/defect.js"), "the page does not load its module");
@@ -188,5 +194,84 @@ test("the catalog's two entries are the classes they claim, in Q(phi)", () => {
                   "the grid point and the dual point coincided, so the trap is gone "
                   + "— check that this test still guards what it says");
         void at; void g;
+    }
+});
+
+test("the catalog paints each tile's pentaplex, from the reading it chose", () => {
+    // PLAN §30.6d. Jake, 2026-12-19: *"Add a checkbox next to arrow, indexes,
+    // VE letter: pentaplex tile. default true. Show a correctly oriented
+    // pentaplex T,t and defective tile T′, t′ painted in the rhombs on the two
+    // entries."*
+    //
+    // The panel draws it quadrant by quadrant from the same `exts` the arrows
+    // came out of. What this pins is the thing that makes that worth doing: a
+    // DEFECT tile's quadrants do not all take the same reading, so its
+    // dressing is not any Penrose tile's dressing -- and the figure the panel
+    // paints is the one the four-tile diagram at the top of the page paints.
+    for (const thick of [true, false]) {
+        const r = upright(thick);
+        const poly = (p) => [...(p.yellow ? [p.yellow] : []), ...p.orange]
+            .map((q) => q.map(([x, y]) => [+x.toFixed(6), +y.toFixed(6)]));
+        // A Penrose tile: one reading in all four quadrants.
+        const penrose = [0, 0, 0, 0].map((e) => JSON.stringify(poly(rhombPentagons(r, 1, 4, e))));
+        assert.equal(new Set(penrose).size, 1, "a Penrose tile's quadrants disagree");
+        // A defect: NW and SE from the other reading, which is what makes the
+        // picture a different picture.
+        const defect = [0, 2, 0, 2].map((e) => JSON.stringify(poly(rhombPentagons(r, 1, 4, e))));
+        assert.equal(new Set(defect).size, 2,
+                     `${thick ? "thick" : "thin"}: the defect's two readings draw the same figure`);
+    }
+    // And the source paints from the chosen option rather than re-deriving the
+    // reading, which is how the dressing and the arrows come to disagree.
+    const src = readFileSync("src/app/defect.ts", "utf8");
+    assert.match(src, /rhombPentagons\(r, st\.lo, st\.levels, o\.exts\[q\]\)/,
+                 "the panel does not paint from the option's own reading");
+    assert.match(src, /penta: true/, "the switch does not default on");
+});
+
+test("the page's two figures paint the same pentaplex, in either palette", () => {
+    // PLAN §30.6e. Jake, 2026-12-19: *"The pentaplex tile […] in the entry
+    // examples does not follow the T,T′,t,t′ in your illustration. It is
+    // missing the blue areas. I would also prefer outlines on the inner
+    // boundaries."* And: *"Add a control on the page that will alternate
+    // classic and afterimage coloring."*
+    //
+    // The panels kept their own cream-and-amber tinting under the pentagons,
+    // so everything no pentagon covered came out the wrong color -- the four
+    // tiles at the top put P1_STAR's blue there. One routine paints both
+    // figures now, so they cannot drift apart again.
+    const src = readFileSync("src/app/defect.ts", "utf8");
+    // The ground, in the panel, is the dressing's while the dressing is on.
+    assert.match(src, /catShow\.penta && !bare\(\) \? pal\(P1_STAR\) : TILE_FILL\[name\]/,
+                 "the panel does not put the dressing's own ground under it");
+    // Both figures go through the shared painter, which strokes as well as fills.
+    assert.equal((src.match(/paintPentagons\(tc, p, trace, dpr\)/g) ?? []).length, 2,
+                 "the two figures do not share one painter");
+    assert.match(src, /function paintPentagons[\s\S]*?tc\.stroke\(\)/,
+                 "the inner boundaries are not outlined");
+    // The palette is the VIEW's formula, not a second table.
+    assert.match(src, /import \{ afterimage \} from "\.\.\/view\/afterimage\.js"/);
+    assert.match(src, /palette\.which === "afterimage" \? afterimage\(hex\) : hex/);
+    // Three states, and "none" paints no fill at all -- the pentagons are
+    // their outlines on the plain tile.
+    assert.match(src, /type Palette = "classic" \| "afterimage" \| "none"/);
+    assert.match(src, /if \(!bare\(\)\) \{\s*tc\.fillStyle/,
+                 '"none" still fills the pentagons');
+    // The outlines are BLACK in every palette -- Jake: "I want the same
+    // outlines on the afterimage pentas(black)."
+    assert.match(src, /const innerInk = \(\) => "rgba\(0,0,0,0\.5\)"/,
+                 "the inner ink still follows the palette");
+    // And both figures draw their arrows with the same routine.
+    assert.equal((src.match(/chevron\(tc, /g) ?? []).length, 2,
+                 "the figure and the panels do not share one arrow");
+
+    // And it really moves every one of the three colors, by the same formula
+    // moire's `p1Palette: "afterimage"` uses.
+    const classic = ["#0000ff", "#e46c0a", "#ffff00"];
+    const shifted = classic.map((c) => afterimage(c));
+    assert.equal(new Set(shifted).size, 3, "two colors collapsed onto one");
+    for (let i = 0; i < 3; i++) {
+        assert.notEqual(classic[i].toLowerCase(), String(shifted[i]).toLowerCase(),
+                        `${classic[i]} came back unchanged`);
     }
 });

@@ -33,7 +33,7 @@ import { buildCuts, bandSlice, outlineChords,
 import type { CutArc, CutBand, CutPoint, CutSlice } from "../geometry/cuts.js";
 import type { Stage } from "./present.js";
 import { FIELDS, format } from "../state/inventory.js";
-import { NO_FEATURES, TILE_DEFAULTS, GRID_DEFAULTS } from "../state/defaults.js";
+import { NO_FEATURES, TILE_DEFAULTS, GRID_DEFAULTS, PATCH_MIN } from "../state/defaults.js";
 // Re-exported where they have always been imported from.
 export { NO_FEATURES, TILE_DEFAULTS, GRID_DEFAULTS } from "../state/defaults.js";
 import type { GammaSnapshot } from "../state/baseline.js";
@@ -1134,6 +1134,12 @@ export interface PentagridHandle {
     /** The grid's own alpha, which had a setter and no getter like the rest. */
     getGridAlpha: () => number;
     /**
+     * The radius of the patch being collected, in tiling units — whatever is
+     * deciding it: the view, a forced `collectRadius`, or a frozen rect
+     * (§30.6a).
+     */
+    getPatchRadius: () => number;
+    /**
      * Declare the current state to be this page's home — PLAN §9.6.
      *
      * A page calls it once its own setup is done, which is NOT the end of
@@ -1200,6 +1206,12 @@ export interface PentagridHandle {
      * switch on with nothing to see.
      */
     onFeatureOn: (cb: (key: keyof Features) => void) => void;
+    /**
+     * Call `cb` whenever the style is written — for a control the HOST owns
+     * and the panel does not, so that it reads the state back the way a panel
+     * control does (§30.6a).
+     */
+    onStyleChange: (cb: () => void) => void;
     /** Read the current pan and zoom. */
     getView: () => View;
     /**
@@ -1360,11 +1372,41 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
 
     const singularTriples = () => gammaSet.singular();
 
-    /** The visible rect in GRID coordinates, whatever the current view is. */
+    /**
+     * The rect the concurrency questions are asked over, in GRID coordinates.
+     *
+     * THE PATCH BOUNDS IT — PLAN §30.6c. Jake, 2026-12-19: *"Oddly,
+     * singularities are being displayed outside the patch area. Oddly because
+     * the whole point was to ignore singularities outside the radius."* Quite
+     * so: the scan was reading the window and the tiles were reading the
+     * patch, so a bounded patch reported — and drew, and snapped to, and
+     * stepped to — concurrencies on plane it was not building.
+     *
+     * Grid coordinates are dual coordinates over `gridGain`, which is the
+     * conversion `gridView` applies to the pan; the rect gets it directly.
+     */
     function gridVisibleRect(): ViewRect {
+        const g = gridGain();
+        if (trimRadius() !== null) {
+            const r = collectRect();
+            return {
+                xMin: r.xMin / g, xMax: r.xMax / g,
+                yMin: r.yMin / g, yMax: r.yMax / g,
+            };
+        }
         let r!: ViewRect;
         withView(gridView(), () => { r = computeRect(); });
         return r;
+    }
+
+    /** The patch's decagon in GRID coordinates, for trimming what the scan found. */
+    function gridTrim(): { r: number; cx: number; cy: number } | null {
+        const r = trimRadius();
+        if (r === null) return null;
+        const g = gridGain();
+        const cx = frozenRect ? (frozenRect.xMin + frozenRect.xMax) / 2 : viewX;
+        const cy = frozenRect ? (frozenRect.yMin + frozenRect.yMax) / 2 : viewY;
+        return { r: r / g, cx: cx / g, cy: cy / g };
     }
 
     // The meter is the scan's other consumer, and it only exists if the page
@@ -1433,8 +1475,13 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
             ...(snap ? { cluster: SNAP_CLUSTER } : {}),
             scale,
         });
-        smallRegions = found.small;
-        concurrencies = found.concurrencies;
+        // The decagon again: the scan takes a rect, so the corners of the
+        // square it was given are still in the answer (§30.6c).
+        const trim = gridTrim();
+        smallRegions = trim === null ? found.small
+            : found.small.filter((sr) => inPatch(sr.x, sr.y, trim.r, trim.cx, trim.cy));
+        concurrencies = trim === null ? found.concurrencies
+            : found.concurrencies.filter((c) => inPatch(c.x, c.y, trim.r, trim.cx, trim.cy));
         resolutionCache = null;
         stackedCache = null;
         stackSiteCache = null;
@@ -1469,6 +1516,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
      *  instances cannot bounce updates back and forth. */
     function notifyView() {
         config.onViewChange?.({ scale, x: viewX, y: viewY });
+        syncHosts();
     }
 
     /**
@@ -1785,6 +1833,15 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
     /** Where each row was first appended, so sectioning can lift it out again. */
     const rowParent = new Map<string, HTMLElement>();
     const featureOnListeners: ((key: keyof Features) => void)[] = [];
+    /**
+     * Read-backs OUTSIDE the panel — PLAN §30.6a. A host that puts a control
+     * of its own on some other furniture (the reticulum's bar carries the
+     * patch) needs the same courtesy `panelSyncs` gives the panel: when a
+     * style is written from anywhere, the control that reads it moves too.
+     * Without this the patch box was right only while it was the thing doing
+     * the writing, and a reset left it reading the old radius.
+     */
+    const styleWatchers: (() => void)[] = [];
 
     // ── The rhomb cache ───────────────────────────────────────────────
     //
@@ -2136,19 +2193,106 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
      * moment of freezing and stays there through any zoom or pan.
      */
     let frozenRect: ViewRect | null = null;
+    /** The trim in force while frozen, if the frozen patch had one. */
+    let frozenRadius: number | null = null;
+    /**
+     * The radius the patch is TRIMMED to, or null for "whatever the view
+     * shows" — PLAN §30.6c. Jake, 2026-12-19: *"I was hoping that you used a
+     * roughly dodeconal area rather than the screen rectangle as a
+     * boundary."*
+     *
+     * A radius the reader set is a statement about the plane, and a patch of
+     * plane has no reason to be the shape of a window. Following the view it
+     * stays rectangular — there the point IS the window, and a disc would
+     * leave the corners of the canvas empty.
+     */
+    function trimRadius(): number | null {
+        if (frozenRect) return frozenRadius;
+        // ONLY A RADIUS THE READER HELD. The floor below is a bigger WINDOW,
+        // not a decagon — Jake, 2026-12-19: *"Behavior while not held should
+        // be almost the same as before ('the old way')"*, and the old way is
+        // a rectangle. The decagon is what a radius means, and the floor is
+        // not a radius anybody asked for.
+        return tileStyle.collectRadius > 0 ? tileStyle.collectRadius : null;
+    }
+    /**
+     * Inside the patch's DECAGON: the regular 10-gon of inradius r about the
+     * view's center, which is the decagon inscribed in the square of
+     * half-width r — so trimming never asks for plane the rect did not
+     * collect. Five normals do ten sides, by |·|.
+     */
+    function inPatch(x: number, y: number, r: number, cx: number, cy: number): boolean {
+        const dx = x - cx, dy = y - cy;
+        for (let k = 0; k < 5; k++) {
+            const t = k * Math.PI / 5;
+            if (Math.abs(dx * Math.cos(t) + dy * Math.sin(t)) > r) return false;
+        }
+        return true;
+    }
     /** The rect the patch would be collected over right now. */
     function collectRect(): ViewRect {
         if (frozenRect) return frozenRect;
         const base = computeRect();
         const asked = config.collectRect ? config.collectRect(base) : base;
-        const r = tileStyle.collectRadius;
-        if (r > 0) {
-            // A radius in TILING units about the view's center, not a
-            // multiple of the window: the point of setting it is to say how
-            // much plane there is, in the plane's own units.
+        // A radius in TILING units about the view's center, not a multiple of
+        // the window: the point of setting it is to say how much plane there
+        // is, in the plane's own units. Held, or — zoomed in past the floor —
+        // the floor itself, which is the rest of "the old way, modified".
+        if (tileStyle.collectRadius > 0) {
+            const r = tileStyle.collectRadius;
             return { xMin: viewX - r, xMax: viewX + r, yMin: viewY - r, yMax: viewY + r };
         }
+        // ALWAYS A MINIMUM FIELD — Jake, 2026-12-19. Zoomed in, the view asks
+        // for less plane than is worth building, and then the patch under the
+        // lens is smaller than the thing being studied: pan a little and the
+        // tiling is rebuilt from a different window. Below the floor the patch
+        // is the floor — the same rectangle the old way gives, grown to it.
+        //
+        // NOT OVER A HOST'S OWN RECT, though: `config.collectRect` is a page
+        // saying what it wants collected, and the roof says `patchRadius: 1`
+        // and means it. A default is not an instruction; this floor lifts the
+        // default only.
+        if (config.collectRect) return asked;
+        const have = Math.max((asked.xMax - asked.xMin) / 2,
+                              (asked.yMax - asked.yMin) / 2);
+        if (have < PATCH_MIN) {
+            return { xMin: viewX - PATCH_MIN, xMax: viewX + PATCH_MIN,
+                     yMin: viewY - PATCH_MIN, yMax: viewY + PATCH_MIN };
+        }
         return asked;
+    }
+
+    /**
+     * The radius the patch IS, in tiling units — PLAN §30.6a. Jake,
+     * 2026-12-19: *"Since 'patch' size starts unfrozen, it should display the
+     * current computed radius of the patch."*
+     *
+     * Half the LONGER span, so that typing back the number a reader is shown
+     * covers at least what they were already looking at: the window is wider
+     * than it is tall, and the forced form is a square.
+     */
+    function patchRadius(): number {
+        const r = collectRect();
+        return Math.max((r.xMax - r.xMin) / 2, (r.yMax - r.yMin) / 2);
+    }
+
+    /**
+     * Cut the collected square down to the patch's decagon (§30.6c). By the
+     * tile's CENTER, so a tile is in or out whole — a clipped rhomb is not a
+     * rhomb, and every count downstream is a count of tiles.
+     */
+    function trimPatch(rhombs: Rhomb[]): Rhomb[] {
+        const r = trimRadius();
+        if (r === null) return rhombs;
+        // Frozen, the decagon is where it was frozen, not where the view has
+        // since gone.
+        const cx = frozenRect ? (frozenRect.xMin + frozenRect.xMax) / 2 : viewX;
+        const cy = frozenRect ? (frozenRect.yMin + frozenRect.yMax) / 2 : viewY;
+        return rhombs.filter((rh) => {
+            let x = 0, y = 0;
+            for (const v of rh.vertices) { x += v[0]; y += v[1]; }
+            return inPatch(x / 4, y / 4, r, cx, cy);
+        });
     }
 
     function currentRhombs(): Rhomb[] {
@@ -2165,9 +2309,12 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
             String(gammaSet.isolated()),
             vis.xMin.toFixed(3), vis.xMax.toFixed(3),
             vis.yMin.toFixed(3), vis.yMax.toFixed(3),
+            // The trim is not implied by the rect: the decagon is cut out of
+            // the same square the rect describes.
+            String(trimRadius()),
         ].join("|");
         if (rhombCache && key === rhombCacheKey) return rhombCache;
-        rhombCache = collectRhombs(vis);
+        rhombCache = trimPatch(collectRhombs(vis));
         stackedCache = null;
         stackSiteCache = null;
         indexRangeCache = null;
@@ -7542,8 +7689,20 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
     function syncPanel() {
         for (const { key, cb } of featureBoxes) cb.checked = features[key];
         for (const sync of panelSyncs) sync();
+        syncHosts();
         applyRowVisibility();
         viewStats?.();
+    }
+
+    /**
+     * The host's own read-backs, alone. Called on a VIEW move as well as a
+     * style write, because the patch a host is reporting is a fact about the
+     * view while it follows the view — and zooming does not touch the style.
+     * The rest of `syncPanel` is not called from there: a pan would be
+     * re-reading every row's visibility sixty times a second for nothing.
+     */
+    function syncHosts() {
+        for (const watch of styleWatchers) watch();
     }
 
     function buildLayerPanel() {
@@ -10495,6 +10654,18 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
             scale *= k;
             viewX /= k;
             viewY /= k;
+            // THE PATCH IS A PIECE OF PLANE, not a number of view units —
+            // Jake, 2026-12-19: *"Note that the 'I λ φ' control changes the
+            // scaling too."* A view unit is λ world units, so inflating
+            // without this leaves a radius-8 patch covering φ times the plane
+            // it covered, and a frozen rect covering something other than what
+            // was frozen. Divided by k, exactly as the pan is.
+            if (frozenRect) frozenRect = {
+                xMin: frozenRect.xMin / k, xMax: frozenRect.xMax / k,
+                yMin: frozenRect.yMin / k, yMax: frozenRect.yMax / k,
+            };
+            if (tileStyle.collectRadius > 0) tileStyle.collectRadius /= k;
+            if (frozenRadius !== null) frozenRadius /= k;
             lambdaShown = lambda;
             notifyView();
         }
@@ -10902,8 +11073,15 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
             Object.assign(tileStyle, st);
             // FREEZING CAPTURES, thawing lets go — §30.6a. Done here so every
             // route to the switch behaves the same, as §31.19's kill switch is.
-            if (tileStyle.collectFreeze && !wasFrozen) frozenRect = collectRect();
-            if (!tileStyle.collectFreeze) frozenRect = null;
+            if (tileStyle.collectFreeze && !wasFrozen) {
+                // The trim BEFORE the rect: `trimRadius` reads `frozenRect`,
+                // and the floor is a trim the reader never set, so asking the
+                // style for it would miss it.
+                const trim = trimRadius();
+                frozenRect = collectRect();
+                frozenRadius = trim;
+            }
+            if (!tileStyle.collectFreeze) { frozenRect = null; frozenRadius = null; }
             // THE KILL SWITCH KILLS WHAT IS RUNNING — §31.19, and here rather
             // than on the checkbox so that every way of turning it off works
             // the same: the panel, an attribute, a query, the session, a
@@ -10918,15 +11096,21 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         getTileStyle: () => ({ ...tileStyle }),
         getFeatures: () => ({ ...features }),
         getGridAlpha: () => grid.gridAlpha,
+        getPatchRadius: patchRadius,
         exposeRows,
         panelRow: (label) => panelRows.get(label),
         onFeatureOn: (cb) => { featureOnListeners.push(cb); },
+        onStyleChange: (cb) => { styleWatchers.push(cb); },
         getView: () => ({ scale, x: viewX, y: viewY }),
         setScaleRange: (min, max) => { scaleMin = min; scaleMax = max; },
         setView: (v) => {
             scale = v.scale;
             viewX = v.x;
             viewY = v.y;
+            // The relayed path, which deliberately does NOT notify — but a
+            // host control that reads the patch back still has to follow, or
+            // the side being driven reports the patch it had before.
+            syncHosts();
             draw();
         },
         setGamma: (g) => gammaSet.setValues(g),

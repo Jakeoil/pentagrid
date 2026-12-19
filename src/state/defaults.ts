@@ -17,6 +17,22 @@ import type { Features, TileStyle, GridStyle } from "../view/pentagrid.js";
 import type { GrowthState } from "../view/growth.js";
 
 /**
+ * THE SMALLEST PATCH — PLAN §30.6e/g. Jake, 2026-12-19: *"Radius 4 is too
+ * small to be practical. The radius was partly for efficiency. Make minimum
+ * radius something like 10 or more."* And: *"Always a minimum field."*
+ *
+ * A patch this small has barely an index window and often no singularity in
+ * it at all, so what it reports is a fact about the patch and not about the
+ * tiling. It is the floor on BOTH the radius a reader can hold and the patch
+ * the view collects on its own: zoomed in, the tiling around the window keeps
+ * being built out to here.
+ *
+ * Here rather than in `view/controls.ts`, which is where it started, because
+ * the view needs it too and this module has no runtime edges to cycle along.
+ */
+export const PATCH_MIN = 10;
+
+/**
  * Every feature off — the floor a page builds on.
  *
  * At module scope and exported so `state/inventory.ts` can DERIVE the field

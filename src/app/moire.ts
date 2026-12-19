@@ -153,9 +153,11 @@ if (aHost && bHost && bar && grid) {
      */
     const patchOf = (side: () => PentagridHandle | null) => ({
         radius: () => side()?.getTileStyle().collectRadius ?? 0,
+        computed: () => side()?.getPatchRadius() ?? 0,
         setRadius: (v: number) => { side()?.setTileStyle({ collectRadius: v }); },
         frozen: () => side()?.getTileStyle().collectFreeze ?? false,
         setFrozen: (on: boolean) => { side()?.setTileStyle({ collectFreeze: on }); },
+        watch: (fn: () => void) => { side()?.onStyleChange(fn); },
     });
 
     /**
@@ -788,12 +790,14 @@ if (aHost && bHost && bar && grid) {
         reopenLabel: "show A's γ", presetPrefix: "A · ",
         x: rightEdge, y: TOP,
         buttons: A.panelRow("View") ?? document.body,
+        patch: patchOf(() => a),
     });
     const bRet = mountFloatingReticulum(b.gamma, {
         colors: FAMILY_COLORS, id: "moire-b-ret", title: "B · γ",
         reopenLabel: "show B's γ", presetPrefix: "B · ",
         x: () => Math.max(12, rightEdge() - CASCADE_X), y: TOP + BAR_H,
         buttons: B.panelRow("View") ?? document.body,
+        patch: patchOf(() => b),
     });
 
     // A IN FRONT ON ARRIVAL TOO, not only after a reset — Jake, 2026-12-14:

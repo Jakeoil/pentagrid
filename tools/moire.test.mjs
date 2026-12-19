@@ -378,6 +378,165 @@ test("the dressing folds are actually on screen, not merely built", () => {
     }
 });
 
+test("the patch control and the two hops are on the reticulum bar", () => {
+    // Jake, 2026-12-19: *"I don't see patch size + freeze on the reticulum
+    // bar."* And he could not: `patchOf` was written, PLAN §30.6a was written,
+    // the handle end was measured -- and nobody passed `patch:` to either
+    // `mountFloatingReticulum`. The control is built only when the option is
+    // there, so the page shipped with no control at all and `tsc` was content:
+    // an unused local is legal.
+    //
+    // Which is the shape of the python-script miss of 2026-12-16 as well --
+    // the panel grew a switch no gate read. Both ends existed; the wire did
+    // not. So this asserts on the BAR, where a reader looks for it.
+    //
+    // Walked from `document.body`, NOT from the panel's id: the stub only
+    // knows an id that was asked for, and a floating panel sets its own id
+    // after `createElement` -- so `getElementById("moire-a-ret")` hands back a
+    // fresh blank stub that walks to nothing and passes whatever is true.
+    const found = (cls) => {
+        const out = [];
+        const walk = (el, d) => {
+            if (d > 12) return;
+            for (const c of el.children ?? []) {
+                if (String(c.className ?? "").split(/\s+/).includes(cls)) out.push(c);
+                walk(c, d + 1);
+            }
+        };
+        walk(doc.body, 0);
+        return out;
+    };
+    // One per reticulum, and this page mounts two.
+    assert.equal(found("ret-patch").length, 2, "no patch control on the bars");
+    assert.equal(found("ret-patch-box").length, 2, "no radius box");
+    assert.equal(found("ret-patch-lock").length, 2, "no padlock");
+    assert.equal(found("ret-hop").length, 4, "both bars should carry both hops");
+
+    // And the boxes read their own view back, which is the half that makes
+    // this a control rather than an ornament. A mounts first, so A's box is
+    // the first one in the document.
+    const boxes = () => found("ret-patch-box");
+    page.sideA.setTileStyle({ collectRadius: 8 });
+    page.sideB.setTileStyle({ collectRadius: 3 });
+    assert.equal(boxes()[0].value, "8", "A's radius box did not follow A");
+    assert.equal(boxes()[1].value, "3", "B's radius box did not follow B");
+    // The padlock disables the box: frozen, the rect is no longer the
+    // radius's to set.
+    page.sideA.setTileStyle({ collectFreeze: true });
+    found("ret-patch-lock")[0].on?.click?.forEach?.((f) => f({}));
+    page.sideA.setTileStyle({ collectFreeze: false, collectRadius: 0 });
+    page.sideB.setTileStyle({ collectRadius: 0 });
+});
+
+test("the patch box reads out the radius the patch actually has", () => {
+    // Jake, 2026-12-19: *"Since 'patch' size starts unfrozen, it should
+    // display the current computed radius of the patch. […] Unfreezing it
+    // should adjust patch to fit screen coordinates. It is currently stuck at
+    // zero."* It read `collectRadius`, which is 0 while the patch follows the
+    // view -- a setting, not a reading, and 0 is exactly the state a reader
+    // most wants the number for.
+    const find = (cls) => {
+        const out = [];
+        const walk = (el, d) => {
+            if (d > 12) return;
+            for (const c of el.children ?? []) {
+                if (String(c.className ?? "").split(/\s+/).includes(cls)) out.push(c);
+                walk(c, d + 1);
+            }
+        };
+        walk(doc.body, 0);
+        return out;
+    };
+    const box = () => find("ret-patch-box")[0];
+    const lock = () => find("ret-patch-lock")[0];
+    const fire = (el, ev, arg = {}) => (el.on?.[ev] ?? []).forEach((f) => f(arg));
+    const A = page.sideA;
+    A.setTileStyle({ collectRadius: 0, collectFreeze: false });
+    const v0 = A.getView();
+
+    // Following the view: a number, and dimmed because it is the view's
+    // answer and not the reader's.
+    assert.ok(Number(box().value) > 1, `following the view the box says ${box().value}`);
+    assert.ok(box().classList.contains("auto"), "the reading should be marked auto");
+    // Whole units, rounded -- Jake: "I hope the number is an integer."
+    assert.equal(box().value, String(Math.round(A.getPatchRadius())),
+                 `box ${box().value} vs patch ${A.getPatchRadius()}`);
+
+    // Zooming OUT collects more plane, and the box says so. (Out, not in:
+    // §30.6g put a floor under the patch, and the default view is already at
+    // it -- "Always a minimum field.")
+    const close = Number(box().value);
+    A.setView({ ...v0, scale: v0.scale / 4 });
+    const wide = Number(box().value);
+    assert.ok(wide > close * 2, `zoomed out: ${close} -> ${wide}`);
+    A.setView(v0);
+    assert.equal(Number(box().value), close, "zooming back did not restore the patch");
+
+    // Frozen it stops moving; thawed it fits the screen again, which is the
+    // half that was stuck.
+    A.setView({ ...v0, scale: v0.scale / 4 });
+    fire(lock(), "click");
+    assert.equal(box().disabled, true, "frozen, the radius is not the box's to set");
+    A.setView(v0);
+    assert.equal(Number(box().value), wide, "frozen, the patch should not move");
+    fire(lock(), "click");
+    assert.equal(Number(box().value), close, "thawed, it should fit the screen");
+
+    // Typed, the number is the radius exactly -- not a rounding of it. (Above
+    // the floor: §30.6e put a minimum of PATCH_MIN on the control, so 8 would
+    // come back as 10. `tools/containers.test.mjs` pins the floor itself.)
+    box().value = "12";
+    fire(box(), "input");
+    assert.equal(A.getTileStyle().collectRadius, 12);
+    assert.ok(!box().classList.contains("auto"), "a held radius is not auto");
+    // And 0 hands it back.
+    box().value = "0";
+    fire(box(), "input");
+    assert.equal(A.getTileStyle().collectRadius, 0);
+    assert.ok(box().classList.contains("auto"));
+    assert.ok(Number(box().value) > 1, "auto went back to reading 0");
+    A.setTileStyle({ collectRadius: 0, collectFreeze: false });
+});
+
+test("inflating keeps the patch on the same piece of plane", () => {
+    // Jake, 2026-12-19: *"Note that the 'I λ φ' control changes the scaling
+    // too."* A view unit is λ world units, so a radius of 8 is eight units of
+    // a different size after an inflation -- the patch would silently cover φ
+    // times the plane, and a FROZEN rect would stop being the rect that was
+    // frozen, which is the one thing freezing promises.
+    const A = page.sideA;
+    const lam = () => A.gamma.model.lambda ?? 1;
+    const world = () => A.getPatchRadius() * lam();
+    const gen0 = A.gamma.getGeneration();
+    try {
+        A.gamma.setGeneration(0);
+        A.setTileStyle({ collectFreeze: false, collectRadius: 8 });
+        const was = world();
+        assert.ok(Math.abs(was - 8) < 1e-9, `the radius should be world 8, not ${was}`);
+        for (const g of [1, 2, 3]) {
+            A.gamma.setGeneration(g);
+            assert.ok(Math.abs(world() - was) < 1e-9,
+                      `gen ${g}: the patch covers ${world()}, not ${was}`);
+        }
+        A.gamma.setGeneration(0);
+        assert.ok(Math.abs(A.getTileStyle().collectRadius - 8) < 1e-9,
+                  `the radius came back as ${A.getTileStyle().collectRadius}`);
+
+        // The same for a frozen rect, which is held in view units too.
+        A.setTileStyle({ collectRadius: 0 });
+        A.setTileStyle({ collectFreeze: true });
+        const held = world();
+        for (const g of [1, 2, 0]) {
+            A.gamma.setGeneration(g);
+            assert.ok(Math.abs(world() - held) < 1e-9,
+                      `frozen at gen ${g}: ${world()}, not ${held}`);
+        }
+    } finally {
+        A.setTileStyle({ collectFreeze: false, collectRadius: 0 });
+        A.gamma.setGeneration(gen0);
+    }
+});
+
 test("the page says which build it is", () => {
     // Only roof carried a stamp; method gets its tag from the narrative step
     // bar, which this page has no reason to have. Jake: "I can't see a

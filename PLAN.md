@@ -397,7 +397,7 @@ The hand-written one listed eight of nineteen sections for months.
 
 </details>
 
-<details><summary><a href="#31-faces-and-the-sliding-rhombs-treatment-jake-2026-12-15--built">31. `faces`, and the sliding rhombs' treatment (Jake, 2026-12-15) — BUILT</a> &mdash; 28 sections</summary>
+<details><summary><a href="#31-faces-and-the-sliding-rhombs-treatment-jake-2026-12-15--built">31. `faces`, and the sliding rhombs' treatment (Jake, 2026-12-15) — BUILT</a> &mdash; 33 sections</summary>
 
 - [31.1 The regroup — BUILT](#311-the-regroup--built)
 - [31.2 Three corrections, and the layout — BUILT](#312-three-corrections-and-the-layout--built)
@@ -427,6 +427,11 @@ The hand-written one listed eight of nineteen sections for months.
 - [30.5f How far out the fifth index lives](#305f-how-far-out-the-fifth-index-lives)
 - [30.6a The patch, sized and frozen — BUILT](#306a-the-patch-sized-and-frozen--built)
 - [30.6b Step to a singularity, and forward off one — BUILT](#306b-step-to-a-singularity-and-forward-off-one--built)
+- [30.6c The patch is a decagon, and the scan stops at it — BUILT](#306c-the-patch-is-a-decagon-and-the-scan-stops-at-it--built)
+- [30.6d The pentaplex on the catalog's tiles — BUILT](#306d-the-pentaplex-on-the-catalogs-tiles--built)
+- [30.6e A floor on the radius, the dressing's own ground, and the palette — BUILT](#306e-a-floor-on-the-radius-the-dressings-own-ground-and-the-palette--built)
+- [30.6f One page, one style — and a number you can read — BUILT](#306f-one-page-one-style--and-a-number-you-can-read--built)
+- [30.6g r: a floor under the field, and what hold is for — BUILT](#306g-r-a-floor-under-the-field-and-what-hold-is-for--built)
 
 </details>
 <!-- plantoc:end -->
@@ -17024,6 +17029,68 @@ The capture happens in `setTileStyle`, like §31.19's kill switch, so every
 route to the switch behaves the same. And the cache key drops the view terms
 while frozen, or the same rect would be recollected on every zoom step.
 
+**The wire, which was not there** — Jake, 2026-12-19: *"I don't see patch
+size + freeze on the reticulum bar."* And he could not. `patchOf` was written
+in `moire.ts`, `PatchControl` and the whole control were written in
+`controls.ts`, the handle end was measured at 333/498/frozen-333 — and nobody
+passed `patch:` to either `mountFloatingReticulum`. The control is built only
+when the option is there, so the page shipped with no control at all. `tsc`
+said nothing: an unused local is legal, and `--noUnusedLocals` is off (it would
+report fourteen others).
+
+The same shape as the panel switch no gate read (2026-12-16): both ends built,
+the wire missing, and every test I wrote testing one end. So the test now
+asserts on the BAR — `tools/moire.test.mjs`, "the patch control and the two
+hops are on the reticulum bar" — and it fails against the build that shipped.
+
+Two traps it found on the way:
+
+1. **`getElementById` on a floating panel's id walks to nothing.** The stub
+   only knows an id somebody asked for, and a panel sets its own id after
+   `createElement`, so the call hands back a fresh blank stub — a test written
+   that way passes whatever is true. Walk from `document.body`.
+2. **The box read itself back only when it was the writer.** It was on
+   `set.onChange`, which is γ, and a patch is not γ. A reset or the session
+   left it reading the radius before last. The view now has
+   `onStyleChange(cb)`, called from `syncPanel()` — the same channel that
+   already exists for "the panel is a READING of the state", now open to a
+   control the host owns on furniture the panel does not.
+
+**The box reads out — and λ moves it** — Jake, 2026-12-19: *"Since 'patch'
+size starts unfrozen, it should display the current computed radius of the
+patch. Note that the 'I λ φ' control changes the scaling too. Unfreezing it
+should adjust patch to fit screen coordinates. It is currently stuck at
+zero."*
+
+It was showing `collectRadius`, which is the SETTING — and the setting is 0
+exactly when the patch is following the view, which is the state a reader most
+wants the number for. So the box now shows what the patch *is*
+(`getPatchRadius()`: half the longer span of whatever rect is in force), and
+dims it while that is the view's answer rather than the reader's. Typing 0 —
+or anything under half a unit — hands it back to the view; the reading itself
+is never 0.
+
+Measured: on arrival 7.5, zoomed 4× 2.5, frozen it holds 7.5 through the same
+zoom, and **thawing goes back to 2.5** — "adjust patch to fit screen
+coordinates", which is the half that looked stuck. A held radius is exact
+rather than a rounding: the typed value is snapped onto the half-unit grid it
+is read on.
+
+**λ.** A view unit is λ world units, so the number is in units that CHANGE
+SIZE. Inflating without allowing for that leaves a radius-8 patch covering φ
+times the plane it covered, and — worse — leaves a frozen rect covering
+something other than what was frozen, which is the one thing freezing
+promises. Both are divided by k on an inflation now, exactly as the pan is.
+Measured, world radius held to 1e-9: radius 8 at gen 0 → 4.944 at gen 1 →
+3.056 at gen 2 → back to 8.000, all covering world 8; a rect frozen at world
+7.667 stays at 7.667 across gens 1, 2 and back.
+
+The read-back channel grew too. `styleWatchers` fire from `notifyView` and
+`setView` as well as `syncPanel`, since the patch a host reports is a fact
+about the view while it follows the view and zooming touches no style. Only
+the watchers, not the rest of `syncPanel` — a pan would otherwise re-read
+every row's visibility sixty times a second for nothing.
+
 ### 30.6b Step to a singularity, and forward off one — BUILT
 
 > Improvement to snap function. After a singularity, go forward to next
@@ -17060,6 +17127,214 @@ Three things the building turned up, each a measurement:
 Measured: from the sun, →✶ lands on class 0.0557, 0.1803, 0.3820 in turn —
 §30.5d's table — each reporting concurrencies in view, and →○ lands on
 0.1180, 0.2812, 0.5452, each reporting none.
+
+
+### 30.6c The patch is a decagon, and the scan stops at it — BUILT
+
+Three faults in one reading, Jake 2026-12-19:
+
+> Oddly, singularities are being displayed outside the patch area. Oddly
+> because the whole point was to ignore singularities outside the radius. […]
+> I was hoping that you used a roughly dodeconal area rather than the screen
+> rectangle as a boundary. […] the box does not hold the number. I hope the
+> number is an integer, I can't tell. And color code the lock to show it is
+> locked. It is too small to read.
+
+**1. The scan read the window.** `scanSmallRegions` took `gridVisibleRect()`,
+which is the screen; the tiles took `collectRect()`, which is the patch. So a
+bounded patch reported — and drew, and snapped to, and stepped to —
+concurrencies on plane it was not building. The grid rect is now the patch's
+rect over `gridGain` whenever a radius is in force, and `nearestConcurrency`
+reads the same bound, so snap and the §30.6b hops agree with the picture.
+
+Measured at class 0.0557, the first singularity along the uniform ray, with
+the window at ±6: auto reports **9** sites; radius 20 → 85, 12 → 25, 8 → 15,
+6 → 5, 4 → **0**. Before, every one of those reported 9.
+
+**2. The boundary is a decagon.** A radius is a statement about the plane, and
+a piece of plane has no reason to be the shape of a window. The patch is the
+regular 10-gon of **inradius r** about the view's center — inscribed in the
+square of half-width r, so the trim never asks for plane the rect did not
+collect — cut by the tile's CENTER, because a clipped rhomb is not a rhomb and
+every count downstream is a count of tiles. Five normals do ten sides, by |·|.
+
+Read off the canvas at r = 6: no tile center outside the decagon, and the
+furthest is **6.045** from the middle — out past the inscribed circle, which is
+what makes it a decagon and not a disc, and well inside the corner at
+r/cos 18° = 6.307, because centers do not land in the very point of a corner.
+Tile counts go as the area: 125 at r = 6 → 490 at r = 12.
+
+Following the view it stays rectangular. There the point IS the window, and a
+disc would leave the corners of the canvas empty.
+
+**3. The box, and the hold.** Whole units now, which is what makes the number
+readable in 34px — and a decimal in the box was also what broke typing into
+it: the box is never empty (it reads out what the patch is), so a reader
+appending to "7.5" gets 7.58. It selects on focus, so typing replaces. And the
+padlock is gone: two states of a 12px gray blob, as Jake said, read as one. In
+its place a chip that says `hold` outlined, or **`HELD`** filled amber, with
+the radius box going amber with it.
+
+### 30.6d The pentaplex on the catalog's tiles — BUILT
+
+> Add a checkbox next to arrow, indexes, VE letter: pentaplex tile. default
+> true. Show a correctly oriented pentaplex T,t and defective tile T′, t′
+> painted in the rhombs on the two entries.
+
+`df-cat-penta`, on by default. Each panel paints its tiles quadrant by
+quadrant from `Opt.exts` — the same four readings the tile's ARROWS were built
+from, carried on the option rather than re-derived, since deriving it twice is
+how a decoration and its arrows come to disagree. Which is exactly how the
+four tiles at the top of the page are drawn, so a tile in a panel and the same
+tile in the figure are one picture and can be matched by eye.
+
+What it shows that the letters alone do not: a defect's four quadrants do not
+all take the same reading, so **its dressing is no Penrose tile's dressing** —
+two distinct pentagon figures inside one rhomb, which is the construction made
+visible. The tile letter keeps a white disc under it to stay readable over the
+dressing.
+
+Measured: six panel canvases, 640 filled paths with the dressing off and 4042
+with it on.
+
+
+### 30.6e A floor on the radius, the dressing's own ground, and the palette — BUILT
+
+Jake, 2026-12-19, three corrections to §30.6c–d:
+
+> Radius 4 is too small to be practical. The radius was partly for efficiency.
+> Make minimum radius something like 10 or more. Does that make sense?
+> The pentaplex tile on the drawn in the entry examples does not follow the
+> T,T′,t,t′ in your illustration. It is missing the blue areas. I would also
+> prefer outlines on the inner boundaries. Note that this is a prototype. An
+> improved T′ will be designed in the future that follows the outside
+> markings.
+> Add a control on the page that will alternate classic and afterimage
+> coloring
+
+**The floor.** It does make sense, and the §30.6c measurement is the argument
+for it: a radius-4 patch at class 0.0557 contains no singularity at all, and
+barely an index window — so what it reports is a fact about the patch, not
+about the tiling. `PATCH_MIN = 10`, and it is the CONTROL's floor, not the
+view's: a test or a host that wants a four-unit patch can still ask for one
+(and two of them do). Typing 4 holds 10; scrolling down out of the floor hands
+the patch back to the view rather than sticking at a dead notch.
+
+**The blue.** The panels were keeping their own cream-and-amber tinting under
+the pentagons, so everything no pentagon covered came out the wrong color —
+the four tiles at the top of the page put `P1_STAR`'s blue there. The panel's
+ground is now the dressing's whenever the dressing is on, and the tint is what
+distinguishes a defect when it is off. Both figures go through ONE painter now
+(`paintPentagons`), which is also what keeps them from drifting apart again.
+
+**The outlines.** Three flat fills met along edges no stroke marked, so where
+one pentagon ended and the next began was a guess. Hairlines at 0.9 px, in dark
+ink on classic and light on the negative. Measured: 5538 strokes across the six
+panels.
+
+**The palette.** `afterimage` is the view's own formula (`view/afterimage.ts`),
+not a second table, so the page agrees with moiré's `p1Palette`. One state, two
+boxes — the top row and the catalog row — because the figure and the panels are
+the same tiles and a reader at either end should not have to scroll to change
+the scheme. Measured, the three colors go #0000ff → #f1e07b, #e46c0a →
+#b6e6ff, #ffff00 → #d9dbfe, and the tile letter and its disc invert with them.
+
+T′ and t′ here are a PROTOTYPE, in Jake's words — an improved T′ that follows
+the outside markings is still to be designed.
+
+
+### 30.6f One page, one style — and a number you can read — BUILT
+
+> I want the same outlines on the afterimage pentas(black). Why you changed
+> the style on the arrows between diagram and entry is beyond me.
+> classic/afterimage/none is a dropdown on both. Put the cut checkbox on entry
+> too. and the rhomb outline deserve a checkbox (for entry).
+> I did not see any changes in moires reticulim. I still can't see the numbers.
+
+**The outlines are black in every palette.** The first version lightened them
+on the negative, reasoning that a negative inverts; the lines are the DRAWING,
+though, not part of the color scheme.
+
+**The arrows.** No reason at all for the two styles — the panel had grown its
+own chevron code with its own proportions, so one page drew one object two
+ways. `chevron` is the figure's, and now it is both figures'. (The third time
+on this page that something was derived twice and drifted: the dressing's
+reading, the ground, and now the arrow.)
+
+**`classic / afterimage / none`,** a dropdown in both rows on one state.
+*none* paints no fill at all — the pentagons are their outlines on the plain
+tile, which is the view a reader wants when the question is where the pentagon
+boundaries fall. Measured: identical stroke counts across the three, the three
+colors swapping under afterimage, and no pentagon fills at all under none.
+
+**The cut and the rhomb outline** are switches on the entries now, the cut
+drawn on the tiles that take two readings — the defects — exactly as the
+figure draws it. Measured: 89 dashed runs, 166 strokes that go when the cut is
+off, 132 when the rhomb outline is.
+
+**And the number.** `input[type=number]` renders a stepper — permanently in
+Safari, on hover in Chrome — and in a 34px box the arrows take half the width
+and sit over the digits. Turned off (`appearance: textfield` plus the two
+WebKit pseudo-elements), the box widened to 44px, the figure centered, and the
+"following the view" reading dimmed to `--ink-soft` rather than `--ink-faint`,
+because it still has to be read.
+
+**The bar wraps now, too.** The panel is 300px and moiré's bar carries
+restore, the busy chip, the patch, sync and the page's own two buttons: the row
+overflowed and the last items were clipped against the panel's edge with no
+sign that anything was missing. A taller bar is the right failure.
+
+
+### 30.6g r: a floor under the field, and what hold is for — BUILT
+
+> Behavior while not held should be almost the same as before ("the old way")
+> except ("modified"): Always a minimum field. Field changes dynamicly with
+> zooming in and out (I think old behavior was like that). Current radius. (We
+> changed from `patch` to `r`) […] format of number box should be similar to
+> the ℐ, λ, γ numbers (wider). When entering hold state, r (and region of
+> tiles) stays fixed. When leaving hold state r is recomputed based on "the
+> (modified) old way". The purpose of hold is to allow me to study a tile
+> state while zooming in and out and translating the screen.
+
+So the patch has exactly two states, and `r` reads out both:
+
+- **free** — the old way: the patch is the window, and it follows the zoom.
+  Modified by a FLOOR. Below `PATCH_MIN` the patch is the floor, because a
+  patch smaller than that is smaller than the thing being studied: pan a little
+  and the tiling under the lens is rebuilt from a different window.
+- **held** — r and the region of tiles stay exactly where they were, through
+  any zoom and any pan. Releasing recomputes r from the view by the rule above.
+
+Measured, the whole cycle on a 600px canvas:
+
+```
+arrival              r = 10  (following)   zoom ×0.25  r = 28   ×0.5  r = 14
+                                           zoom ×2     r = 10   ×4    r = 10
+HOLD, zoomed in ×4   r = 10  HELD
+  zoomed out + panned r = 10 HELD          ← the point of hold
+release              r = 28  (following)   ← recomputed from the view
+```
+
+Three decisions the floor forced:
+
+1. **The floor is a RECTANGLE, not a decagon.** "Almost the same as before"
+   means the old shape; the decagon is what a radius the reader *held* means.
+   Making the floor a decagon also broke four layers that collect their own
+   rects and compare against the tiles — the dots, the big rhombs, the kites,
+   the sliding rhomb — because a trimmed tile set has no tile under a figure
+   drawn from an untrimmed one.
+2. **It does not override a host's own rect.** `config.collectRect` is a page
+   saying what it wants collected — the roof says `patchRadius: 1` and means
+   it. A default is not an instruction, and this floor lifts the default only.
+   (Caught by `tools/growcore.test.mjs`'s golden, which is exactly what that
+   golden is for.)
+3. **The scan bound follows the same rule**, so a free patch still reports the
+   window's singularities and a held radius still bounds them (§30.6c).
+
+And the control: the label is **`r`**, in the same serif as ℐ/λ/φ, and the box
+is `.exp-box`'s format one notch wider — 12px tabular monospace, centered, a
+hairline border, scrolled. Held, the number stops reading as a reading: the
+italic "following the view" cue is for the free state only.
 
 <!-- plantoc:back -->
 <sub>[&uarr; contents](#contents)</sub>

@@ -116,31 +116,76 @@
 .float-extras .ret-busy[hidden] { display: none; }
 /* The patch control — PLAN §30.6a: a radius and a padlock, in the bar. */
 .float-extras .ret-patch { display: inline-flex; align-items: center; gap: 3px; }
-.ret-patch-name { font-size: 11px; color: var(--ink-soft, #4a5568); }
-.float-extras .ret-patch-box {
-    width: 34px;
-    font: 11.5px/1.3 ui-monospace, Menlo, Consolas, monospace;
-    font-variant-numeric: tabular-nums;
-    text-align: right;
-    border: 1px solid var(--rule, #cbd5e0);
-    border-radius: 2px;
-    padding: 0 3px;
-    background: var(--panel, #fff);
-    color: var(--ink, #1a202c);
-    cursor: ns-resize;
+/* One letter, like the ℐ/λ/φ row's symbols, and set in the same serif. */
+.ret-patch-name {
+    font: 15px/1 "Times New Roman", Georgia, serif;
+    color: var(--ink, #222);
+    font-style: italic;
 }
-.float-extras .ret-patch-box:disabled { opacity: 0.55; cursor: default; }
+/*
+ * THE NUMBER HAS TO BE VISIBLE — Jake, 2026-12-19: *"I still can't see the
+ * numbers."* A `number` input shows spinner arrows on hover, and in a 34px box
+ * the arrows take half the width and sit on top of the digits. They are turned
+ * off (the box scrolls, which is the better gesture anyway) and it is wider.
+ */
+.float-extras .ret-patch-box {
+    /* The ℐ/λ/φ boxes' own format, one notch wider — Jake, 2026-12-19:
+       "format of number box should be similar to the ℐ, λ, γ numbers
+       (wider)." Those are `.exp-box` above: 12px tabular monospace, centered,
+       a hairline border, and scrolled rather than clicked. */
+    font: 12px/1.3 ui-monospace, Menlo, Consolas, monospace;
+    font-variant-numeric: tabular-nums;
+    width: 4.6ch; min-width: 4.6ch; height: 16px;
+    text-align: center;
+    border: 1px solid #ccc;
+    border-radius: 2px;
+    padding: 0;
+    background: var(--panel, #fff);
+    color: var(--ink, #222);
+    cursor: ns-resize;
+    appearance: textfield;
+    -moz-appearance: textfield;
+}
+.float-extras .ret-patch-box:hover { background: var(--hover, #eef7f2); border-color: #7a9; }
+.float-extras .ret-patch-box:focus-visible { outline: 2px solid #6a8; outline-offset: 1px; }
+.float-extras .ret-patch-box::-webkit-outer-spin-button,
+.float-extras .ret-patch-box::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    appearance: none;
+    margin: 0;
+}
+.float-extras .ret-patch-box:disabled { cursor: default; }
+/*
+ * Following the view: the number is a reading, not a setting (§30.6a). Dimmed,
+ * but not faint — it still has to be read.
+ */
+.float-extras .ret-patch-box.auto { color: var(--ink-soft, #4a5568); font-style: italic; }
+/*
+ * The hold, color-coded — §30.6c. Jake: "color code the lock to show it is
+ * locked. It is too small to read." Free it is a quiet outline; held it is a
+ * filled amber chip with the word in caps, which reads at a glance.
+ */
 .float-extras .ret-patch-lock {
-    background: transparent;
-    border: 1px solid transparent;
+    background: var(--panel, #fff);
+    border: 1px solid var(--rule, #cbd5e0);
     border-radius: 3px;
     cursor: pointer;
-    font-size: 12px;
-    line-height: 1;
-    padding: 1px 2px;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    line-height: 1.4;
+    padding: 0 4px;
+    color: var(--ink-soft, #4a5568);
 }
 .float-extras .ret-patch-lock:hover { background: var(--hover, #edf2f7); }
-.float-extras .ret-patch-lock.on { border-color: var(--accent, #457b9d); }
+.float-extras .ret-patch-lock.on {
+    background: #b7791f;
+    border-color: #975a16;
+    color: #fff;
+}
+.float-extras .ret-patch-lock.on:hover { background: #975a16; }
+/* Held, the radius is not the box's to set — say so in the same color. */
+.float-extras .ret-patch-box:disabled { color: #975a16; border-color: #b7791f; }
 /* Step to a singularity, and off one — PLAN §30.6b. */
 .ret-hop {
     font-size: 12px;
