@@ -91,6 +91,7 @@
         <label><input type="checkbox" id="df-seam"> the cut</label>
         <label><input type="checkbox" id="df-labels"> labels</label>
         <label>colors <select id="df-palette"><option value="classic">classic</option><option value="afterimage">afterimage</option><option value="none">none</option></select></label>
+        <label>T&prime; figure <select id="df-decor"><option value="arrow">arrow-built</option><option value="cut">quadrant cut</option></select></label>
     </div>
     <div class="df-legend" id="df-legend"></div>
 
@@ -153,31 +154,54 @@
     the way round it. If there is, the construction holds for the hexagon case and the
     octagon is next; if there is not, the paper's claim fails at the first fence.</p>
 
-    <h3>Catalog: Penrose &rarr; general transitions</h3>
-    <p>One hexagon at a time, from Jake's own scenario: start at the <b>sun</b>, move
-    all five offsets together with &Sigma;&gamma; floating, and land <i>on</i> each
-    singularity the symmetric ray meets &mdash; with the solver, since the roots are
-    isolated and any step size walks straight past them. Each entry shows the same
-    hexagon just before the flip, at it, and just after.</p>
+    <h3>Catalog: the flips, one K-gon at a time</h3>
+    <p>From Jake's own scenario: start at the <b>sun</b>, move all five offsets
+    together with &Sigma;&gamma; floating, and land <i>on</i> each singularity the
+    symmetric ray meets &mdash; with the solver, since the roots are isolated and any
+    step size walks straight past them. Each entry shows one K-gon just before its
+    flip, at it, and just after.</p>
 
-    <p class="note">The arrows are solved over a radius-6 patch, centered on the
-    hexagon, and drawn over a radius-2 one: every tile with an extreme corner keeps its
-    Penrose reading, every ambiguous tile may be any of the four, and the assignment
-    shown is one in which all shared edges agree. <b>The range matters, and not only
-    its size.</b> Ambiguity is decided by the index window the patch actually realizes,
-    so a patch that is small, or near the origin, can show four levels where the plane
-    has five &mdash; at class &phi;<sup>&minus;6</sup> a radius-6 patch at the origin
-    sees four levels and nothing ambiguous, while the same radius around this flip,
-    fifteen units out, sees five.</p>
+    <p><b>One sector.</b> The symmetric ray keeps &gamma; five-fold symmetric, so every
+    singularity arrives as an orbit of five or ten and four fifths of what a scan
+    reports is the same picture turned. Every entry below names a K-gon in the same
+    72&deg; sector, by how far out it sits: at flip 1, 321 concurrencies in a
+    &plusmn;20 grid window come down to <b>26</b> sites, and those 26 are 26 different
+    things.</p>
+
+    <p><b>What changes, and where.</b> Nothing changes shape: a rhomb is which two
+    families crossed, and that crossing is the one name of a tile that does not move
+    when &gamma; does &mdash; so a T is a T on both sides of every flip, and only its
+    <i>reading</i> can turn. And the readings that turn are local: measured at every
+    entry below, no tile changes its reading further than <b>2.02</b> from the center of
+    some K-gon of that instant, where the tiles at large are a median 1.4 from one and a
+    fifth of them further than 2.5. What makes the third panel look otherwise is that
+    the symmetric ray flips <b>every</b> K-gon at once &mdash; 123 of them inside a
+    radius-10 patch at flip 1 &mdash; so the far-away change you are looking at is
+    sitting on somebody else's hexagon. The faint dashed outlines are those; the green
+    rings on the third panel are the tiles whose reading turned.</p>
+
+    <p class="note">The arrows are solved over a <b>radius-10</b> patch &mdash; the
+    standard size for every demonstration here, and the same floor the tiling page's
+    own patch control enforces &mdash; and drawn over a radius-2 one: every tile with
+    an extreme corner keeps its Penrose reading, every ambiguous tile may be any of the
+    four, and the assignment shown is one in which all shared edges agree. <b>The size
+    is part of the answer.</b> Ambiguity is decided by the index window the patch
+    actually realizes, and a patch that realizes only four levels off the class has
+    every one of its tiles forced as though the class were 0 &mdash; at flip 1 round
+    the nearest site, radius 6 gives 329 tiles, all forced, and two forced neighbors
+    that disagree: no arrowing at all. The fifth level is what buys the freedom to
+    repair it (entry 3).</p>
 
     <div class="df-opts">
         <label><input type="checkbox" id="df-cat-penta"> pentaplex tile</label>
         <label><input type="checkbox" id="df-cat-arrows"> arrows</label>
         <label><input type="checkbox" id="df-cat-seam"> the cut</label>
         <label><input type="checkbox" id="df-cat-rhomb"> rhomb outline</label>
+        <label><input type="checkbox" id="df-cat-changed"> what changed</label>
         <label><input type="checkbox" id="df-cat-indexes"> indexes</label>
         <label><input type="checkbox" id="df-cat-ves"> VE letters</label>
         <label>colors <select id="df-cat-palette"><option value="classic">classic</option><option value="afterimage">afterimage</option><option value="none">none</option></select></label>
+        <label>T&prime; figure <select id="df-cat-decor"><option value="arrow">arrow-built</option><option value="cut">quadrant cut</option></select></label>
     </div>
     <div id="df-catalog"></div>
 

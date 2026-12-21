@@ -225,6 +225,232 @@ export function rhombPentagons(r: Rhomb, lo: number, levels = 4, extAt?: 0 | 2):
 
 // ── Next generation: the deflation, one step ─────────────────────────
 
+/**
+ * THE FIGURE, BUILT FROM THE ARROWS — PLAN §30.8. Jake, 2026-12-20: *"can you
+ * make an alternative off-penrose tile for pentaplex. One that will place the
+ * T′ and t′ tiles. Is it possible to make sure the arrow tiles line up."*
+ *
+ * It is, and the Penrose decoration already works this way — which is the
+ * finding this routine is built on. Measured on all four Penrose readings
+ * (thick and thin, both extreme corners), the pentagons of `rhombPentagons`
+ * are EXACTLY:
+ *
+ * - **one Pe1 on each single edge**, centered 1/φ² along the edge from the
+ *   vertex its arrow points at, with one corner pointing back down the edge
+ *   away from that vertex;
+ * - **nothing at all on a double edge** — the figure clears it by 0.054;
+ * - **one Pe3 inside a thick**, in the corner where the two doubles meet,
+ *   tangent to both Pe1s.
+ *
+ * Every one of those is a function of ONE EDGE's arrow, or of the tile's own
+ * interior. So two tiles that agree about an edge place the same pentagon on
+ * it, whatever tiles they are — and `tools/defect.test.mjs` measures that on
+ * patches carrying up to 363 defects: 1418 of 1418 shared edges, 1415 of 1415,
+ * and so on, every one agreeing.
+ *
+ * What the defects need beyond the rule is a decision INSIDE the tile, where
+ * the rule puts two pentagons closer than they can both be:
+ *
+ * - **T′** carries its Pe1 pair at the 108° corner and its Pe3 opposite, and
+ *   they fit.
+ * - **t′** has its two single edges pointing at opposite corners, which puts
+ *   its two Pe1s 1/φ² apart where they need 1/φ to touch. They are cut along
+ *   the bisector between their centers — the only line that gives each edge
+ *   its own pentagon whole on the outside, where the neighbor has to match it.
+ */
+export function arrowPentagons(r: Rhomb, arrows: EdgeArrow[]): RhombPentagons {
+    const V = r.vertices;
+    const orange: Pentagon[] = [];
+    const doubles: number[] = [];
+    for (let i = 0; i < 4; i++) {
+        const a = arrows[i];
+        if (!a) continue;
+        const A = V[i], B = V[(i + 1) % 4];
+        const ux = B[0] - A[0], uy = B[1] - A[1];
+        const L = Math.hypot(ux, uy) || 1;
+        if (a.double) { doubles.push(i); continue; }
+        // The arrowhead, and the way back down the edge from it.
+        const toB = a.dx * ux + a.dy * uy > 0;
+        const head = toB ? B : A;
+        const ax = (toB ? -ux : ux) / L, ay = (toB ? -uy : uy) / L;
+        orange.push(regularPentagon(head[0] + PENTA_R * ax, head[1] + PENTA_R * ay,
+                                    Math.atan2(ay, ax)));
+    }
+    let yellow: Pentagon | null = null;
+    if (r.thick && doubles.length === 2 && orange.length === 2) {
+        // The corner the two doubles share, and the bisector into the tile.
+        const share = [0, 1, 2, 3].find((v) =>
+            doubles.every((i) => i === v || (i + 1) % 4 === v));
+        if (share !== undefined) {
+            const C = V[share];
+            const arms = [(share + 1) % 4, (share + 3) % 4].map((k) => {
+                const dx = V[k][0] - C[0], dy = V[k][1] - C[1];
+                const L = Math.hypot(dx, dy) || 1;
+                return [dx / L, dy / L] as Vec2;
+            });
+            let bx = arms[0][0] + arms[1][0], by = arms[0][1] + arms[1][1];
+            const bl = Math.hypot(bx, by) || 1;
+            bx /= bl; by /= bl;
+            // Tangent to both Pe1s: the distance along the bisector at which a
+            // pentagon of this size sits side-to-side against them, which is
+            // what the Penrose figure does and the reason it is 1/φ out.
+            const across = 2 * PENTA_R * Math.cos(Math.PI / 5);
+            const [m] = [centerOf(orange[0]), centerOf(orange[1])];
+            const px = m[0] - C[0], py = m[1] - C[1];
+            const along = px * bx + py * by;
+            const off2 = px * px + py * py - along * along;
+            const disc = across * across - off2;
+            if (disc >= 0) {
+                // Tangency, and no further: pushing it out to clear the two
+                // double edges — T′'s Pe3 falls 0.046 past them — would push it
+                // INTO the two Pe1s instead, and two pentagons of different
+                // colors overlapping is a worse picture than one cut off at the
+                // tile's own boundary. Nothing crosses a double edge from the
+                // other side (that is the rule), so the sliver is simply not
+                // drawn: the figure is clipped to the tile, as it always was.
+                const t = along - Math.sqrt(disc);
+                if (t > 0) yellow = regularPentagon(C[0] + t * bx, C[1] + t * by,
+                                                    Math.atan2(by, bx));
+            }
+        }
+    }
+    // TWO Pe1s TOO CLOSE TO BOTH STAND, which is t′: its single edges point at
+    // opposite corners, so the rule puts its pentagons 1/φ² apart where they
+    // need 1/φ to touch. Their UNION is drawn, as one piece.
+    //
+    // Not a cut, and the difference matters: a cut would take back part of what
+    // the rule put across an edge, and the neighbor — which knows only the edge
+    // — would draw the whole half and leave a step at the boundary. The union
+    // contains both pentagons entire, so every edge still carries exactly what
+    // the rule says, and the inside has no crossing lines in it.
+    let pieces = orange;
+    if (orange.length === 2) {
+        const a = centerOf(orange[0]), b = centerOf(orange[1]);
+        const gap = Math.hypot(a[0] - b[0], a[1] - b[1]);
+        const touch = 2 * PENTA_R * Math.cos(Math.PI / 5);
+        if (gap > 1e-9 && gap < touch - 1e-9) {
+            const merged = unionOf(orange[0], orange[1]);
+            if (merged) pieces = [merged];
+        }
+    }
+    // NOTHING CROSSES A DOUBLE EDGE. On the Penrose tiles nothing wants to —
+    // the figure clears a double by 0.054, which is the rule's other half. The
+    // defects do want to: T′'s Pe3 falls 0.046 past its two doubles and t′'s
+    // union 0.139 past its own, and a figure that crosses an edge the neighbor
+    // decorates with nothing is a figure with a step in it at the boundary.
+    // Clipped here rather than at the canvas, so the model says what is true
+    // and `tools/defect.test.mjs` can measure it along every shared edge.
+    for (const i of doubles) {
+        const A = V[i], B = V[(i + 1) % 4];
+        const ex = B[0] - A[0], ey = B[1] - A[1];
+        const el = Math.hypot(ex, ey) || 1;
+        let nx = -ey / el, ny = ex / el;
+        const mid: Vec2 = [(V[0][0] + V[2][0]) / 2, (V[0][1] + V[2][1]) / 2];
+        if ((mid[0] - A[0]) * nx + (mid[1] - A[1]) * ny < 0) { nx = -nx; ny = -ny; }
+        const keep = (p: Pentagon) => halfPlane(p, A[0], A[1], -nx, -ny);
+        pieces = pieces.map(keep).filter((p) => p.length >= 3);
+        if (yellow) {
+            const cut = keep(yellow);
+            yellow = cut.length >= 3 ? cut : null;
+        }
+    }
+    return { yellow, orange: pieces };
+}
+
+/** The centroid of a polygon's corners. */
+function centerOf(p: Pentagon): Vec2 {
+    let x = 0, y = 0;
+    for (const q of p) { x += q[0]; y += q[1]; }
+    return [x / p.length, y / p.length];
+}
+
+/**
+ * A polygon clipped to one side of a line — Sutherland–Hodgman against a single
+ * half-plane, which is all this file needs. `(nx, ny)` points at the side that
+ * is DISCARDED.
+ */
+function halfPlane(poly: Pentagon, mx: number, my: number, nx: number, ny: number): Pentagon {
+    const side = (q: Vec2) => (q[0] - mx) * nx + (q[1] - my) * ny;
+    const out: Pentagon = [];
+    for (let i = 0; i < poly.length; i++) {
+        const A = poly[i], B = poly[(i + 1) % poly.length];
+        const da = side(A), db = side(B);
+        if (da <= 1e-12) out.push(A);
+        if ((da > 1e-12) !== (db > 1e-12)) {
+            const t = da / (da - db);
+            out.push([A[0] + t * (B[0] - A[0]), A[1] + t * (B[1] - A[1])]);
+        }
+    }
+    return out;
+}
+
+/** Is q inside the convex polygon p (wound either way)? */
+function inConvex(p: Pentagon, q: Vec2, tol = 1e-12): boolean {
+    let pos = 0, neg = 0;
+    for (let i = 0; i < p.length; i++) {
+        const A = p[i], B = p[(i + 1) % p.length];
+        const cr = (B[0] - A[0]) * (q[1] - A[1]) - (B[1] - A[1]) * (q[0] - A[0]);
+        if (cr > tol) pos++;
+        else if (cr < -tol) neg++;
+    }
+    return pos === 0 || neg === 0;
+}
+
+/**
+ * The outline of two overlapping convex polygons, as one polygon — the two
+ * boundaries stitched at the two points where they cross.
+ *
+ * Only the two-crossing case, which is the only one that arises: one pentagon
+ * of a pair whose centers are closer than a side's width apart. Anything else
+ * (nested, disjoint, tangent) returns null and the caller keeps both pieces.
+ */
+function unionOf(a: Pentagon, b: Pentagon): Pentagon | null {
+    const cross = (p: Vec2, q: Vec2, r: Vec2, s: Vec2): { at: Vec2; t: number } | null => {
+        const dx1 = q[0] - p[0], dy1 = q[1] - p[1];
+        const dx2 = s[0] - r[0], dy2 = s[1] - r[1];
+        const den = dx1 * dy2 - dy1 * dx2;
+        if (Math.abs(den) < 1e-12) return null;
+        const t = ((r[0] - p[0]) * dy2 - (r[1] - p[1]) * dx2) / den;
+        const u = ((r[0] - p[0]) * dy1 - (r[1] - p[1]) * dx1) / den;
+        if (t < -1e-12 || t > 1 + 1e-12 || u < -1e-12 || u > 1 + 1e-12) return null;
+        return { at: [p[0] + t * dx1, p[1] + t * dy1], t };
+    };
+    // Walk a's edges; at each crossing, switch to b, and vice versa.
+    const out: Pentagon = [];
+    let poly = a, other = b;
+    let i = 0;
+    // Start at a corner of a that is OUTSIDE b, so the walk begins on the hull.
+    const first = a.findIndex((q) => !inConvex(b, q));
+    if (first < 0) return null;
+    i = first;
+    for (let step = 0; step < 2 * (a.length + b.length) + 4; step++) {
+        const A = poly[i % poly.length], B = poly[(i + 1) % poly.length];
+        out.push(A);
+        // The nearest crossing along A→B, if any.
+        let best: { at: Vec2; t: number; j: number } | null = null;
+        for (let j = 0; j < other.length; j++) {
+            const hit = cross(A, B, other[j], other[(j + 1) % other.length]);
+            if (hit && hit.t > 1e-9 && (!best || hit.t < best.t)) best = { ...hit, j };
+        }
+        if (best) {
+            out.push(best.at);
+            // Continue along the other polygon, from the end of the edge we hit.
+            const tmp = poly; poly = other; other = tmp;
+            i = best.j + 1;
+        } else {
+            i = i + 1;
+        }
+        const head = out[0];
+        const tail = out[out.length - 1];
+        if (out.length > 2 && Math.hypot(tail[0] - head[0], tail[1] - head[1]) < 1e-9) {
+            out.pop();
+            return out.length >= 6 ? out : null;
+        }
+        if (poly === a && i % a.length === first && out.length > 2) return out;
+    }
+    return null;
+}
+
 export interface RhombDeflation {
     /** Half-rhombs of the next generation's THICK tiles, as triangles. */
     gold: Vec2[][];

@@ -4,12 +4,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { rhombArrows, rhombPentagons } from "../dist/geometry/decor.js";
+import { rhombArrows, rhombPentagons, arrowPentagons, PENTA_R }
+    from "../dist/geometry/decor.js";
 import { VE_CODE, PENROSE_CODES } from "../dist/geometry/vertexenv.js";
 import { makeDirections } from "../dist/geometry/pentagrid.js";
 import { nearestConcurrency, scanRegions } from "../dist/geometry/regularity.js";
 import { resolveConcurrency } from "../dist/geometry/resolve.js";
 import { POOL } from "../dist/view/pool.js";
+import { symmetricFlip, siteAt, solveArrows, SOLVE_R, NUDGE, allSites, crossingOf }
+    from "../dist/geometry/defects.js";
 import { afterimage } from "../dist/view/afterimage.js";
 
 /**
@@ -147,7 +150,7 @@ test("the nine non-Penrose vertices are the ones the panel offers", () => {
               "the panel does not filter the Penrose seven out");
 });
 
-test("the catalog's two entries are the classes they claim, in Q(phi)", () => {
+test("the catalog's entries are the classes they claim, in Q(phi)", () => {
     // PLAN §30.5d. Jake, 2026-12-18: "Do those two, phi^-2 and phi^-6, on the
     // defect page." The scenario is his: from the sun, all five offsets
     // together, Σγ floating, landing ON each singularity the symmetric ray
@@ -178,6 +181,12 @@ test("the catalog's two entries are the classes they claim, in Q(phi)", () => {
     assert.ok(Math.abs(one.cls - Math.pow(PHI, -6)) < 1e-12,
               `the first flip is at ${one.cls}, not phi^-6`);
     assert.ok(Math.abs(one.cls - (9 - 4 * Math.sqrt(5))) < 1e-12, "and not 9 - 4 root 5");
+    // Entry 6: the third, class (43 - 19*sqrt5)/2 = phi^-3 + phi^-8 (§30.7).
+    const three = classOf(3);
+    assert.ok(Math.abs(three.cls - (43 - 19 * Math.sqrt(5)) / 2) < 1e-12,
+              `the third flip is at ${three.cls}, not (43 - 19 root 5)/2`);
+    assert.ok(Math.abs(three.cls - (Math.pow(PHI, -3) + Math.pow(PHI, -8))) < 1e-12,
+              "and not phi^-3 + phi^-8");
 
     // Both are hexagons, and the grid point is NOT where the hexagon is —
     // the trap §30.5b records, worth a guard of its own.
@@ -273,5 +282,390 @@ test("the page's two figures paint the same pentaplex, in either palette", () =>
     for (let i = 0; i < 3; i++) {
         assert.notEqual(classic[i].toLowerCase(), String(shifted[i]).toLowerCase(),
                         `${classic[i]} came back unchanged`);
+    }
+});
+
+test("every catalog entry is a different site, all in one sector, all solvable", () => {
+    // PLAN §30.7. Jake, 2026-12-20: "Make some more entries that are unique.
+    // […] Use a standard size patch for all demonstrations. […] remember that
+    // the patch has 5 fold symmetry, so concentrate on one sector."
+    //
+    // What makes an entry unique is the SITE, not the flip: one singularity
+    // carries hexagons of both kinds and octagons too, at different distances
+    // from the origin, and the index window a patch realizes depends on how
+    // far out it is centered. So this checks the six are six different things
+    // and that each one actually arrows.
+    const WANT = [[5, 14.60], [1, 15.35], [1, 5.55], [5, 2.12], [5, 4.55], [3, 14.45]];
+    const seen = new Set();
+    for (const [flip, at] of WANT) {
+        const { gamma } = symmetricFlip(flip);
+        const site = siteAt(gamma, at);
+        assert.ok(site, `flip ${flip}: no site near ${at}`);
+        // In the standard sector, and the one the entry asked for.
+        assert.ok(site.angle >= 0 && site.angle < 72,
+                  `flip ${flip} @ ${at}: the site is at ${site.angle}°, outside the sector`);
+        assert.ok(Math.abs(site.d - at) < 0.2,
+                  `flip ${flip} @ ${at}: the nearest site is ${site.d.toFixed(2)} out`);
+        const key = `${flip}|${site.d.toFixed(2)}|${site.angle.toFixed(0)}`;
+        assert.ok(!seen.has(key), `two entries are the same site: ${key}`);
+        seen.add(key);
+        // And it arrows, on both sides, over the standard patch.
+        const center = [site.res.x, site.res.y];
+        for (const sign of [-1, 1]) {
+            const st = solveArrows(gamma.map((v) => v + sign * NUDGE), center);
+            assert.ok(st, `flip ${flip} @ ${at}: no arrowing ${sign < 0 ? "before" : "after"}`);
+            // Four levels or five, and nothing else: four is a patch that
+            // cannot see it is off the class, five is the open window.
+            assert.ok(st.levels === 4 || st.levels === 5,
+                      `flip ${flip} @ ${at}: ${st.levels} index levels`);
+            // A four-level patch forces every tile, by definition of the rule.
+            if (st.levels === 4) assert.equal(st.ambiguous, 0,
+                `flip ${flip} @ ${at}: four levels but ${st.ambiguous} ambiguous tiles`);
+        }
+    }
+    // The standard patch is ten, and six is what it replaced -- the same site
+    // that solves at ten has NO arrowing at six, which is the measurement the
+    // size is there for.
+    const { gamma } = symmetricFlip(1);
+    const near = siteAt(gamma, 5.55);
+    const after = gamma.map((v) => v + NUDGE);
+    assert.equal(SOLVE_R, 10, "the standard patch moved; the entries' numbers are stale");
+    assert.ok(solveArrows(after, [near.res.x, near.res.y]),
+              "the nearest site at flip 1 should arrow over the standard patch");
+    assert.equal(solveArrows(after, [near.res.x, near.res.y], { radius: 6 }), null,
+                 "radius 6 round the nearest site should have no arrowing at all "
+                 + "— a four-level window forces every tile and two of them clash");
+});
+
+test("a K-gon has two resolutions, and the flip swaps them", () => {
+    // PLAN §30.7, and Jake's own question from 2026-12-18: "Are all resolutions
+    // of a given hexagon spoke in a given singularity the same? Or at least a
+    // repeating sequence."
+    //
+    // Measured over the first six flips, in one sector: a thin hexagon holds
+    // {T,t,t} or {T,t',t'} and a thick one {T,T,t} or {T',T',t} -- two
+    // readings per shape, and crossing the singularity exchanges them. Which
+    // of the two you call the defect depends on which side you came from,
+    // which is why "Penrose -> general" is not a direction.
+    const triple = (st, c) => st.rhombs.map((r, i) => ({
+            name: (r.thick ? "T" : "t") + (st.opt[i].kind === "defect" ? "'" : ""),
+            d: Math.hypot((r.vertices[0][0] + r.vertices[2][0]) / 2 - c[0],
+                          (r.vertices[0][1] + r.vertices[2][1]) / 2 - c[1]),
+        })).sort((x, y) => x.d - y.d).slice(0, 3).map((x) => x.name).sort().join("");
+    const pairs = new Map();
+    for (const [flip, at] of [[5, 14.60], [1, 5.55], [3, 14.45], [5, 4.55], [1, 15.35]]) {
+        const { gamma } = symmetricFlip(flip);
+        const site = siteAt(gamma, at);
+        const c = [site.res.x, site.res.y];
+        const before = solveArrows(gamma.map((v) => v - NUDGE), c);
+        const after = solveArrows(gamma.map((v) => v + NUDGE), c);
+        assert.ok(before && after);
+        const shape = site.res.name;
+        const two = [triple(before, c), triple(after, c)];
+        assert.notEqual(two[0], two[1], `${shape} at flip ${flip}: nothing flipped`);
+        const key = shape;
+        const got = new Set(two);
+        if (!pairs.has(key)) pairs.set(key, got);
+        else for (const t of got) {
+            assert.ok(pairs.get(key).has(t),
+                      `${shape}: a third resolution ${t}, beyond ${[...pairs.get(key)].join(" and ")}`);
+        }
+    }
+    // And the two shapes answer differently: a thin hexagon's defects come in
+    // a pair of thins, a thick one's in a pair of thicks.
+    assert.deepEqual([...(pairs.get("thin hexagon") ?? [])].sort(), ["Ttt", "Tt't'"].sort());
+    assert.deepEqual([...(pairs.get("thick hexagon") ?? [])].sort(), ["TTt", "T'T't"].sort());
+});
+
+// ── §30.8: the figure built from the arrows ─────────────────────────
+
+/** Every polygon's corners, rounded and sorted — two figures compare equal. */
+const figKey = (f) => [...(f.yellow ? [f.yellow] : []), ...f.orange]
+    .map((p) => p.map(([x, y]) => {
+        const z = (v) => (Math.abs(v) < 5e-7 ? 0 : v);
+        return `${z(x).toFixed(6)},${z(y).toFixed(6)}`;
+    }).sort().join(" ")).sort().join(" | ");
+
+test("the arrow-built figure IS the Penrose figure, on all four readings", () => {
+    // PLAN §30.8. This is the finding the alternative tile rests on: the
+    // pentaplex decoration is already an arrow-local rule. A Pe1 sits on every
+    // SINGLE edge, 1/phi^2 from the vertex its arrow points at; a double edge
+    // carries nothing; a thick's Pe3 sits in the corner where its doubles meet,
+    // tangent to both Pe1s. Nothing in that depends on the tile's identity --
+    // which is why it can be given to T' and t' at all.
+    for (const thick of [true, false]) {
+        for (const E of [0, 2]) {
+            const r = upright(thick);
+            const old = rhombPentagons(r, 1, 4, E);
+            const built = arrowPentagons(r, rhombArrows({}, r, 1, 4, E));
+            assert.equal(figKey(built), figKey(old),
+                         `${thick ? "T" : "t"}${E}: the arrow rule draws a different figure`);
+        }
+    }
+});
+
+test("the inlay lines up across every shared edge, defects and all", () => {
+    // Jake, 2026-12-20: "Is it possible to make sure the arrow tiles line up."
+    //
+    // It is, and this measures it on real patches rather than arguing it. Two
+    // statements, which together ARE the rule:
+    //
+    //   1. nothing crosses a double edge, from either side;
+    //   2. on a single edge, the figure meets the edge at exactly the same
+    //      places from both sides -- so the two halves of a pentagon join with
+    //      no step in the boundary.
+    //
+    // Measured along the edge itself rather than by comparing polygons, since
+    // t′'s union and T′'s clipped Pe3 are not the pentagons they were built
+    // from, and what has to agree is the TRACE on the shared edge.
+
+    /** Where a figure's boundary meets the segment A-B, as parameters along it. */
+    const metAt = (fig, A, B) => {
+        const ex = B[0] - A[0], ey = B[1] - A[1];
+        const out = [];
+        for (const p of [...(fig.yellow ? [fig.yellow] : []), ...fig.orange]) {
+            for (let i = 0; i < p.length; i++) {
+                const P = p[i], Q = p[(i + 1) % p.length];
+                const dx = Q[0] - P[0], dy = Q[1] - P[1];
+                const den = ex * dy - ey * dx;
+                if (Math.abs(den) < 1e-12) continue;            // parallel: a flush side
+                const t = ((P[0] - A[0]) * dy - (P[1] - A[1]) * dx) / den;
+                const u = ((P[0] - A[0]) * ey - (P[1] - A[1]) * ex) / den;
+                if (t > 1e-9 && t < 1 - 1e-9 && u > 1e-9 && u < 1 - 1e-9) out.push(t);
+            }
+        }
+        return out.sort((a, b) => a - b);
+    };
+    /** How far a figure reaches past a line, inward-normal (nx, ny). */
+    const past = (fig, A, nx, ny) => {
+        let worst = 0;
+        for (const p of [...(fig.yellow ? [fig.yellow] : []), ...fig.orange]) {
+            for (const [x, y] of p) worst = Math.min(worst, (x - A[0]) * nx + (y - A[1]) * ny);
+        }
+        return worst;
+    };
+
+    for (const [flip, at] of [[1, 5.55], [5, 4.55], [3, 14.45]]) {
+        const { gamma } = symmetricFlip(flip);
+        const site = siteAt(gamma, at);
+        const center = [site.res.x, site.res.y];
+        for (const sign of [-1, 1]) {
+            const st = solveArrows(gamma.map((v) => v + sign * NUDGE), center);
+            assert.ok(st, `flip ${flip} @ ${at}: no arrowing`);
+            const figs = st.rhombs.map((r, i) => arrowPentagons(r, st.opt[i].arrows));
+            const when = `flip ${flip} ${sign < 0 ? "before" : "after"}`;
+
+            // 1. no piece crosses a double edge, anywhere in the patch.
+            st.rhombs.forEach((r, idx) => {
+                for (let i = 0; i < 4; i++) {
+                    if (!st.opt[idx].arrows[i].double) continue;
+                    const A = r.vertices[i], B = r.vertices[(i + 1) % 4];
+                    const ex = B[0] - A[0], ey = B[1] - A[1];
+                    const L = Math.hypot(ex, ey);
+                    let nx = -ey / L, ny = ex / L;
+                    const mid = [(r.vertices[0][0] + r.vertices[2][0]) / 2,
+                                 (r.vertices[0][1] + r.vertices[2][1]) / 2];
+                    if ((mid[0] - A[0]) * nx + (mid[1] - A[1]) * ny < 0) { nx = -nx; ny = -ny; }
+                    assert.ok(past(figs[idx], A, nx, ny) > -1e-9,
+                              `${when}: a figure crosses a double edge by `
+                              + `${(-past(figs[idx], A, nx, ny)).toFixed(4)}`);
+                }
+            });
+
+            // 2. a shared edge is met at the same places from both sides.
+            const owners = new Map();
+            st.rhombs.forEach((r, idx) => {
+                for (let i = 0; i < 4; i++) {
+                    const k = [`${r.vertices[i][0].toFixed(5)},${r.vertices[i][1].toFixed(5)}`,
+                               `${r.vertices[(i + 1) % 4][0].toFixed(5)},${r.vertices[(i + 1) % 4][1].toFixed(5)}`]
+                        .sort().join("|");
+                    if (!owners.has(k)) owners.set(k, []);
+                    owners.get(k).push({ idx, i });
+                }
+            });
+            let shared = 0, bare = 0, agree = 0;
+            for (const o of owners.values()) {
+                if (o.length !== 2) continue;
+                shared++;
+                const [X, Y] = o;
+                const A = st.rhombs[X.idx].vertices[X.i];
+                const B = st.rhombs[X.idx].vertices[(X.i + 1) % 4];
+                const mx = metAt(figs[X.idx], A, B), my = metAt(figs[Y.idx], A, B);
+                if (!mx.length && !my.length) bare++;
+                if (mx.length === my.length
+                    && mx.every((t, i) => Math.abs(t - my[i]) < 1e-6)) agree++;
+            }
+            assert.ok(shared > 1000, `${when}: only ${shared} shared edges`);
+            assert.equal(agree, shared,
+                `${when}: the figure meets ${shared - agree} of ${shared} shared edges `
+                + "differently from the two sides");
+            // Half of them carry nothing: that is the doubles, and it is the
+            // other half of the rule.
+            assert.ok(bare > shared * 0.4 && bare < shared * 0.6,
+                      `${when}: ${bare} undecorated edges of ${shared} — the split moved`);
+            if (sign > 0) assert.ok(st.opt.filter((o) => o.kind === "defect").length > 100,
+                                    "this patch has no defects to test with");
+        }
+    }
+});
+
+test("what the defect figures cost: a union on t′, a sliver on T′", () => {
+    // The rule places the pentagons; the tile has to live with where they land.
+    // Measured, and worth keeping measured, because both numbers are the
+    // argument for the choices made in `arrowPentagons`.
+    const area = (p) => {
+        let a = 0;
+        for (let i = 0; i < p.length; i++) {
+            const q = p[i], w = p[(i + 1) % p.length];
+            a += q[0] * w[1] - w[0] * q[1];
+        }
+        return Math.abs(a) / 2;
+    };
+    const full = area(arrowPentagons(upright(true), rhombArrows({}, upright(true), 1, 4, 0)).orange[0]);
+    const figures = {};
+    for (const [name, swap] of [["T", "none"], ["t", "none"], ["T′", "02"], ["t′", "13"]]) {
+        const thick = name[0] === "T";
+        const r = upright(thick);
+        const arrows = [0, 1, 2, 3].map((i) => {
+            const other = swap === "02" ? (i === 0 || i === 2)
+                : swap === "13" ? (i === 1 || i === 3) : false;
+            return rhombArrows({}, r, 1, 4, other ? 2 : 0)[i];
+        });
+        figures[name] = { r, arrows, f: arrowPentagons(r, arrows) };
+    }
+    // A thick carries three pieces, a thin two -- defect or not.
+    assert.equal(figures["T"].f.orange.length + (figures["T"].f.yellow ? 1 : 0), 3);
+    assert.equal(figures["T′"].f.orange.length + (figures["T′"].f.yellow ? 1 : 0), 3);
+    assert.equal(figures["t"].f.orange.length, 2);
+    assert.equal(figures["t′"].f.orange.length, 1);     // the union, below
+    assert.equal(figures["t"].f.yellow, null);
+    assert.equal(figures["t′"].f.yellow, null);
+
+    // T′: its two Pe1s are whole and tangent at 1/phi, as on a Penrose thick --
+    // nothing overlaps. Its Pe3 is the one piece that pays: tangency puts it
+    // 0.046 past the two doubles, so it is clipped there and keeps 98% of a
+    // pentagon.
+    for (const p of figures["T′"].f.orange) {
+        assert.ok(Math.abs(area(p) - full) < 1e-9, "T′'s Pe1s should be whole pentagons");
+        assert.equal(p.length, 5);
+    }
+    const pe3 = figures["T′"].f.yellow;
+    assert.equal(pe3.length, 7, `the clipped Pe3 has ${pe3.length} corners`);
+    const kept3 = area(pe3) / full;
+    assert.ok(kept3 > 0.95 && kept3 < 1,
+              `T′'s Pe3 keeps ${(kept3 * 100).toFixed(1)}% of a pentagon`);
+    // t′: its two single edges point at OPPOSITE corners, which puts its two
+    // Pe1s 1/phi^2 apart where they need 1/phi to touch -- so what is drawn is
+    // their UNION, one ten-cornered piece that contains both entire. Nothing is
+    // taken back from either edge, which is what keeps the neighbors matching.
+    assert.equal(figures["t′"].f.orange.length, 1, "t′'s two pentagons should be one piece");
+    const merged = figures["t′"].f.orange[0];
+    // Twelve corners: ten from the union, two more where the two doubles clip it.
+    assert.equal(merged.length, 12, `the union has ${merged.length} corners`);
+    const kept = area(merged) / (2 * full);
+    assert.ok(kept > 0.7 && kept < 0.8,
+              `t′'s union keeps ${(kept * 100).toFixed(0)}% of its two pentagons`);
+    // And the Penrose tiles are untouched: whole pentagons, five corners each.
+    for (const name of ["T", "t"]) {
+        for (const p of figures[name].f.orange) assert.equal(p.length, 5, `${name} was cut`);
+    }
+});
+
+// ── §30.9: what a flip changes, and how far out ─────────────────────
+
+test("a flip changes no tile's SHAPE, only its reading", () => {
+    // Jake, 2026-12-20: "Not so much the T -> T', but the actual shape T -> t'."
+    //
+    // A rhomb's shape is which two families crossed, and the crossing
+    // (j, k, nj, nk) is the one name that does not move when γ does. So a tile
+    // cannot change shape -- not at a flip, not anywhere -- and this measures
+    // it rather than asserting it from the definition.
+    for (const [flip, at] of [[1, 5.55], [5, 4.55], [3, 14.45]]) {
+        const { gamma } = symmetricFlip(flip);
+        const site = siteAt(gamma, at);
+        const c = [site.res.x, site.res.y];
+        const before = solveArrows(gamma.map((v) => v - NUDGE), c);
+        const after = solveArrows(gamma.map((v) => v + NUDGE), c);
+        assert.ok(before && after);
+        const was = new Map(before.rhombs.map((r) => [crossingOf(r), r.thick]));
+        let matched = 0, shaped = 0;
+        for (const r of after.rhombs) {
+            const t = was.get(crossingOf(r));
+            if (t === undefined) continue;
+            matched++;
+            if (t !== r.thick) shaped++;
+        }
+        assert.ok(matched > 700, `only ${matched} tiles matched by crossing`);
+        assert.equal(shaped, 0,
+                     `flip ${flip}: ${shaped} tiles changed shape, which cannot happen`);
+    }
+});
+
+test("nothing changes further than 2.02 from a K-gon that flipped", () => {
+    // PLAN §30.9, and Jake's hypothesis from 2026-12-18: "None of the tiles
+    // outside of the flip area need to change in a given singularity."
+    //
+    // Nearly right, and now bounded: every tile that changes its reading lies
+    // within 2.02 of the center of SOME K-gon of that γ -- its own, or one of
+    // the hundred-odd others the symmetric ray flips at the same instant. The
+    // control is the point of the test: tiles at large are a median 1.3-1.6
+    // from a K-gon and a fifth of them are further than 2.5, so "within 2.02"
+    // is a fact about the changed ones and not about the patch.
+    for (const [flip, at] of [[1, 5.55], [5, 4.55]]) {
+        const { gamma } = symmetricFlip(flip);
+        const site = siteAt(gamma, at);
+        const c = [site.res.x, site.res.y];
+        const sites = allSites(gamma, 14).map((r) => [r.x, r.y]);
+        assert.ok(sites.length > 50, `only ${sites.length} K-gons at this γ`);
+        const before = solveArrows(gamma.map((v) => v - NUDGE), c);
+        const after = solveArrows(gamma.map((v) => v + NUDGE), c);
+        assert.ok(before && after);
+        const was = new Map(before.rhombs.map((r, i) => [crossingOf(r), before.opt[i].sig]));
+        const near = (r) => {
+            const mx = (r.vertices[0][0] + r.vertices[2][0]) / 2;
+            const my = (r.vertices[0][1] + r.vertices[2][1]) / 2;
+            let best = Infinity;
+            for (const [x, y] of sites) best = Math.min(best, Math.hypot(mx - x, my - y));
+            return best;
+        };
+        const changed = [], all = [];
+        after.rhombs.forEach((r, i) => {
+            const d = near(r);
+            all.push(d);
+            const old = was.get(crossingOf(r));
+            if (old !== undefined && old !== after.opt[i].sig) changed.push(d);
+        });
+        assert.ok(changed.length > 50, `only ${changed.length} tiles changed`);
+        const worst = Math.max(...changed);
+        assert.ok(worst < 2.1, `flip ${flip}: a tile changed ${worst.toFixed(2)} from any K-gon`);
+        // The control: the patch at large is NOT all within 2.02.
+        const loose = all.filter((d) => d > 2.5).length / all.length;
+        assert.ok(loose > 0.1,
+                  `flip ${flip}: only ${(loose * 100).toFixed(0)}% of tiles are further than `
+                  + "2.5 from a K-gon, so the bound above says nothing");
+    }
+});
+
+test("off the class the arrowing is rigid: the neighbors decide almost everything", () => {
+    // PLAN §30.9. The arrow rule leaves hundreds of tiles ambiguous -- 468 of
+    // 745 at entry 3 -- and arc consistency then takes nearly all of it back:
+    // a dozen tiles at most are still free to choose. Which is why preferring
+    // the previous panel's assignment changes nothing: there is almost nothing
+    // to prefer. What differs between two panels had to differ.
+    for (const [flip, at] of [[1, 5.55], [5, 4.55], [3, 14.45]]) {
+        const { gamma } = symmetricFlip(flip);
+        const site = siteAt(gamma, at);
+        const c = [site.res.x, site.res.y];
+        for (const sign of [-1, 1]) {
+            const st = solveArrows(gamma.map((v) => v + sign * NUDGE), c);
+            assert.ok(st);
+            assert.ok(st.free <= 20,
+                      `flip ${flip}: ${st.free} tiles still free after propagation`);
+            if (st.ambiguous > 100) {
+                assert.ok(st.free < st.ambiguous / 20,
+                          `flip ${flip}: ${st.ambiguous} ambiguous and ${st.free} still free `
+                          + "— propagation did not bite");
+            }
+        }
     }
 });

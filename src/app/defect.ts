@@ -28,7 +28,11 @@
 // Penrose readings, which is why `extremeCorner` choosing between v0 and v2
 // is a choice of PLACEMENT and not of tile. T, t, T′, t′: the paper's count.
 
-import { rhombArrows, rhombPentagons, extremeCorner, PENTA_R } from "../geometry/decor.js";
+import { rhombArrows, rhombPentagons, arrowPentagons, PENTA_R } from "../geometry/decor.js";
+import { vertexStars } from "../geometry/vertexenv.js";
+import { SOLVE_R, NUDGE, SUN, RAY, vkey, symmetricFlip, siteAt, solveArrows,
+         allSites, crossingOf } from "../geometry/defects.js";
+import type { Opt, Solved } from "../geometry/defects.js";
 import { P1_FILL, P1_STAR } from "../geometry/clusters.js";
 import { afterimage } from "../view/afterimage.js";
 import { VE_CODE, PENROSE_CODES } from "../geometry/vertexenv.js";
@@ -36,6 +40,8 @@ import { POOL } from "../view/pool.js";
 import type { Rhomb, Vec2 } from "../geometry/types.js";
 
 const PHI = (1 + Math.sqrt(5)) / 2;
+/** How much plane each catalog panel DRAWS, about its hexagon. */
+const SHOW_R = 2.0;
 /** Doubles and singles, in the colors Jake's cut-outs carry. */
 const DOUBLE = "#111111";
 const SINGLE = "#e0218a";
@@ -107,6 +113,20 @@ const show = { pentagons: true, arrows: true, seam: true, labels: true };
  */
 type Palette = "classic" | "afterimage" | "none";
 const palette = { which: "classic" as Palette };
+/**
+ * WHICH DECORATION the defect tiles wear — PLAN §30.8. Jake, 2026-12-20: *"can
+ * you make an alternative off-penrose tile for pentaplex. One that will place
+ * the T′ and t′ tiles."*
+ *
+ * - **arrow** builds the figure from the tile's own arrows, by the rule the
+ *   Penrose decoration already obeys: a Pe1 on every single edge, 1/φ² from
+ *   the vertex its arrow points at, and nothing on a double. It reproduces the
+ *   Penrose figure exactly, and it makes every shared edge agree by
+ *   construction.
+ * - **cut** is the prototype of §30.6d: the quadrant switch, two readings of
+ *   one tile stitched along the diagonals.
+ */
+const decor = { which: "arrow" as "arrow" | "cut" };
 const pal = (hex: string) => (palette.which === "afterimage" ? afterimage(hex) : hex);
 /** Nothing painted: the pentagons are their outlines, on the plain tile. */
 const bare = () => palette.which === "none";
@@ -133,6 +153,20 @@ function bind(id: string, key: keyof typeof show) {
  * looking at either should not have to scroll to the other to change the
  * scheme. Each box writes the state, syncs its twin and redraws the page.
  */
+const decorBoxes: HTMLSelectElement[] = [];
+function bindDecor(id: string) {
+    const box = document.getElementById(id) as HTMLSelectElement | null;
+    if (!box) return;
+    box.value = decor.which;
+    decorBoxes.push(box);
+    box.addEventListener("change", () => {
+        decor.which = box.value === "cut" ? "cut" : "arrow";
+        for (const b of decorBoxes) b.value = decor.which;
+        draw();
+        drawCatalog();
+    });
+}
+
 const paletteBoxes: HTMLSelectElement[] = [];
 function bindPalette(id: string) {
     const box = document.getElementById(id) as HTMLSelectElement | null;
@@ -184,6 +218,15 @@ function draw() {
     });
 }
 
+/** A cell's arrow word: each edge from the reading its own quadrant takes. */
+function cellArrows(r: Rhomb, cell: Cell) {
+    return [0, 1, 2, 3].map((i) => {
+        const other = cell.swap === "02" ? (i === 0 || i === 2)
+            : cell.swap === "13" ? (i === 1 || i === 3) : false;
+        return rhombArrows({} as never, r, 1, 4, other ? 2 : 0)[i];
+    });
+}
+
 /** The four quadrants, as (center, corner i, corner i+1). */
 function quadrant(r: Rhomb, i: number): Vec2[] {
     const c: Vec2 = [(r.vertices[0][0] + r.vertices[2][0]) / 2,
@@ -214,7 +257,15 @@ function drawTile(
     // THE DECORATION, quadrant by quadrant. A quadrant takes reading 2 when
     // the cell's swap names it, and reading 0 otherwise; `none` is the
     // ordinary tile, every quadrant from one reading.
-    if (show.pentagons) {
+    if (show.pentagons && decor.which === "arrow") {
+        // ONE FIGURE, from the four arrows — and clipped to the tile, which is
+        // where a figure that crosses a double edge gets cut (§30.8).
+        tc.save();
+        trace(r.vertices);
+        tc.clip();
+        paintPentagons(tc, arrowPentagons(r, cellArrows(r, cell)), trace, dpr);
+        tc.restore();
+    } else if (show.pentagons) {
         for (let q = 0; q < 4; q++) {
             const other = cell.swap === "02" ? (q === 0 || q === 2)
                 : cell.swap === "13" ? (q === 1 || q === 3) : false;
@@ -378,6 +429,7 @@ if (canvas) {
         bind(id, key);
     }
     bindPalette("df-palette");
+    bindDecor("df-decor");
     if (legend) {
         legend.innerHTML = "";
         for (const [ink, text] of [[DOUBLE, "double — the two edges at the extreme corner"],
@@ -416,174 +468,9 @@ void PHI;
 // the solver, since the roots are isolated and any step walks past them.
 // Each entry draws one hexagon just before the flip, at it, and just after.
 
-import { collectRhombs, makeDirections } from "../geometry/pentagrid.js";
-import { nearestConcurrency, scanRegions } from "../geometry/regularity.js";
-import { resolveConcurrency } from "../geometry/resolve.js";
-import { vertexIndex } from "../geometry/roof.js";
-import { vertexStars } from "../geometry/vertexenv.js";
-import type { Pentagrid } from "../geometry/types.js";
-import type { Resolution } from "../geometry/resolve.js";
-
-const CAT_DIRS = makeDirections(true);
-const RAY = [1, 1, 1, 1, 1].map((v) => v / Math.sqrt(5));
-const SUN: number[] = [0.2, 0.2, 0.2, 0.2, 0.2];
-/** How much plane the arrows are solved over, and how much is drawn. */
-const SOLVE_R = 6, SHOW_R = 2.0, NUDGE = 2e-4;
-const GRID_RECT = { xMin: -SOLVE_R, xMax: SOLVE_R, yMin: -SOLVE_R, yMax: SOLVE_R };
-const vkey = (x: number, y: number) => `${x.toFixed(5)},${y.toFixed(5)}`;
-
-interface Opt {
-    kind: "Penrose" | "defect";
-    arrows: ReturnType<typeof rhombArrows>;
-    /**
-     * Which reading each QUADRANT takes, 0 or 2 — the same four numbers the
-     * arrows were built from. Carried so the panel can paint the tile's
-     * pentaplex the way the four-tile figure does, quadrant by quadrant
-     * (§30.6d): the decoration and the arrows are two readings of one choice,
-     * and deriving it twice is how they come to disagree.
-     */
-    exts: (0 | 2)[];
-}
-interface Solved {
-    rhombs: Rhomb[];
-    opt: Opt[];                       // the chosen word, per tile
-    level: Map<string, number>;       // the de Bruijn level at each vertex
-    ambiguous: number;
-    /** The index window the patch realized, which places the dressing. */
-    lo: number;
-    levels: number;
-}
-
-const same = (p: { double: boolean; dx: number; dy: number },
-              q: { double: boolean; dx: number; dy: number }) =>
-    p.double === q.double && Math.abs(p.dx - q.dx) < 1e-9 && Math.abs(p.dy - q.dy) < 1e-9;
-
-/** The n-th singularity along the symmetric ray, and where it is in the GRID. */
-function symmetricFlip(n: number) {
-    let at = 0;
-    let g = [...SUN];
-    let where: { x: number; y: number } | null = null;
-    for (let i = 0; i < n; i++) {
-        const hit = nearestConcurrency({ n: 5, directions: CAT_DIRS, gamma: g } as Pentagrid,
-                                       g, RAY, GRID_RECT, { lo: 1e-7, hi: 0.35 });
-        if (!hit) break;
-        at += hit.t;
-        g = SUN.map((v, j) => v + at * RAY[j]);
-        where = hit;
-    }
-    return { gamma: g, where };
-}
-
-/**
- * The hexagon that flip stands for.
- *
- * THE TWO PLANES: `nearestConcurrency` answers where three LINES meet, in the
- * grid; the tiles and the 2k-gon live in the DUAL, and `Resolution` carries
- * its own place there. They are eight units apart for the γ below, and
- * centering a picture on the wrong one draws ordinary tiling (PLAN §30.5b).
- */
-function hexagonOf(gamma: number[], where: { x: number; y: number } | null): Resolution | null {
-    if (!where) return null;
-    const pg = { n: 5, directions: CAT_DIRS, gamma } as Pentagrid;
-    const found = scanRegions(pg, GRID_RECT,
-                              { candidate: 6, concurrentTol: 1e-7, scale: 60 });
-    const here = found.concurrencies
-        .find((c) => Math.hypot(c.x - where.x, c.y - where.y) < 1e-3);
-    return here ? resolveConcurrency(pg, here) : null;
-}
-
-/** Arrow the patch with the four tiles, as §30.5b does. */
-function solveArrows(gamma: number[], about: Vec2, drop?: (r: Rhomb) => boolean): Solved | null {
-    const pg = { n: 5, directions: CAT_DIRS, gamma } as Pentagrid;
-    let rhombs = collectRhombs(pg, {
-        xMin: about[0] - SOLVE_R, xMax: about[0] + SOLVE_R,
-        yMin: about[1] - SOLVE_R, yMax: about[1] + SOLVE_R,
-    });
-    if (drop) rhombs = rhombs.filter((r) => !drop(r));
-    let lo = Infinity, hi = -Infinity;
-    for (const r of rhombs) for (const t of r.kTuples) {
-        const m = vertexIndex(t);
-        if (m < lo) lo = m;
-        if (m > hi) hi = m;
-    }
-    const levels = hi - lo + 1;
-    const word = (r: Rhomb, pick: (i: number) => 0 | 2) =>
-        [0, 1, 2, 3].map((i) => rhombArrows(pg, r, lo, levels, pick(i))[i]);
-    const dom = rhombs.map((r) => {
-        const e = extremeCorner(r, lo, levels);
-        const opt = (kind: Opt["kind"], pick: (i: number) => 0 | 2): Opt =>
-            ({ kind, arrows: word(r, pick), exts: [0, 1, 2, 3].map(pick) });
-        const all: Opt[] = [
-            opt("Penrose", () => 0),
-            opt("Penrose", () => 2),
-            opt("defect", (i) => (i === 0 || i === 2 ? 0 : 2)),
-            opt("defect", (i) => (i === 0 || i === 2 ? 2 : 0)),
-        ];
-        return e === null ? all : [all[e === 0 ? 0 : 1]];
-    });
-    const ambiguous = dom.filter((d) => d.length > 1).length;
-    // `lo` and `levels` go out with the answer: the pentaplex is placed by the
-    // index window, and a panel that re-derived it would be drawing a
-    // different patch's dressing.
-
-    const owners = new Map<string, { idx: number; i: number }[]>();
-    rhombs.forEach((r, idx) => {
-        for (let i = 0; i < 4; i++) {
-            const k = [vkey(...r.vertices[i] as [number, number]),
-                       vkey(...r.vertices[(i + 1) % 4] as [number, number])].sort().join("|");
-            if (!owners.has(k)) owners.set(k, []);
-            owners.get(k)!.push({ idx, i });
-        }
-    });
-    const pairs = [...owners.values()].filter((o) => o.length === 2);
-    const queue = [...pairs];
-    while (queue.length) {
-        const [A, B] = queue.shift()!;
-        for (const [X, Y] of [[A, B], [B, A]]) {
-            const before = dom[X.idx].length;
-            dom[X.idx] = dom[X.idx].filter((ox) =>
-                dom[Y.idx].some((oy) => same(ox.arrows[X.i], oy.arrows[Y.i])));
-            if (!dom[X.idx].length) return null;
-            if (dom[X.idx].length < before) {
-                for (const e of pairs) {
-                    if (e[0].idx === X.idx || e[1].idx === X.idx) queue.push(e);
-                }
-            }
-        }
-    }
-    const pick: number[] = dom.map((d) => (d.length === 1 ? 0 : -1));
-    const nb: [number, number, number][][] = rhombs.map(() => []);
-    for (const [A, B] of pairs) {
-        nb[A.idx].push([A.i, B.idx, B.i]);
-        nb[B.idx].push([B.i, A.idx, A.i]);
-    }
-    const fits = (i: number, c: number) => nb[i].every(([mine, other, theirs]) =>
-        pick[other] < 0 || same(dom[i][c].arrows[mine], dom[other][pick[other]].arrows[theirs]));
-    const open = rhombs.map((_, i) => i).filter((i) => dom[i].length > 1);
-    const walk = (k: number): boolean => {
-        if (k === open.length) return true;
-        const i = open[k];
-        for (let c = 0; c < dom[i].length; c++) {
-            pick[i] = c;
-            if (fits(i, c) && walk(k + 1)) return true;
-        }
-        pick[i] = -1;
-        return false;
-    };
-    if (!walk(0)) return null;
-    const level = new Map<string, number>();
-    for (const r of rhombs) {
-        for (let i = 0; i < 4; i++) {
-            level.set(vkey(...r.vertices[i] as [number, number]),
-                      vertexIndex(r.kTuples[i]) - lo + 1);
-        }
-    }
-    return { rhombs, opt: dom.map((d, i) => d[pick[i]]), level, ambiguous, lo, levels };
-}
-
 /** What each panel shows, which the catalog's own switches drive. */
 const catShow = { penta: true, arrows: true, seam: true, rhomb: true,
-                  indexes: true, ves: true };
+                  indexes: true, ves: true, changed: true };
 
 const TILE_FILL: Record<string, string> = {
     T: "#f4f1ea", t: "#fbfaf6", "T′": "#ffe2b8", "t′": "#ffeed6",
@@ -593,6 +480,8 @@ const TILE_FILL: Record<string, string> = {
 function drawPanel(
     cv: HTMLCanvasElement, st: Solved | null, center: Vec2,
     hexagon: readonly Vec2[] | null,
+    others: (readonly Vec2[])[] = [],
+    changed: Set<string> | null = null,
 ) {
     const dpr = globalThis.devicePixelRatio || 1;
     const side = Math.round((cv.clientWidth || 300) * dpr);
@@ -645,7 +534,13 @@ function drawPanel(
         // tiles at the top of this page are drawn — so a tile in a panel and
         // the same tile in the figure are one picture, and a reader can match
         // them by eye.
-        if (catShow.penta) {
+        if (catShow.penta && decor.which === "arrow") {
+            tc.save();
+            trace(r.vertices);
+            tc.clip();
+            paintPentagons(tc, arrowPentagons(r, o.arrows), trace, dpr);
+            tc.restore();
+        } else if (catShow.penta) {
             for (let q = 0; q < 4; q++) {
                 const p = rhombPentagons(r, st.lo, st.levels, o.exts[q]);
                 tc.save();
@@ -677,6 +572,15 @@ function drawPanel(
             trace(r.vertices);
             tc.strokeStyle = EDGE;
             tc.lineWidth = 1.4 * dpr;
+            tc.stroke();
+        }
+        // A RING ON WHAT CHANGED — the third panel's own marking, so the claim
+        // can be checked by eye against the dashed K-gons (§30.9).
+        if (changed && changed.has(crossingOf(r))) {
+            tc.beginPath();
+            tc.arc(X(mid), Y(mid), 11 * dpr, 0, 2 * Math.PI);
+            tc.strokeStyle = "#0a7";
+            tc.lineWidth = 1.8 * dpr;
             tc.stroke();
         }
         // Over a dressing the letter needs its own ground to be read on.
@@ -734,6 +638,16 @@ function drawPanel(
         }
     }
 
+    // THE OTHER K-GONS, first and fainter: they flip at the same instant, and
+    // they are the answer to "why did a tile change out there" (§30.9).
+    for (const poly of others) {
+        trace(poly);
+        tc.strokeStyle = "#9aa6b2";
+        tc.lineWidth = 1.6 * dpr;
+        tc.setLineDash([4 * dpr, 4 * dpr]);
+        tc.stroke();
+        tc.setLineDash([]);
+    }
     if (hexagon) {
         trace(hexagon);
         tc.strokeStyle = SEAM;
@@ -747,18 +661,59 @@ function drawPanel(
 /** One catalog entry: a flip, its three panels, and what they hold. */
 interface Entry {
     flip: number;
+    /**
+     * Which K-gon of that singularity, by its distance from the origin in
+     * tiling units — in the standard sector, since the other four fifths are
+     * the same picture turned (§30.7). By radius rather than by rank, so
+     * widening the scan cannot renumber the catalog.
+     */
+    at: number;
+    /** `df-cat-<id>-data`, since one flip can carry several entries. */
+    id: string;
     title: string;
     note: string;
     panels: [HTMLCanvasElement, HTMLCanvasElement, HTMLCanvasElement];
-    state: { before: Solved | null; at: Solved | null; after: Solved | null;
-             center: Vec2; hexagon: readonly Vec2[] | null } | null;
+    state: {
+        before: Solved | null; at: Solved | null; after: Solved | null;
+        center: Vec2; hexagon: readonly Vec2[] | null;
+        /** Every OTHER K-gon of this γ near enough to DRAW (§30.9). */
+        others: (readonly Vec2[])[];
+        /** And the center of every K-gon in the whole solved patch, to measure against. */
+        kgons: Vec2[];
+        /** The crossings whose reading differs between the first panel and the third. */
+        changed: Set<string>;
+    } | null;
 }
 const entries: Entry[] = [];
 
+/**
+ * How far the furthest CHANGED tile sits from the nearest K-gon — the number
+ * Jake's question comes down to (§30.9). Measured over a radius-10 patch it is
+ * 2.02 at every entry tried, where the tiles at large are a median 1.6 from one
+ * and 18% of them further than 2.5.
+ */
+function farthest(st: NonNullable<Entry["state"]>): number {
+    const after = st.after;
+    if (!after || !st.changed.size) return 0;
+    const kgons = st.kgons;
+    let worst = 0;
+    after.rhombs.forEach((r, i) => {
+        void i;
+        if (!st.changed.has(crossingOf(r))) return;
+        const mx = (r.vertices[0][0] + r.vertices[2][0]) / 2;
+        const my = (r.vertices[0][1] + r.vertices[2][1]) / 2;
+        let best = Infinity;
+        for (const [kx, ky] of kgons) best = Math.min(best, Math.hypot(mx - kx, my - ky));
+        if (best < Infinity) worst = Math.max(worst, best);
+    });
+    return worst;
+}
+
 function buildEntry(e: Entry) {
-    const { gamma, where } = symmetricFlip(e.flip);
-    const res = hexagonOf(gamma, where);
-    if (!res) { e.state = null; return; }
+    const { gamma } = symmetricFlip(e.flip);
+    const site = siteAt(gamma, e.at);
+    if (!site) { e.state = null; return; }
+    const res = site.res;
     const center: Vec2 = [res.x, res.y];
     // The tiles the hexagon stands for: the superposed ones, dropped so the
     // middle panel shows what a singularity IS — one region, not three tiles.
@@ -775,12 +730,41 @@ function buildEntry(e: Entry) {
         }
         return true;
     };
+    const before = solveArrows(gamma.map((v) => v - NUDGE), center);
+    const after = solveArrows(gamma.map((v) => v + NUDGE), center);
+    // WHAT CHANGED, by crossing — PLAN §30.9. Jake, 2026-12-20: *"I'm still
+    // troubled by the fact that the third panel always shows tiles changed
+    // _outside_ the singularity area."* The honest reply is to mark them, and
+    // to draw the other K-gons that flipped at the same instant: measured, no
+    // changed tile is further than 2.02 from one of them.
+    const changed = new Set<string>();
+    if (before && after) {
+        const was = new Map(before.rhombs.map((r, i) => [crossingOf(r), before.opt[i].sig]));
+        after.rhombs.forEach((r, i) => {
+            const old = was.get(crossingOf(r));
+            if (old !== undefined && old !== after.opt[i].sig) changed.add(crossingOf(r));
+        });
+    }
+    // Two lists off one scan: the ones close enough to draw, and every one in
+    // the patch the arrows were solved over, which is what the claim is about.
+    //
+    // A WIDE SCAN for the measurement: the patch is radius 10 about a center up
+    // to fifteen units out, so the K-gons it can reach lie out past 25 — and a
+    // K-gon the scan misses makes a changed tile look stranded when it is
+    // sitting on one. Grid ±14 is dual ±35, which covers every entry here.
+    const sites = allSites(gamma, 14);
+    const others = sites
+        .filter((o) => Math.hypot(o.x - center[0], o.y - center[1]) > 1e-6
+                    && Math.hypot(o.x - center[0], o.y - center[1]) < SHOW_R + 2)
+        .map((o) => o.outline);
+    const kgons: Vec2[] = sites.map((o) => [o.x, o.y] as Vec2);
     e.state = {
-        before: solveArrows(gamma.map((v) => v - NUDGE), center),
-        at: solveArrows(gamma, center, inside),
-        after: solveArrows(gamma.map((v) => v + NUDGE), center),
-        center, hexagon: res.outline,
+        before,
+        at: solveArrows(gamma, center, { drop: inside }),
+        after,
+        center, hexagon: res.outline, others, kgons, changed,
     };
+    void vkey;
     // what the hexagon holds, before and after
     const triple = (st: Solved | null) => {
         if (!st) return "—";
@@ -792,45 +776,107 @@ function buildEntry(e: Entry) {
     };
     const sum = gamma.reduce((a, b) => a + b, 0);
     const cls = sum - Math.floor(sum);
-    const data = document.getElementById(`df-cat-${e.flip}-data`);
+    const data = document.getElementById(`df-cat-${e.id}-data`);
     if (data) {
         const amb = (st: Solved | null) => st ? `${st.ambiguous}/${st.rhombs.length}` : "—";
-        data.textContent = `class Σγ mod 1 = ${cls.toFixed(9)} · ${res.name} ${res.code}`
-            + ` · families ${res.families.join("")}`
-            + ` · the hexagon holds ${triple(e.state.before)} → ${triple(e.state.after)}`
+        const lev = (st: Solved | null) => st ? String(st.levels) : "—";
+        data.textContent = `flip ${e.flip} · class Σγ mod 1 = ${cls.toFixed(9)}`
+            + ` · ${res.name} ${res.code}, families ${res.families.join("")}`
+            + `, ${site.d.toFixed(2)} out at ${site.angle.toFixed(0)}° (sector 0)`
+            + ` · it holds ${triple(e.state.before)} → ${triple(e.state.after)}`
+            + ` · index levels ${lev(e.state.before)} → ${lev(e.state.after)}`
             + ` · ambiguous tiles, radius ${SOLVE_R}: ${amb(e.state.before)} before,`
-            + ` ${amb(e.state.after)} after`;
+            + ` ${amb(e.state.after)} after`
+            + ` · free after arc consistency: ${e.state.after?.free ?? "—"}`
+            + ` · ${e.state.changed.size} tiles changed reading, none further than`
+            + ` ${farthest(e.state).toFixed(2)} from a K-gon`
+            + ` · other K-gons drawn here: ${e.state.others.length}`;
     }
 }
 
 function drawCatalog() {
     for (const e of entries) {
         if (!e.state) continue;
-        const { before, at, after, center, hexagon } = e.state;
-        drawPanel(e.panels[0], before, center, hexagon);
-        drawPanel(e.panels[1], at, center, hexagon);
-        drawPanel(e.panels[2], after, center, hexagon);
+        const { before, at, after, center, hexagon, others, changed } = e.state;
+        drawPanel(e.panels[0], before, center, hexagon, others);
+        drawPanel(e.panels[1], at, center, hexagon, others);
+        drawPanel(e.panels[2], after, center, hexagon, others,
+                  catShow.changed ? changed : null);
     }
 }
 
 function buildCatalog() {
     const host = document.getElementById("df-catalog");
     if (!host) return;
-    const wanted: { flip: number; title: string; note: string }[] = [
-        { flip: 5, title: "Entry 1 — class φ⁻² = (3 − √5)/2 = 0.381966",
+    /**
+     * THE ENTRIES — PLAN §30.5d, §30.7. Jake, 2026-12-20: *"Make some more
+     * entries that are unique. Start with penrose to general, and do some of
+     * the general ones that are being used twice. Use a standard size patch
+     * for all demonstrations. general to general is allowed [if] the previous
+     * step was shown. remember that the patch has 5 fold symmetry, so
+     * concentrate on one sector."*
+     *
+     * Every one is a K-gon in the SAME 72° sector, named by how far out it
+     * sits, and solved over the same radius-10 patch. Entries 1 and 2 are the
+     * first two, kept as the record they were asked to be.
+     */
+    const wanted: { flip: number; at: number; id: string;
+                    title: string; note: string }[] = [
+        { flip: 5, at: 14.60, id: "1",
+          title: "Entry 1 — class φ⁻² = (3 − √5)/2 = 0.381966, thin hexagon 14.6 out",
           note: "The fifth singularity out of the sun, and the tidiest class of the "
-              + "first eight. Two of the hexagon's three tiles come back NEW." },
-        { flip: 1, title: "Entry 2 — class φ⁻⁶ = 9 − 4√5 = 0.055728",
+              + "first eight. The hexagon holds T t t and comes back t′ T t′: two of "
+              + "its three tiles are NEW. General on both sides — five index levels "
+              + "before and after — which is why it is not the place to start." },
+        { flip: 1, at: 15.35, id: "2",
+          title: "Entry 2 — class φ⁻⁶ = 9 − 4√5 = 0.055728, thick hexagon 15.3 out",
           note: "The FIRST singularity out of the sun, and the smallest departure "
-              + "from Penrose along this ray. Before the flip this patch shows only "
-              + "FOUR index levels and not one tile is ambiguous — the arrow rule "
-              + "still decides everything. Crossing it, the fifth level is in the "
-              + "patch and 179 tiles lose their extreme at once: the window is the "
-              + "whole patch's, so one vertex arriving at a new level changes what "
-              + "every middle tile is allowed to be. CAUTION: the symmetric ray "
-              + "flips the whole plane at once — 66 concurrencies in a ±6 window "
-              + "at this instant — so what changes between these panels is not "
-              + "one hexagon (PLAN §30.5e)." },
+              + "from Penrose along this ray. Before the flip this patch realizes only "
+              + "FOUR index levels and not one tile is ambiguous — the arrow rule still "
+              + "decides everything, which is what RESOLVED means. Crossing it, the "
+              + "fifth level is in the patch and 432 of 727 tiles lose their extreme at "
+              + "once. CAUTION: the symmetric ray flips the whole plane at once — 321 "
+              + "concurrencies in a ±20 grid window at this instant, 26 of them distinct "
+              + "— so what changes between these panels is not one hexagon (PLAN "
+              + "§30.5e)." },
+        { flip: 1, at: 5.55, id: "3",
+          title: "Entry 3 — Penrose → general at the NEAREST hexagon, 5.5 out",
+          note: "The same first singularity as entry 2, at the nearest K-gon of it in "
+              + "this sector rather than one fifteen units out — so the patch round it "
+              + "straddles the origin, where a Penrose reading is at its most forced. "
+              + "Four levels and nothing ambiguous before; five levels and 468 of 745 "
+              + "after. It holds t t T and comes back T t′ t′. THE PATCH SIZE IS PART "
+              + "OF THE ANSWER: solved over radius 6 instead of 10, this same site has "
+              + "no arrowing at all — 329 tiles, every one of them forced by a "
+              + "four-level window, and two forced neighbors disagreeing at (5.46, "
+              + "−0.65). A four-level window off the class is not a resolved patch, it "
+              + "is a patch too small to know it is off the class." },
+        { flip: 5, at: 2.12, id: "4",
+          title: "Entry 4 — an OCTAGON, 2.1 out at class φ⁻²",
+          note: "Not every singularity is a hexagon. Four gridlines through one point "
+              + "(families 0134) make a 2k-gon with eight sides, and this one sits "
+              + "almost on the origin. It holds T t T and comes back T T T — the only "
+              + "entry in the catalog whose K-gon resolves into three tiles of one "
+              + "kind, and no defect among them. General on both sides, and the step "
+              + "that got here is entry 1's own flip." },
+        { flip: 5, at: 4.55, id: "5",
+          title: "Entry 5 — the THICK hexagon's pair, 4.6 out at class φ⁻²",
+          note: "The same singularity as entries 1 and 4 and a third kind of site in "
+              + "the same sector: a thick hexagon (families 014), holding t T T and "
+              + "coming back T′ T′ t. Read against entry 1 it answers the question the "
+              + "catalog was built for — a thin hexagon's two resolutions are {T,t,t} "
+              + "and {T,t′,t′}, a thick one's are {T,T,t} and {T′,T′,t}, and the flip "
+              + "swaps the pair. Both pairs turn up again and again along the ray, "
+              + "which is what 'being used twice' means here." },
+        { flip: 3, at: 14.45, id: "6",
+          title: "Entry 6 — the same pair, run BACKWARD, at class (43 − 19√5)/2 = 0.257354",
+          note: "φ⁻³ + φ⁻⁸, the third singularity out of the sun. A thin hexagon again, "
+              + "and the same two resolutions as entries 1 and 3 — but this one holds "
+              + "t′ t′ T BEFORE the flip and T t t after. The defects are on the near "
+              + "side and the flip undoes them, which is the measurement that stops "
+              + "'Penrose → general' from being a direction: it is a pair of readings, "
+              + "and which one you call the defect depends on which side of the "
+              + "singularity you came from." },
     ];
     for (const w of wanted) {
         const sec = document.createElement("section");
@@ -855,7 +901,7 @@ function buildCatalog() {
         }
         const data = document.createElement("p");
         data.className = "df-entry-data";
-        data.id = `df-cat-${w.flip}-data`;
+        data.id = `df-cat-${w.id}-data`;
         sec.append(h, note, row, data);
         host.appendChild(sec);
         const entry: Entry = { ...w, panels: panels as Entry["panels"], state: null };
@@ -868,6 +914,7 @@ function buildCatalog() {
 if (document.getElementById("df-catalog")) {
     for (const [id, key] of [["df-cat-penta", "penta"], ["df-cat-arrows", "arrows"],
                              ["df-cat-seam", "seam"], ["df-cat-rhomb", "rhomb"],
+                             ["df-cat-changed", "changed"],
                              ["df-cat-indexes", "indexes"],
                              ["df-cat-ves", "ves"]] as const) {
         const box = document.getElementById(id) as HTMLInputElement | null;
@@ -876,6 +923,7 @@ if (document.getElementById("df-catalog")) {
         box.addEventListener("change", () => { catShow[key] = box.checked; drawCatalog(); });
     }
     bindPalette("df-cat-palette");
+    bindDecor("df-cat-decor");
     buildCatalog();
     if (typeof ResizeObserver !== "undefined" && entries[0]) {
         new ResizeObserver(() => drawCatalog()).observe(entries[0].panels[0]);

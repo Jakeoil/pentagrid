@@ -434,6 +434,35 @@ The hand-written one listed eight of nineteen sections for months.
 - [30.6g r: a floor under the field, and what hold is for — BUILT](#306g-r-a-floor-under-the-field-and-what-hold-is-for--built)
 
 </details>
+
+<details><summary><a href="#307-six-entries-one-sector-one-patch-size-jake-2026-12-20--built">30.7 Six entries, one sector, one patch size (Jake, 2026-12-20) — BUILT</a> &mdash; 5 sections</summary>
+
+- [30.7a One sector, because the other four are the same picture turned](#307a-one-sector-because-the-other-four-are-the-same-picture-turned)
+- [30.7b The standard patch is ten, and the reason is a clash](#307b-the-standard-patch-is-ten-and-the-reason-is-a-clash)
+- [30.7c Two resolutions per shape, and the flip swaps them](#307c-two-resolutions-per-shape-and-the-flip-swaps-them)
+- [30.7d The six](#307d-the-six)
+- [30.7e The solver moved out of the page](#307e-the-solver-moved-out-of-the-page)
+
+</details>
+
+<details><summary><a href="#308-the-off-penrose-pentaplex-built-from-the-arrows-jake-2026-12-20--built">30.8 The off-Penrose pentaplex, built from the arrows (Jake, 2026-12-20) — BUILT</a> &mdash; 4 sections</summary>
+
+- [30.8a The Penrose figure already IS an arrow-local rule](#308a-the-penrose-figure-already-is-an-arrow-local-rule)
+- [30.8b So yes, they line up — on 8361 shared edges](#308b-so-yes-they-line-up--on-8361-shared-edges)
+- [30.8c What the two defects cost](#308c-what-the-two-defects-cost)
+- [30.8d On the page](#308d-on-the-page)
+
+</details>
+
+<details><summary><a href="#309-what-a-flip-changes-and-how-far-out-jake-2026-12-20--built">30.9 What a flip changes, and how far out (Jake, 2026-12-20) — BUILT</a> &mdash; 5 sections</summary>
+
+- [30.9a No tile changes shape. Ever.](#309a-no-tile-changes-shape-ever)
+- [30.9b The readings that turn are local — 2.02, every time](#309b-the-readings-that-turn-are-local--202-every-time)
+- [30.9c So why does the third panel look otherwise](#309c-so-why-does-the-third-panel-look-otherwise)
+- [30.9d And the changes are forced, not the solver's whim](#309d-and-the-changes-are-forced-not-the-solvers-whim)
+- [30.9e On the page](#309e-on-the-page)
+
+</details>
 <!-- plantoc:end -->
 
 ---
@@ -17335,6 +17364,253 @@ And the control: the label is **`r`**, in the same serif as ℐ/λ/φ, and the b
 is `.exp-box`'s format one notch wider — 12px tabular monospace, centered, a
 hairline border, scrolled. Held, the number stops reading as a reading: the
 italic "following the view" cue is for the free state only.
+
+<!-- plantoc:back -->
+<sub>[&uarr; contents](#contents)</sub>
+
+## 30.7 Six entries, one sector, one patch size (Jake, 2026-12-20) — BUILT
+
+> You don't have to prove 1. Make some more entries that are unique. Start with
+> penrose to general, and do some of the general ones that are being used
+> twice. Use a standard size patch for all demonstrations. general to general
+> is allowed [if] the previous step was shown. remember that the patch has 5
+> fold symmetry, so concentrate on one sector.
+
+### 30.7a One sector, because the other four are the same picture turned
+
+The symmetric ray keeps γ five-fold symmetric, so every singularity arrives as
+an orbit of five or ten. At flip 1, a ±20 grid scan reports **321**
+concurrencies; keeping one representative per orbit — those whose K-gon lies in
+0° ≤ θ < 72° — leaves **26**, and those 26 are 26 different things. Measured,
+the orbits at flip 1 run thin hexagon at 5.55, thin at 7.45, thin at 9.78, thin
+at 14.17, thick at 14.52, thick at 14.84, thick at 15.35, thick at 16.60,
+**octagon at 17.44**, and on out.
+
+So an entry is named by its flip AND by how far out its K-gon sits, in the
+standard sector — `siteAt(gamma, d)`, by radius rather than by rank, so widening
+the scan cannot renumber the catalog.
+
+### 30.7b The standard patch is ten, and the reason is a clash
+
+Six was the old figure, and it is too small to answer with. Off the Penrose
+class a patch that realizes only FOUR index levels has `extremeCorner` forcing
+every one of its tiles as though the class were 0 — and then two forced
+neighbors disagree and there is no arrowing at all. Measured at flip 1, just
+past it, round the nearest site:
+
+| patch | tiles | levels | forced | ambiguous | verdict |
+|---|---|---|---|---|---|
+| r = 4 | 178 | 4 | 178 | 0 | clash at (5.46, −0.65) |
+| r = 6 | 329 | 4 | 329 | 0 | clash at (5.46, −0.65) |
+| r = 8 | 489 | 5 | 189 | 300 | consistent |
+| r = 10 | 745 | 5 | 277 | 468 | consistent |
+
+And centered on the ORIGIN, even r = 8 sees four levels and clashes. This is the
+sharp form of §30.5f's rule of thumb: the fifth level lives at radius ≈ 1/class,
+and a patch that cannot reach it is not a resolved patch — it is a patch too
+small to know it is off the class. **Ten** for every demonstration, which is
+also `PATCH_MIN`, the floor §30.6g put under the app's own patch.
+
+### 30.7c Two resolutions per shape, and the flip swaps them
+
+Jake, 2026-12-18, asked: *"Are all resolutions of a given hexagon spoke in a
+given singularity the same? Or at least a repeating sequence."* Measured over
+the first six flips, in one sector:
+
+- a **thin** hexagon holds {T, t, t} or {T, t′, t′}
+- a **thick** hexagon holds {T, T, t} or {T′, T′, t}
+- and crossing the singularity exchanges the pair
+
+Two readings per shape and no third, across every site tested. Which of the two
+you call the defect depends on which side you came from — entry 6 holds
+t′ t′ T *before* its flip and T t t after — so "Penrose → general" is not a
+direction, it is a pair of readings. That is what *being used twice* comes to.
+
+### 30.7d The six
+
+All at radius 10, all in sector 0. Entries 1 and 2 are the originals, kept as
+the record they were asked to be, re-solved at the standard size.
+
+| # | flip | class | K-gon | out at | holds |
+|---|---|---|---|---|---|
+| 1 | 5 | φ⁻² = 0.381966 | thin hexagon 113 | 14.60, 39° | T t t → t′ T t′ |
+| 2 | 1 | φ⁻⁶ = 0.055728 | thick hexagon 122 | 15.35, 71° | T t T → T′ t T′ |
+| 3 | 1 | φ⁻⁶ | thin hexagon 113 | 5.55, 54° | t t T → T t′ t′ |
+| 4 | 5 | φ⁻² | **octagon 1112** | 2.12, 54° | T t T → **T T T** |
+| 5 | 5 | φ⁻² | thick hexagon 122 | 4.55, 28° | t T T → T′ T′ t |
+| 6 | 3 | (43 − 19√5)/2 = φ⁻³ + φ⁻⁸ = 0.257354 | thin hexagon 113 | 14.45, 9° | t′ t′ T → T t t |
+
+Entries 2 and 3 are the **Penrose → general** pair: four levels and not one
+ambiguous tile before, five levels and 432/727 (entry 2) or 468/745 (entry 3)
+after. Entry 4 is the only K-gon in the catalog that resolves into three tiles
+of one kind with no defect among them. Entries 4 and 5 sit at the same
+singularity as entry 1 and show that one γ carries all three shapes at once.
+
+### 30.7e The solver moved out of the page
+
+`src/geometry/defects.ts`: the ray walk, `sectorSites`, `siteAt`, and the CSP.
+A catalog whose entries are *chosen* by one copy of the solver and *drawn* by
+another is a catalog that will disagree with itself — and §30.7's survey needed
+to run the same solver from a script. The page keeps the drawing.
+
+<!-- plantoc:back -->
+<sub>[&uarr; contents](#contents)</sub>
+
+## 30.8 The off-Penrose pentaplex, built from the arrows (Jake, 2026-12-20) — BUILT
+
+> can you make an alternative off-penrose tile for pentaplex. One that will
+> place the T′ and t′ tiles. Is it possible to make sure the arrow tiles line
+> up.
+
+### 30.8a The Penrose figure already IS an arrow-local rule
+
+This is the finding everything else rests on, and it was measured, not assumed.
+Taking `rhombPentagons` apart edge by edge on all four Penrose readings (thick
+and thin, both extreme corners), the figure is exactly:
+
+- **one Pe1 on each SINGLE edge**, centered 1/φ² along the edge from the vertex
+  its arrow points at, with one corner pointing back down the edge away from
+  that vertex;
+- **nothing on a double edge** — the figure clears a double by 0.054;
+- **one Pe3 inside a thick**, in the corner where the two doubles meet, tangent
+  to both Pe1s (which is where 1/φ comes from: `2·PENTA_R·cos 36°`).
+
+Not one clause of that mentions which tile it is. `arrowPentagons(r, arrows)`
+builds it from a tile's arrow word alone and **reproduces `rhombPentagons`
+identically** on all four Penrose readings — the anchor test.
+
+### 30.8b So yes, they line up — on 8361 shared edges
+
+Two statements, and together they are the rule:
+
+1. nothing crosses a double edge, from either side;
+2. on a single edge the figure meets the edge at the same parameters from both
+   sides, so the two halves of a pentagon join with no step.
+
+Measured on three of §30.7's patches, both sides of each flip — up to **363
+defect tiles** in one patch — every shared edge agrees:
+
+| patch | tiles | defects | shared edges | bare (doubles) | agreeing |
+|---|---|---|---|---|---|
+| entry 3, before | 746 | 0 | 1418 | 700 | **1418** |
+| entry 3, after | 745 | 186 | 1415 | 696 | **1415** |
+| entry 5, before | 736 | 287 | 1399 | 694 | **1399** |
+| entry 5, after | 739 | 363 | 1403 | 701 | **1403** |
+| entry 6, before | 713 | 258 | 1363 | 679 | **1363** |
+| entry 6, after | 713 | 294 | 1363 | 679 | **1363** |
+
+Half of every patch's shared edges are doubles and carry nothing at all, which
+is the other half of the rule doing its work.
+
+### 30.8c What the two defects cost
+
+The rule places the pentagons; the tile has to live with where they land, and
+the defects land differently:
+
+- **T′** — its two singles both point into the 108° corner, so its Pe1 pair sits
+  there tangent at 1/φ, whole and not overlapping. Its Pe3 is the piece that
+  pays: tangency puts it **0.046 past its two double edges**, so it is clipped
+  there and keeps 98% of a pentagon.
+- **t′** — its singles point at OPPOSITE corners, which puts its two Pe1s 1/φ²
+  apart where they need 1/φ to touch. What is drawn is their **union**, one
+  piece: a cut would take back part of what the rule put across an edge and the
+  neighbor, which knows only the edge, would draw its whole half and leave a
+  step. The union contains both pentagons entire, so nothing is taken back; it
+  is clipped at the two doubles like T′'s Pe3 and keeps 75% of the pair's area.
+
+Clipping happens in the MODEL, not at the canvas, so the geometry says what is
+true and the test can measure it along every edge.
+
+### 30.8d On the page
+
+`T′ figure: arrow-built | quadrant cut`, a dropdown in both switch rows on one
+state, arrow-built by default. The quadrant cut of §30.6d stays as the
+prototype it was called. Measured: 5470 filled paths across the six entries
+arrow-built, 13096 with the prototype's four-quadrant clipping.
+
+Not done, and worth knowing: the main tiling view's `offPenrose` still draws
+both readings at half strength. Giving it this figure would mean solving the
+arrow CSP for the patch it draws, which is a different order of cost — the page
+here can afford it because its patches are fixed.
+
+<!-- plantoc:back -->
+<sub>[&uarr; contents](#contents)</sub>
+
+## 30.9 What a flip changes, and how far out (Jake, 2026-12-20) — BUILT
+
+> I'm still troubled by the fact that the third panel always shows tiles changed
+> _outside_ the singularity area. Not so much the T → T′, but the actual shape
+> T → t′.
+
+Four measurements, and the hypothesis survives all four.
+
+### 30.9a No tile changes shape. Ever.
+
+A rhomb's shape is which two families crossed, and the crossing (j, k, nⱼ, nₖ)
+is the one name of a tile that does not move when γ does — §30.5d's third
+identity. Measured across three flips: **738 of 738** tiles matched by crossing
+keep thick/thin, on both sides of every one. So **T → t′ cannot happen to a
+tile**; what the panel shows is T → T′, a reading turning over.
+
+(The only tiles that genuinely come and go are at the RIM of the solve patch, r
+= 11.4 to 16.7 of a radius-10 square — its corners — where a flip elsewhere
+shifts a K-tuple and a tile crosses the collection boundary. Eight gone, seven
+new, all of them outside the drawn window.)
+
+### 30.9b The readings that turn are local — 2.02, every time
+
+Every tile that changes its reading lies within **2.02** of the center of some
+K-gon of that γ. Not its own, necessarily: one of the others.
+
+The control is the whole point of the measurement, because with 123 K-gons in
+the patch "near a K-gon" could be true of everything:
+
+| | median | 90th | max | beyond 2.0 | beyond 2.5 |
+|---|---|---|---|---|---|
+| tiles that CHANGED (flip 1) | 0.50 | 1.54 | **2.02** | 9.4% | 0.0% |
+| all tiles (the control) | 1.62 | 2.81 | 4.91 | 42.0% | 18.0% |
+| tiles that CHANGED (flip 5) | 0.50 | 1.31 | **2.02** | 5.3% | 0.0% |
+| all tiles (the control) | 1.31 | 2.54 | 4.80 | 20.4% | 11.0% |
+
+2.02 at all six entries, to the hundredth — which is a K-gon's own tiles (0.50)
+plus one ring of neighbors. Jake's hypothesis, with that refinement: the K-gon's
+tiles change, and so do the tiles that touch them, and nothing else does.
+
+### 30.9c So why does the third panel look otherwise
+
+Because the symmetric ray flips EVERY K-gon at once. At flip 1 a radius-10 patch
+holds **123** of them; at flip 5, **141**. The far-away change is sitting on
+somebody else's hexagon. A generic γ direction brings that down to 6–8 — and
+most generic landings are UNSAT at radius 10, because their classes are tiny
+(0.0197, 0.0310, 0.0344…) and §30.7b's four-level trap closes on them. The fifth
+crossing of the direction (1, 0.37, −0.11, 0.05, 0.02)/|·| is solvable, at class
+0.041981, with 6 sites in the window.
+
+### 30.9d And the changes are forced, not the solver's whim
+
+The arrow rule leaves hundreds of tiles ambiguous — 468 of 745 at entry 3 — and
+arc consistency takes nearly all of it back: **4 to 15 tiles** of ~740 are still
+free to choose once the neighbors have spoken. Which is why `prefer` (handing
+the solver the previous panel's assignment to keep where it can) changes the
+count not at all: there is almost nothing left to prefer. What differs between
+two panels had to differ.
+
+### 30.9e On the page
+
+Three things, so the claim can be checked by eye instead of taken on trust:
+
+- the **other K-gons** of that instant are drawn, faint and dashed, beside the
+  entry's own;
+- a `what changed` switch rings every tile whose reading turned, in the third
+  panel;
+- the data line reports the count, the free-after-propagation number, and *the
+  furthest a changed tile sits from any K-gon* — 2.02 at every entry.
+
+The measuring scan is grid ±14, not ±9: a patch of radius 10 about a center
+fifteen units out reaches past 25, and a K-gon the scan misses makes a changed
+tile look stranded when it is sitting on one. (That mistake was in the first
+build of this section — it reported 11.73 for entry 2 — and the fix is what
+makes 2.02 come out the same six times.)
 
 <!-- plantoc:back -->
 <sub>[&uarr; contents](#contents)</sub>
