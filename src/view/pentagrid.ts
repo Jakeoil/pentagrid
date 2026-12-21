@@ -11080,6 +11080,18 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                 const trim = trimRadius();
                 frozenRect = collectRect();
                 frozenRadius = trim;
+            } else if (tileStyle.collectFreeze && frozenRect
+                       && st.collectRadius !== undefined && tileStyle.collectRadius > 0) {
+                // RESIZING A FIXED PATCH — §30.12. Fixed, the rect is the whole
+                // answer and `collectRadius` is not consulted, so scrolling `r`
+                // moved a number and nothing else. It resizes the patch about
+                // the center it was fixed on: the same piece of plane, more or
+                // less of it, which is what a radius on a held patch means.
+                const cx = (frozenRect.xMin + frozenRect.xMax) / 2;
+                const cy = (frozenRect.yMin + frozenRect.yMax) / 2;
+                const r = tileStyle.collectRadius;
+                frozenRect = { xMin: cx - r, xMax: cx + r, yMin: cy - r, yMax: cy + r };
+                frozenRadius = r;
             }
             if (!tileStyle.collectFreeze) { frozenRect = null; frozenRadius = null; }
             // THE KILL SWITCH KILLS WHAT IS RUNNING — §31.19, and here rather

@@ -1,13 +1,17 @@
-// The defect catalog's MATH — PLAN §30.5d, §30.7. The page draws; this
-// decides.
+// The KP catalog's MATH — PLAN §30.5d, §30.7. The page draws; this decides.
+//
+// KP is Kléman and Pavlovitch, whose [19] Pavlovitch & Kléman (1987),
+// *Generalised 2D Penrose Tilings: Structural Properties* is the catalog the
+// two extra rhombs come from. Jake named them after it on 2026-12-21: not
+// defects, KP rhombs.
 //
 // Jake's scenario, from 2026-12-17: *"start at sun. symmetric. Gamma Sum
 // floating. increase gamma and watch for transition."* Walking the symmetric
 // ray lands on singularity after singularity; each one is a K-gon that has to
 // be resolved into tiles, and off the Penrose class the four tiles T, t, T′,
-// t′ are what there is to resolve it with.
+// t′ — the KP rhombs — are what there is to resolve it with.
 //
-// It lived in `app/defect.ts` until 2026-12-20, when §30.7 came to need the
+// It lived in `app/kp-rhombs.ts` (then `app/defect.ts`) until 2026-12-20, when §30.7 came to need the
 // same walk from a test and from a survey of candidate entries — and a
 // catalog whose entries are chosen by one copy of the solver and drawn by
 // another is a catalog that will disagree with itself.
@@ -49,7 +53,7 @@ const GRID_RECT = { xMin: -6, xMax: 6, yMin: -6, yMax: 6 };
 export const vkey = (x: number, y: number) => `${x.toFixed(5)},${y.toFixed(5)}`;
 
 export interface Opt {
-    kind: "Penrose" | "defect";
+    kind: "Penrose" | "KP";
     arrows: ReturnType<typeof rhombArrows>;
     /**
      * The option's NAME, for asking another solve to keep it: kind plus the
@@ -262,13 +266,13 @@ export function solveArrows(
         const e = extremeCorner(r, lo, levels);
         const opt = (kind: Opt["kind"], pick: (i: number) => 0 | 2): Opt => ({
             kind, arrows: word(r, pick), exts: [0, 1, 2, 3].map(pick),
-            sig: (kind === "defect" ? "d" : "P") + pick(0),
+            sig: (kind === "KP" ? "k" : "P") + pick(0),
         });
         const all: Opt[] = [
             opt("Penrose", () => 0),
             opt("Penrose", () => 2),
-            opt("defect", (i) => (i === 0 || i === 2 ? 0 : 2)),
-            opt("defect", (i) => (i === 0 || i === 2 ? 2 : 0)),
+            opt("KP", (i) => (i === 0 || i === 2 ? 0 : 2)),
+            opt("KP", (i) => (i === 0 || i === 2 ? 2 : 0)),
         ];
         const dom = e === null ? all : [all[e === 0 ? 0 : 1]];
         // The old reading first, so the search keeps it where it can.

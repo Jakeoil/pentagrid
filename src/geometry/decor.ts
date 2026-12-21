@@ -244,7 +244,7 @@ export function rhombPentagons(r: Rhomb, lo: number, levels = 4, extAt?: 0 | 2):
  *
  * Every one of those is a function of ONE EDGE's arrow, or of the tile's own
  * interior. So two tiles that agree about an edge place the same pentagon on
- * it, whatever tiles they are — and `tools/defect.test.mjs` measures that on
+ * it, whatever tiles they are — and `tools/kp.test.mjs` measures that on
  * patches carrying up to 363 defects: 1418 of 1418 shared edges, 1415 of 1415,
  * and so on, every one agreeing.
  *
@@ -339,7 +339,7 @@ export function arrowPentagons(r: Rhomb, arrows: EdgeArrow[]): RhombPentagons {
     // union 0.139 past its own, and a figure that crosses an edge the neighbor
     // decorates with nothing is a figure with a step in it at the boundary.
     // Clipped here rather than at the canvas, so the model says what is true
-    // and `tools/defect.test.mjs` can measure it along every shared edge.
+    // and `tools/kp.test.mjs` can measure it along every shared edge.
     for (const i of doubles) {
         const A = V[i], B = V[(i + 1) % 4];
         const ex = B[0] - A[0], ey = B[1] - A[1];

@@ -115,24 +115,36 @@
    `.ret-presets` and `button.ret-restore` carry, for the same reason. */
 .float-extras .ret-busy[hidden] { display: none; }
 /* The patch control — PLAN §30.6a: a radius and a padlock, in the bar. */
-.float-extras .ret-patch { display: inline-flex; align-items: center; gap: 3px; }
-/* One letter, like the ℐ/λ/φ row's symbols, and set in the same serif. */
-.ret-patch-name {
-    font: 15px/1 "Times New Roman", Georgia, serif;
-    color: var(--ink, #222);
-    font-style: italic;
-}
 /*
- * THE NUMBER HAS TO BE VISIBLE — Jake, 2026-12-19: *"I still can't see the
- * numbers."* A `number` input shows spinner arrows on hover, and in a 34px box
- * the arrows take half the width and sit on top of the digits. They are turned
- * off (the box scrolls, which is the better gesture anyway) and it is wider.
+ * r, THE PATCH — §30.6a, its shape §30.12. Jake: *"I wanted hold to look like
+ * sync. color and size. and the r box to look and act like the inflation box.
+ * It is not an exponent."* And then: *"r can replace the hold button. float
+ * (ghosted) or fixed (solid) default float of course."*
+ *
+ * So `r` is the switch and wears `.ret-sync`'s colors when it is on, and the
+ * box is `.exp-box`'s format without being in the ℐ λ φ row: ghosted and
+ * dashed while the patch floats, solid once it is fixed.
  */
+.float-extras .ret-patch { display: inline-flex; align-items: center; gap: 3px; }
+.float-extras .ret-patch-name {
+    font: italic 600 13px/1.4 "Times New Roman", Georgia, serif;
+    border: 1px solid var(--rule, #cbd5e0);
+    border-radius: 999px;
+    background: var(--panel, #fff);
+    color: var(--ink-soft, #4a5568);
+    cursor: pointer;
+    padding: 0 7px;
+    white-space: nowrap;
+}
+.float-extras .ret-patch-name:hover { background: var(--hover, #edf2f7); }
+/* Fixed: `sync`'s own on-state, so the two switches in one bar read alike. */
+.float-extras .ret-patch-name.on {
+    background: var(--accent, #457b9d);
+    border-color: var(--accent, #457b9d);
+    color: var(--panel, #fff);
+}
+/* The inflation box's format: 12px tabular monospace, centered, scrolled. */
 .float-extras .ret-patch-box {
-    /* The ℐ/λ/φ boxes' own format, one notch wider — Jake, 2026-12-19:
-       "format of number box should be similar to the ℐ, λ, γ numbers
-       (wider)." Those are `.exp-box` above: 12px tabular monospace, centered,
-       a hairline border, and scrolled rather than clicked. */
     font: 12px/1.3 ui-monospace, Menlo, Consolas, monospace;
     font-variant-numeric: tabular-nums;
     width: 4.6ch; min-width: 4.6ch; height: 16px;
@@ -146,46 +158,26 @@
     appearance: textfield;
     -moz-appearance: textfield;
 }
-.float-extras .ret-patch-box:hover { background: var(--hover, #eef7f2); border-color: #7a9; }
-.float-extras .ret-patch-box:focus-visible { outline: 2px solid #6a8; outline-offset: 1px; }
 .float-extras .ret-patch-box::-webkit-outer-spin-button,
 .float-extras .ret-patch-box::-webkit-inner-spin-button {
     -webkit-appearance: none;
     appearance: none;
     margin: 0;
 }
-.float-extras .ret-patch-box:disabled { cursor: default; }
+.float-extras .ret-patch-box:hover { background: var(--hover, #eef7f2); border-color: #7a9; }
+.float-extras .ret-patch-box:focus-visible { outline: 2px solid #6a8; outline-offset: 1px; }
 /*
- * Following the view: the number is a reading, not a setting (§30.6a). Dimmed,
- * but not faint — it still has to be read.
+ * FLOATING — ghosted, and dashed like the floated term of the ℐ λ φ row, for
+ * the same reason: the number is computed from something else and is a reading,
+ * not a setting.
  */
-.float-extras .ret-patch-box.auto { color: var(--ink-soft, #4a5568); font-style: italic; }
-/*
- * The hold, color-coded — §30.6c. Jake: "color code the lock to show it is
- * locked. It is too small to read." Free it is a quiet outline; held it is a
- * filled amber chip with the word in caps, which reads at a glance.
- */
-.float-extras .ret-patch-lock {
-    background: var(--panel, #fff);
-    border: 1px solid var(--rule, #cbd5e0);
-    border-radius: 3px;
-    cursor: pointer;
-    font-size: 10px;
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    line-height: 1.4;
-    padding: 0 4px;
-    color: var(--ink-soft, #4a5568);
+.float-extras .ret-patch-box.float {
+    border-style: dashed;
+    border-color: var(--rule, #d8d8d8);
+    background: transparent;
+    color: var(--ink-faint, #999);
 }
-.float-extras .ret-patch-lock:hover { background: var(--hover, #edf2f7); }
-.float-extras .ret-patch-lock.on {
-    background: #b7791f;
-    border-color: #975a16;
-    color: #fff;
-}
-.float-extras .ret-patch-lock.on:hover { background: #975a16; }
-/* Held, the radius is not the box's to set — say so in the same color. */
-.float-extras .ret-patch-box:disabled { color: #975a16; border-color: #b7791f; }
+
 /* Step to a singularity, and off one — PLAN §30.6b. */
 .ret-hop {
     font-size: 12px;

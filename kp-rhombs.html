@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Defect tiles</title>
+    <title>KP rhombs</title>
     <link rel="icon" type="image/svg+xml" href="./favicon.svg">
     <script src="./boot.js"></script>
     <link rel="stylesheet" href="./site.css">
@@ -19,6 +19,10 @@
         .df-frame { border: 1px solid var(--rule); border-radius: 6px; padding: 6px;
                     background: var(--panel); }
         .df-word { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12.5px; }
+        .df-gloss { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px;
+                    margin: 10px 0 16px; font-size: 13.5px; }
+        .df-gloss dt { font-weight: 600; }
+        .df-gloss dd { margin: 0; color: var(--ink-soft); }
         .df-split { display: flex; gap: 16px; align-items: flex-start; }
         .df-split .df-frame { flex: 1 1 auto; min-width: 0; }
         .df-side { flex: 0 0 210px; border: 1px solid var(--rule); border-radius: 6px;
@@ -59,8 +63,29 @@
 <body>
 <nav class="site"></nav>
 <div class="wrap">
-    <h1>Defect tiles</h1>
-    <h2>Leaving Penrose: the two tiles that are supposed to generalize it</h2>
+    <h1>KP rhombs</h1>
+    <h2>Leaving Penrose: the two rhombs that generalize it</h2>
+
+    <p class="note"><b>The name.</b> These were "defect tiles" here until 2026-12-21,
+    which was never a good name for them: they are not faults in a tiling, they are the
+    other two members of its alphabet. They are <b>KP rhombs</b> now, after
+    Kl&eacute;man and Pavlovitch, who cataloged them.</p>
+
+    <dl class="df-gloss">
+        <dt>Penrose VEs</dt><dd>the eight classical vertex environments.</dd>
+        <dt>KP VEs</dt><dd>the additional generalized vertex environments. The
+        letters are KP's own &mdash; <span class="df-word">X</span>,
+        <span class="df-word">Y</span>, <span class="df-word">Z</span>, with
+        <span class="df-word">T</span>, <span class="df-word">U</span>,
+        <span class="df-word">V</span> in the same catalog &mdash; all but
+        <b>ST</b>, which is <span class="df-word">*</span> here.</dd>
+        <dt>KP rhombs</dt><dd>the primed decorated rhombs
+        <span class="df-word">T&prime;</span>, <span class="df-word">t&prime;</span>.</dd>
+        <dt>Fractional LI classes</dt><dd>those with &Gamma;&nbsp;&ne;&nbsp;0 (mod 1).</dd>
+        <dt><span class="df-word">*</span></dt><dd>the ten-fold star vertex
+        environment &mdash; <b>ST</b> in KP's catalog, written here as one character,
+        which is what the other fifteen are, and which looks like the object.</dd>
+    </dl>
 
     <p>On the Penrose class every rhomb has an <b>extreme corner</b> &mdash; the one
     its double arrows point into &mdash; and the matching rule works. Off the class
@@ -91,7 +116,7 @@
         <label><input type="checkbox" id="df-seam"> the cut</label>
         <label><input type="checkbox" id="df-labels"> labels</label>
         <label>colors <select id="df-palette"><option value="classic">classic</option><option value="afterimage">afterimage</option><option value="none">none</option></select></label>
-        <label>T&prime; figure <select id="df-decor"><option value="arrow">arrow-built</option><option value="cut">quadrant cut</option></select></label>
+        <label>T&prime; figure <select id="df-decor"><option value="cut">quadrant cut</option><option value="arrow">arrow-built</option></select></label>
     </div>
     <div class="df-legend" id="df-legend"></div>
 
@@ -100,11 +125,17 @@
             <canvas id="df-view"></canvas>
         </div>
         <aside class="df-side">
-            <h3>Non-Penrose vertices</h3>
+            <h3>KP VEs</h3>
             <p class="df-side-note">Sixteen vertex environments exist at n&nbsp;=&nbsp;5
             and a Penrose patch shows seven. These are the other nine &mdash; what a
             generalized tiling adds, and what to look for when a hexagon flips off the
-            class. The stripe is the index, 1 to 5.</p>
+            class. The letters are KP's &mdash; <span class="df-word">X</span>,
+            <span class="df-word">Y</span>, <span class="df-word">Z</span> among these
+            nine, and <span class="df-word">T</span>, <span class="df-word">U</span>,
+            <span class="df-word">V</span> elsewhere in the same catalog &mdash; with
+            one substitution: their <b>ST</b>, the ten-fold star, is
+            <span class="df-word">*</span> here, one character like the rest of them and
+            a picture of the thing. The stripe is the index, 1 to 5.</p>
             <div id="df-vertices"></div>
         </aside>
     </div>
@@ -112,25 +143,37 @@
     <h3>Checked against the document</h3>
     <p>The arrow diagrams are <b>Kl&eacute;man &amp; Pavlovitch 1986</b>, <i>Defects in
     aperiodic crystals</i> (J. Physique Colloque C3, C3-229): fig.&nbsp;2a gives the old
-    tiles <span class="df-word">T</span> and <span class="df-word">t</span>, fig.&nbsp;3a
-    the new ones <span class="df-word">T&prime;</span> and <span class="df-word">t&prime;</span>.
+    rhombs <span class="df-word">T</span> and <span class="df-word">t</span>, fig.&nbsp;3a
+    the KP rhombs <span class="df-word">T&prime;</span> and <span class="df-word">t&prime;</span>.
+    The structural catalog is <b>[19] Pavlovitch &amp; Kl&eacute;man (1987)</b>,
+    <i>Generalised 2D Penrose Tilings: Structural Properties</i> (J. Phys. A <b>20</b>,
+    687) &mdash; the generalized vertex environments are named there. The numbering
+    <b>[19]</b> is
+    <a href="https://paulsteinhardt.org/wp-content/uploads/2023/02/PhysRevLett.120.247401.pdf#page=2">Steinhardt
+    et al.</a>'s, which is where this credit is attributed.
     They are the truth here; everything below was measured off
     <span class="df-word">rhombArrows</span> and compared with them.</p>
 
     <table>
-        <tr><th>tile</th><th>doubles meet at</th><th>singles meet at</th><th>document</th></tr>
-        <tr><td>T &mdash; thick, Penrose</td><td>72&deg;, pointing in</td><td>72&deg;, pointing <b>out</b></td><td>fig. 2a &check;</td></tr>
-        <tr><td>t &mdash; thin, Penrose</td><td>144&deg;, pointing in</td><td>144&deg;, pointing <b>in</b></td><td>fig. 2a &check;</td></tr>
-        <tr><td>T&prime; &mdash; thick, defect</td><td><b>108&deg;</b>, pointing in</td><td>108&deg;, pointing <b>in</b></td><td>fig. 3a &check;</td></tr>
-        <tr><td>t&prime; &mdash; thin, defect</td><td><b>36&deg;</b>, pointing in</td><td>36&deg;, pointing <b>out</b></td><td>fig. 3a &check;</td></tr>
+        <tr><th>rhomb</th><th>doubles</th><th>singles</th><th>document</th></tr>
+        <tr><td>T &mdash; thick, Penrose</td><td>72&deg;, pointing <b>in</b></td><td>72&deg;, pointing <b>out</b></td><td>fig. 2a &check;</td></tr>
+        <tr><td>t &mdash; thin, Penrose</td><td>144&deg;, pointing <b>in</b></td><td>144&deg;, pointing <b>in</b></td><td>fig. 2a &check;</td></tr>
+        <tr><td>T&prime; &mdash; thick KP</td><td><b>108&deg;</b>, pointing <b>out</b></td><td>the other 108&deg;, pointing <b>in</b></td><td>fig. 3a &check;</td></tr>
+        <tr><td>t&prime; &mdash; thin KP</td><td><b>36&deg;</b>, pointing <b>out</b></td><td>the other 36&deg;, pointing <b>out</b></td><td>fig. 3a &check;</td></tr>
     </table>
+    <p class="note"><b>Read the KP rows as the cut-outs read.</b> Stand the thick on its
+    long diagonal and both doubles <i>start at the right corner</i> &mdash; one to the
+    top, one to the bottom &mdash; and the two singles run into the left one. The
+    doubles of a Penrose rhomb point INTO their shared corner; a KP rhomb's point OUT
+    of it. That is the sense swap, and it is the half of the rule this table had
+    backwards until 2026-12-21.</p>
     <p class="note">Each row is a tile, not a placement: turning any of the four through
     180&deg; gives the arrangement that looks like a fifth and is not one.</p>
 
-    <p>So the rule the new tiles follow is one sentence: <b>the doubles meet at the
-    corner of the other kind</b> &mdash; 108&deg; on the thick where T has 72&deg;,
-    36&deg; on the thin where t has 144&deg; &mdash; and the singles swap sense with
-    them, so a defect thick behaves like a Penrose thin and a defect thin like a
+    <p>So the rule the KP rhombs follow is one sentence: <b>the doubles meet at the
+    corner of the other kind and point out of it</b> &mdash; 108&deg; on the thick where
+    T has 72&deg;, 36&deg; on the thin where t has 144&deg; &mdash; and the singles
+    swap sense with them, so a KP thick behaves like a Penrose thin and a KP thin like a
     Penrose thick. The quadrant construction produces exactly that, for both shapes and
     for both halves of the arrow word. Jake's cut-outs agree with the paper.</p>
 
@@ -201,7 +244,7 @@
         <label><input type="checkbox" id="df-cat-indexes"> indexes</label>
         <label><input type="checkbox" id="df-cat-ves"> VE letters</label>
         <label>colors <select id="df-cat-palette"><option value="classic">classic</option><option value="afterimage">afterimage</option><option value="none">none</option></select></label>
-        <label>T&prime; figure <select id="df-cat-decor"><option value="arrow">arrow-built</option><option value="cut">quadrant cut</option></select></label>
+        <label>T&prime; figure <select id="df-cat-decor"><option value="cut">quadrant cut</option><option value="arrow">arrow-built</option></select></label>
     </div>
     <div id="df-catalog"></div>
 
@@ -210,6 +253,6 @@
     on and the phase-flip animation in <span class="df-word">singularities &rsaquo; animation</span>.</p>
 </div>
 <script type="module" src="./dist/site/nav.js"></script>
-<script type="module" src="./dist/app/defect.js"></script>
+<script type="module" src="./dist/app/kp-rhombs.js"></script>
 </body>
 </html>

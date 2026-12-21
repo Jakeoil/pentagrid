@@ -1,6 +1,10 @@
-// defect.html: the two tiles that are supposed to generalize Penrose —
-// PLAN §30.5. What this pins is the ARROW WORD each construction produces,
-// which is the whole claim the page makes.
+// kp-rhombs.html: the two rhombs that generalize Penrose — PLAN §30.5. What
+// this pins is the ARROW WORD each construction produces, which is the whole
+// claim the page makes.
+//
+// KP is Kléman and Pavlovitch. Jake named the rhombs after them on 2026-12-21
+// — they had been "defects" here, which they are not: they are the other two
+// members of the alphabet.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -12,7 +16,7 @@ import { nearestConcurrency, scanRegions } from "../dist/geometry/regularity.js"
 import { resolveConcurrency } from "../dist/geometry/resolve.js";
 import { POOL } from "../dist/view/pool.js";
 import { symmetricFlip, siteAt, solveArrows, SOLVE_R, NUDGE, allSites, crossingOf }
-    from "../dist/geometry/defects.js";
+    from "../dist/geometry/kp.js";
 import { afterimage } from "../dist/view/afterimage.js";
 
 /**
@@ -36,7 +40,7 @@ const upright = (thick) => {
 const word = (r, pick) => [0, 1, 2, 3]
     .map((i) => (rhombArrows({}, r, 1, 4, pick(i))[i].double ? "D" : "s")).join("");
 
-test("a Penrose tile pairs its doubles at a corner; both defects put them down a side", () => {
+test("a Penrose rhomb pairs its doubles at a corner; both KP rhombs put them down a side", () => {
     // Jake's construction, from six paper tiles: cut on both diagonals and take
     // one reading in the NW and SE quadrants, the other in NE and SW. A rhomb
     // is centrally symmetric, so the second reading is the first turned 180° —
@@ -51,19 +55,19 @@ test("a Penrose tile pairs its doubles at a corner; both defects put them down a
         // claim as §30.5 records it — "the green arrows are one side of the
         // incline and red ones on the other" — and what the cut-outs show.
         assert.equal(word(r, (i) => (i === 0 || i === 2 ? 2 : 0)), "ssDD",
-                     "defect A does not put its doubles down the left");
+                     "KP rhomb A does not put its doubles down the left");
         assert.equal(word(r, (i) => (i === 1 || i === 3 ? 2 : 0)), "DDss",
-                     "defect B does not put its doubles down the right");
+                     "KP rhomb B does not put its doubles down the right");
     }
 });
 
-test("four tiles, not six: a defect turned 180° is the other defect", () => {
+test("four rhombs, not six: a KP rhomb turned 180° is the other one", () => {
     // Not the cyclic word: `ssDD` is `DssD` turned once, so as a bare
-    // sequence the defect reads like a Penrose tile and the first version of
+    // sequence the KP rhomb reads like a Penrose rhomb and the first version of
     // this test asserted nonsense. The invariant is geometric. Edges i and
     // i+1 share corner i+1, so a pair of adjacent doubles names a corner —
     // and on a Penrose tile that corner is the ACUTE one (the extreme the
-    // doubles point into), where on both defects it is OBTUSE. That is
+    // doubles point into), where on both KP rhombs it is OBTUSE. That is
     // "one side of the incline" said exactly.
     for (const thick of [true, false]) {
         const r = upright(thick);
@@ -79,12 +83,12 @@ test("four tiles, not six: a defect turned 180° is the other defect", () => {
         assert.ok(home(sharedCorner(word(r, () => 2))), "reading 2 is not corner-paired");
         const A = word(r, (i) => (i === 0 || i === 2 ? 2 : 0));
         const B = word(r, (i) => (i === 1 || i === 3 ? 2 : 0));
-        assert.notEqual(A, B, "the two defects came out the same");
+        assert.notEqual(A, B, "the two KP rhombs came out the same");
         // THE DOCUMENT'S RULE: the new tile pairs its doubles at the corner
         // of the OTHER kind — 108° on the thick where T has 72°, 36° on the
         // thin where t has 144° (fig. 3a).
-        assert.ok(!home(sharedCorner(A)), `defect A pairs where a Penrose tile does: ${A}`);
-        assert.ok(!home(sharedCorner(B)), `defect B pairs where a Penrose tile does: ${B}`);
+        assert.ok(!home(sharedCorner(A)), `KP rhomb A pairs where a Penrose tile does: ${A}`);
+        assert.ok(!home(sharedCorner(B)), `KP rhomb B pairs where a Penrose tile does: ${B}`);
         // AND THEY ARE ONE TILE, not two. Jake, 2026-12-17: "There are only 4
         // tiles. The defect A and B are identical. just a rotation." A rhomb
         // turned through 180° carries edge i to edge i+2, so `ssDD` becomes
@@ -115,7 +119,7 @@ test("the decoration really differs between the two readings, so a swap shows", 
 });
 
 test("the page is wired: canvas, switches, and the nav", () => {
-    const html = readFileSync("defect.html", "utf8");
+    const html = readFileSync("kp-rhombs.html", "utf8");
     for (const id of ["df-view", "df-legend", "df-pentagons", "df-arrows",
                       "df-seam", "df-labels", "df-vertices",
                       // The catalog's own row — §30.6d added the dressing to it.
@@ -123,9 +127,9 @@ test("the page is wired: canvas, switches, and the nav", () => {
                       "df-cat-rhomb", "df-cat-indexes", "df-cat-ves",
                       // The palette dropdown is in BOTH rows, on one state.
                       "df-palette", "df-cat-palette"]) {
-        assert.ok(html.includes(`id="${id}"`), `defect.html has no #${id}`);
+        assert.ok(html.includes(`id="${id}"`), `kp-rhombs.html has no #${id}`);
     }
-    assert.ok(html.includes("dist/app/defect.js"), "the page does not load its module");
+    assert.ok(html.includes("dist/app/kp-rhombs.js"), "the page does not load its module");
     assert.ok(/<nav class="site"><\/nav>/.test(html), "no empty site bar");
 });
 
@@ -145,7 +149,7 @@ test("the nine non-Penrose vertices are the ones the panel offers", () => {
     assert.deepEqual([1, 2, 3, 4, 5].map((i) => POOL[i].body),
                      ["#f2c230", "#2f6fd0", "#d4342a", "#7a3fa8", "#e07a28"],
                      "the index stripe is not the pool coloring");
-    const src = readFileSync("src/app/defect.ts", "utf8");
+    const src = readFileSync("src/app/kp-rhombs.ts", "utf8");
     assert.ok(src.includes("PENROSE_CODES.includes"),
               "the panel does not filter the Penrose seven out");
 });
@@ -224,15 +228,15 @@ test("the catalog paints each tile's pentaplex, from the reading it chose", () =
         // A Penrose tile: one reading in all four quadrants.
         const penrose = [0, 0, 0, 0].map((e) => JSON.stringify(poly(rhombPentagons(r, 1, 4, e))));
         assert.equal(new Set(penrose).size, 1, "a Penrose tile's quadrants disagree");
-        // A defect: NW and SE from the other reading, which is what makes the
+        // A KP rhomb: NW and SE from the other reading, which is what makes the
         // picture a different picture.
-        const defect = [0, 2, 0, 2].map((e) => JSON.stringify(poly(rhombPentagons(r, 1, 4, e))));
-        assert.equal(new Set(defect).size, 2,
-                     `${thick ? "thick" : "thin"}: the defect's two readings draw the same figure`);
+        const kp = [0, 2, 0, 2].map((e) => JSON.stringify(poly(rhombPentagons(r, 1, 4, e))));
+        assert.equal(new Set(kp).size, 2,
+                     `${thick ? "thick" : "thin"}: the KP rhomb's two readings draw the same figure`);
     }
     // And the source paints from the chosen option rather than re-deriving the
     // reading, which is how the dressing and the arrows come to disagree.
-    const src = readFileSync("src/app/defect.ts", "utf8");
+    const src = readFileSync("src/app/kp-rhombs.ts", "utf8");
     assert.match(src, /rhombPentagons\(r, st\.lo, st\.levels, o\.exts\[q\]\)/,
                  "the panel does not paint from the option's own reading");
     assert.match(src, /penta: true/, "the switch does not default on");
@@ -249,7 +253,7 @@ test("the page's two figures paint the same pentaplex, in either palette", () =>
     // so everything no pentagon covered came out the wrong color -- the four
     // tiles at the top put P1_STAR's blue there. One routine paints both
     // figures now, so they cannot drift apart again.
-    const src = readFileSync("src/app/defect.ts", "utf8");
+    const src = readFileSync("src/app/kp-rhombs.ts", "utf8");
     // The ground, in the panel, is the dressing's while the dressing is on.
     assert.match(src, /catShow\.penta && !bare\(\) \? pal\(P1_STAR\) : TILE_FILL\[name\]/,
                  "the panel does not put the dressing's own ground under it");
@@ -345,10 +349,10 @@ test("a K-gon has two resolutions, and the flip swaps them", () => {
     // Measured over the first six flips, in one sector: a thin hexagon holds
     // {T,t,t} or {T,t',t'} and a thick one {T,T,t} or {T',T',t} -- two
     // readings per shape, and crossing the singularity exchanges them. Which
-    // of the two you call the defect depends on which side you came from,
+    // of the two you call the KP rhomb depends on which side you came from,
     // which is why "Penrose -> general" is not a direction.
     const triple = (st, c) => st.rhombs.map((r, i) => ({
-            name: (r.thick ? "T" : "t") + (st.opt[i].kind === "defect" ? "'" : ""),
+            name: (r.thick ? "T" : "t") + (st.opt[i].kind === "KP" ? "'" : ""),
             d: Math.hypot((r.vertices[0][0] + r.vertices[2][0]) / 2 - c[0],
                           (r.vertices[0][1] + r.vertices[2][1]) / 2 - c[1]),
         })).sort((x, y) => x.d - y.d).slice(0, 3).map((x) => x.name).sort().join("");
@@ -371,7 +375,7 @@ test("a K-gon has two resolutions, and the flip swaps them", () => {
                       `${shape}: a third resolution ${t}, beyond ${[...pairs.get(key)].join(" and ")}`);
         }
     }
-    // And the two shapes answer differently: a thin hexagon's defects come in
+    // And the two shapes answer differently: a thin hexagon's KP rhombs come in
     // a pair of thins, a thick one's in a pair of thicks.
     assert.deepEqual([...(pairs.get("thin hexagon") ?? [])].sort(), ["Ttt", "Tt't'"].sort());
     assert.deepEqual([...(pairs.get("thick hexagon") ?? [])].sort(), ["TTt", "T'T't"].sort());
@@ -404,7 +408,7 @@ test("the arrow-built figure IS the Penrose figure, on all four readings", () =>
     }
 });
 
-test("the inlay lines up across every shared edge, defects and all", () => {
+test("the inlay lines up across every shared edge, KP rhombs and all", () => {
     // Jake, 2026-12-20: "Is it possible to make sure the arrow tiles line up."
     //
     // It is, and this measures it on real patches rather than arguing it. Two
@@ -503,13 +507,13 @@ test("the inlay lines up across every shared edge, defects and all", () => {
             // other half of the rule.
             assert.ok(bare > shared * 0.4 && bare < shared * 0.6,
                       `${when}: ${bare} undecorated edges of ${shared} — the split moved`);
-            if (sign > 0) assert.ok(st.opt.filter((o) => o.kind === "defect").length > 100,
-                                    "this patch has no defects to test with");
+            if (sign > 0) assert.ok(st.opt.filter((o) => o.kind === "KP").length > 100,
+                                    "this patch has no KP rhombs to test with");
         }
     }
 });
 
-test("what the defect figures cost: a union on t′, a sliver on T′", () => {
+test("what the KP figures cost: a union on t′, a sliver on T′", () => {
     // The rule places the pentagons; the tile has to live with where they land.
     // Measured, and worth keeping measured, because both numbers are the
     // argument for the choices made in `arrowPentagons`.
@@ -668,4 +672,59 @@ test("off the class the arrowing is rigid: the neighbors decide almost everythin
             }
         }
     }
+});
+
+test("the KP doubles start at the shared corner and point OUT of it", () => {
+    // Jake, 2026-12-21, with a photograph of the cut-outs: *"The double arrows
+    // point to the top and bottom edges. They both start at the right edge.
+    // Note that the quarter tiles rotate to get to their destinations."*
+    //
+    // Which is the half of the rule the page had backwards: a PENROSE rhomb's
+    // doubles point INTO the corner they share, a KP rhomb's point OUT of it.
+    // The quadrant swap itself was right -- the quarters turn through 180° to
+    // their destinations, which is what taking the other reading does.
+    const NAME = ["bottom", "right", "top", "left"];
+    for (const thick of [true, false]) {
+        const r = upright(thick);           // v0 bottom, v1 right, v2 top, v3 left
+        const read = (swap) => {
+            const arrows = [0, 1, 2, 3].map((i) =>
+                rhombArrows({}, r, 1, 4, swap.includes(i) ? 2 : 0)[i]);
+            const headOf = (i) => {
+                const A = r.vertices[i], B = r.vertices[(i + 1) % 4];
+                const toB = arrows[i].dx * (B[0] - A[0]) + arrows[i].dy * (B[1] - A[1]) > 0;
+                return toB ? (i + 1) % 4 : i;
+            };
+            const dbl = [0, 1, 2, 3].filter((i) => arrows[i].double);
+            const sgl = [0, 1, 2, 3].filter((i) => !arrows[i].double);
+            const corner = (list) => [0, 1, 2, 3].find((v) =>
+                list.every((i) => i === v || (i + 1) % 4 === v));
+            const sense = (list, v) => list.every((i) => headOf(i) === v) ? "in" : "out";
+            const dc = corner(dbl), sc = corner(sgl);
+            return { word: arrows.map((a) => a.double ? "D" : "s").join(""),
+                     dc: NAME[dc], ds: sense(dbl, dc), sc: NAME[sc], ss: sense(sgl, sc),
+                     heads: dbl.map(headOf).map((v) => NAME[v]).sort() };
+        };
+        // PENROSE: doubles into the corner they share.
+        const p = read([]);
+        assert.equal(p.ds, "in", `${thick ? "T" : "t"}: Penrose doubles should point in`);
+        // KP: the same pair of quadrants turned through 180°, and now the
+        // doubles START at the right corner and run to the top and the bottom.
+        const kp = read([1, 3]);
+        assert.equal(kp.word, "DDss", `${thick ? "T′" : "t′"}: word ${kp.word}`);
+        assert.equal(kp.dc, "right", `${thick ? "T′" : "t′"}: doubles share the ${kp.dc} corner`);
+        assert.equal(kp.ds, "out",
+                     `${thick ? "T′" : "t′"}: the doubles point ${kp.ds} of their corner`);
+        assert.deepEqual(kp.heads, ["bottom", "top"],
+                         `${thick ? "T′" : "t′"}: the doubles run to ${kp.heads.join(" and ")}`);
+        // And the singles share the OTHER corner of the same kind.
+        assert.equal(kp.sc, "left", `${thick ? "T′" : "t′"}: singles share the ${kp.sc} corner`);
+        assert.equal(kp.ss, thick ? "in" : "out",
+                     `${thick ? "T′" : "t′"}: the singles point ${kp.ss}`);
+    }
+    // And the page draws both KP rhombs that way up, so the two read as one
+    // construction rather than two.
+    const src = readFileSync("src/app/kp-rhombs.ts", "utf8");
+    const swaps = [...src.matchAll(/thick: (true|false), swap: "(\w+)"/g)].map((m) => m[2]);
+    assert.deepEqual(swaps, ["none", "13", "none", "13"],
+                     `the four cells use swaps ${swaps.join(" ")}`);
 });

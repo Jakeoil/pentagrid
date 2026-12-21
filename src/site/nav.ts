@@ -49,7 +49,7 @@ export const SITE_PAGES: readonly SitePage[] = [
     { href: "wiggle.html", label: "Wiggle" },
     // The research case, PLAN §30.5 — not in the main eight: it is a
     // workbench for one question, not one of the instruments.
-    { href: "defect.html", label: "Defect tiles" },
+    { href: "kp-rhombs.html", label: "KP rhombs" },
 ];
 
 /** The file a path is showing: "" for a directory index, else the last segment. */

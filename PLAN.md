@@ -463,6 +463,11 @@ The hand-written one listed eight of nineteen sections for months.
 - [30.9e On the page](#309e-on-the-page)
 
 </details>
+
+- [30.10 r moves into the ℐ λ φ row (Jake, 2026-12-21) — REVERSED BY §30.12](#3010-r-moves-into-the-ℐ-λ-φ-row-jake-2026-12-21--reversed-by-3012)
+- [30.11 Goodbye defect.html, hello KP (Jake, 2026-12-21) — BUILT](#3011-goodbye-defecthtml-hello-kp-jake-2026-12-21--built)
+- [30.12 r IS the switch: float or fixed (Jake, 2026-12-21) — BUILT](#3012-r-is-the-switch-float-or-fixed-jake-2026-12-21--built)
+- [30.13 Which way the KP doubles point (Jake, 2026-12-21) — BUILT](#3013-which-way-the-kp-doubles-point-jake-2026-12-21--built)
 <!-- plantoc:end -->
 
 ---
@@ -17611,6 +17616,194 @@ fifteen units out reaches past 25, and a K-gon the scan misses makes a changed
 tile look stranded when it is sitting on one. (That mistake was in the first
 build of this section — it reported 11.73 for entry 2 — and the fix is what
 makes 2.02 come out the same six times.)
+
+<!-- plantoc:back -->
+<sub>[&uarr; contents](#contents)</sub>
+
+## 30.10 r moves into the ℐ λ φ row (Jake, 2026-12-21) — REVERSED BY §30.12
+
+> The hold button on the reticulum oversizes the header line for some reason,
+> causing the reticulum body to shift.
+
+Two causes, both mine, both from §30.6:
+
+1. **The bar was made to wrap** (§30.6f) so that a title bar with too much in
+   it could not clip its last item. What it did instead was grow a second row
+   and push the body down — which is worse than clipping, and is the shift.
+2. **The hold chip was the tallest thing in the row.** `height: 18px` plus its
+   border against the 15px of the bar's other buttons.
+
+(And the fix below is not the one that stood: §30.12 put `r` back in the bar
+with the hold chip gone, which is what Jake meant. The diagnosis here — the
+wrap, and the oversized chip — is still the diagnosis.)
+
+The fix is not to shave a pixel off a chip in a bar it should never have been
+in. `r` is the same kind of number as ℐ, λ and φ — a scrolled box with a
+one-letter name — and Jake asked for that format back on the 19th (*"format of
+number box should be similar to the ℐ, λ, γ numbers (wider)"*). So the control
+is now the FOURTH TERM of that row, built by `mountReticulum` from a `patch`
+option rather than bolted onto the floating panel's bar, and it wears
+`exp-term` / `exp-sym` / `exp-box` for its format. What is left in
+`lib/css/reticulum.css` is the width, the two states and the hold — sized to
+the same 16px box as its neighbors, so the row cannot grow.
+
+The bar goes back to one line and to what it carried before §30.6: restore, the
+busy chip, sync. The two hops were never in it — they live in the body's tools
+row, where `r` now is too.
+
+Measured, on moiré: the control's ancestry is
+`float-panel > float-body > reticulum-wrap > ret-tools ret-gen > exp-term
+ret-patch`, the title bar holds `ret-restore, ret-busy, ret-sync`, and holding
+still gives `HELD`, a disabled box and `collectFreeze: true`.
+`tools/moire.test.mjs` now asserts both halves of that: in the ℐ λ φ row, and
+NOT in the title bar.
+
+<!-- plantoc:back -->
+<sub>[&uarr; contents](#contents)</sub>
+
+## 30.11 Goodbye defect.html, hello KP (Jake, 2026-12-21) — BUILT
+
+> **goodbye defect.html** / Hello KP (or kp). We've been calling the new rhombs
+> defects or defect. It is not a good name. I'm going to call the T′ and t′
+> kp-rhombs or KP rhombs collectively after Kleman and Povlovitch. […] Rename
+> the page kp-rhombs.html. Change the links. Add a link on the moire page. Use
+> asterisk * for diagrams. It's one character and also resembles the object.
+
+**The name.** They are not faults in a tiling, they are the other two members
+of its alphabet — so "defect" was wrong from the start, and it is gone.
+Everywhere: `defect.html` → `kp-rhombs.html`, `src/app/defect.ts` →
+`src/app/kp-rhombs.ts`, `src/geometry/defects.ts` → `src/geometry/kp.ts`,
+`tools/defect.test.mjs` → `tools/kp.test.mjs`, and in the model
+`Opt.kind: "Penrose" | "KP"` with the signature letter `d` → `k`. The word
+survives only in quotations and in the 1986 paper's own title, *Defects in
+aperiodic crystals*, which is what that paper called them.
+
+**The vocabulary**, as Jake set it, now a glossary at the top of the page:
+
+- **Penrose VEs** — the eight classical vertex environments.
+- **KP VEs** — the additional generalized vertex environments. X, Y, Z and ST
+  are KP's own names, with T, U and V in the same catalog.
+- **KP rhombs** — the primed decorated rhombs T′, t′.
+- **Fractional LI classes** — those with Γ ≠ 0 (mod 1).
+- **\*** — KP's **ST**, the ten-fold star vertex environment, as one character.
+
+**The citation.** [19] Pavlovitch, A. & Kléman, M. (1987), *Generalised 2D
+Penrose Tilings: Structural Properties*, J. Phys. A **20**, 687 — the
+structural catalog, and where the generalized vertex environments are named.
+The number [19] is Steinhardt et al.'s (PhysRevLett.120.247401), which is where
+Jake attributes the credit, and the page links it.
+
+**`*` is a VERTEX ENVIRONMENT**, not a diagram mark. Jake, 2026-12-21, after I
+had read it the other way and put asterisks on the panel captions and the
+reticulum's hop button: *"You misunderstand the context of '*'. I'm using all
+the KP names except ST. I'm using * instead because it is a single character.
+It is a VE. It has nothing to do with those reticulum buttons you added."*
+
+So: the sixteen vertex environments carry KP's letters, and the one substitution
+is their **ST** — the ten-fold star — written `*` here, because the other
+fifteen are one character each and the glyph is a picture of the vertex. It was
+already `"1111111111": "*"` in `geometry/vertexenv.ts`; what was missing was
+the note saying whose names these are and why that one differs. The captions
+and the hop button are back as they were.
+
+**The links.** `src/site/nav.ts` carries "KP rhombs", so all eleven pages'
+navs renamed at once; moiré's prose link renamed with it; and the page gets a
+button of its own in moiré's top bar, beside `recenter` — measured there:
+`reset γ panels | reset page | copy link | recenter | KP rhombs | …`.
+
+One thing the rename turned up: the British spelling of "catalog" went in twice
+while I was writing the glossary, and `tools/spelling.test.mjs` named both lines.
+American throughout, as always — and the test cannot quote the word it is looking
+for, which is why this sentence does not either.
+
+<!-- plantoc:back -->
+<sub>[&uarr; contents](#contents)</sub>
+
+## 30.12 r IS the switch: float or fixed (Jake, 2026-12-21) — BUILT
+
+> You took me too literally about r. It was fine where it was. I wanted hold to
+> look like sync. color and size. and the r box to look and act like the
+> inflation box. It is not an exponent. […] On second thought, r can replace the
+> hold button. float (ghosted) or fixed (solid) default float of course.
+
+So the control is back in the title bar — §30.10 moved it into the body to cure
+a header that had grown a second row, and the row itself was the cure — and the
+hold chip is **gone**. `r` is the switch:
+
+- **float** (default) — the box is ghosted and dashed, the way the floated term
+  of the ℐ λ φ row is, and for the same reason: the number is computed from the
+  view and is a reading, not a setting. The patch follows the view, floor and
+  all.
+- **fixed** — click `r` and it lights in `sync`'s own accent, the box goes
+  solid, and the patch stays where it was through any zoom and any pan. Click
+  again to let it float.
+
+The box has the inflation box's format and gesture — 12px tabular monospace,
+4.6ch, centered, scrolled, whole numbers — without being `.exp-box` or living in
+that row, because a radius is not an exponent. Typing or scrolling a number
+fixes the patch at it; 0 lets it float again; `PATCH_MIN` is still the floor and
+scrolling below it floats rather than sticking.
+
+**One real bug this turned up:** fixed, the patch is the frozen RECT and
+`collectRadius` was not consulted, so scrolling `r` moved a number and nothing
+else. A radius written while the patch is fixed now resizes it about the center
+it was fixed on — the same piece of plane, more or less of it. Measured, at one
+place on moiré:
+
+```
+float            r = 10  ghosted   patch 10.0   735 tiles
+fixed            r = 10  SOLID     patch 10.0   400
+  r+1            r = 11  SOLID     patch 11.0   470
+  r+6            r = 16  SOLID     patch 16.0  1020
+  zoom ×4 + pan  r = 16  SOLID     patch 16.0  1020   ← held
+typed 12         r = 12  SOLID     patch 12.0   565
+float again      r = 10  ghosted   patch 10.0   719
+```
+
+<!-- plantoc:back -->
+<sub>[&uarr; contents](#contents)</sub>
+
+## 30.13 Which way the KP doubles point (Jake, 2026-12-21) — BUILT
+
+> How could you get this wrong? Here is a picture with the KP Rhombs in the
+> middle. As you see, the penrose rhomb was cut into four parts and
+> re-assembled. It doesn't match what's on the kp rhomb page. […] The double
+> arrows point to the top and bottom edges. They both start at the right edge.
+> Note that the quarter tiles rotate to get to their destinations.
+
+Measured against the photograph, on a thick standing on its long diagonal (72°
+at top and bottom, 108° left and right), quadrants {1,3} from the other
+reading:
+
+```
+top-right:    DOUBLE  right → top
+bottom-right: DOUBLE  right → bottom
+top-left:     single  top   → left
+bottom-left:  single  bottom→ left
+```
+
+Both doubles start at the right corner, one to the top and one to the bottom —
+Jake's sentence exactly. So **the construction was right**: the quadrant swap,
+and the 180° turn that carries a quarter to its destination, which is what
+taking the other reading does to a centrally symmetric rhomb.
+
+**What was wrong was the description.** The comparison table said T′'s doubles
+meet at 108° *pointing in*, and t′'s at 36° *pointing in*. They point **out**.
+A Penrose rhomb's doubles point INTO the corner they share; a KP rhomb's point
+OUT of it, and that sense swap is half of what makes it a different rhomb. Both
+rows are corrected, with the singles stated against the OTHER corner of the
+same kind, and a note under the table reading the thick the way the cut-outs
+lie.
+
+**And a presentation bug that made it worse**: the page drew T′ with swap {0,2}
+and t′ with {1,3} — the same construction, but the two rhombs ended up facing
+opposite ways, so the figure looked like two different operations. Both are
+{1,3} now, both with the doubles starting at the right corner, as in the
+photograph.
+
+`tools/kp.test.mjs` pins all of it: Penrose doubles in, KP doubles out, the
+shared corner, the two heads (top and bottom), the singles' corner and sense,
+and that the page's four cells use `none, 13, none, 13`.
 
 <!-- plantoc:back -->
 <sub>[&uarr; contents](#contents)</sub>

@@ -1,5 +1,16 @@
-// defect.html: the two tiles that are supposed to generalize Penrose — PLAN
-// §30.5, the research case.
+// kp-rhombs.html: the two rhombs that generalize Penrose — PLAN §30.5, the
+// research case.
+//
+// THE NAME — Jake, 2026-12-21: *"We've been calling the new rhombs defects or
+// defect. It is not a good name. I'm going to call the T′ and t′ kp-rhombs or
+// KP rhombs collectively after Kléman and Pavlovitch."* So they are KP rhombs
+// here and everywhere after this, and "defect" survives only where it names
+// the thing a 1986 paper called one.
+//
+// [19] Pavlovitch, A. and Kléman, M. (1987), *Generalised 2D Penrose Tilings:
+// Structural Properties*, J. Phys. A 20, 687 — the catalog this page checks
+// itself against. They named the generalized vertex environments too: X, Y, Z
+// and ST, with T, U and V in the same catalog.
 //
 // Jake, 2026-12-17, with a photograph of six paper tiles he had cut out:
 // *"Off penrose constructs the missing tile by creating an amalgam of the tile
@@ -31,8 +42,8 @@
 import { rhombArrows, rhombPentagons, arrowPentagons, PENTA_R } from "../geometry/decor.js";
 import { vertexStars } from "../geometry/vertexenv.js";
 import { SOLVE_R, NUDGE, SUN, RAY, vkey, symmetricFlip, siteAt, solveArrows,
-         allSites, crossingOf } from "../geometry/defects.js";
-import type { Opt, Solved } from "../geometry/defects.js";
+         allSites, crossingOf } from "../geometry/kp.js";
+import type { Opt, Solved } from "../geometry/kp.js";
 import { P1_FILL, P1_STAR } from "../geometry/clusters.js";
 import { afterimage } from "../view/afterimage.js";
 import { VE_CODE, PENROSE_CODES } from "../geometry/vertexenv.js";
@@ -75,7 +86,15 @@ function upright(thick: boolean): Rhomb {
     };
 }
 
-/** Which quadrants take the second reading: {0,2} is NW/SE, {1,3} is NE/SW. */
+/**
+ * Which quadrants take the second reading: {0,2} is SE/NW, {1,3} is NE/SW.
+ *
+ * BOTH KP rhombs use {1,3} as of 2026-12-21, so the two are drawn the way the
+ * cut-outs lie: stand the rhomb on its long diagonal and the doubles start at
+ * the RIGHT corner, one to the top and one to the bottom. {0,2} is the same
+ * rhomb turned — the page used to draw T′ one way up and t′ the other, which
+ * made two tiles look like two constructions.
+ */
 type Swap = "none" | "02" | "13";
 
 interface Cell { title: string; note: string; thick: boolean; swap: Swap }
@@ -83,18 +102,18 @@ interface Cell { title: string; note: string; thick: boolean; swap: Swap }
 /**
  * The arrow word each one comes out with, measured from `rhombArrows` rather
  * than asserted: a Penrose tile pairs its doubles at a CORNER, and both
- * defects put them down one SIDE — which is what §30.5 records Socolar as
+ * KP rhombs put them down one SIDE — which is what §30.5 records Socolar as
  * proposing, *"the green arrows are one side of the incline and red ones on
  * the other"*, and what Jake's cut-outs show.
  */
 const CELLS: Cell[] = [
     { title: "T — thick, Penrose", note: "doubles into the 72° corner",
       thick: true, swap: "none" },
-    { title: "T′ — thick, defect", note: "NW+SE switched — doubles into the 108°",
-      thick: true, swap: "02" },
+    { title: "T′ — thick KP rhomb", note: "quarters turned — doubles OUT of the 108°",
+      thick: true, swap: "13" },
     { title: "t — thin, Penrose", note: "doubles into the 144° corner",
       thick: false, swap: "none" },
-    { title: "t′ — thin, defect", note: "NW+SE switched — doubles into the 36°",
+    { title: "t′ — thin KP rhomb", note: "quarters turned — doubles OUT of the 36°",
       thick: false, swap: "13" },
 ];
 
@@ -114,19 +133,21 @@ const show = { pentagons: true, arrows: true, seam: true, labels: true };
 type Palette = "classic" | "afterimage" | "none";
 const palette = { which: "classic" as Palette };
 /**
- * WHICH DECORATION the defect tiles wear — PLAN §30.8. Jake, 2026-12-20: *"can
+ * WHICH DECORATION the KP rhombs wear — PLAN §30.8. Jake, 2026-12-20: *"can
  * you make an alternative off-penrose tile for pentaplex. One that will place
  * the T′ and t′ tiles."*
  *
- * - **arrow** builds the figure from the tile's own arrows, by the rule the
- *   Penrose decoration already obeys: a Pe1 on every single edge, 1/φ² from
+ * - **cut** — the construction itself, and the DEFAULT since 2026-12-21: the
+ *   rhomb cut on both diagonals, each swapped quarter taken from the opposite
+ *   corner and turned through 180°, pentagons broken across the seams. It is
+ *   what Jake's cut-outs are, and this page's first job is to show them.
+ * - **arrow** builds the figure from the tile's own arrows instead, by the rule
+ *   the Penrose decoration already obeys: a Pe1 on every single edge, 1/φ² from
  *   the vertex its arrow points at, and nothing on a double. It reproduces the
- *   Penrose figure exactly, and it makes every shared edge agree by
- *   construction.
- * - **cut** is the prototype of §30.6d: the quadrant switch, two readings of
- *   one tile stitched along the diagonals.
+ *   Penrose figure exactly and makes every shared edge agree (§30.8) — the
+ *   improvement, one click away, not the thing being documented.
  */
-const decor = { which: "arrow" as "arrow" | "cut" };
+const decor = { which: "cut" as "arrow" | "cut" };
 const pal = (hex: string) => (palette.which === "afterimage" ? afterimage(hex) : hex);
 /** Nothing painted: the pentagons are their outlines, on the plain tile. */
 const bare = () => palette.which === "none";
@@ -302,7 +323,7 @@ function drawTile(
 
     // THE ARROWS. Each edge takes the reading of the quadrant it lies in —
     // edge i runs from corner i to corner i+1, which is quadrant i — so a
-    // defect tile's four edges are a mix, which is the whole point of it.
+    // KP rhomb's four edges are a mix, which is the whole point of it.
     if (show.arrows) {
         for (let i = 0; i < 4; i++) {
             const other = cell.swap === "02" ? (i === 0 || i === 2)
@@ -516,14 +537,14 @@ function drawPanel(
                      (r.vertices[0][1] + r.vertices[2][1]) / 2];
         if (!near(mid)) return;
         const o = st.opt[i];
-        const name = (r.thick ? "T" : "t") + (o.kind === "defect" ? "′" : "");
+        const name = (r.thick ? "T" : "t") + (o.kind === "KP" ? "′" : "");
         shown.push({ r, o, name });
         trace(r.vertices);
         // THE GROUND IS THE DRESSING'S — Jake, 2026-12-19: *"It is missing the
         // blue areas."* Quite: the panel kept its own cream-and-amber tinting
         // under the pentagons, so the tiles did not look like the four at the
         // top of the page, where everything no pentagon covers is P1_STAR's
-        // blue. With the dressing off the tint is still what tells a defect
+        // blue. With the dressing off the tint is still what tells a KP rhomb
         // from a Penrose tile at a glance.
         tc.fillStyle = catShow.penta && !bare() ? pal(P1_STAR) : TILE_FILL[name];
         tc.fill();
@@ -550,10 +571,10 @@ function drawPanel(
                 tc.restore();
             }
         }
-        // THE CUT, on a defect — Jake, 2026-12-19: *"Put the cut checkbox on
+        // THE CUT, on a KP rhomb — Jake, 2026-12-19: *"Put the cut checkbox on
         // entry too."* Both diagonals, dashed, on the tiles that take two
         // readings: the figure's own seam, which is where the paper was cut.
-        if (catShow.seam && o.kind === "defect") {
+        if (catShow.seam && o.kind === "KP") {
             tc.strokeStyle = SEAM;
             tc.lineWidth = dpr;
             tc.setLineDash([3 * dpr, 3 * dpr]);
@@ -590,7 +611,7 @@ function drawPanel(
             tc.fillStyle = "rgba(255,255,255,0.82)";
             tc.fill();
         }
-        tc.fillStyle = o.kind === "defect" ? "#b45309" : "#8a8a8a";
+        tc.fillStyle = o.kind === "KP" ? "#b45309" : "#8a8a8a";
         tc.font = `${12 * dpr}px ui-monospace, Menlo, monospace`;
         tc.textAlign = "center";
         tc.fillText(name, X(mid), Y(mid) + 4 * dpr);
@@ -769,7 +790,7 @@ function buildEntry(e: Entry) {
     const triple = (st: Solved | null) => {
         if (!st) return "—";
         return st.rhombs.map((r, i) => ({
-            name: (r.thick ? "T" : "t") + (st.opt[i].kind === "defect" ? "′" : ""),
+            name: (r.thick ? "T" : "t") + (st.opt[i].kind === "KP" ? "′" : ""),
             d: Math.hypot((r.vertices[0][0] + r.vertices[2][0]) / 2 - center[0],
                           (r.vertices[0][1] + r.vertices[2][1]) / 2 - center[1]),
         })).sort((a, b) => a.d - b.d).slice(0, 3).map((x) => x.name).join(" ");
@@ -857,7 +878,7 @@ function buildCatalog() {
               + "(families 0134) make a 2k-gon with eight sides, and this one sits "
               + "almost on the origin. It holds T t T and comes back T T T — the only "
               + "entry in the catalog whose K-gon resolves into three tiles of one "
-              + "kind, and no defect among them. General on both sides, and the step "
+              + "kind, and no KP rhomb among them. General on both sides, and the step "
               + "that got here is entry 1's own flip." },
         { flip: 5, at: 4.55, id: "5",
           title: "Entry 5 — the THICK hexagon's pair, 4.6 out at class φ⁻²",
@@ -872,10 +893,10 @@ function buildCatalog() {
           title: "Entry 6 — the same pair, run BACKWARD, at class (43 − 19√5)/2 = 0.257354",
           note: "φ⁻³ + φ⁻⁸, the third singularity out of the sun. A thin hexagon again, "
               + "and the same two resolutions as entries 1 and 3 — but this one holds "
-              + "t′ t′ T BEFORE the flip and T t t after. The defects are on the near "
+              + "t′ t′ T BEFORE the flip and T t t after. The KP rhombs are on the near "
               + "side and the flip undoes them, which is the measurement that stops "
               + "'Penrose → general' from being a direction: it is a pair of readings, "
-              + "and which one you call the defect depends on which side of the "
+              + "and which one you call the KP rhomb depends on which side of the "
               + "singularity you came from." },
     ];
     for (const w of wanted) {
@@ -889,12 +910,17 @@ function buildCatalog() {
         const row = document.createElement("div");
         row.className = "df-row";
         const panels: HTMLCanvasElement[] = [];
-        for (const label of ["before", "the singularity", "after"]) {
+        for (const [label, title] of [["before", "γ a hair before the singularity"],
+                                      ["the singularity", "three or more gridlines "
+                                          + "through one point, and the K-gon they make "
+                                          + "instead of tiles"],
+                                      ["after", "γ a hair past it"]] as const) {
             const cell = document.createElement("figure");
             cell.className = "df-cell";
             const cv = document.createElement("canvas");
             const cap = document.createElement("figcaption");
             cap.textContent = label;
+            cap.title = title;
             cell.append(cv, cap);
             row.appendChild(cell);
             panels.push(cv);

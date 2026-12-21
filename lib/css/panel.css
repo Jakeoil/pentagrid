@@ -31,7 +31,6 @@
 }
 .float-bar {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 12px;
@@ -54,14 +53,12 @@
     text-overflow: ellipsis;
 }
 /*
- * WRAPPING, so nothing is squeezed out of sight — §30.6f. The panel is 300px
- * and moiré's bar carries restore, the busy chip, the patch, sync and the
- * page's own two buttons; without wrapping the row overflows and the last
- * items are clipped against the panel's edge. A taller bar is the right
- * failure.
+ * ONE LINE AGAIN — §30.10. It wrapped for a while (§30.6f) so that a bar with
+ * too much in it could not clip its last item; what it did instead was grow a
+ * second row and push the body down, which is worse and is what Jake saw. The
+ * patch moved into the body for the same reason, and the bar fits as it did.
  */
-.float-extras { display: flex; gap: 4px; align-items: center; flex-wrap: wrap;
-                justify-content: flex-end; }
+.float-extras { display: flex; gap: 4px; align-items: center; justify-content: flex-end; }
 .float-extras:empty { display: none; }
 .float-controls { display: flex; gap: 2px; }
 .float-controls button {

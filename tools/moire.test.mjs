@@ -378,13 +378,19 @@ test("the dressing folds are actually on screen, not merely built", () => {
     }
 });
 
-test("the patch control and the two hops are on the reticulum bar", () => {
+test("the patch control and the two hops are on the reticulum", () => {
     // Jake, 2026-12-19: *"I don't see patch size + freeze on the reticulum
     // bar."* And he could not: `patchOf` was written, PLAN §30.6a was written,
     // the handle end was measured -- and nobody passed `patch:` to either
     // `mountFloatingReticulum`. The control is built only when the option is
     // there, so the page shipped with no control at all and `tsc` was content:
     // an unused local is legal.
+    //
+    // It sits in the title bar, where it started: §30.10 moved it into the body
+    // to cure a header that had grown a second row, and §30.12 put it back once
+    // the row itself was the cure -- `r` is the switch now and there is no hold
+    // chip beside it. Jake: *"You took me too literally about r. It was fine
+    // where it was."*
     //
     // Which is the shape of the python-script miss of 2026-12-16 as well --
     // the panel grew a switch no gate read. Both ends existed; the wire did
@@ -407,9 +413,17 @@ test("the patch control and the two hops are on the reticulum bar", () => {
         return out;
     };
     // One per reticulum, and this page mounts two.
-    assert.equal(found("ret-patch").length, 2, "no patch control on the bars");
+    assert.equal(found("ret-patch").length, 2, "no patch control on either reticulum");
+    // IN THE BAR, one item of it, beside restore and sync.
+    for (const bar of found("float-extras")) {
+        assert.ok((bar.children ?? []).some((c) =>
+            String(c.className ?? "").split(/\s+/).includes("ret-patch")),
+            "the patch control is not in the title bar");
+    }
     assert.equal(found("ret-patch-box").length, 2, "no radius box");
-    assert.equal(found("ret-patch-lock").length, 2, "no padlock");
+    assert.equal(found("ret-patch-name").length, 2, "no r");
+    // And no hold chip: `r` is the switch (§30.12).
+    assert.equal(found("ret-patch-lock").length, 0, "the hold chip is still there");
     assert.equal(found("ret-hop").length, 4, "both bars should carry both hops");
 
     // And the boxes read their own view back, which is the half that makes
@@ -420,10 +434,16 @@ test("the patch control and the two hops are on the reticulum bar", () => {
     page.sideB.setTileStyle({ collectRadius: 3 });
     assert.equal(boxes()[0].value, "8", "A's radius box did not follow A");
     assert.equal(boxes()[1].value, "3", "B's radius box did not follow B");
-    // The padlock disables the box: frozen, the rect is no longer the
-    // radius's to set.
-    page.sideA.setTileStyle({ collectFreeze: true });
-    found("ret-patch-lock")[0].on?.click?.forEach?.((f) => f({}));
+    // And `r` is a switch: clicking it fixes the patch where it is, and lights
+    // like `sync` while it holds (§30.12).
+    page.sideA.setTileStyle({ collectRadius: 0 });
+    const r = found("ret-patch-name")[0];
+    (r.on?.click ?? []).forEach((f) => f({}));
+    assert.equal(page.sideA.getTileStyle().collectFreeze, true, "clicking r did not fix it");
+    assert.ok(r.classList.contains("on"), "fixed, r should light like sync");
+    (r.on?.click ?? []).forEach((f) => f({}));
+    assert.equal(page.sideA.getTileStyle().collectFreeze, false,
+                 "clicking r again did not let go");
     page.sideA.setTileStyle({ collectFreeze: false, collectRadius: 0 });
     page.sideB.setTileStyle({ collectRadius: 0 });
 });
@@ -448,7 +468,7 @@ test("the patch box reads out the radius the patch actually has", () => {
         return out;
     };
     const box = () => find("ret-patch-box")[0];
-    const lock = () => find("ret-patch-lock")[0];
+    const lock = () => find("ret-patch-name")[0];      // `r` IS the switch (§30.12)
     const fire = (el, ev, arg = {}) => (el.on?.[ev] ?? []).forEach((f) => f(arg));
     const A = page.sideA;
     A.setTileStyle({ collectRadius: 0, collectFreeze: false });
@@ -457,7 +477,7 @@ test("the patch box reads out the radius the patch actually has", () => {
     // Following the view: a number, and dimmed because it is the view's
     // answer and not the reader's.
     assert.ok(Number(box().value) > 1, `following the view the box says ${box().value}`);
-    assert.ok(box().classList.contains("auto"), "the reading should be marked auto");
+    assert.ok(box().classList.contains("float"), "floating, the box should be ghosted");
     // Whole units, rounded -- Jake: "I hope the number is an integer."
     assert.equal(box().value, String(Math.round(A.getPatchRadius())),
                  `box ${box().value} vs patch ${A.getPatchRadius()}`);
@@ -476,11 +496,11 @@ test("the patch box reads out the radius the patch actually has", () => {
     // half that was stuck.
     A.setView({ ...v0, scale: v0.scale / 4 });
     fire(lock(), "click");
-    assert.equal(box().disabled, true, "frozen, the radius is not the box's to set");
+    assert.ok(!box().classList.contains("float"), "fixed, the box should be solid");
     A.setView(v0);
-    assert.equal(Number(box().value), wide, "frozen, the patch should not move");
+    assert.equal(Number(box().value), wide, "fixed, the patch should not move");
     fire(lock(), "click");
-    assert.equal(Number(box().value), close, "thawed, it should fit the screen");
+    assert.equal(Number(box().value), close, "floating again, it should fit the screen");
 
     // Typed, the number is the radius exactly -- not a rounding of it. (Above
     // the floor: §30.6e put a minimum of PATCH_MIN on the control, so 8 would
@@ -488,13 +508,15 @@ test("the patch box reads out the radius the patch actually has", () => {
     box().value = "12";
     fire(box(), "input");
     assert.equal(A.getTileStyle().collectRadius, 12);
-    assert.ok(!box().classList.contains("auto"), "a held radius is not auto");
-    // And 0 hands it back.
+    assert.equal(A.getTileStyle().collectFreeze, true, "a typed radius should fix the patch");
+    assert.ok(!box().classList.contains("float"), "a fixed radius is not ghosted");
+    // And 0 lets it float again.
     box().value = "0";
     fire(box(), "input");
     assert.equal(A.getTileStyle().collectRadius, 0);
-    assert.ok(box().classList.contains("auto"));
-    assert.ok(Number(box().value) > 1, "auto went back to reading 0");
+    assert.equal(A.getTileStyle().collectFreeze, false);
+    assert.ok(box().classList.contains("float"));
+    assert.ok(Number(box().value) > 1, "floating went back to reading 0");
     A.setTileStyle({ collectRadius: 0, collectFreeze: false });
 });
 

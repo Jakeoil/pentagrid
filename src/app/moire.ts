@@ -458,6 +458,20 @@ if (aHost && bHost && bar && grid) {
     home.addEventListener("click", () => { a?.recenter(); });
     bar.append(home);
 
+    // THE KP RHOMBS, one click away — Jake, 2026-12-21: *"Rename the page
+    // kp-rhombs.html. Change the links. Add a link on the moire page."* The
+    // prose above links it too; this is the one in the furniture, because the
+    // two pages are read together: the transitions happen here and the rhombs
+    // they are made of are cataloged there.
+    const kp = document.createElement("a");
+    kp.className = "ret-bump";
+    kp.href = "./kp-rhombs.html";
+    kp.textContent = "KP rhombs";
+    kp.title = "The four rhombs of the generalized tiling — T, t and the two KP "
+        + "rhombs T′ and t′ — the arrow rules checked against Kléman & Pavlovitch, "
+        + "and the catalog of flips: before, the singularity, after.";
+    bar.append(kp);
+
     bar.append(note);
 
     /**

@@ -44,8 +44,8 @@ const BEFORE = {
                     "Multigrid", "Grow 7", "Wiggle*"],
     // PLAN §30.5's workbench, added 2026-12-17. Like the other two
     // non-main pages it adds itself to the bar and nothing else.
-    "defect.html": ["Home", "Method", "Split", "Roof", "Moiré", "Grow",
-                    "Multigrid", "Grow 7", "Defect tiles*"],
+    "kp-rhombs.html": ["Home", "Method", "Split", "Roof", "Moiré", "Grow",
+                       "Multigrid", "Grow 7", "KP rhombs*"],
 };
 const sketch = (e) => e.map((p) => p.label + (p.current ? "*" : ""));
 
@@ -92,7 +92,8 @@ test("the path is read by its last segment, so local and Pages agree", () => {
 
 test("every page carries an empty bar and the module, and no copy", () => {
     const pages = readdirSync(".").filter((f) => f.endsWith(".html"));
-    // Eleven since 2026-12-17: `defect.html`, PLAN §30.5's workbench.
+    // Eleven since 2026-12-17: the KP rhombs page (`defect.html` until
+    // 2026-12-21), PLAN §30.5's workbench.
     assert.equal(pages.length, 11, `${pages.length} pages, expected eleven`);
     for (const f of pages) {
         const src = readFileSync(f, "utf8");

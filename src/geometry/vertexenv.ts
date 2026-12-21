@@ -43,6 +43,10 @@ export const VE_CODE: Readonly<Record<string, string>> = {
     "11112112": "X",
     "11111212": "Y",
     "111111112": "Z",
+    // KP's ST, the ten-fold star, as ONE character — Jake, 2026-12-21: *"I'm
+    // using all the KP names except ST. I'm using * instead because it is a
+    // single character. It is a VE."* Which keeps the sixteen a sixteen-letter
+    // alphabet, and the glyph is a picture of the vertex.
     "1111111111": "*",
 };
 
@@ -55,6 +59,15 @@ export const VE_CODE: Readonly<Record<string, string>> = {
  * paper names for LIC1 — {Q, K, J, S, T, V} — plus D.
  */
 export const PENROSE_CODES: readonly string[] = ["D", "Q", "K", "J", "S", "T", "V"];
+
+/**
+ * Whose letters these are — PLAN §30.11. The naming is Kléman and
+ * Pavlovitch's, from [19] Pavlovitch & Kléman (1987), *Generalised 2D Penrose
+ * Tilings: Structural Properties*: X, Y and Z among the nine a generalized
+ * tiling adds, and T, U, V elsewhere in the same catalog. The one departure is
+ * their ST, which is `*` above.
+ */
+export const KP_STAR = "*";
 
 /**
  * The wedge a rhomb occupies at its corner `i`: how wide it is, in units of 36
