@@ -486,7 +486,11 @@ The hand-written one listed eight of nineteen sections for months.
 
 </details>
 
-- [30.21 Classes in Q(φ), and twenty-four sites (Jake, 2026-12-22) — BUILT](#3021-classes-in-qφ-and-twenty-four-sites-jake-2026-12-22--built)
+<details><summary><a href="#3021-classes-in-qφ-and-twenty-four-sites-jake-2026-12-22--built">30.21 Classes in Q(φ), and twenty-four sites (Jake, 2026-12-22) — BUILT</a> &mdash; 1 section</summary>
+
+- [30.21a Entries 7 and 8](#3021a-entries-7-and-8)
+
+</details>
 <!-- plantoc:end -->
 
 ---
@@ -18202,9 +18206,25 @@ sector, solved both sides. Every one of the 24 arrows cleanly, and:
   story again from the other end: the class grows, the fifth level comes
   inside the patch, and it never leaves.
 
-Two sites worth an entry if the catalog wants more: **flip 8 at 3.93 out**
-(class −9 + 6φ, a near site at a large class) and **flip 7 at 8.16**, which
-runs backward — t′ t′ T before, T t t after.
+### 30.21a Entries 7 and 8
+
+Both of those are in the catalog now.
+
+**Entry 7 — flip 8, 3.9 out, class −9 + 6φ = 0.708204.** The nearest K-gon of
+the eighth singularity in this sector sits closer to the origin than the
+first's did (5.55) or the third's (13.44). Near sites are not rarer at a large
+class; they are surrounded by more that are already general — 525 of 716 tiles
+ambiguous BEFORE the flip. A thin hexagon, T t t → T t′ t′: the same pair as
+entries 1, 3 and 6, four flips later and at a quarter of the distance.
+
+**Entry 8 — flip 7, 8.2 out, class 20 − 12φ = 0.583592.** t′ t′ T before and
+T t t after, which is entry 6's direction at another class and another
+distance. Two of them is the point: the direction is not a property of the ray
+or of how far along it you are, but of which of the pair the hexagon is in when
+you arrive. Its ambiguity goes DOWN across the flip, 566/745 → 544/744, which
+none of the forward ones do.
+
+The page builds all eight in 1.7 s.
 
 <!-- plantoc:back -->
 <sub>[&uarr; contents](#contents)</sub>

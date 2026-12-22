@@ -311,7 +311,8 @@ test("every catalog entry is a different site, all in one sector, all solvable",
     // from the origin, and the index window a patch realizes depends on how
     // far out it is centered. So this checks the six are six different things
     // and that each one actually arrows.
-    const WANT = [[5, 14.60], [1, 15.35], [1, 5.55], [5, 2.12], [5, 4.55], [3, 14.45]];
+    const WANT = [[5, 14.60], [1, 15.35], [1, 5.55], [5, 2.12], [5, 4.55], [3, 14.45],
+                  [8, 3.93], [7, 8.16]];
     const seen = new Set();
     for (const [flip, at] of WANT) {
         const { gamma } = symmetricFlip(flip);

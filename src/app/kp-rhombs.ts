@@ -1108,6 +1108,25 @@ function buildCatalog() {
               + "'Penrose → general' from being a direction: it is a pair of readings, "
               + "and which one you call the KP rhomb depends on which side of the "
               + "singularity you came from." },
+        { flip: 8, at: 3.93, id: "7",
+          title: "Entry 7 — a NEAR site at a large class: −9 + 6φ = 0.708204, 3.9 out",
+          note: "The eighth singularity out of the sun, and its nearest K-gon in this "
+              + "sector sits only 3.9 units from the origin — where the first flip's "
+              + "nearest was 5.5 and the third's 13.4. Near sites are not rarer at a "
+              + "large class, they are just surrounded by more that are already "
+              + "general: 525 of 716 tiles are ambiguous here BEFORE the flip. A thin "
+              + "hexagon, holding T t t and coming back T t′ t′ — the same pair as "
+              + "entries 1, 3 and 6, four flips later and at a quarter of the "
+              + "distance." },
+        { flip: 7, at: 8.16, id: "8",
+          title: "Entry 8 — another run BACKWARD, at class 20 − 12φ = 0.583592",
+          note: "The seventh singularity, 8.2 out. It holds t′ t′ T before the flip "
+              + "and T t t after, which is entry 6's direction at a different class "
+              + "and a different distance — and the point of having two of them: the "
+              + "direction is not a property of the ray, or of how far along it you "
+              + "are. It is which of the pair the hexagon happens to be in when you "
+              + "arrive. Its ambiguity goes DOWN across the flip, 566/745 to 544/744, "
+              + "which the forward ones do not do." },
     ];
     for (const w of wanted) {
         const sec = document.createElement("section");
