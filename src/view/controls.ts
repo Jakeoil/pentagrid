@@ -550,19 +550,94 @@ export function mountReticulum(
      * underfoot and the wheel would seize. Real gaps are a thousand numerators
      * wide (§20.8, §20.10), so there is no risk of stepping over one.
      */
+    /**
+     * THE THREE STOPS A SINGULARITY BECOMES — PLAN §30.17. Jake, 2026-12-22:
+     * *"When in snap mode, when you hit the singularity, record the before
+     * during and after points and stop and display the before point pattern
+     * with the sum indicator green, scrolling forwards will then show the
+     * during (red) and after (green). then the scrolling will continue
+     * normally. The previous values will be reusable for scrolling back. This
+     * is until the next encounter."*
+     *
+     * A singularity used to be ONE stop: the wheel landed on it and the next
+     * notch left. But the interesting thing about a flip is the pair of
+     * tilings on either side of it, and those were a notch away in each
+     * direction with nothing marking them. Now the wheel stops three times —
+     * before, at, after — and the sum strip's own color says which is which,
+     * since it reads the concurrency count: none, some, none.
+     *
+     * The gap is 0.0005, fifteen units of the denominator, and it is bounded
+     * on both sides:
+     *
+     * - **big enough** that the stop reads as REGULAR. Measured: at ±5 units
+     *   the scan still reports the concurrency — the snap tolerance is
+     *   deliberately loose, so that a quantized landing still reads singular —
+     *   and at ±10 it reports none, on a one-dial direction and on the uniform
+     *   ray alike.
+     * - **small enough** that a notch out of the far stop still lands on the
+     *   round offset it was always going to. Jake's §20.11 sequence wants 41×5
+     *   on the nose after the roses, and at 0.0008 the far stop sat past 41
+     *   and the wheel went to 42.
+     *
+     * Being under a notch is also what lets a step back from `after` find the
+     * root again and re-arm the same three stops in reverse — *"reusable for
+     * scrolling back"*, with no stale gate carried around.
+     */
+    const GATE_GAP = 0.0005;
+    let gate: {
+        j: number;
+        /** In the order the wheel will meet them, traveling `sgn`. */
+        stops: [number, number, number];
+        at: number;
+        sgn: number;
+    } | null = null;
+
     function notched(j: number, v: number): number {
         const dir = dragDir(j);
         if (!dir) return v;
         const cur = set.values();
         const span = v - (cur[j] ?? 0);
         if (span === 0) return v;
+        const here = cur[j] ?? 0;
+        // AN ARMED GATE TAKES THE STEP, in whichever direction it is turned.
+        // Dropped the moment γ is not where the gate left it — a preset, a
+        // reset or the other dial moved, and the stops mean nothing.
+        if (gate && gate.j === j) {
+            // Half a quantum: γ is carried as a rational over the denominator,
+            // so a stop is stored as the nearest representable value to it and
+            // never as the number that was asked for.
+            if (Math.abs(here - gate.stops[gate.at]) < 0.5 / set.denominator) {
+                // Traveling the way the gate was armed advances through the
+                // stops; turning round retreats through them. Not the sign of
+                // the span alone: a gate armed on a backward notch has its
+                // stops in backward order, and reading the span as the index
+                // step walked straight out of it and re-armed on the same
+                // root — the wheel stuck.
+                const k = gate.at + (span > 0 ? 1 : -1) * gate.sgn;
+                if (k >= 0 && k <= 2) { gate.at = k; return gate.stops[k]; }
+            }
+            gate = null;                            // off the end, or stale
+        }
         const past = 1 / set.denominator;
         if (Math.abs(span) <= past) return v;       // shorter than the dead zone
         const window = span > 0
             ? { lo: past, hi: span }
             : { lo: span, hi: -past };
         const t = set.snapAlong(cur, dir, window);
-        return t === null ? v : (cur[j] ?? 0) + t * dir[j];
+        if (t === null) return v;
+        const root = here + t * dir[j];
+        // ARM, and stop at the near side of it. `before` never lands behind
+        // where the wheel already is: a root closer than the gap would
+        // otherwise send the first notch backwards.
+        const sgn = span > 0 ? 1 : -1;
+        const back = root - sgn * GATE_GAP;
+        const before = sgn > 0 ? Math.max(back, here) : Math.min(back, here);
+        // Quantized, because that is what the set will store: comparing a stop
+        // against a γ that was rounded to the denominator is how the first
+        // version of this dropped its own gate on every notch and seized.
+        const q = (x: number) => Math.round(x * set.denominator) / set.denominator;
+        gate = { j, stops: [q(before), q(root), q(root + sgn * GATE_GAP)], at: 0, sgn };
+        return gate.stops[0];
     }
 
     const ret = createReticulum({
@@ -740,6 +815,8 @@ export function mountReticulum(
      * Both read the view's own solver through `probeAlong`, so they see the
      * same concurrencies the picture does and work with snap off.
      */
+    /** The two steps, built here and parked in the settings popup below. */
+    const hops: HTMLElement[] = [];
     {
         const ray = new Array(set.n).fill(1 / Math.sqrt(set.n));
         /**
@@ -783,7 +860,12 @@ export function mountReticulum(
             b.textContent = label;
             b.title = title;
             b.addEventListener("click", () => hop(to));
-            tools.appendChild(b);
+            // IN THE SETTINGS POPUP, not the tools row — PLAN §30.18. Jake,
+            // 2026-12-22: *"Move them into the settings popup. […] Too much
+            // real estate."* Symmetric, mirror and snap are modes read while
+            // working; these two are a journey taken once, and they were
+            // costing the width of two labels beside them.
+            hops.push(b);
             return b;
         };
         step("\u2192\u2736", "Move every offset together to the NEXT singularity ahead "
@@ -872,7 +954,10 @@ export function mountReticulum(
         return true;
     };
     restoreBtn.addEventListener("click", restore);
-    popup.appendChild(restoreBtn);
+    // Appended by the settings popup below, not here — §30.18 moved it out of
+    // the presets popup and the title bar alike. (A real DOM would move the
+    // node on the second append and leave no trace of the first; the test
+    // stub keeps both, which is how the double-append showed up at all.)
     syncRestore();
 
     for (const name of PRESET_ORDER) {
@@ -1007,6 +1092,19 @@ export function mountReticulum(
         lbl.appendChild(document.createTextNode(" reverse hills and dales"));
         settings.appendChild(lbl);
         set.onChange(() => { cb.checked = set.getHeightFlip(); });
+    }
+    {
+        // THE TRAVEL, and `restore` with it — §30.18. Jake: *"You can put
+        // restore in there too. It is almost never used."* A rule above them,
+        // since they are verbs and what is above is a pair of conventions.
+        const rule = document.createElement("div");
+        rule.className = "ret-settings-rule";
+        settings.appendChild(rule);
+        const row = document.createElement("div");
+        row.className = "ret-settings-row";
+        for (const b of hops) row.appendChild(b);
+        row.appendChild(restoreBtn);
+        settings.appendChild(row);
     }
     settingsBtn.addEventListener("click", () => {
         settings.hidden = !settings.hidden;
@@ -1386,7 +1484,9 @@ export function mountFloatingReticulum(
     // popup, which meant opening the catalog to find out whether there was
     // anything carried over at all. In the bar it answers that by being there
     // or not — it already hides itself when the slot is empty.
-    if (control.restoreButton) panel.barExtras.appendChild(control.restoreButton);
+    // `restore` lives in the settings popup now (§30.18), so the bar does not
+    // claim it: the title bar is for what a reader looks at while working.
+
 
     /**
      * BUSY, AND A WAY OUT — PLAN §31.10.

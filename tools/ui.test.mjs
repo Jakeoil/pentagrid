@@ -1107,3 +1107,39 @@ test("the reticulum is locked out while the picture catches up", () => {
     assert.match(src, /if \(!set\.animating\(\)\) set\.setSum/,
                  "the sum strip does not check the lock");
 });
+
+test("the settings popup holds the travel and restore, and the bar does not", () => {
+    // PLAN §30.18. Jake, 2026-12-22: *"Move them into the settings popup. You
+    // can put restore in there too. It is almost never used."* The tools row
+    // is read while working -- symmetric, mirror, snap are modes you toggle
+    // constantly -- and the two steps are a journey taken once; `restore`
+    // carries a reticulum between pages, which on a one-page workflow is
+    // never.
+    const set = createGammaSet({ n: 5 });
+    const buttons = makeStub();
+    const { panel, control } = mountFloatingReticulum(set, { colors: COLORS, buttons });
+    const find = (root, cls, out = [], d = 0) => {
+        if (d > 14) return out;
+        for (const c of root.children ?? []) {
+            if (String(c.className ?? "").split(/\s+/).includes(cls)) out.push(c);
+            find(c, cls, out, d + 1);
+        }
+        return out;
+    };
+    const settings = find(control.element, "ret-settings")[0];
+    assert.ok(settings, "no settings popup");
+    assert.equal(find(settings, "ret-hop").length, 2,
+                 "the two steps are not in the settings popup");
+    assert.equal(find(settings, "ret-restore").length, 1,
+                 "restore is not in the settings popup");
+
+    // And NOT where they were: the tools row keeps its three modes, the title
+    // bar keeps what is watched rather than pressed.
+    const tools = find(control.element, "ret-tools")[0];
+    assert.equal(find(tools, "ret-hop").length, 0, "a step is still in the tools row");
+    assert.equal(find(panel.barExtras, "ret-restore").length, 0,
+                 "restore is still in the title bar");
+    // (`r` stays in the bar — it is read, not pressed — but it is only built
+    // when a page hands the mount a patch to point at, which this one does
+    // not. `tools/moire.test.mjs` is where that is pinned.)
+});

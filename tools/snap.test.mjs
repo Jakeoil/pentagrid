@@ -387,6 +387,62 @@ test("a notch stops at a singularity in its way, and leaves it on the next one",
               + "so the wheel could rediscover the root it is parked on");
 });
 
+test("a singularity is three stops: before, at, after — and back again", () => {
+    // PLAN §30.17. Jake, 2026-12-22: "When in snap mode, when you hit the
+    // singularity, record the before during and after points and stop and
+    // display the before point pattern with the sum indicator green, scrolling
+    // forwards will then show the during (red) and after (green). then the
+    // scrolling will continue normally. The previous values will be reusable
+    // for scrolling back."
+    //
+    // The interesting thing about a flip is the pair of tilings either side of
+    // it, and those used to be a notch away in each direction with nothing
+    // marking them. The sum strip's color is the readout -- it follows the
+    // concurrency count -- so what this measures is the count at each stop.
+    const set = createGammaSet({ n: 5 });
+    set.setLocked(-1);
+    set.setValues([0.2, 0.2, 0.2, 0.2, 0.2]);
+    set.setSnapProvider((g, dir, window) =>
+        nearestConcurrency(set.model, g, dir, VIS, window)?.t ?? null);
+    set.setSnapping(true);
+    const { hit } = mounted(set);
+    hit.on.pointerdown[0](ev(400, 400));
+    hit.on.pointerup[0](ev(400, 400));
+    const wheel = (up) => hit.on.wheel[0]({ deltaY: up ? -100 : 100, clientX: 400,
+        clientY: 400, preventDefault() {}, stopPropagation() {} });
+    const singular = () => scan({ ...set.model, gamma: set.values() },
+        { concurrentTol: SNAP_TOL, cluster: SNAP_CLUSTER }).concurrencies.length;
+    const at = () => set.values()[0];
+
+    assert.equal(singular(), 0, "the sun is not regular");
+    const stops = [];
+    for (let i = 0; i < 3; i++) { wheel(true); stops.push([at(), singular()]); }
+    const [[v0, c0], [v1, c1], [v2, c2]] = stops;
+    // GREEN, RED, GREEN: the flip is stopped at, not stepped over.
+    assert.equal(c0, 0, `the before stop reports ${c0} concurrencies`);
+    assert.ok(c1 > 0, "the middle stop is not the singularity");
+    assert.equal(c2, 0, `the after stop reports ${c2} concurrencies`);
+    // Three distinct γ, in order, a hair apart -- and the root between them.
+    assert.ok(v0 < v1 && v1 < v2, `the stops are out of order: ${v0} ${v1} ${v2}`);
+    assert.ok(v2 - v0 < 0.002, `the three stops span ${v2 - v0}, which is not a hair`);
+
+    // THEN NORMAL: the fourth notch is nobody's stop -- here it is the next
+    // encounter's own before, which is the gate re-arming.
+    wheel(true);
+    assert.ok(at() > v2 + 0.002, "the wheel stayed in the gate it had walked out of");
+
+    // AND BACK THROUGH THE SAME THREE. Nothing is remembered to do it: a step
+    // back leaves the gate it is in and finds the same root again, because the
+    // stops are less than a notch apart.
+    const back = [];
+    for (let i = 0; i < 3; i++) { wheel(false); back.push([at(), singular()]); }
+    assert.deepEqual(back.map(([v]) => +v.toFixed(5)),
+                     [v2, v1, v0].map((v) => +v.toFixed(5)),
+                     "scrolling back did not retrace the three stops");
+    assert.deepEqual(back.map(([, c]) => c > 0), [false, true, false],
+                     "the colors did not come back green, red, green");
+});
+
 test("the dead zone is a whole numerator, so a parked wheel still advances", () => {
     // The hazard the window's `lo` exists for. A γ sitting on a singularity is
     // the nearest REPRESENTABLE value to it, up to half a numerator away, so a
@@ -692,11 +748,15 @@ test("the sum text flags a detected singularity, colored and counted", () => {
     assert.match(after.title, /A₆|O₆/, `the hover does not name the shapes: ${after.title}`);
 });
 
-test("Jake's sequence: 40 stops at the root, then 41 × 5 on the nose", () => {
+test("Jake's sequence: 40 stops either side of the root, then 41 × 5 on the nose", () => {
     // The whole thing end to end, as he described wanting it: "I expect the
     // sum to show a warning color indicating that it's stopping and smelling
     // the roses, then, when I go forward, I expect either 41 * 5 in the sum or
     // another (unlikely) singularity."
+    //
+    // Since §30.17 the stop at the root is three stops -- before it, on it,
+    // past it -- so the roses take two notches longer to leave. The sum still
+    // lands on 41 × 5 the notch after, which is the half he was counting.
     const h = createPentagrid({
         container: sizedHost(), panel: sizedHost(), controls: sizedHost(),
         features: { penroseTiles: true, gridLines: true },
@@ -737,14 +797,28 @@ test("Jake's sequence: 40 stops at the root, then 41 × 5 on the nose", () => {
         h.redraw();
     };
 
+    // ONE: just before the root, and regular -- the sum strip stays green.
+    notch();
+    assert.ok(Math.abs(units() - 40.3333) < 0.9 && units() < 40.3333,
+              `the first notch went to ${units()}, not to the near side of 40.333`);
+    assert.equal(set.concurrencies(), 0,
+                 "the before stop is singular, so the strip would already be red");
+
+    // TWO: on it, and red.
     notch();
     assert.ok(Math.abs(units() - 40.3333) < 0.001,
-              `the first notch went to ${units()}, not the root at 40.333`);
+              `the second notch went to ${units()}, not the root at 40.333`);
     assert.ok(set.concurrencies() > 0,
               "stopped off a singularity, so the sum would not color");
 
+    // THREE: just past it, and green again.
     notch();
-    assert.equal(units(), 41, `the second notch went to ${units()}, not 41`);
+    assert.ok(units() > 40.3333 && units() < 41,
+              `the third notch went to ${units()}, not past the root and short of 41`);
+    assert.equal(set.concurrencies(), 0, "the after stop is still singular");
+
+    notch();
+    assert.equal(units(), 41, `the fourth notch went to ${units()}, not 41`);
     assert.equal(sum(), 205, `Σγ is ${sum()}, not 41 × 5`);
     assert.equal(set.concurrencies(), 0, "41 × 5 is singular, which it should not be");
 

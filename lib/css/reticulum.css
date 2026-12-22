@@ -178,6 +178,18 @@
     color: var(--ink-faint, #999);
 }
 
+/*
+ * The settings popup's second half — §30.18: the two steps and `restore`,
+ * under a rule, since they are verbs where the rest of the popup is
+ * conventions.
+ */
+.ret-settings-rule {
+    border-top: 1px solid var(--rule, #e2e8f0);
+    margin: 6px 0 5px;
+}
+.ret-settings-row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.ret-settings-row .ret-restore { display: inline-block; }
+
 /* Step to a singularity, and off one — PLAN §30.6b. */
 .ret-hop {
     font-size: 12px;

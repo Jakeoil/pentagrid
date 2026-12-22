@@ -471,6 +471,8 @@ The hand-written one listed eight of nineteen sections for months.
 - [30.14 The curve marking, cut the same way (Jake, 2026-12-21) — BUILT](#3014-the-curve-marking-cut-the-same-way-jake-2026-12-21--built)
 - [30.15 KP VEs, and a dot that says which level (Jake, 2026-12-21) — BUILT](#3015-kp-ves-and-a-dot-that-says-which-level-jake-2026-12-21--built)
 - [30.16 The busy chip, twice (Jake, 2026-12-21) — BUILT](#3016-the-busy-chip-twice-jake-2026-12-21--built)
+- [30.17 A singularity is three stops (Jake, 2026-12-22) — BUILT](#3017-a-singularity-is-three-stops-jake-2026-12-22--built)
+- [30.18 The travel moves into the settings popup (Jake, 2026-12-22) — BUILT](#3018-the-travel-moves-into-the-settings-popup-jake-2026-12-22--built)
 <!-- plantoc:end -->
 
 ---
@@ -17901,6 +17903,96 @@ Measured, with a 3 s flip playing: one press drops the speed to 0 and the walk
 lands **3 frames** later (~48 ms); the next move does not animate at all; and
 `tools/ui.test.mjs` counts the two asks — first press `requestInstant` once and
 `stopAnimating` never, second press `stopAnimating` once and no second instant.
+
+<!-- plantoc:back -->
+<sub>[&uarr; contents](#contents)</sub>
+
+## 30.17 A singularity is three stops (Jake, 2026-12-22) — BUILT
+
+> When in snap mode, when you hit the singularity, record the before during and
+> after points and stop and display the before point pattern with the sum
+> indicator green, scrolling forwards will then show the during (red) and after
+> (green). then the scrolling will continue normally. The previous values will
+> be reusable for scrolling back. This is until the next encounter.
+
+§20.11 made a singularity ONE stop: the wheel landed on it and the next notch
+left. But the interesting thing about a flip is the pair of tilings either side
+of it, and those were a notch away in each direction with nothing marking them.
+A notch that meets a root now arms a gate of three stops — **before, at,
+after** — and walks them one wheel click at a time. The sum strip needs no new
+code to say which is which: it already colors itself off the concurrency count,
+so the three read green, red, green.
+
+Measured, wheeling one dial from the sun with snapping on:
+
+```
+start        γ₀ 0.20000   0 concurrencies   green
+forward 1    γ₀ 0.21460   0                 green     ← before
+forward 2    γ₀ 0.21540   4                 RED       ← the singularity
+forward 3    γ₀ 0.21620   0                 green     ← after
+forward 4    γ₀ 0.22413   0                 green     ← the next encounter's before
+back  1      γ₀ 0.21620   0                 green
+back  2      γ₀ 0.21540   4                 RED
+back  3      γ₀ 0.21460   0                 green
+```
+
+**The gap is 0.0005**, fifteen units of the denominator, and it is pinned on
+both sides. Big enough that the stop reads regular: at ±5 units the scan still
+reports the concurrency (the snap tolerance is deliberately loose so a
+quantized landing still reads singular) and at ±10 it reports none. Small
+enough that the notch out of the far stop still lands on the round offset it
+was always going to — at 0.0008 the far stop sat past 41 and §20.11's
+sequence went to 42 instead of Jake's 41 × 5.
+
+**Backwards needs no memory.** The stops are less than a notch apart, so a step
+back out of a gate re-finds the same root and re-arms with the stops in the
+other order — which is "the previous values are reusable" without a stale gate
+being carried anywhere.
+
+Two bugs found while building it, both worth the note:
+
+1. **The stops have to be quantized.** γ is carried as a rational over 30000,
+   so a stop is stored as the nearest representable value and not the number
+   asked for; comparing the two exactly made the gate drop itself on every
+   notch, and the wheel seized on the root.
+2. **The index advances by the gate's own direction, not the span's.** A gate
+   armed on a backward notch has its stops in backward order; reading the span
+   as the step walked straight out of it and re-armed on the same root — the
+   wheel stuck again, this time one stop short.
+
+<!-- plantoc:back -->
+<sub>[&uarr; contents](#contents)</sub>
+
+## 30.18 The travel moves into the settings popup (Jake, 2026-12-22) — BUILT
+
+> Move them into the settings popup. You can put restore in there too. It is
+> almost never used since moire is the only page I use.
+
+Asked first whether `→✶` and `→○` were still worth keeping now that §30.17
+stops at every singularity on the way. The assessment, measured:
+
+- the gate only looks along the dial being wheeled; the hops walk the UNIFORM
+  ray whatever is selected;
+- the gate needs snap mode, the hops do not — `→✶` with snapping off lands on
+  class 0.055667 in one press, and nothing else reaches it;
+- `→○` has no equivalent at all: the gate's "after" stop is a hair past the
+  root, where the midpoint of the gap is the furthest-from-singular point
+  there is (0.118000, zero concurrencies).
+
+So they keep their jobs, and what was wrong was where they sat. The tools row
+is read while working — symmetric, mirror and snap are modes toggled
+constantly — and two labeled buttons beside them cost that row its width for a
+journey taken once a session. Both are in the **settings popup** now, under a
+rule, with **`restore`** beside them: it carries a reticulum from page to page,
+which on a one-page workflow is never.
+
+The title bar keeps what is watched rather than pressed: the busy chip, `r`,
+and `sync`.
+
+One bug the move turned up: `restoreBtn` was appended twice — once to the
+presets popup where it used to live, once to the settings row. A real DOM moves
+a node on the second append and leaves no trace of the first, so only the test
+stub, which keeps both, could see it. The dead append is gone.
 
 <!-- plantoc:back -->
 <sub>[&uarr; contents](#contents)</sub>
