@@ -15,8 +15,8 @@ import { makeDirections } from "../dist/geometry/pentagrid.js";
 import { nearestConcurrency, scanRegions } from "../dist/geometry/regularity.js";
 import { resolveConcurrency } from "../dist/geometry/resolve.js";
 import { POOL } from "../dist/view/pool.js";
-import { symmetricFlip, siteAt, solveArrows, SOLVE_R, NUDGE, allSites, crossingOf }
-    from "../dist/geometry/kp.js";
+import { symmetricFlip, siteAt, solveArrows, SOLVE_R, NUDGE, allSites, crossingOf, qphi,
+         sectorSites } from "../dist/geometry/kp.js";
 import { afterimage } from "../dist/view/afterimage.js";
 
 /**
@@ -875,4 +875,81 @@ test("the AR dot: filled where the doubles converge, hollow where they diverge",
     // With a mark on the vertex it stands just off the ball, not under it.
     assert.ok(Math.abs(where(false, [], 0.12).d - (0.12 + R + GAP)) < 1e-9,
               "the dot does not sit tangent to the pool ball");
+});
+
+test("a class is two integers and a φ, not six decimals", () => {
+    // PLAN §30.21. Jake, 2026-12-22: *"Put class in terms of phi (not sqrt 5)
+    // when possible. Use (a + bφ)/q (plus the decimal value of course)."*
+    //
+    // Every class a singularity of the symmetric ray lands on is in Z[φ], so
+    // the honest name for one is a pair of integers. √5 says the same thing in
+    // a worse alphabet: φ⁻⁶ is "9 − 4√5" and also "13 − 8φ", and only the
+    // second lets you read the next term off.
+    const PHI = (1 + Math.sqrt(5)) / 2;
+    assert.equal(qphi(Math.pow(PHI, -2)), "2 \u2212 \u03c6");
+    assert.equal(qphi(Math.pow(PHI, -6)), "13 \u2212 8\u03c6");
+    assert.equal(qphi((43 - 19 * Math.sqrt(5)) / 2), "31 \u2212 19\u03c6");
+    assert.equal(qphi(PHI), "\u03c6");
+    assert.equal(qphi(0.5), "(1)/2");
+    // And the eight flips out of the sun, each one named:
+    const WANT = ["13 \u2212 8\u03c6", "\u221216 + 10\u03c6", "31 \u2212 19\u03c6",
+                  "\u221245 + 28\u03c6", "2 \u2212 \u03c6", "\u221227 + 17\u03c6",
+                  "20 \u2212 12\u03c6", "\u22129 + 6\u03c6"];
+    for (let flip = 1; flip <= WANT.length; flip++) {
+        const { gamma } = symmetricFlip(flip);
+        const sum = gamma.reduce((a, b) => a + b, 0);
+        const cls = sum - Math.floor(sum);
+        assert.equal(qphi(cls), WANT[flip - 1], `flip ${flip} is ${cls}`);
+    }
+    // A number outside the field has no such name, and saying so is the point.
+    assert.equal(qphi(Math.PI / 100), null);
+});
+
+test("the two resolutions hold across twenty-four sites, not five", () => {
+    // PLAN §30.21. Jake: *"run some more representative entry tests."* §30.7c
+    // measured the pair rule on five sites; this is the first three sites of
+    // each of the first eight flips, in the standard sector.
+    const kinds = new Map();
+    let penroseToGeneral = 0, checked = 0;
+    for (let flip = 1; flip <= 8; flip++) {
+        const { gamma } = symmetricFlip(flip);
+        const seen = new Set();
+        const pick = [];
+        for (const s of sectorSites(gamma)) {
+            const k = `${s.res.name}|${s.d.toFixed(1)}`;
+            if (seen.has(k)) continue;
+            seen.add(k);
+            pick.push(s);
+            if (pick.length === 3) break;
+        }
+        for (const s of pick) {
+            const c = [s.res.x, s.res.y];
+            const before = solveArrows(gamma.map((v) => v - NUDGE), c);
+            const after = solveArrows(gamma.map((v) => v + NUDGE), c);
+            assert.ok(before && after, `flip ${flip} @ ${s.d.toFixed(2)}: no arrowing`);
+            checked++;
+            if (before.ambiguous === 0) penroseToGeneral++;
+            const triple = (st) => st.rhombs.map((r, i) => ({
+                    n: (r.thick ? "T" : "t") + (st.opt[i].kind === "KP" ? "'" : ""),
+                    d: Math.hypot((r.vertices[0][0] + r.vertices[2][0]) / 2 - c[0],
+                                  (r.vertices[0][1] + r.vertices[2][1]) / 2 - c[1]),
+                })).sort((a, b) => a.d - b.d).slice(0, 3).map((x) => x.n).sort().join("");
+            const shape = s.res.name;
+            if (!kinds.has(shape)) kinds.set(shape, new Set());
+            for (const t of [triple(before), triple(after)]) kinds.get(shape).add(t);
+            assert.notEqual(triple(before), triple(after),
+                            `${shape} at flip ${flip}: nothing flipped`);
+        }
+    }
+    assert.ok(checked >= 24, `only ${checked} sites checked`);
+    // Two readings per shape, and no third -- over twenty-four sites now.
+    assert.deepEqual([...(kinds.get("thin hexagon") ?? [])].sort(), ["Tt't'", "Ttt"]);
+    assert.deepEqual([...(kinds.get("thick hexagon") ?? [])].sort(), ["T'T't", "TTt"]);
+    if (kinds.has("octagon")) {
+        assert.deepEqual([...kinds.get("octagon")].sort(), ["TTT", "TTt"]);
+    }
+    // And Penrose -> general happens only where the patch still reads four
+    // levels, which on this ray is the first flip and nowhere later.
+    assert.ok(penroseToGeneral >= 3 && penroseToGeneral <= 4,
+              `${penroseToGeneral} sites were Penrose before the flip`);
 });

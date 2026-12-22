@@ -125,6 +125,42 @@ export function hexagonOf(gamma: number[], where: { x: number; y: number } | nul
     return here ? resolveConcurrency(pg, here) : null;
 }
 
+/**
+ * A class as an element of **Q(φ)** — PLAN §30.21. Jake, 2026-12-22: *"Put
+ * class in terms of phi (not sqrt 5) when possible. Use (a + bφ)/q (plus the
+ * decimal value of course)."*
+ *
+ * Every class a singularity of the symmetric ray lands on is in Z[φ] — the
+ * roots are solved from the gridline geometry, which is all sums of φ and 1 —
+ * so the honest name for one is a pair of integers, not six decimals. √5 says
+ * the same thing (φ = (1 + √5)/2) and says it in a worse alphabet: φ⁻⁶ is
+ * `9 − 4√5` but it is `13 − 8φ`, and the second is the one you can read the
+ * next term off.
+ *
+ * Returns null when nothing with parts this small fits — which is the answer
+ * for a number that is not in the field, and a warning for one that is.
+ */
+export function qphi(x: number, tol = 1e-9): string | null {
+    const PHI = (1 + Math.sqrt(5)) / 2;
+    let best: { a: number; b: number; q: number; cost: number } | null = null;
+    for (let q = 1; q <= 8; q++) {
+        for (let b = -400; b <= 400; b++) {
+            const a = Math.round(q * x - b * PHI);
+            if (Math.abs((a + b * PHI) / q - x) > tol) continue;
+            const cost = Math.abs(a) + Math.abs(b) + q;
+            if (!best || cost < best.cost) best = { a, b, q, cost };
+        }
+    }
+    if (!best) return null;
+    const { a, b, q } = best;
+    const neg = (n: number) => (n < 0 ? "\u2212" : "") + Math.abs(n);
+    const term = Math.abs(b) === 1 ? "\u03c6" : `${Math.abs(b)}\u03c6`;
+    const num = b === 0 ? neg(a)
+        : a === 0 ? (b < 0 ? "\u2212" : "") + term
+        : `${neg(a)} ${b < 0 ? "\u2212" : "+"} ${term}`;
+    return q === 1 ? num : `(${num})/${q}`;
+}
+
 /** One K-gon of a singular γ, placed in the DUAL where the tiles are. */
 export interface FlipSite {
     res: Resolution;

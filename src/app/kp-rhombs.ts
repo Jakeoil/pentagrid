@@ -42,7 +42,7 @@
 import { rhombArrows, rhombPentagons, arrowPentagons, PENTA_R } from "../geometry/decor.js";
 import { vertexStars } from "../geometry/vertexenv.js";
 import { SOLVE_R, NUDGE, SUN, RAY, vkey, symmetricFlip, siteAt, solveArrows,
-         allSites, crossingOf } from "../geometry/kp.js";
+         allSites, crossingOf, qphi } from "../geometry/kp.js";
 import type { Opt, Solved } from "../geometry/kp.js";
 import { P1_FILL, P1_STAR } from "../geometry/clusters.js";
 import { afterimage } from "../view/afterimage.js";
@@ -1005,7 +1005,13 @@ function buildEntry(e: Entry) {
     if (data) {
         const amb = (st: Solved | null) => st ? `${st.ambiguous}/${st.rhombs.length}` : "—";
         const lev = (st: Solved | null) => st ? String(st.levels) : "—";
-        data.textContent = `flip ${e.flip} · class Σγ mod 1 = ${cls.toFixed(9)}`
+        // THE CLASS IN Q(φ) — §30.21. Jake: *"Put class in terms of phi (not
+        // sqrt 5) when possible. Use (a + bφ)/q (plus the decimal value of
+        // course)."* Every class the symmetric ray lands on is in Z[φ], and
+        // two integers say it where nine decimals only describe it.
+        const inPhi = qphi(cls);
+        data.textContent = `flip ${e.flip} · class Σγ mod 1 = `
+            + (inPhi ? `${inPhi} = ` : "") + `${cls.toFixed(9)}`
             + ` · ${res.name} ${res.code}, families ${res.families.join("")}`
             + `, ${site.d.toFixed(2)} out at ${site.angle.toFixed(0)}° (sector 0)`
             + ` · it holds ${triple(e.state.before)} → ${triple(e.state.after)}`
@@ -1048,13 +1054,13 @@ function buildCatalog() {
     const wanted: { flip: number; at: number; id: string;
                     title: string; note: string }[] = [
         { flip: 5, at: 14.60, id: "1",
-          title: "Entry 1 — class φ⁻² = (3 − √5)/2 = 0.381966, thin hexagon 14.6 out",
+          title: "Entry 1 — class φ⁻² = 2 − φ = 0.381966, thin hexagon 14.6 out",
           note: "The fifth singularity out of the sun, and the tidiest class of the "
               + "first eight. The hexagon holds T t t and comes back t′ T t′: two of "
               + "its three tiles are NEW. General on both sides — five index levels "
               + "before and after — which is why it is not the place to start." },
         { flip: 1, at: 15.35, id: "2",
-          title: "Entry 2 — class φ⁻⁶ = 9 − 4√5 = 0.055728, thick hexagon 15.3 out",
+          title: "Entry 2 — class φ⁻⁶ = 13 − 8φ = 0.055728, thick hexagon 15.3 out",
           note: "The FIRST singularity out of the sun, and the smallest departure "
               + "from Penrose along this ray. Before the flip this patch realizes only "
               + "FOUR index levels and not one tile is ambiguous — the arrow rule still "
@@ -1094,8 +1100,8 @@ function buildCatalog() {
               + "swaps the pair. Both pairs turn up again and again along the ray, "
               + "which is what 'being used twice' means here." },
         { flip: 3, at: 14.45, id: "6",
-          title: "Entry 6 — the same pair, run BACKWARD, at class (43 − 19√5)/2 = 0.257354",
-          note: "φ⁻³ + φ⁻⁸, the third singularity out of the sun. A thin hexagon again, "
+          title: "Entry 6 — the same pair, run BACKWARD, at class 31 − 19φ = 0.257354",
+          note: "31 − 19φ, which is φ⁻³ + φ⁻⁸ — the third singularity out of the sun. A thin hexagon again, "
               + "and the same two resolutions as entries 1 and 3 — but this one holds "
               + "t′ t′ T BEFORE the flip and T t t after. The KP rhombs are on the near "
               + "side and the flip undoes them, which is the measurement that stops "

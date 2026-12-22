@@ -485,6 +485,8 @@ The hand-written one listed eight of nineteen sections for months.
 - [30.20a Into the corner](#3020a-into-the-corner)
 
 </details>
+
+- [30.21 Classes in Q(φ), and twenty-four sites (Jake, 2026-12-22) — BUILT](#3021-classes-in-qφ-and-twenty-four-sites-jake-2026-12-22--built)
 <!-- plantoc:end -->
 
 ---
@@ -18160,6 +18162,49 @@ the edges were already pushing it that far.
 filled or hollow, at the corner the doubles share — so `T t T′ t′` is drawn
 only when neither a figure nor a dot is showing. Measured: 968 letters with
 both off, none with either on.
+
+<!-- plantoc:back -->
+<sub>[&uarr; contents](#contents)</sub>
+
+## 30.21 Classes in Q(φ), and twenty-four sites (Jake, 2026-12-22) — BUILT
+
+> run some more representative entry tests. Put class in terms of phi (not
+> sqrt 5) when possible. Use (a + bφ)/q (plus the decimal value of course).
+
+**The alphabet.** Every class a singularity of the symmetric ray lands on is
+in Z[φ] — the roots come out of the gridline geometry, which is sums of φ and
+1 — so the honest name for one is a pair of integers. √5 says the same thing
+worse: φ⁻⁶ is `9 − 4√5`, and it is `13 − 8φ`, and only the second lets the
+next term be read off. `qphi(x)` searches (a + bφ)/q with the smallest parts
+and returns null for anything outside the field, which is an answer and not a
+failure. Every entry's data line carries it, before the decimal.
+
+**The first eight flips, named:**
+
+| flip | class | | flip | class | |
+|---|---|---|---|---|---|
+| 1 | 13 − 8φ | 0.055728090 | 5 | 2 − φ | 0.381966011 |
+| 2 | −16 + 10φ | 0.180339887 | 6 | −27 + 17φ | 0.506577809 |
+| 3 | 31 − 19φ | 0.257354214 | 7 | 20 − 12φ | 0.583592135 |
+| 4 | −45 + 28φ | 0.304951685 | 8 | −9 + 6φ | 0.708203932 |
+
+**Twenty-four sites.** §30.7c measured the pair rule on five; this is the
+three nearest distinct sites of each of those eight flips, in the standard
+sector, solved both sides. Every one of the 24 arrows cleanly, and:
+
+- a **thin hexagon** holds {T,t,t} or {T,t′,t′}, a **thick** one {T,T,t} or
+  {T′,T′,t}, and the octagon {T,T,t} or {T,T,T} — **no third reading
+  anywhere**, now over 24 sites rather than 5;
+- every site flips: the two sides never agree;
+- **Penrose → general happens at flip 1 and nowhere later.** Its three nearest
+  sites all read four levels and zero ambiguous before, five levels and ~450
+  ambiguous after; from flip 2 on, both sides are general. Which is the §30.7b
+  story again from the other end: the class grows, the fifth level comes
+  inside the patch, and it never leaves.
+
+Two sites worth an entry if the catalog wants more: **flip 8 at 3.93 out**
+(class −9 + 6φ, a near site at a large class) and **flip 7 at 8.16**, which
+runs backward — t′ t′ T before, T t t after.
 
 <!-- plantoc:back -->
 <sub>[&uarr; contents](#contents)</sub>
