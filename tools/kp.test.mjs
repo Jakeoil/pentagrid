@@ -790,3 +790,52 @@ test("an arrow is drawn once per edge, not once per tile", () => {
     assert.match(src, /const done = new Set<string>\(\);/,
                  "the panel does not dedupe its arrows");
 });
+
+test("the AR dot: filled where the doubles converge, hollow where they diverge", () => {
+    // PLAN §30.20. Jake, 2026-12-22: *"Penrose (T,t) has a dot on the inside
+    // corner where two green (double) arrows converge (point). KP(T′ t′) has
+    // a hollow dot on the inside corner where two green (double) arrows
+    // diverge. At their tails."*
+    //
+    // One mark that names the rhomb, because which corner the doubles share
+    // and which way they run IS the difference between the two kinds (§30.13).
+    const NAME = ["bottom", "right", "top", "left"];
+    const dotOf = (thick, swap) => {
+        const r = upright(thick);
+        const arrows = [0, 1, 2, 3].map((i) =>
+            rhombArrows({}, r, 1, 4, swap.includes(i) ? 2 : 0)[i]);
+        const dbl = [0, 1, 2, 3].filter((i) => arrows[i].double);
+        const c = [0, 1, 2, 3].find((v) => dbl.every((i) => i === v || (i + 1) % 4 === v));
+        assert.ok(c !== undefined, "the doubles do not share a corner");
+        const i = dbl[0], A = r.vertices[i], B = r.vertices[(i + 1) % 4];
+        const toB = arrows[i].dx * (B[0] - A[0]) + arrows[i].dy * (B[1] - A[1]) > 0;
+        const head = toB ? (i + 1) % 4 : i;
+        // Both doubles must agree about it, or "converge" means nothing.
+        for (const k of dbl) {
+            const P = r.vertices[k], Q = r.vertices[(k + 1) % 4];
+            const t = arrows[k].dx * (Q[0] - P[0]) + arrows[k].dy * (Q[1] - P[1]) > 0;
+            assert.equal((t ? (k + 1) % 4 : k) === c, head === c,
+                         "one double points into the shared corner and the other out");
+        }
+        return { corner: NAME[c], hollow: head !== c };
+    };
+    assert.deepEqual(dotOf(true, []), { corner: "bottom", hollow: false }, "T");
+    assert.deepEqual(dotOf(false, []), { corner: "bottom", hollow: false }, "t");
+    assert.deepEqual(dotOf(true, [1, 3]), { corner: "right", hollow: true }, "T′");
+    assert.deepEqual(dotOf(false, [1, 3]), { corner: "right", hollow: true }, "t′");
+
+    // The page draws one per tile, on its own switch, in both figures.
+    const src = readFileSync("src/app/kp-rhombs.ts", "utf8");
+    assert.equal((src.match(/paintArDot\(tc, /g) ?? []).length, 2,
+                 "the dot is not drawn in both figures");
+    assert.match(src, /if \(show\.dot\)/, "the four rhombs have no switch for it");
+    assert.match(src, /if \(catShow\.dot\)/, "the entries have no switch for it");
+    const html = readFileSync("kp-rhombs.html", "utf8");
+    for (const id of ["df-dot", "df-cat-dot"]) {
+        assert.ok(html.includes(`id="${id}"`), `kp-rhombs.html has no #${id}`);
+    }
+    // It sits inside the tile: along the corner's bisector, clear of the two
+    // shafts even at the sharpest corner there is.
+    assert.match(src, /const AR_DOT_AT = 0\.3, AR_DOT_R = 0\.055;/,
+                 "the dot moved; check it still clears the arrows at a 36° corner");
+});

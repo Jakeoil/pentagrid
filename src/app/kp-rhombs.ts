@@ -143,7 +143,8 @@ const legend = document.getElementById("df-legend");
  */
 type Figure = "none" | "pentaplex" | "curve";
 
-const show = { figure: "pentaplex" as Figure, arrows: true, seam: true, labels: true };
+const show = { figure: "pentaplex" as Figure, arrows: true, seam: true, labels: true,
+               dot: true };
 
 /**
  * CLASSIC OR AFTERIMAGE — PLAN §30.6e. Jake, 2026-12-19: *"Add a control on
@@ -185,7 +186,7 @@ const innerInk = () => "rgba(0,0,0,0.5)";
 /** The paper a bare tile sits on, when no palette is painting a ground. */
 const PAPER = "#f4f1ea";
 
-type ShowFlag = "arrows" | "seam" | "labels";
+type ShowFlag = "arrows" | "seam" | "labels" | "dot";
 function bind(id: string, key: ShowFlag) {
     const box = document.getElementById(id) as HTMLInputElement | null;
     if (!box) return;
@@ -274,6 +275,69 @@ function draw() {
             tc.fillText(cell.note, cx, cy + ch / 2 - 7 * dpr);
         }
     });
+}
+
+/**
+ * THE AR DOT — PLAN §30.20. Jake, 2026-12-22: *"Penrose (T,t) has a dot on the
+ * inside corner where two green (double) arrows converge (point). KP(T′ t′)
+ * has a hollow dot on the inside corner where two green (double) arrows
+ * diverge. At their tails."*
+ *
+ * One mark that names the rhomb: the doubles always share a corner, and which
+ * corner they share and which way they run is the whole difference between a
+ * Penrose rhomb and a KP one (§30.13). Filled where they converge, hollow
+ * where they diverge, and inside the tile either way.
+ *
+ * Null when the two doubles do not share a corner at all — which no reading of
+ * these four produces, but a word from somewhere else might.
+ */
+function arDot(r: Rhomb, arrows: ReturnType<typeof rhombArrows>):
+        { x: number; y: number; hollow: boolean } | null {
+    const dbl = [0, 1, 2, 3].filter((i) => arrows[i]?.double);
+    if (dbl.length !== 2) return null;
+    const c = [0, 1, 2, 3].find((v) => dbl.every((i) => i === v || (i + 1) % 4 === v));
+    if (c === undefined) return null;
+    // Into the corner, or out of it? One arrow answers for both: the solver
+    // never gives a word where the two disagree.
+    const i = dbl[0];
+    const A = r.vertices[i], B = r.vertices[(i + 1) % 4];
+    const toB = arrows[i].dx * (B[0] - A[0]) + arrows[i].dy * (B[1] - A[1]) > 0;
+    const head = toB ? (i + 1) % 4 : i;
+    const C = r.vertices[c];
+    // Along the corner's bisector, far enough in to clear both shafts at the
+    // sharpest corner there is (36°, where the edge is 0.10 off the bisector
+    // against the 0.028 the shaft takes).
+    const arms = [(c + 1) % 4, (c + 3) % 4].map((k) => {
+        const dx = r.vertices[k][0] - C[0], dy = r.vertices[k][1] - C[1];
+        const L = Math.hypot(dx, dy) || 1;
+        return [dx / L, dy / L] as Vec2;
+    });
+    let bx = arms[0][0] + arms[1][0], by = arms[0][1] + arms[1][1];
+    const bl = Math.hypot(bx, by) || 1;
+    bx /= bl; by /= bl;
+    return { x: C[0] + AR_DOT_AT * bx, y: C[1] + AR_DOT_AT * by, hollow: head !== c };
+}
+
+/** Where the dot sits along the corner's bisector, and how big, in edges. */
+const AR_DOT_AT = 0.3, AR_DOT_R = 0.055;
+
+/** One AR dot, at a screen point. */
+function paintArDot(
+    tc: CanvasRenderingContext2D, at: [number, number], hollow: boolean,
+    scale: number, dpr: number,
+) {
+    tc.beginPath();
+    tc.arc(at[0], at[1], AR_DOT_R * scale, 0, 2 * Math.PI);
+    if (hollow) {
+        // The hollow one is a ring, and it is drawn on the tile's own ground:
+        // a white middle would be a hole in whatever dressing is under it.
+        tc.strokeStyle = DOUBLE;
+        tc.lineWidth = Math.max(1.4 * dpr, AR_DOT_R * scale * 0.42);
+        tc.stroke();
+    } else {
+        tc.fillStyle = DOUBLE;
+        tc.fill();
+    }
 }
 
 /** A cell's arrow word: each edge from the reading its own quadrant takes. */
@@ -381,6 +445,10 @@ function drawTile(
                       at([a.x + a.dx * half, a.y + a.dy * half]),
                       a.double, scale);
         }
+    }
+    if (show.dot) {
+        const d = arDot(r, cellArrows(r, cell));
+        if (d) paintArDot(tc, at([d.x, d.y]), d.hollow, scale, dpr);
     }
 }
 
@@ -535,7 +603,7 @@ function buildVertexKey() {
 
 if (canvas) {
     buildVertexKey();
-    for (const [id, key] of [["df-arrows", "arrows"],
+    for (const [id, key] of [["df-arrows", "arrows"], ["df-dot", "dot"],
                              ["df-seam", "seam"], ["df-labels", "labels"]] as const) {
         bind(id, key);
     }
@@ -582,7 +650,7 @@ void PHI;
 
 /** What each panel shows, which the catalog's own switches drive. */
 const catShow = { figure: "pentaplex" as Figure, arrows: true, seam: true, rhomb: true,
-                  indexes: true, ves: true, changed: true };
+                  indexes: true, ves: true, changed: true, dot: true };
 
 const TILE_FILL: Record<string, string> = {
     T: "#f4f1ea", t: "#fbfaf6", "T′": "#ffe2b8", "t′": "#ffeed6",
@@ -734,6 +802,13 @@ function drawPanel(
                 const tip: [number, number] = [a.x + a.dx * half, a.y + a.dy * half];
                 drawArrow(tc, [X(tail), Y(tail)], [X(tip), Y(tip)], a.double, S);
             }
+        }
+    }
+
+    if (catShow.dot) {
+        for (const { r, o } of shown) {
+            const d = arDot(r, o.arrows);
+            if (d) paintArDot(tc, [X([d.x, d.y]), Y([d.x, d.y])], d.hollow, S, dpr);
         }
     }
 
@@ -1045,7 +1120,7 @@ function buildCatalog() {
 if (document.getElementById("df-catalog")) {
     bindFigure("df-cat-figure", () => catShow.figure, (f) => { catShow.figure = f; },
                drawCatalog);
-    for (const [id, key] of [["df-cat-arrows", "arrows"],
+    for (const [id, key] of [["df-cat-arrows", "arrows"], ["df-cat-dot", "dot"],
                              ["df-cat-seam", "seam"], ["df-cat-rhomb", "rhomb"],
                              ["df-cat-changed", "changed"],
                              ["df-cat-indexes", "indexes"],

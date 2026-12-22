@@ -479,6 +479,8 @@ The hand-written one listed eight of nineteen sections for months.
 - [30.19b No letter under a decoration](#3019b-no-letter-under-a-decoration)
 
 </details>
+
+- [30.20 The AR dot (Jake, 2026-12-22) — BUILT](#3020-the-ar-dot-jake-2026-12-22--built)
 <!-- plantoc:end -->
 
 ---
@@ -18081,6 +18083,44 @@ with them.
 (The thing that actually confused the arrows, in Jake's own words: *"The red
 and green dotted lines (singularity boundaries) confused me."* The K-gon
 outlines, not the arrows at all.)
+
+<!-- plantoc:back -->
+<sub>[&uarr; contents](#contents)</sub>
+
+## 30.20 The AR dot (Jake, 2026-12-22) — BUILT
+
+> I have another simple dressing for the KP arrow tiles. Penrose (T,t) has a
+> dot on the inside corner where two green (double) arrows converge (point).
+> KP(T′ t′) has a *hollow* dot on the inside corner where two green (double)
+> arrows diverge. At their tails. Add it as an independent checkbox for the
+> top diagram and the entry diagrams.
+
+One mark that names the rhomb. The two doubles always share a corner, and
+which corner they share and which way they run IS the difference between a
+Penrose rhomb and a KP one (§30.13) — so the dot says in one glyph what the
+arrow word says in four:
+
+| | doubles share | and they | dot |
+|---|---|---|---|
+| T | the 72° corner | converge | filled |
+| t | the 144° corner | converge | filled |
+| T′ | the other 108° | diverge | hollow |
+| t′ | the other 36° | diverge | hollow |
+
+Measured on all four, including that the two doubles agree about it — one
+pointing in and the other out would make "converge" meaningless, and the test
+checks both rather than reading one.
+
+It sits on the corner's bisector, 0.3 of an edge in, at radius 0.055. Both
+numbers are about the sharpest corner there is: at 36° the edge is 0.09 off
+the bisector where the arrow's shaft takes 0.028, so the dot clears it. Drawn
+in the double's own green, filled or as a ring — a ring rather than a white
+middle, since a white middle would be a hole in whatever dressing is under it
+(the mistake §30.19b just undid for the tile letters).
+
+`AR dot` is its own checkbox in both rows, on by default. Measured over the
+six entries: 960 dots, 728 filled and 232 hollow, and none at all with the
+switch off.
 
 <!-- plantoc:back -->
 <sub>[&uarr; contents](#contents)</sub>
