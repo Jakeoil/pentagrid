@@ -291,7 +291,7 @@ function draw() {
  * Null when the two doubles do not share a corner at all — which no reading of
  * these four produces, but a word from somewhere else might.
  */
-function arDot(r: Rhomb, arrows: ReturnType<typeof rhombArrows>):
+function arDot(r: Rhomb, arrows: ReturnType<typeof rhombArrows>, ballR = 0):
         { x: number; y: number; hollow: boolean } | null {
     const dbl = [0, 1, 2, 3].filter((i) => arrows[i]?.double);
     if (dbl.length !== 2) return null;
@@ -315,11 +315,31 @@ function arDot(r: Rhomb, arrows: ReturnType<typeof rhombArrows>):
     let bx = arms[0][0] + arms[1][0], by = arms[0][1] + arms[1][1];
     const bl = Math.hypot(bx, by) || 1;
     bx /= bl; by /= bl;
-    return { x: C[0] + AR_DOT_AT * bx, y: C[1] + AR_DOT_AT * by, hollow: head !== c };
+    // AS CLOSE TO THE CORNER AS IT CAN GET — §30.20a. Jake, 2026-12-22: *"the
+    // dot should lay as close as possible to the corner while staying within
+    // the edges of it's tile. ideally it should lay almost tangent to the
+    // vertix pool ball. The solid dot of t is particularly badly placed,
+    // almost in the center."*
+    //
+    // Two bounds, and the answer is whichever is further out:
+    //
+    // - **the edges.** A disc of radius R on the bisector of a corner of angle
+    //   θ is inside the tile when its center is R / sin(θ/2) along it. That is
+    //   0.06 of an edge at the thin's 144° corner and 0.18 at a 36° one, which
+    //   is why one fixed distance could not serve both: 0.3 put the thin's dot
+    //   halfway to the middle of the tile.
+    // - **the ball.** Where a vertex carries a mark, the dot sits just off it
+    //   rather than under it: `ballR` is that mark's radius in tile units, and
+    //   the two touch.
+    const cosT = arms[0][0] * arms[1][0] + arms[0][1] * arms[1][1];
+    const halfT = Math.acos(Math.max(-1, Math.min(1, cosT))) / 2;
+    const clear = AR_DOT_R / Math.max(1e-6, Math.sin(halfT));
+    const d = Math.max(clear, ballR + AR_DOT_R) + AR_DOT_GAP;
+    return { x: C[0] + d * bx, y: C[1] + d * by, hollow: head !== c };
 }
 
-/** Where the dot sits along the corner's bisector, and how big, in edges. */
-const AR_DOT_AT = 0.3, AR_DOT_R = 0.055;
+/** How big the dot is, and the air it keeps, in edges. */
+const AR_DOT_R = 0.055, AR_DOT_GAP = 0.012;
 
 /** One AR dot, at a screen point. */
 function paintArDot(
@@ -767,12 +787,13 @@ function drawPanel(
             tc.stroke();
         }
         // Over a dressing the letter needs its own ground to be read on.
-        // THE LETTER ONLY WHEN THERE IS NO DECORATION — PLAN §30.19b. Jake,
-        // 2026-12-22: *"You shouldn't put the T t T′ t′ labels up when a
-        // decoration is shown. They are unnecessary."* Quite: a dressed tile
-        // says which it is by its figure, and the letter was riding a white
-        // disc punched through that figure to stay readable.
-        if (catShow.figure === "none") {
+        // THE LETTER ONLY WHEN NOTHING ELSE NAMES THE TILE — §30.19b and
+        // §30.20a. Jake: *"You shouldn't put the T t T′ t′ labels up when a
+        // decoration is shown"*, and then *"when the dot is showing, the T t
+        // T′ t label doesn't have to show. It defines the tile."* Both true: a
+        // dressed tile says which it is by its figure, and a dotted one says
+        // it by the dot — filled or hollow, at the corner the doubles share.
+        if (catShow.figure === "none" && !catShow.dot) {
             tc.fillStyle = o.kind === "KP" ? "#b45309" : "#8a8a8a";
             tc.font = `${12 * dpr}px ui-monospace, Menlo, monospace`;
             tc.textAlign = "center";
@@ -806,8 +827,11 @@ function drawPanel(
     }
 
     if (catShow.dot) {
+        // The marks are 9 device pixels; in tile units that is 9/S, and the
+        // dot sits off the ball rather than under it (§30.20a).
+        const ballR = catShow.indexes || catShow.ves ? 9 * dpr / S : 0;
         for (const { r, o } of shown) {
-            const d = arDot(r, o.arrows);
+            const d = arDot(r, o.arrows, ballR);
             if (d) paintArDot(tc, [X([d.x, d.y]), Y([d.x, d.y])], d.hollow, S, dpr);
         }
     }

@@ -834,8 +834,45 @@ test("the AR dot: filled where the doubles converge, hollow where they diverge",
     for (const id of ["df-dot", "df-cat-dot"]) {
         assert.ok(html.includes(`id="${id}"`), `kp-rhombs.html has no #${id}`);
     }
-    // It sits inside the tile: along the corner's bisector, clear of the two
-    // shafts even at the sharpest corner there is.
-    assert.match(src, /const AR_DOT_AT = 0\.3, AR_DOT_R = 0\.055;/,
-                 "the dot moved; check it still clears the arrows at a 36° corner");
+    // AND IT SITS IN THE CORNER (§30.20a): on the bisector, as far in as the
+    // edges force and no further — which is a different distance at every
+    // corner angle, where one fixed number put the thin's dot at its center.
+    const R = 0.055, GAP = 0.012;
+    const where = (thick, swap, ballR) => {
+        const r = upright(thick);
+        const arrows = [0, 1, 2, 3].map((i) =>
+            rhombArrows({}, r, 1, 4, swap.includes(i) ? 2 : 0)[i]);
+        const dbl = [0, 1, 2, 3].filter((i) => arrows[i].double);
+        const c = [0, 1, 2, 3].find((v) => dbl.every((i) => i === v || (i + 1) % 4 === v));
+        const C = r.vertices[c];
+        const arms = [(c + 1) % 4, (c + 3) % 4].map((k) => {
+            const dx = r.vertices[k][0] - C[0], dy = r.vertices[k][1] - C[1];
+            const L = Math.hypot(dx, dy);
+            return [dx / L, dy / L];
+        });
+        const half = Math.acos(Math.max(-1, Math.min(1,
+            arms[0][0] * arms[1][0] + arms[0][1] * arms[1][1]))) / 2;
+        const d = Math.max(R / Math.sin(half), ballR + R) + GAP;
+        const mid = [(r.vertices[0][0] + r.vertices[2][0]) / 2,
+                     (r.vertices[0][1] + r.vertices[2][1]) / 2];
+        return { d, clears: d * Math.sin(half) - R,
+                 toCenter: Math.hypot(C[0] + d * (arms[0][0] + arms[1][0])
+                     / Math.hypot(arms[0][0] + arms[1][0], arms[0][1] + arms[1][1]) - mid[0],
+                     C[1] + d * (arms[0][1] + arms[1][1])
+                     / Math.hypot(arms[0][0] + arms[1][0], arms[0][1] + arms[1][1]) - mid[1]) };
+    };
+    for (const [label, thick, swap] of [["T", true, []], ["t", false, []],
+                                        ["T′", true, [1, 3]], ["t′", false, [1, 3]]]) {
+        const p = where(thick, swap, 0);
+        assert.ok(p.clears > 0, `${label}: the dot pokes out of its tile`);
+        assert.ok(p.clears < 0.02, `${label}: the dot sits ${p.clears} clear — too far in`);
+        assert.ok(p.d < 0.2, `${label}: the dot is ${p.d.toFixed(3)} from its corner`);
+    }
+    // The thin's dot was the complaint: at a fixed 0.3 it sat past the tile's
+    // own center (0.309 from that corner). It is 0.07 out now.
+    assert.ok(where(false, [], 0).d < 0.1,
+              "the thin's dot is still out toward the middle of the tile");
+    // With a mark on the vertex it stands just off the ball, not under it.
+    assert.ok(Math.abs(where(false, [], 0.12).d - (0.12 + R + GAP)) < 1e-9,
+              "the dot does not sit tangent to the pool ball");
 });

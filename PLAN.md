@@ -480,7 +480,11 @@ The hand-written one listed eight of nineteen sections for months.
 
 </details>
 
-- [30.20 The AR dot (Jake, 2026-12-22) — BUILT](#3020-the-ar-dot-jake-2026-12-22--built)
+<details><summary><a href="#3020-the-ar-dot-jake-2026-12-22--built">30.20 The AR dot (Jake, 2026-12-22) — BUILT</a> &mdash; 1 section</summary>
+
+- [30.20a Into the corner](#3020a-into-the-corner)
+
+</details>
 <!-- plantoc:end -->
 
 ---
@@ -18121,6 +18125,41 @@ middle, since a white middle would be a hole in whatever dressing is under it
 `AR dot` is its own checkbox in both rows, on by default. Measured over the
 six entries: 960 dots, 728 filled and 232 hollow, and none at all with the
 switch off.
+
+
+### 30.20a Into the corner
+
+> the dot should lay as close as possible to the corner while staying within
+> the edges of it's tile. ideally it should lay almost tangent to the vertix
+> pool ball. The solid dot of t is particularly badly placed, almost in the
+> center. […] when the dot is showing, the T t T′ t label doesn't have to
+> show. It defines the tile.
+
+One distance could not serve four corners. A disc of radius R on the bisector
+of a corner of angle θ is inside the tile from **R / sin(θ/2)** outward, and
+that is a different number at every corner the four rhombs use:
+
+| corner | where the dot can first sit | it used to sit at |
+|---|---|---|
+| 144° (t) | 0.070 | 0.300 — past the tile's own center, which is 0.309 out |
+| 108° (T′) | 0.080 | 0.300 |
+| 72° (T) | 0.106 | 0.300 |
+| 36° (t′) | 0.190 | 0.300 |
+
+So the thin's dot was nearly at its middle, exactly as Jake saw. It is
+computed per corner now, with 0.012 of air, and clears its edges by 0.004 to
+0.011 — snug, which is the point.
+
+**Tangent to the ball where there is one.** A vertex mark is 9 device pixels,
+which in a panel's tile units is 0.12, so the dot's distance is at least
+`ballR + R`: it stands just off the ball rather than under it. Measured in the
+entries, that is 0.187 at the obtuse corners and 0.190 at the 36° one, where
+the edges were already pushing it that far.
+
+**And the letter goes when the dot is up.** A dotted tile names itself —
+filled or hollow, at the corner the doubles share — so `T t T′ t′` is drawn
+only when neither a figure nor a dot is showing. Measured: 968 letters with
+both off, none with either on.
 
 <!-- plantoc:back -->
 <sub>[&uarr; contents](#contents)</sub>
