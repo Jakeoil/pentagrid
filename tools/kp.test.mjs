@@ -281,9 +281,14 @@ test("the page's two figures paint the same pentaplex, in either palette", () =>
     // outlines on the afterimage pentas(black)."
     assert.match(src, /const innerInk = \(\) => "rgba\(0,0,0,0\.5\)"/,
                  "the inner ink still follows the palette");
-    // And both figures draw their arrows with the same routine.
-    assert.equal((src.match(/chevron\(tc, /g) ?? []).length, 2,
+    // And both figures draw their arrows with the same routine — which since
+    // §30.19 is the TILING PAGE's, `view/arrows.ts`, so the three places that
+    // draw an AR arrow draw the same one.
+    assert.equal((src.match(/drawArrow\(tc, /g) ?? []).length, 2,
                  "the figure and the panels do not share one arrow");
+    assert.match(src, /from "\.\.\/view\/arrows\.js"/,
+                 "the page still has an arrow of its own");
+    assert.ok(!/function chevron/.test(src), "the old chevron is still here");
 
     // And it really moves every one of the three colors, by the same formula
     // moire's `p1Palette: "afterimage"` uses.
@@ -734,4 +739,54 @@ test("the KP doubles start at the shared corner and point OUT of it", () => {
     const swaps = [...src.matchAll(/thick: (true|false), swap: "(\w+)"/g)].map((m) => m[2]);
     assert.deepEqual(swaps, ["none", "13", "none", "13"],
                      `the four cells use swaps ${swaps.join(" ")}`);
+});
+
+test("an arrow is drawn once per edge, not once per tile", () => {
+    // PLAN §30.19a. Jake, 2026-12-22, on seeing the colored arrows for the
+    // first time: *"there are many apparent arrow arrows (double arrows) in
+    // the diagrams."*
+    //
+    // Half of them ARE doubles -- that is the AR rule, not a fault: a Penrose
+    // rhomb carries two doubles and two singles, so half the edges of any
+    // patch are double. What was a fault is that every interior edge was being
+    // drawn twice, once by each of the tiles that own it, so an arrow sat on
+    // its own copy and read heavier than it is.
+    const { gamma } = symmetricFlip(1);
+    const site = siteAt(gamma, 5.55);
+    const c = [site.res.x, site.res.y];
+    const st = solveArrows(gamma.map((v) => v + NUDGE), c);
+    assert.ok(st);
+    // The tiles a panel draws: inside the window it shows.
+    const near = [];
+    st.rhombs.forEach((r, i) => {
+        const m = [(r.vertices[0][0] + r.vertices[2][0]) / 2,
+                   (r.vertices[0][1] + r.vertices[2][1]) / 2];
+        if (Math.abs(m[0] - c[0]) < 3.3 && Math.abs(m[1] - c[1]) < 3.3) near.push(st.opt[i]);
+    });
+    const byEdge = new Map();
+    for (const o of near) {
+        for (const a of o.arrows) {
+            const k = `${a.x.toFixed(4)},${a.y.toFixed(4)}`;
+            if (!byEdge.has(k)) byEdge.set(k, []);
+            byEdge.get(k).push(a);
+        }
+    }
+    const shared = [...byEdge.values()].filter((v) => v.length > 1);
+    assert.ok(shared.length > 50, `only ${shared.length} shared edges in the window`);
+    // The copies agree -- which is why drawing one of them loses nothing.
+    for (const v of shared) {
+        for (const a of v) {
+            assert.equal(a.double, v[0].double, "two tiles disagree about an edge's type");
+            assert.ok(Math.abs(a.dx - v[0].dx) < 1e-9 && Math.abs(a.dy - v[0].dy) < 1e-9,
+                      "two tiles disagree about an edge's direction");
+        }
+    }
+    // And half the edges are doubles, before and after the flip alike.
+    const share = [...byEdge.values()].filter((v) => v[0].double).length / byEdge.size;
+    assert.ok(share > 0.45 && share < 0.55,
+              `${(share * 100).toFixed(0)}% of edges are double, which is not half`);
+    // The page keys on the edge, so a shared one is drawn once.
+    const src = readFileSync("src/app/kp-rhombs.ts", "utf8");
+    assert.match(src, /const done = new Set<string>\(\);/,
+                 "the panel does not dedupe its arrows");
 });

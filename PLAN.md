@@ -473,6 +473,12 @@ The hand-written one listed eight of nineteen sections for months.
 - [30.16 The busy chip, twice (Jake, 2026-12-21) — BUILT](#3016-the-busy-chip-twice-jake-2026-12-21--built)
 - [30.17 A singularity is three stops (Jake, 2026-12-22) — BUILT](#3017-a-singularity-is-three-stops-jake-2026-12-22--built)
 - [30.18 The travel moves into the settings popup (Jake, 2026-12-22) — BUILT](#3018-the-travel-moves-into-the-settings-popup-jake-2026-12-22--built)
+<details><summary><a href="#3019-the-kp-page-draws-what-moiré-draws-jake-2026-12-22--built">30.19 The KP page draws what moiré draws (Jake, 2026-12-22) — BUILT</a> &mdash; 2 sections</summary>
+
+- [30.19a Once per edge](#3019a-once-per-edge)
+- [30.19b No letter under a decoration](#3019b-no-letter-under-a-decoration)
+
+</details>
 <!-- plantoc:end -->
 
 ---
@@ -17993,6 +17999,88 @@ One bug the move turned up: `restoreBtn` was appended twice — once to the
 presets popup where it used to live, once to the settings row. A real DOM moves
 a node on the second append and leaves no trace of the first, so only the test
 stub, which keeps both, could see it. The dead append is gone.
+
+<!-- plantoc:back -->
+<sub>[&uarr; contents](#contents)</sub>
+
+## 30.19 The KP page draws what moiré draws (Jake, 2026-12-22) — BUILT
+
+> Can you make the entry pictures follow the standard used in moire. use
+> colored arrows, pool balls and KP VE rendering for arrows, index, and ve
+> letters respectively. Use order figure, T'figure (kp figure) colors. That
+> control line should follow down the page, always being visible when
+> scrolling down to other entries. The text on the page is profuse. please
+> fold large sections between top and first diagram. Also between first
+> diagram and entry section.
+
+**One arrow for the whole project.** The colored arrow — green double, red
+single, filled rather than stroked, the two differing in shape as well as
+color — was buried inside `view/pentagrid.ts`. It is `view/arrows.ts` now, for
+the reason `view/pool.ts` exists: the tiling view and the KP page draw the same
+object, and drawing it twice is how they came to disagree in the first place
+(§30.6f, and Jake's *"Why you changed the style on the arrows between diagram
+and entry is beyond me"*). The page's own `chevron` is gone, and its DOUBLE and
+SINGLE inks are now `ARROW_SHAPE`'s — so the four rhombs at the top lose the
+black and pink of the cut-outs and read as the app does.
+
+**The marks are the view's too.** `drawIndexMark` from `view/pool.ts`: the pool
+ball for the index, and for a KP VE the same ball carrying the letter — which
+is exactly what the tiling page's `ve` mark draws, `*` enlarged and dropped
+like everywhere else. The page used to paint a flat disc with a number and a
+green letter floating above the vertex.
+
+Measured on the six entries: 1936 green arrows, 1936 red, 992 balls, and the
+marks reading `3 2 4 1 5` for the indexes with `L M R` where a KP VE stands.
+
+**The control line** is `figure · T′ figure · colors`, then the switches, and
+it is **sticky**: it follows the page down so the controls are in reach at
+every entry, with a ground and a rule of its own or the entries would read
+through it.
+
+**Two folds**, for the profusion: *What the construction is, and why there are
+four rhombs* between the glossary and the first diagram, and *Checked against
+the document, and the experiment it sets up* between the diagram and the
+catalog. Shut by default, so the page opens on the four rhombs and the entries.
+
+
+### 30.19a Once per edge
+
+> Now that I can see the arrows, there are many apparent arrow arrows (double
+> arrows) in the diagrams.
+
+Two things in that, and they want different answers.
+
+**Half of them are doubles, and that is the rule.** A Penrose rhomb carries two
+doubles and two singles; a KP rhomb the same, moved to the other corner. So
+half the edges of any patch are double, measured: 49% of the arrows the six
+entries draw, and §30.8's count of 700 bare (double) edges out of 1418 shared
+says the same thing from the other side. Nothing to fix — it only looks like a
+lot now that a double is a shape and not two thin strokes.
+
+**Each one was being drawn twice, and that was a fault.** Every interior edge
+belongs to two tiles and each drew its own copy: in one panel's window, **212
+arrows over 123 edges, 89 of them stacked**. The copies agree exactly — that is
+the solver's whole job, and the test checks it — so the picture was the same
+picture drawn twice, with the overlap reading heavier than a single arrow and
+the double's big notched head heavier still. The panel keys on the edge now and
+draws it once.
+
+
+### 30.19b No letter under a decoration
+
+> You shouldn't put the T t T′ t′ labels up when a decoration is shown. They
+> are unnecessary.
+
+Right, and worse than unnecessary: the letter rode a white disc punched
+through the figure to stay readable over it, so the dressing it was labeling
+had a hole in it. A dressed tile says which it is by its figure. The letter is
+drawn only when `figure` is `none` now — measured: 968 letters with no
+decoration, zero with the pentaplex or the curve, and the white disc is gone
+with them.
+
+(The thing that actually confused the arrows, in Jake's own words: *"The red
+and green dotted lines (singularity boundaries) confused me."* The K-gon
+outlines, not the arrows at all.)
 
 <!-- plantoc:back -->
 <sub>[&uarr; contents](#contents)</sub>

@@ -39,6 +39,7 @@ export { NO_FEATURES, TILE_DEFAULTS, GRID_DEFAULTS } from "../state/defaults.js"
 import type { GammaSnapshot } from "../state/baseline.js";
 import { extremeCorner, rhombArcs, rhombArrows, rhombPentagons, rhombDeflation, rhombKitesDarts, dressingReadings, PHI, PENTA_R } from "../geometry/decor.js";
 import { drawIndexMark, POOL } from "./pool.js";
+import { drawArrow } from "./arrows.js";
 // The 2k-gon inks live in a module of their own, shared with the roof —
 // PLAN §20.16. They were three literals here and growth.ts had its own
 // coarser split, so the two pages disagreed about the two hexagons.
@@ -3875,16 +3876,8 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
     function drawColoredArrows(
         tc: CanvasRenderingContext2D, rhombs: Rhomb[], cx: number, cy: number, lo: number, levels: number,
     ) {
-        // Settled on the bench, ui-test/arrows.html, and kept in its units:
-        // fractions of a unit edge. SW the shaft half-width, HL the head
-        // length, HW the head half-width, ND the notch where the head meets the
-        // shaft. The two markings differ in SHAPE as well as color now — the
-        // double's head is longer, wider and more deeply notched — so the
-        // distinction survives a reader who cannot tell the two colors apart.
-        const SHAPE = {
-            double: { color: "#3aa655", SW: 0.028, HL: 0.3, HW: 0.1, ND: 0.08 },
-            single: { color: "#e0423c", SW: 0.028, HL: 0.215, HW: 0.076, ND: 0.04 },
-        };
+        // The shape and the drawing are `view/arrows.ts` now (§30.19), so the
+        // KP page draws the same arrow rather than its own chevron.
         // The margin is NOT a fraction: it has to clear the mark at the vertex,
         // and a mark is a fixed number of pixels however far the view is zoomed.
         // So: the mark's radius plus ARROW_GAP pixels of air, which is the one
@@ -3897,34 +3890,13 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
             for (const { extAt, alpha } of dressings(r, lo, levels)) {
             tc.globalAlpha = alpha;
             for (const a of rhombArrows(model, r, lo, levels, extAt)) {
-                const p = a.double ? SHAPE.double : SHAPE.single;
-                // Tail and tip in tiling units, then everything else in screen
-                // units: the map is a similarity, so a length scales by `scale`
-                // and the round cap stays a circle.
+                // Tail and tip in tiling units; the rest is `drawArrow`'s, in
+                // screen units — the map is a similarity, so a length scales
+                // by `scale` and the round cap stays a circle.
                 const half = 0.5 - margin;
                 const tail = mathToScreen(a.x - a.dx * half, a.y - a.dy * half, cx, cy);
                 const tip = mathToScreen(a.x + a.dx * half, a.y + a.dy * half, cx, cy);
-                const dx = tip[0] - tail[0], dy = tip[1] - tail[1];
-                const len = Math.hypot(dx, dy);
-                const sw = p.SW * scale, hl = p.HL * scale;
-                const hw = p.HW * scale, nd = p.ND * scale;
-                if (len < hl + 2 * sw) continue;          // no room for the head
-                const ux = dx / len, uy = dy / len, nx = -uy, ny = ux;
-                const P = (t: number, s: number): [number, number] =>
-                    [tail[0] + ux * t + nx * s, tail[1] + uy * t + ny * s];
-                const ang = Math.atan2(uy, ux);
-                tc.fillStyle = p.color;
-                tc.beginPath();
-                // The back cap, from +s round to −s: a half-round tail is what
-                // keeps a thin arrow from looking cut off.
-                tc.arc(tail[0], tail[1], sw, ang + Math.PI / 2, ang - Math.PI / 2);
-                for (const [t, u] of [[len - hl + nd, -sw], [len - hl, -hw], [len, 0],
-                                      [len - hl, hw], [len - hl + nd, sw]] as const) {
-                    const [px2, py2] = P(t, u);
-                    tc.lineTo(px2, py2);
-                }
-                tc.closePath();
-                tc.fill();
+                drawArrow(tc, tail, tip, a.double, scale);
             }
             }
         }

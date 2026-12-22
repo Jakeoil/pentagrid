@@ -23,6 +23,27 @@
                     margin: 10px 0 16px; font-size: 13.5px; }
         .df-gloss dt { font-weight: 600; }
         .df-gloss dd { margin: 0; color: var(--ink-soft); }
+        /* The catalog's controls follow the page down — §30.19. Jake: "That
+           control line should follow down the page, always being visible when
+           scrolling down to other entries." A ground of its own, or the
+           entries would read through it. */
+        .df-sticky {
+            position: sticky;
+            top: 0;
+            z-index: 5;
+            background: var(--panel);
+            border-bottom: 1px solid var(--rule);
+            padding: 8px 0 7px;
+            margin: 10px 0 10px;
+        }
+        details.df-fold { margin: 10px 0 14px; }
+        details.df-fold > summary {
+            cursor: pointer;
+            font-weight: 600;
+            color: var(--ink-soft);
+            padding: 4px 0;
+        }
+        details.df-fold[open] > summary { margin-bottom: 6px; }
         .df-split { display: flex; gap: 16px; align-items: flex-start; }
         .df-split .df-frame { flex: 1 1 auto; min-width: 0; }
         .df-side { flex: 0 0 210px; border: 1px solid var(--rule); border-radius: 6px;
@@ -87,36 +108,39 @@
         which is what the other fifteen are, and which looks like the object.</dd>
     </dl>
 
-    <p>On the Penrose class every rhomb has an <b>extreme corner</b> &mdash; the one
-    its double arrows point into &mdash; and the matching rule works. Off the class
-    the index window opens to five levels and the middle tiles, <span class="df-word">(2,3,4,3)</span>,
-    have no extreme: the arrow rule stops working, which is
-    <span class="df-word">extremeCorner</span> returning null, in code, today. What the
-    pages draw there now is an <b>amalgam</b> &mdash; both readings at half strength,
-    one over the other.</p>
+    <details class="df-fold">
+        <summary>What the construction is, and why there are four rhombs</summary>
+        <p>On the Penrose class every rhomb has an <b>extreme corner</b> &mdash; the one
+        its double arrows point into &mdash; and the matching rule works. Off the class
+        the index window opens to five levels and the middle tiles, <span class="df-word">(2,3,4,3)</span>,
+        have no extreme: the arrow rule stops working, which is
+        <span class="df-word">extremeCorner</span> returning null, in code, today. What the
+        pages draw there now is an <b>amalgam</b> &mdash; both readings at half strength,
+        one over the other.</p>
 
-    <p>Jake's construction, from paper tiles he cut out: cut the rhomb on both
-    diagonals and take <b>one reading in the NW and SE quadrants and the other in NE
-    and SW</b>. Because a rhomb is centrally symmetric, the second reading is the first
-    turned through 180&deg;, so taking a quadrant from the other reading is exactly
-    <i>switching</i> that quadrant with the one opposite &mdash; his cut-outs needed a
-    flip because paper has two sides.</p>
+        <p>Jake's construction, from paper tiles he cut out: cut the rhomb on both
+        diagonals and take <b>one reading in the NW and SE quadrants and the other in NE
+        and SW</b>. Because a rhomb is centrally symmetric, the second reading is the first
+        turned through 180&deg;, so taking a quadrant from the other reading is exactly
+        <i>switching</i> that quadrant with the one opposite &mdash; his cut-outs needed a
+        flip because paper has two sides.</p>
 
-    <p><b>That gives four tiles in all, not six.</b> Swapping the other pair of
-    quadrants produces <span class="df-word">DDss</span> where the first produces
-    <span class="df-word">ssDD</span>, and turning a rhomb through 180&deg; carries edge
-    <i>i</i> to edge <i>i</i>+2 &mdash; so the two are one tile laid the other way up.
-    The same holds for the two Penrose readings: choosing between v0 and v2 is a choice
-    of <i>placement</i>, not of tile. T, t, T&prime;, t&prime; &mdash; which is the
-    count the paper gives.</p>
+        <p><b>That gives four tiles in all, not six.</b> Swapping the other pair of
+        quadrants produces <span class="df-word">DDss</span> where the first produces
+        <span class="df-word">ssDD</span>, and turning a rhomb through 180&deg; carries edge
+        <i>i</i> to edge <i>i</i>+2 &mdash; so the two are one tile laid the other way up.
+        The same holds for the two Penrose readings: choosing between v0 and v2 is a choice
+        of <i>placement</i>, not of tile. T, t, T&prime;, t&prime; &mdash; which is the
+        count the paper gives.</p>
+    </details>
 
     <div class="df-opts">
         <label>figure <select id="df-figure"><option value="none">none</option><option value="pentaplex" selected>pentaplex</option><option value="curve">curve</option></select></label>
+        <label>T&prime; figure <select id="df-decor"><option value="cut">quadrant cut</option><option value="arrow">arrow-built</option></select></label>
+        <label>colors <select id="df-palette"><option value="classic">classic</option><option value="afterimage">afterimage</option><option value="none">none</option></select></label>
         <label><input type="checkbox" id="df-arrows"> arrows</label>
         <label><input type="checkbox" id="df-seam"> the cut</label>
         <label><input type="checkbox" id="df-labels"> labels</label>
-        <label>colors <select id="df-palette"><option value="classic">classic</option><option value="afterimage">afterimage</option><option value="none">none</option></select></label>
-        <label>T&prime; figure <select id="df-decor"><option value="cut">quadrant cut</option><option value="arrow">arrow-built</option></select></label>
     </div>
     <div class="df-legend" id="df-legend"></div>
 
@@ -140,62 +164,65 @@
         </aside>
     </div>
 
-    <h3>Checked against the document</h3>
-    <p>The arrow diagrams are <b>Kl&eacute;man &amp; Pavlovitch 1986</b>, <i>Defects in
-    aperiodic crystals</i> (J. Physique Colloque C3, C3-229): fig.&nbsp;2a gives the old
-    rhombs <span class="df-word">T</span> and <span class="df-word">t</span>, fig.&nbsp;3a
-    the KP rhombs <span class="df-word">T&prime;</span> and <span class="df-word">t&prime;</span>.
-    The structural catalog is <b>[19] Pavlovitch &amp; Kl&eacute;man (1987)</b>,
-    <i>Generalised 2D Penrose Tilings: Structural Properties</i> (J. Phys. A <b>20</b>,
-    687) &mdash; the generalized vertex environments are named there. The numbering
-    <b>[19]</b> is
-    <a href="https://paulsteinhardt.org/wp-content/uploads/2023/02/PhysRevLett.120.247401.pdf#page=2">Steinhardt
-    et al.</a>'s, which is where this credit is attributed.
-    They are the truth here; everything below was measured off
-    <span class="df-word">rhombArrows</span> and compared with them.</p>
+    <details class="df-fold">
+        <summary>Checked against the document, and the experiment it sets up</summary>
+        <h3>Checked against the document</h3>
+        <p>The arrow diagrams are <b>Kl&eacute;man &amp; Pavlovitch 1986</b>, <i>Defects in
+        aperiodic crystals</i> (J. Physique Colloque C3, C3-229): fig.&nbsp;2a gives the old
+        rhombs <span class="df-word">T</span> and <span class="df-word">t</span>, fig.&nbsp;3a
+        the KP rhombs <span class="df-word">T&prime;</span> and <span class="df-word">t&prime;</span>.
+        The structural catalog is <b>[19] Pavlovitch &amp; Kl&eacute;man (1987)</b>,
+        <i>Generalised 2D Penrose Tilings: Structural Properties</i> (J. Phys. A <b>20</b>,
+        687) &mdash; the generalized vertex environments are named there. The numbering
+        <b>[19]</b> is
+        <a href="https://paulsteinhardt.org/wp-content/uploads/2023/02/PhysRevLett.120.247401.pdf#page=2">Steinhardt
+        et al.</a>'s, which is where this credit is attributed.
+        They are the truth here; everything below was measured off
+        <span class="df-word">rhombArrows</span> and compared with them.</p>
 
-    <table>
-        <tr><th>rhomb</th><th>doubles</th><th>singles</th><th>document</th></tr>
-        <tr><td>T &mdash; thick, Penrose</td><td>72&deg;, pointing <b>in</b></td><td>72&deg;, pointing <b>out</b></td><td>fig. 2a &check;</td></tr>
-        <tr><td>t &mdash; thin, Penrose</td><td>144&deg;, pointing <b>in</b></td><td>144&deg;, pointing <b>in</b></td><td>fig. 2a &check;</td></tr>
-        <tr><td>T&prime; &mdash; thick KP</td><td><b>108&deg;</b>, pointing <b>out</b></td><td>the other 108&deg;, pointing <b>in</b></td><td>fig. 3a &check;</td></tr>
-        <tr><td>t&prime; &mdash; thin KP</td><td><b>36&deg;</b>, pointing <b>out</b></td><td>the other 36&deg;, pointing <b>out</b></td><td>fig. 3a &check;</td></tr>
-    </table>
-    <p class="note"><b>Read the KP rows as the cut-outs read.</b> Stand the thick on its
-    long diagonal and both doubles <i>start at the right corner</i> &mdash; one to the
-    top, one to the bottom &mdash; and the two singles run into the left one. The
-    doubles of a Penrose rhomb point INTO their shared corner; a KP rhomb's point OUT
-    of it. That is the sense swap, and it is the half of the rule this table had
-    backwards until 2026-12-21.</p>
-    <p class="note">Each row is a tile, not a placement: turning any of the four through
-    180&deg; gives the arrangement that looks like a fifth and is not one.</p>
+        <table>
+            <tr><th>rhomb</th><th>doubles</th><th>singles</th><th>document</th></tr>
+            <tr><td>T &mdash; thick, Penrose</td><td>72&deg;, pointing <b>in</b></td><td>72&deg;, pointing <b>out</b></td><td>fig. 2a &check;</td></tr>
+            <tr><td>t &mdash; thin, Penrose</td><td>144&deg;, pointing <b>in</b></td><td>144&deg;, pointing <b>in</b></td><td>fig. 2a &check;</td></tr>
+            <tr><td>T&prime; &mdash; thick KP</td><td><b>108&deg;</b>, pointing <b>out</b></td><td>the other 108&deg;, pointing <b>in</b></td><td>fig. 3a &check;</td></tr>
+            <tr><td>t&prime; &mdash; thin KP</td><td><b>36&deg;</b>, pointing <b>out</b></td><td>the other 36&deg;, pointing <b>out</b></td><td>fig. 3a &check;</td></tr>
+        </table>
+        <p class="note"><b>Read the KP rows as the cut-outs read.</b> Stand the thick on its
+        long diagonal and both doubles <i>start at the right corner</i> &mdash; one to the
+        top, one to the bottom &mdash; and the two singles run into the left one. The
+        doubles of a Penrose rhomb point INTO their shared corner; a KP rhomb's point OUT
+        of it. That is the sense swap, and it is the half of the rule this table had
+        backwards until 2026-12-21.</p>
+        <p class="note">Each row is a tile, not a placement: turning any of the four through
+        180&deg; gives the arrangement that looks like a fifth and is not one.</p>
 
-    <p>So the rule the KP rhombs follow is one sentence: <b>the doubles meet at the
-    corner of the other kind and point out of it</b> &mdash; 108&deg; on the thick where
-    T has 72&deg;, 36&deg; on the thin where t has 144&deg; &mdash; and the singles
-    swap sense with them, so a KP thick behaves like a Penrose thin and a KP thin like a
-    Penrose thick. The quadrant construction produces exactly that, for both shapes and
-    for both halves of the arrow word. Jake's cut-outs agree with the paper.</p>
+        <p>So the rule the KP rhombs follow is one sentence: <b>the doubles meet at the
+        corner of the other kind and point out of it</b> &mdash; 108&deg; on the thick where
+        T has 72&deg;, 36&deg; on the thin where t has 144&deg; &mdash; and the singles
+        swap sense with them, so a KP thick behaves like a Penrose thin and a KP thin like a
+        Penrose thick. The quadrant construction produces exactly that, for both shapes and
+        for both halves of the arrow word. Jake's cut-outs agree with the paper.</p>
 
-    <p class="note">One attribution to keep straight: the four-tile result and these
-    diagrams are Kl&eacute;man and Pavlovitch's, with the arrow rules themselves in their
-    ref.&nbsp;/13/ (Pavlovitch &amp; Kl&eacute;man). Socolar appears in the
-    acknowledgements and as ref.&nbsp;/18/, a personal communication &mdash; so
-    &sect;30.5's "according to Socolar" is the right idea under the wrong name.</p>
+        <p class="note">One attribution to keep straight: the four-tile result and these
+        diagrams are Kl&eacute;man and Pavlovitch's, with the arrow rules themselves in their
+        ref.&nbsp;/13/ (Pavlovitch &amp; Kl&eacute;man). Socolar appears in the
+        acknowledgements and as ref.&nbsp;/18/, a personal communication &mdash; so
+        &sect;30.5's "according to Socolar" is the right idea under the wrong name.</p>
 
-    <h3>The experiment</h3>
-    <p>The paper's own fig.&nbsp;4 is the experiment: <b>4a</b> is a local <i>phason</i>
-    excitation of a hexagon &mdash; three old tiles flipping to three old tiles, which is
-    the phase flip the pages already animate &mdash; and <b>4b</b> is a local
-    <i>structural</i> excitation, where the same hexagon comes back holding
-    <span class="df-word">T&prime;</span>. That second one is leaving Penrose, drawn.</p>
+        <h3>The experiment</h3>
+        <p>The paper's own fig.&nbsp;4 is the experiment: <b>4a</b> is a local <i>phason</i>
+        excitation of a hexagon &mdash; three old tiles flipping to three old tiles, which is
+        the phase flip the pages already animate &mdash; and <b>4b</b> is a local
+        <i>structural</i> excitation, where the same hexagon comes back holding
+        <span class="df-word">T&prime;</span>. That second one is leaving Penrose, drawn.</p>
 
-    <p>Jake's test scenario: start at the <b>sun</b>,
-    symmetric, with &Sigma;&gamma; floating; raise &gamma; and watch for a transition.
-    Where the flip happens off the class, the hexagon is completely surrounded, so
-    there either is or is not an assignment of these two tiles whose arrows match all
-    the way round it. If there is, the construction holds for the hexagon case and the
-    octagon is next; if there is not, the paper's claim fails at the first fence.</p>
+        <p>Jake's test scenario: start at the <b>sun</b>,
+        symmetric, with &Sigma;&gamma; floating; raise &gamma; and watch for a transition.
+        Where the flip happens off the class, the hexagon is completely surrounded, so
+        there either is or is not an assignment of these two tiles whose arrows match all
+        the way round it. If there is, the construction holds for the hexagon case and the
+        octagon is next; if there is not, the paper's claim fails at the first fence.</p>
+    </details>
 
     <h3>Catalog: the flips, one K-gon at a time</h3>
     <p>From Jake's own scenario: start at the <b>sun</b>, move all five offsets
@@ -235,16 +262,16 @@
     that disagree: no arrowing at all. The fifth level is what buys the freedom to
     repair it (entry 3).</p>
 
-    <div class="df-opts">
+    <div class="df-opts df-sticky">
         <label>figure <select id="df-cat-figure"><option value="none">none</option><option value="pentaplex" selected>pentaplex</option><option value="curve">curve</option></select></label>
+        <label>T&prime; figure <select id="df-cat-decor"><option value="cut">quadrant cut</option><option value="arrow">arrow-built</option></select></label>
+        <label>colors <select id="df-cat-palette"><option value="classic">classic</option><option value="afterimage">afterimage</option><option value="none">none</option></select></label>
         <label><input type="checkbox" id="df-cat-arrows"> arrows</label>
+        <label><input type="checkbox" id="df-cat-indexes"> indexes</label>
+        <label><input type="checkbox" id="df-cat-ves"> VE letters</label>
         <label><input type="checkbox" id="df-cat-seam"> the cut</label>
         <label><input type="checkbox" id="df-cat-rhomb"> rhomb outline</label>
         <label><input type="checkbox" id="df-cat-changed"> what changed</label>
-        <label><input type="checkbox" id="df-cat-indexes"> indexes</label>
-        <label><input type="checkbox" id="df-cat-ves"> VE letters</label>
-        <label>colors <select id="df-cat-palette"><option value="classic">classic</option><option value="afterimage">afterimage</option><option value="none">none</option></select></label>
-        <label>T&prime; figure <select id="df-cat-decor"><option value="cut">quadrant cut</option><option value="arrow">arrow-built</option></select></label>
     </div>
     <div id="df-catalog"></div>
 

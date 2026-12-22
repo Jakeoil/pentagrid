@@ -47,15 +47,27 @@ import type { Opt, Solved } from "../geometry/kp.js";
 import { P1_FILL, P1_STAR } from "../geometry/clusters.js";
 import { afterimage } from "../view/afterimage.js";
 import { VE_CODE, PENROSE_CODES } from "../geometry/vertexenv.js";
-import { POOL } from "../view/pool.js";
+import { POOL, drawIndexMark } from "../view/pool.js";
+import { drawArrow, ARROW_SHAPE } from "../view/arrows.js";
 import type { Rhomb, Vec2 } from "../geometry/types.js";
 
 const PHI = (1 + Math.sqrt(5)) / 2;
 /** How much plane each catalog panel DRAWS, about its hexagon. */
 const SHOW_R = 2.0;
-/** Doubles and singles, in the colors Jake's cut-outs carry. */
-const DOUBLE = "#111111";
-const SINGLE = "#e0218a";
+/**
+ * How far an arrow's tip stops short of the vertex, as a fraction of an edge.
+ * The tiling view computes it from the vertex mark's pixel radius; here the
+ * marks are a fixed size against a fixed patch, so it is a constant — big
+ * enough to clear a pool ball at either end.
+ */
+const ARROW_MARGIN = 0.17;
+/**
+ * Doubles and singles, in the tiling page's own inks — §30.19. They were the
+ * black and pink of Jake's cut-outs until 2026-12-22; one page, one arrow, and
+ * the arrow is the one moiré draws.
+ */
+const DOUBLE = ARROW_SHAPE.double.color;
+const SINGLE = ARROW_SHAPE.single.color;
 const EDGE = "#1a1a1a";
 const SEAM = "#c8102e";
 
@@ -357,12 +369,17 @@ function drawTile(
     // edge i runs from corner i to corner i+1, which is quadrant i — so a
     // KP rhomb's four edges are a mix, which is the whole point of it.
     if (show.arrows) {
+        // THE TILING PAGE'S OWN ARROW — PLAN §30.19. Jake, 2026-12-22: *"use
+        // colored arrows […] follow the standard used in moire."* Green for a
+        // double, red for a single, filled rather than stroked, and from
+        // `view/arrows.ts` so the two pages cannot drift apart again.
         for (let i = 0; i < 4; i++) {
-            const other = cell.swap === "02" ? (i === 0 || i === 2)
-                : cell.swap === "13" ? (i === 1 || i === 3) : false;
-            const arrows = rhombArrows({} as never, r, 1, 4, other ? 2 : 0);
-            const a = arrows[i];
-            if (a) chevron(tc, at([a.x, a.y]), [a.dx, -a.dy], a.double, scale, dpr);
+            const a = cellArrows(r, cell)[i];
+            if (!a) continue;
+            const half = 0.5 - ARROW_MARGIN;
+            drawArrow(tc, at([a.x - a.dx * half, a.y - a.dy * half]),
+                      at([a.x + a.dx * half, a.y + a.dy * half]),
+                      a.double, scale);
         }
     }
 }
@@ -464,29 +481,6 @@ function paintCurve(
     }
 }
 
-/** One or two chevrons at an edge's midpoint, pointing along (dx, dy). */
-function chevron(
-    tc: CanvasRenderingContext2D, at: [number, number],
-    dir: [number, number], double: boolean, scale: number, dpr: number,
-) {
-    const size = scale * 0.17;
-    const [dx, dy] = dir;
-    const nx = -dy, ny = dx;
-    tc.strokeStyle = double ? DOUBLE : SINGLE;
-    tc.lineWidth = 2 * dpr;
-    tc.lineCap = "round";
-    const marks = double ? [-0.42, 0.18] : [-0.12];
-    for (const t of marks) {
-        const ox = at[0] + dx * size * t, oy = at[1] + dy * size * t;
-        tc.beginPath();
-        tc.moveTo(ox - dx * size * 0.5 + nx * size * 0.42,
-                  oy - dy * size * 0.5 + ny * size * 0.42);
-        tc.lineTo(ox + dx * size * 0.5, oy + dy * size * 0.5);
-        tc.lineTo(ox - dx * size * 0.5 - nx * size * 0.42,
-                  oy - dy * size * 0.5 - ny * size * 0.42);
-        tc.stroke();
-    }
-}
 
 /**
  * THE NON-PENROSE VERTICES, down the right — Jake, 2026-12-18: *"Highlight
@@ -705,16 +699,17 @@ function drawPanel(
             tc.stroke();
         }
         // Over a dressing the letter needs its own ground to be read on.
-        if (catShow.figure !== "none") {
-            tc.beginPath();
-            tc.arc(X(mid), Y(mid), 8.5 * dpr, 0, 2 * Math.PI);
-            tc.fillStyle = "rgba(255,255,255,0.82)";
-            tc.fill();
+        // THE LETTER ONLY WHEN THERE IS NO DECORATION — PLAN §30.19b. Jake,
+        // 2026-12-22: *"You shouldn't put the T t T′ t′ labels up when a
+        // decoration is shown. They are unnecessary."* Quite: a dressed tile
+        // says which it is by its figure, and the letter was riding a white
+        // disc punched through that figure to stay readable.
+        if (catShow.figure === "none") {
+            tc.fillStyle = o.kind === "KP" ? "#b45309" : "#8a8a8a";
+            tc.font = `${12 * dpr}px ui-monospace, Menlo, monospace`;
+            tc.textAlign = "center";
+            tc.fillText(name, X(mid), Y(mid) + 4 * dpr);
         }
-        tc.fillStyle = o.kind === "KP" ? "#b45309" : "#8a8a8a";
-        tc.font = `${12 * dpr}px ui-monospace, Menlo, monospace`;
-        tc.textAlign = "center";
-        tc.fillText(name, X(mid), Y(mid) + 4 * dpr);
     });
 
     // THE SAME ARROWS AS THE FIGURE — Jake, 2026-12-19: *"Why you changed the
@@ -723,10 +718,21 @@ function drawPanel(
     // proportions, so the two halves of one page drew one object two ways.
     // `chevron` is the figure's, and now it is both.
     if (catShow.arrows) {
+        // ONCE PER EDGE — §30.19a. Every interior edge belongs to two tiles and
+        // each was drawing its own copy: 212 arrows over 123 edges, 89 of them
+        // stacked. The copies agree (the solver's whole job), so the picture
+        // was the same picture drawn twice, with the overlap reading heavier
+        // than a single arrow and the big double head heavier still.
+        const done = new Set<string>();
         for (const { o } of shown) {
             for (const a of o.arrows) {
-                chevron(tc, [X([a.x, a.y]), Y([a.x, a.y])], [a.dx, -a.dy],
-                        a.double, S, dpr);
+                const key = `${a.x.toFixed(5)},${a.y.toFixed(5)}`;
+                if (done.has(key)) continue;
+                done.add(key);
+                const half = 0.5 - ARROW_MARGIN;
+                const tail: [number, number] = [a.x - a.dx * half, a.y - a.dy * half];
+                const tip: [number, number] = [a.x + a.dx * half, a.y + a.dy * half];
+                drawArrow(tc, [X(tail), Y(tail)], [X(tip), Y(tip)], a.double, S);
             }
         }
     }
@@ -736,26 +742,25 @@ function drawPanel(
             const at = [star.x, star.y];
             if (!near(at)) continue;
             const lvl = st.level.get(vkey(star.x, star.y));
-            if (catShow.indexes && lvl !== undefined) {
-                const ball = POOL[lvl] ?? POOL[0];
-                tc.beginPath();
-                tc.arc(X(at), Y(at), 7 * dpr, 0, 2 * Math.PI);
-                tc.fillStyle = ball.body;
-                tc.fill();
-                tc.strokeStyle = "#333";
-                tc.lineWidth = 0.8 * dpr;
-                tc.stroke();
-                tc.fillStyle = "#fff";
-                tc.font = `${9.5 * dpr}px ui-monospace, Menlo, monospace`;
-                tc.textAlign = "center";
-                tc.fillText(String(lvl), X(at), Y(at) + 3.4 * dpr);
+            const kp = star.code && !PENROSE_CODES.includes(star.code) ? star.code : null;
+            // THE TILING PAGE'S MARKS — §30.19: the pool ball for the index
+            // and the same ball carrying the letter for a KP VE, both from
+            // `view/pool.ts`, which is what moiré draws. The page used to
+            // paint a flat disc and a green letter floating above the vertex.
+            const R = 9 * dpr;
+            tc.save();
+            tc.font = `bold ${Math.round(R * 1.4)}px sans-serif`;
+            tc.textAlign = "center";
+            tc.textBaseline = "middle";
+            tc.lineWidth = 1;
+            if (catShow.ves && kp && lvl !== undefined) {
+                if (kp === "*") tc.font = `bold ${Math.round(R * 2)}px sans-serif`;
+                drawIndexMark(tc, X(at), Y(at), R, lvl, true, kp,
+                              kp === "*" ? R * 0.42 : 0.5);
+            } else if (catShow.indexes && lvl !== undefined) {
+                drawIndexMark(tc, X(at), Y(at), R, lvl, true);
             }
-            if (catShow.ves && star.code && !PENROSE_CODES.includes(star.code)) {
-                tc.fillStyle = "#0a7";
-                tc.font = `700 ${12 * dpr}px ui-monospace, Menlo, monospace`;
-                tc.textAlign = "center";
-                tc.fillText(star.code, X(at), Y(at) - 11 * dpr);
-            }
+            tc.restore();
         }
     }
 
