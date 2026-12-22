@@ -491,6 +491,14 @@ The hand-written one listed eight of nineteen sections for months.
 - [30.21a Entries 7 and 8](#3021a-entries-7-and-8)
 
 </details>
+
+<details><summary><a href="#3022-can-the-four-always-tile-it-jake-2026-12-22--measured">30.22 Can the four always tile it? (Jake, 2026-12-22) — MEASURED</a> &mdash; 3 sections</summary>
+
+- [30.22a Yes — whenever the patch can see what class it is in](#3022a-yes--whenever-the-patch-can-see-what-class-it-is-in)
+- [30.22b It is a search, but a small one](#3022b-it-is-a-search-but-a-small-one)
+- [30.22c Class 0 → 1/2: five singularities, and no need to walk them](#3022c-class-0--12-five-singularities-and-no-need-to-walk-them)
+
+</details>
 <!-- plantoc:end -->
 
 ---
@@ -18225,6 +18233,77 @@ you arrive. Its ambiguity goes DOWN across the flip, 566/745 → 544/744, which
 none of the forward ones do.
 
 The page builds all eight in 1.7 s.
+
+<!-- plantoc:back -->
+<sub>[&uarr; contents](#contents)</sub>
+
+## 30.22 Can the four always tile it? (Jake, 2026-12-22) — MEASURED
+
+> So far can you always tile with KP and penrose? Do you need to step through
+> to do it or do you have an algorythm. can you go from class 0 to 1/2. How
+> would you plan that?
+
+### 30.22a Yes — whenever the patch can see what class it is in
+
+64 solves: the first eight flips, the four nearest distinct sites of each, both
+sides. **64 SAT, 0 UNSAT**, 60 of them on a five-level window.
+
+Every failure ever recorded here has been a FOUR-level patch, and the generic
+ray shows the rule cleanly, crossing by crossing:
+
+| crossing | class | before | after |
+|---|---|---|---|
+| 1 | 0.019743 | 4 levels → SAT | 4 levels → **UNSAT** |
+| 2 | 0.030977 | 4 → SAT | 4 → **UNSAT** |
+| 3 | 0.034423 | 4 → **UNSAT** | 4 → **UNSAT** |
+| 4 | 0.036965 | 4 → **UNSAT** | 5 → SAT |
+| 5 | 0.041981 | 5 → SAT | 5 → SAT |
+| 6 | 0.063695 | 4 → **UNSAT** | 5 → SAT |
+
+So: **five levels ⇒ always satisfiable** (65 for 65). **Four levels ⇒
+sometimes** — satisfiable while the patch is still combinatorially Penrose,
+unsatisfiable once it has left the class but cannot see that it has, because
+with four levels every tile is forced as though the class were 0 and there is
+no freedom left to be consistent with. The cure is never a new tile; it is a
+bigger patch (§30.7b: r = 6 UNSAT, r = 8 SAT, same site).
+
+### 30.22b It is a search, but a small one
+
+Arc consistency does nearly all of it: of those 64 patches, 39 had any tile
+left free afterwards and the most ever free was **21 of ~740**. But **18 of
+them had to backtrack** — undo a choice and take the other. So "propagate,
+then pick anything" is NOT an algorithm for this; it is a search that almost
+never has to look.
+
+### 30.22c Class 0 → 1/2: five singularities, and no need to walk them
+
+Class ½ is t = 0.5/√5 = 0.223607 along the symmetric ray from the sun, with
+five singularities before it:
+
+| | t | class |
+|---|---|---|
+| 1 | 0.0249 | 13 − 8φ |
+| 2 | 0.0807 | −16 + 10φ |
+| 3 | 0.1151 | 31 − 19φ |
+| 4 | 0.1364 | −45 + 28φ |
+| 5 | 0.1708 | 2 − φ |
+
+**And the walk is not needed to get there.** Stepping it in forty solves, each
+seeded with the last (866 ms), lands on *exactly* what one solve of the end γ
+gives (37 ms): **743 tiles agreeing, 0 differing**, the same 354 KP rhombs, the
+same 4 tiles left free. The arrowing is a function of γ.
+
+So the plan, if the question is *how to get a class-½ tiling*: set γ and solve.
+One call.
+
+If the question is *how to watch the journey* — which is what the catalog is
+for — the plan is different, and the symmetric ray is the wrong vehicle: it
+flips 123 K-gons at once (§30.9c). A generic direction cuts that to 6–8, at the
+cost of landing on tiny classes whose patches cannot see five levels, which is
+§30.22a's trap. A practical route to ½ one flip at a time would want a
+direction chosen so that each crossing is a single K-gon in the patch AND the
+class is already big enough to open the fifth level — the two pull against each
+other, and finding directions that satisfy both is the next measurement.
 
 <!-- plantoc:back -->
 <sub>[&uarr; contents](#contents)</sub>

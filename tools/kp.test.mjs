@@ -16,7 +16,7 @@ import { nearestConcurrency, scanRegions } from "../dist/geometry/regularity.js"
 import { resolveConcurrency } from "../dist/geometry/resolve.js";
 import { POOL } from "../dist/view/pool.js";
 import { symmetricFlip, siteAt, solveArrows, SOLVE_R, NUDGE, allSites, crossingOf, qphi,
-         sectorSites } from "../dist/geometry/kp.js";
+         sectorSites, crossingSigs } from "../dist/geometry/kp.js";
 import { afterimage } from "../dist/view/afterimage.js";
 
 /**
@@ -953,4 +953,96 @@ test("the two resolutions hold across twenty-four sites, not five", () => {
     // levels, which on this ray is the first flip and nowhere later.
     assert.ok(penroseToGeneral >= 3 && penroseToGeneral <= 4,
               `${penroseToGeneral} sites were Penrose before the flip`);
+});
+
+test("five levels is the whole condition: the kit always suffices then", () => {
+    // PLAN §30.22. Jake, 2026-12-22: *"So far can you always tile with KP and
+    // penrose?"*
+    //
+    // So far, yes — WHENEVER THE PATCH CAN SEE WHAT CLASS IT IS IN. Measured
+    // over the first eight flips, four sites each, both sides: 64 solves, 64
+    // SAT, 60 of them on a five-level window. Every failure ever recorded was
+    // a FOUR-level patch, which forces every tile as though the class were 0
+    // and then has no freedom left to be consistent with.
+    let sat = 0, unsat = 0, five = 0, searched = 0, backtracked = 0, mostFree = 0;
+    for (let flip = 1; flip <= 8; flip++) {
+        const { gamma } = symmetricFlip(flip);
+        const seen = new Set(), pick = [];
+        for (const s of sectorSites(gamma)) {
+            const k = `${s.res.name}|${s.d.toFixed(1)}`;
+            if (seen.has(k)) continue;
+            seen.add(k); pick.push(s);
+            if (pick.length === 4) break;
+        }
+        for (const s of pick) {
+            for (const sign of [-1, 1]) {
+                const st = solveArrows(gamma.map((v) => v + sign * NUDGE),
+                                       [s.res.x, s.res.y]);
+                if (!st) { unsat++; continue; }
+                sat++;
+                if (st.levels === 5) five++;
+                if (st.free > 0) searched++;
+                if (st.tries > st.free) backtracked++;
+                mostFree = Math.max(mostFree, st.free);
+            }
+        }
+    }
+    assert.ok(sat >= 60, `only ${sat} sites solved`);
+    assert.equal(unsat, 0, `${unsat} of ${sat + unsat} sites had no arrowing`);
+    assert.ok(five >= 56, `only ${five} of ${sat} were five-level patches`);
+
+    // AND IT IS A SEARCH, not a rule. Arc consistency does nearly all of it --
+    // never more than a couple of dozen tiles are left free of ~740 -- but the
+    // backtracker does have to undo a choice sometimes, so "propagate, then
+    // pick anything" is not an algorithm for this.
+    assert.ok(mostFree < 40, `${mostFree} tiles were left free, which is a lot`);
+    assert.ok(searched > 0, "nothing needed searching at all; check the fixture");
+    assert.ok(backtracked > 0,
+              "no patch had to backtrack — if that holds up, propagation IS the "
+              + "algorithm and this test should say so instead");
+});
+
+test("stepping to a class gives the same arrowing as landing on it", () => {
+    // PLAN §30.22. Jake: *"Do you need to step through to do it or do you have
+    // an algorythm. can you go from class 0 to 1/2."*
+    //
+    // Class 1/2 is t = 0.5/√5 along the symmetric ray from the sun, with five
+    // singularities before it. Walking there in forty steps, each solve seeded
+    // with the last, lands on exactly the arrowing a single solve of the end
+    // γ produces: the stepping is for WATCHING the flips, not for building the
+    // tiling.
+    const SUN5 = [0.2, 0.2, 0.2, 0.2, 0.2];
+    const RAY5 = new Array(5).fill(1 / Math.sqrt(5));
+    const tHalf = 0.5 / Math.sqrt(5);
+    const gHalf = SUN5.map((v, j) => v + tHalf * RAY5[j]);
+    const sum = gHalf.reduce((a, b) => a + b, 0);
+    assert.ok(Math.abs(sum - Math.floor(sum) - 0.5) < 1e-12, "that γ is not class 1/2");
+
+    // A place to watch from: class 1/2 is REGULAR, so it has no K-gons of its
+    // own to center on — the patch is centered on the last singularity's
+    // nearest site, which is the one the walk went through.
+    const site = sectorSites(symmetricFlip(5).gamma)[0];
+    const c = [site.res.x, site.res.y];
+    let prefer = null;
+    for (let k = 1; k <= 40; k++) {
+        const g = SUN5.map((v, j) => v + tHalf * k / 40 * RAY5[j]);
+        const st = solveArrows(g, c, prefer ? { prefer } : {});
+        prefer = st ? crossingSigs(st) : null;
+    }
+    const stepped = solveArrows(gHalf, c, prefer ? { prefer } : {});
+    const fresh = solveArrows(gHalf, c);
+    assert.ok(stepped && fresh, "class 1/2 has no arrowing");
+    const was = new Map(fresh.rhombs.map((r, i) => [crossingOf(r), fresh.opt[i].sig]));
+    let diff = 0, matched = 0;
+    stepped.rhombs.forEach((r, i) => {
+        const w = was.get(crossingOf(r));
+        if (w === undefined) return;
+        matched++;
+        if (w !== stepped.opt[i].sig) diff++;
+    });
+    assert.ok(matched > 700, `only ${matched} tiles matched`);
+    assert.equal(diff, 0, `${diff} of ${matched} tiles differ between the two routes`);
+    assert.equal(stepped.opt.filter((o) => o.kind === "KP").length,
+                 fresh.opt.filter((o) => o.kind === "KP").length,
+                 "the two routes disagree about how many KP rhombs there are");
 });

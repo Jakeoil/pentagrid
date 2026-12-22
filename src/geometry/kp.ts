@@ -79,6 +79,12 @@ export interface Solved {
     lo: number;
     levels: number;
     /**
+     * How many assignments the backtracker made. Equal to `free` when it never
+     * had to undo one — which is the difference between an ALGORITHM and a
+     * SEARCH, and worth knowing (§30.22).
+     */
+    tries: number;
+    /**
      * How many tiles still had a CHOICE once arc consistency had run — the
      * freedom the backtracker actually had, as against `ambiguous`, which is
      * the freedom the arrow rule hands it before the neighbors are consulted
@@ -359,11 +365,13 @@ export function solveArrows(
     const fits = (i: number, c: number) => nb[i].every(([mine, other, theirs]) =>
         pick[other] < 0 || same(dom[i][c].arrows[mine], dom[other][pick[other]].arrows[theirs]));
     const open = rhombs.map((_, i) => i).filter((i) => dom[i].length > 1);
+    let tries = 0;
     const walk = (k: number): boolean => {
         if (k === open.length) return true;
         const i = open[k];
         for (let c = 0; c < dom[i].length; c++) {
             pick[i] = c;
+            tries++;
             if (fits(i, c) && walk(k + 1)) return true;
         }
         pick[i] = -1;
@@ -377,5 +385,6 @@ export function solveArrows(
                       vertexIndex(r.kTuples[i]) - lo + 1);
         }
     }
-    return { rhombs, opt: dom.map((d, i) => d[pick[i]]), level, ambiguous, lo, levels, free };
+    return { rhombs, opt: dom.map((d, i) => d[pick[i]]), level, ambiguous, lo, levels,
+             free, tries };
 }
