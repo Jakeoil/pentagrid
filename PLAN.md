@@ -499,6 +499,14 @@ The hand-written one listed eight of nineteen sections for months.
 - [30.22c Class 0 → 1/2: five singularities, and no need to walk them](#3022c-class-0--12-five-singularities-and-no-need-to-walk-them)
 
 </details>
+
+<details><summary><a href="#3023-how-far-out-the-fifth-level-is-and-whether-five-levels-always-tile-jake-2026-12-22--measured">30.23 How far out the fifth level is, and whether five levels always tile (Jake, 2026-12-22) — MEASURED</a> &mdash; 3 sections</summary>
+
+- [30.23a The distance is a staircase, and the steps are the singular classes](#3023a-the-distance-is-a-staircase-and-the-steps-are-the-singular-classes)
+- [30.23b Five levels always tiled. Four is the whole of the trouble](#3023b-five-levels-always-tiled-four-is-the-whole-of-the-trouble)
+- [30.23c Class ½ is full of them, and it tiles](#3023c-class-½-is-full-of-them-and-it-tiles)
+
+</details>
 <!-- plantoc:end -->
 
 ---
@@ -18304,6 +18312,79 @@ cost of landing on tiny classes whose patches cannot see five levels, which is
 direction chosen so that each crossing is a single K-gon in the patch AND the
 class is already big enough to open the fifth level — the two pull against each
 other, and finding directions that satisfy both is the next measurement.
+
+<!-- plantoc:back -->
+<sub>[&uarr; contents](#contents)</sub>
+
+## 30.23 How far out the fifth level is, and whether five levels always tile (Jake, 2026-12-22) — MEASURED
+
+> You're level 5 concerns worries me. With a patch r 20 I see a level 5 at
+> .056, a big jump around .180. Make sure you can tile level 5. 1/2 is full of
+> them. (symmetric patch of 20, you can perhaps make a smaller circle with the
+> center askew.
+
+### 30.23a The distance is a staircase, and the steps are the singular classes
+
+Measured: the nearest fifth-level vertex to the ORIGIN, by class.
+
+| class | nearest 5th level |
+|---|---|
+| 13 − 8φ = 0.0557281 | **47.0** |
+| 0.0560 … 0.1000 | **17.9** |
+| −16 + 10φ = 0.1803399 … 0.2500 | **6.9** |
+| 0.3820 … 0.5000 | **2.6** |
+
+Not smooth in the class — a staircase, and each tread is **φ²** below the one
+before (47.0 / 17.9 = 2.63, 17.9 / 6.9 = 2.59, 6.9 / 2.6 = 2.65; φ² = 2.618).
+Jake's *"big jump around .180"* is the step at −16 + 10φ exactly, which is
+flip 2's own class.
+
+And the risers sit ON the singular classes: at 13 − 8φ exactly the fifth level
+is 47 out, where a thousandth either side of it the figure is 17.9. §30.5f's
+"17.94 at class 0.058" and this section's "47.0 at class 0.055728" are both
+right; they are two treads of the same staircase, and the class between them
+is where it steps.
+
+So a radius-20 patch at the origin sees five levels from about class 0.056
+up — which is what Jake sees — but NOT at 13 − 8φ itself, where it sees four.
+
+### 30.23b Five levels always tiled. Four is the whole of the trouble
+
+The same γ (class 13 − 8φ), the same radius 10, the patch walked outward:
+
+| center | tiles | levels | |
+|---|---|---|---|
+| 0 | 743 | 4 | SAT — 0 ambiguous, it is still Penrose here |
+| 20 | 715 | 4 | SAT — still Penrose |
+| 30, 40, 44, 47, 50, 55, 60 | ~720 | 4 | **UNSAT** — off the class and blind to it |
+| 47, radius 14 | 1279 | **5** | SAT, 113 KP |
+| 47, radius 20 | 2426 | 5 | SAT, 183 KP |
+| 47, radius 25 | 3660 | 5 | SAT, 245 KP |
+| 0, radius 50 | **13 425** | 5 | SAT, 902 KP |
+
+Moving the center does nothing by itself: *"a smaller circle with the center
+askew"* only helps when the circle is actually wide enough to hold a
+fifth-level vertex, which at this class takes radius 14 even sitting right on
+top of one. What fixes it is the window, never the place.
+
+### 30.23c Class ½ is full of them, and it tiles
+
+A radius-20 patch at the origin, swept up the ray:
+
+| class | tiles | levels | ambiguous | KP rhombs | free | ms |
+|---|---|---|---|---|---|---|
+| 0.0557 | 2429 | 4 | 0 | 0 | 0 | 67 |
+| 0.1000 | 2425 | 5 | 1429 | 474 | 4 | 112 |
+| 0.1803 | 2421 | 5 | 1461 | 524 | 8 | 108 |
+| 0.2500 | 2419 | 5 | 1615 | 846 | 8 | 220 |
+| 0.3000 | 2415 | 5 | 1701 | 980 | 8 | 250 |
+| 0.3820 | 2417 | 5 | 1736 | 1056 | 14 | 209 |
+| 0.4500 | 2415 | 5 | 1806 | 1202 | 16 | 177 |
+| **0.5000** | 2411 | 5 | 1827 | **1216** | 16 | 176 |
+
+Every one SAT. At class ½ **half the patch is KP rhombs** — 1216 of 2411 —
+and the solve still comes back in 176 ms with sixteen tiles left free. The
+worry was the right one to have; the answer is that the four tiles hold.
 
 <!-- plantoc:back -->
 <sub>[&uarr; contents](#contents)</sub>

@@ -1046,3 +1046,42 @@ test("stepping to a class gives the same arrowing as landing on it", () => {
                  fresh.opt.filter((o) => o.kind === "KP").length,
                  "the two routes disagree about how many KP rhombs there are");
 });
+
+test("a five-level patch tiles, up to half the plane being KP rhombs", () => {
+    // PLAN §30.23. Jake, 2026-12-22: *"Make sure you can tile level 5. 1/2 is
+    // full of them."* It is — and it does.
+    //
+    // Class ½ over a radius-20 patch at the origin: the fifth level is 2.6
+    // units out, so the window is open everywhere, and HALF the tiles come
+    // back KP. The four still suffice.
+    const SUN5 = [0.2, 0.2, 0.2, 0.2, 0.2];
+    const half = SUN5.map((v) => v + 0.5 / 5);           // Σγ = 1.5, class ½
+    const st = solveArrows(half, [0, 0], { radius: 20 });
+    assert.ok(st, "class ½ has no arrowing over a radius-20 patch");
+    assert.equal(st.levels, 5, `class ½ reads ${st.levels} levels`);
+    assert.ok(st.rhombs.length > 2000, `only ${st.rhombs.length} tiles`);
+    const kp = st.opt.filter((o) => o.kind === "KP").length;
+    assert.ok(kp / st.rhombs.length > 0.4,
+              `${kp} of ${st.rhombs.length} tiles are KP, which is not "full of them"`);
+    // And it is still barely a search: a couple of dozen free of 2400.
+    assert.ok(st.free < 40, `${st.free} tiles left free`);
+});
+
+test("four levels is the whole of the trouble, at any center", () => {
+    // PLAN §30.23. The same γ, the same radius, the patch walked outward: it
+    // is SAT while the window is Penrose, UNSAT once the patch has left the
+    // class without seeing it, and SAT again the moment the patch is big
+    // enough to hold a fifth-level vertex. Nothing about the center fixes it;
+    // only the window does.
+    const SUN5 = [0.2, 0.2, 0.2, 0.2, 0.2];
+    const g = SUN5.map((v) => v + 0.055728090 / 5);      // class 13 − 8φ
+    const away = solveArrows(g, [47, 0], { radius: 10 });
+    assert.equal(away, null,
+                 "a radius-10 patch 47 out used to have no arrowing; if it does now, "
+                 + "the four-level trap has moved and §30.23 wants re-measuring");
+    const wider = solveArrows(g, [47, 0], { radius: 14 });
+    assert.ok(wider, "a radius-14 patch at the same place should arrow");
+    assert.equal(wider.levels, 5, `the wider patch reads ${wider.levels} levels`);
+    assert.ok(wider.opt.some((o) => o.kind === "KP"),
+              "a five-level patch off the class with no KP rhomb in it");
+});
