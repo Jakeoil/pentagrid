@@ -10,6 +10,7 @@ import { handlers, makeStub } from "./domstub.mjs";
 import { createGrowthView } from "../dist/view/growth.js";
 import { createRegionPanel } from "../dist/view/region-panel.js";
 import { mountFloatingReticulum } from "../dist/view/controls.js";
+import { POOL } from "../dist/view/pool.js";
 import { PATCH_MIN } from "../dist/state/defaults.js";
 import { polygonArea, pointInPolygon, convexBoundary } from "../dist/geometry/acceptance.js";
 import { rhombDeflation, rhombPentagons, dressingReadings } from "../dist/geometry/decor.js";
@@ -1598,7 +1599,14 @@ test("the index switch marks every dual vertex with a white circle", () => {
     h.redraw();
     assert.equal(texts.length, 0, "the dot writes nothing");
     const dots = fills.length;
-    assert.ok(dots > 100 && fills.every((c) => c === "#c0392b"), "red dots by default");
+    // THE DOT WEARS THE INDEX'S COLOR — §30.15. Jake, 2026-12-21: "set dot to
+    // the poolball color (based on index of course) instead of just the red
+    // dot." One red said nothing the vertex did not say by being there.
+    assert.ok(dots > 100, `only ${dots} dots`);
+    const bodies = new Set([1, 2, 3, 4].map((i) => POOL[i].body));
+    assert.ok(fills.every((c) => bodies.has(c)),
+              `the dots are ${[...new Set(fills)].join(" ")}, not the four pool colors`);
+    assert.equal(new Set(fills).size, 4, "a Penrose patch stands on four levels");
 
     h.setTileStyle({ vertexMark: "numbers" });
     texts.length = 0; fills.length = 0;
@@ -6061,7 +6069,9 @@ test("the animation has a kill switch, off by default, with seven speeds", () =>
         drain();
         assert.equal(g.animating(), false, "a stale frame put the lock back on");
 
-        // THE LADDER: seven steps, scrollable, shown with its unit.
+        // THE LADDER: eight steps now, scrollable, shown with its unit —
+        // `instant` at the bottom since §30.16, which is where the busy
+        // chip's first press puts it.
         const box = (() => {
             let hit = null;
             const walk = (el) => {
@@ -6082,10 +6092,11 @@ test("the animation has a kill switch, off by default, with seven speeds", () =>
         assert.deepEqual(seen, ["300ms", "1s", "3s", "10s", "10s"],
                          `scrolling up read ${seen.join(" ")}`);
         const down = [];
-        for (let i = 0; i < 7; i++) { scroll(false); down.push(box.value); }
-        assert.deepEqual(down, ["3s", "1s", "300ms", "100ms", "30ms", "10ms", "10ms"],
+        for (let i = 0; i < 8; i++) { scroll(false); down.push(box.value); }
+        assert.deepEqual(down,
+                         ["3s", "1s", "300ms", "100ms", "30ms", "10ms", "instant", "instant"],
                          `scrolling down read ${down.join(" ")}`);
-        assert.equal(h.getTileStyle().flipMs, 10, "the box and the state disagree");
+        assert.equal(h.getTileStyle().flipMs, 0, "the box and the state disagree");
     } finally {
         globalThis.requestAnimationFrame = realRaf;
         globalThis.performance = realPerf;
@@ -6909,9 +6920,11 @@ test("the vertex fold holds the mark dropdown and the VE balls", () => {
     // And the checkbox is in the vertex row, not in misc.
     const labels = panelSwitches(panel);
     const inRow = (name) => labels.filter((s) => s.row === name).map((s) => s.label);
-    assert.deepEqual(inRow("vertex"), ["VE balls"],
+    // "KP VEs" since 2026-12-21: they are Kléman and Pavlovitch's environments,
+    // and "VE balls" named the drawing rather than the thing (§30.15).
+    assert.deepEqual(inRow("vertex"), ["KP VEs"],
                      `the vertex row reads ${inRow("vertex").join(" ")}`);
-    assert.ok(!inRow("misc").includes("VE balls"), "VE balls is still in misc");
+    assert.ok(!inRow("misc").includes("KP VEs"), "the KP VEs switch is still in misc");
 });
 
 test("vertexMark none paints nothing but keeps the hover's pick list", () => {

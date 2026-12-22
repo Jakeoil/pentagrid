@@ -119,7 +119,19 @@ const CELLS: Cell[] = [
 
 const canvas = document.getElementById("df-view") as HTMLCanvasElement | null;
 const legend = document.getElementById("df-legend");
-const show = { pentagons: true, arrows: true, seam: true, labels: true };
+/**
+ * WHICH DECORATION the four rhombs wear — PLAN §30.14. Jake, 2026-12-21: *"Add
+ * penrose decoration: curve. make where pentaplex is a dropdown with none,
+ * pentaplex, curve."*
+ *
+ * `curve` is the matching-curve marking the tiling page draws under
+ * `curves` — a dark sector at the corner the doubles meet and a blue band or
+ * sector at the opposite one — and it has the same two readings the pentaplex
+ * does, so the cut construction carries straight over to it.
+ */
+type Figure = "none" | "pentaplex" | "curve";
+
+const show = { figure: "pentaplex" as Figure, arrows: true, seam: true, labels: true };
 
 /**
  * CLASSIC OR AFTERIMAGE — PLAN §30.6e. Jake, 2026-12-19: *"Add a control on
@@ -161,11 +173,24 @@ const innerInk = () => "rgba(0,0,0,0.5)";
 /** The paper a bare tile sits on, when no palette is painting a ground. */
 const PAPER = "#f4f1ea";
 
-function bind(id: string, key: keyof typeof show) {
+type ShowFlag = "arrows" | "seam" | "labels";
+function bind(id: string, key: ShowFlag) {
     const box = document.getElementById(id) as HTMLInputElement | null;
     if (!box) return;
     box.checked = show[key];
     box.addEventListener("change", () => { show[key] = box.checked; draw(); });
+}
+
+/** The figure dropdown: none, pentaplex or curve (§30.14). */
+function bindFigure(id: string, read: () => Figure, write: (f: Figure) => void,
+                    after: () => void) {
+    const box = document.getElementById(id) as HTMLSelectElement | null;
+    if (!box) return;
+    box.value = read();
+    box.addEventListener("change", () => {
+        write(box.value === "curve" ? "curve" : box.value === "none" ? "none" : "pentaplex");
+        after();
+    });
 }
 
 /**
@@ -270,15 +295,17 @@ function drawTile(
         tc.closePath();
     };
 
-    // The ground, which the pentagons sit on.
+    // The ground the figure sits on: the pentaplex's own blue, the curve
+    // marking's near-white, or paper when nothing is painted.
     trace(r.vertices);
-    tc.fillStyle = bare() ? PAPER : pal(P1_STAR);
+    tc.fillStyle = bare() || show.figure === "none" ? PAPER
+        : show.figure === "curve" ? pal(CURVE_FACE) : pal(P1_STAR);
     tc.fill();
 
     // THE DECORATION, quadrant by quadrant. A quadrant takes reading 2 when
     // the cell's swap names it, and reading 0 otherwise; `none` is the
     // ordinary tile, every quadrant from one reading.
-    if (show.pentagons && decor.which === "arrow") {
+    if (show.figure === "pentaplex" && decor.which === "arrow") {
         // ONE FIGURE, from the four arrows — and clipped to the tile, which is
         // where a figure that crosses a double edge gets cut (§30.8).
         tc.save();
@@ -286,16 +313,21 @@ function drawTile(
         tc.clip();
         paintPentagons(tc, arrowPentagons(r, cellArrows(r, cell)), trace, dpr);
         tc.restore();
-    } else if (show.pentagons) {
+    } else if (show.figure !== "none") {
+        // THE CUT, quadrant by quadrant: a quadrant takes reading 2 when the
+        // cell's swap names it and reading 0 otherwise, and the quarters that
+        // move get there by a 180° turn, which is what the other reading is.
+        // The curve marking takes the same two readings as the pentaplex, so
+        // one loop draws either (§30.14).
         for (let q = 0; q < 4; q++) {
             const other = cell.swap === "02" ? (q === 0 || q === 2)
                 : cell.swap === "13" ? (q === 1 || q === 3) : false;
             const ext: 0 | 2 = other ? 2 : 0;
-            const p = rhombPentagons(r, 1, 4, ext);
             tc.save();
             trace(quadrant(r, q));
             tc.clip();
-            paintPentagons(tc, p, trace, dpr);
+            if (show.figure === "curve") paintCurve(tc, r, ext, trace, dpr);
+            else paintPentagons(tc, rhombPentagons(r, 1, 4, ext), trace, dpr);
             tc.restore();
         }
     }
@@ -366,6 +398,70 @@ function paintPentagons(
     };
     for (const o of p.orange) paint(o, "Pe1");
     if (p.yellow) paint(p.yellow, "Pe3");
+}
+
+/** Curve colors, read from the tiling page's own `drawCurves`. */
+const CURVE_FACE = "#f2f2f2", CURVE_DARK = "#1a203b", CURVE_BLUE = "#47589c";
+
+/**
+ * A sector of a rhomb's corner, as a polygon — the shape `drawCurves` fills.
+ * `rIn` 0 is a solid wedge; otherwise it is a band between the two radii.
+ */
+function sectorPoly(r: Rhomb, c: number, rIn: number, rOut: number): Vec2[] {
+    const V = r.vertices;
+    const C = V[c], A = V[(c + 1) % 4], B = V[(c + 3) % 4];
+    const a0 = Math.atan2(A[1] - C[1], A[0] - C[0]);
+    const a1 = Math.atan2(B[1] - C[1], B[0] - C[0]);
+    let d = a1 - a0;
+    while (d > Math.PI) d -= 2 * Math.PI;
+    while (d < -Math.PI) d += 2 * Math.PI;
+    const N = 24;
+    const out: Vec2[] = [];
+    for (let i = 0; i <= N; i++) {
+        const t = a0 + d * i / N;
+        out.push([C[0] + rOut * Math.cos(t), C[1] + rOut * Math.sin(t)]);
+    }
+    if (rIn > 0) {
+        for (let i = N; i >= 0; i--) {
+            const t = a0 + d * i / N;
+            out.push([C[0] + rIn * Math.cos(t), C[1] + rIn * Math.sin(t)]);
+        }
+    } else {
+        out.push([C[0], C[1]]);
+    }
+    return out;
+}
+
+/**
+ * THE CURVE MARKING of one reading — §30.14. The dark sector sits at the
+ * corner the double arrows meet (the index extreme) and the blue at the
+ * opposite one: a band of radii 0.75..1 on a thick, a sector of 0.25 on a
+ * thin. Read off the tiling page's `drawCurves`, which read it off Wikipedia's
+ * SVG and tested it on 781 shared edges.
+ *
+ * Only the CUT construction is given a curve — Jake: *"You only have to
+ * implement 'quadrant cut'"* — so this takes a reading, the way the pentaplex
+ * does, and the caller clips it to one quarter.
+ */
+function paintCurve(
+    tc: CanvasRenderingContext2D, r: Rhomb, ext: 0 | 2,
+    trace: (pts: readonly Vec2[]) => void, dpr: number,
+) {
+    const Y = ext === 0 ? 2 : 0;
+    const parts: [Vec2[], string][] = [
+        [sectorPoly(r, ext, 0, 0.25), CURVE_DARK],
+        [r.thick ? sectorPoly(r, Y, 0.75, 1) : sectorPoly(r, Y, 0, 0.25), CURVE_BLUE],
+    ];
+    tc.lineWidth = 0.9 * dpr;
+    tc.strokeStyle = innerInk();
+    for (const [poly, color] of parts) {
+        trace(poly);
+        if (!bare()) {
+            tc.fillStyle = pal(color);
+            tc.fill();
+        }
+        tc.stroke();
+    }
 }
 
 /** One or two chevrons at an edge's midpoint, pointing along (dx, dy). */
@@ -445,10 +541,11 @@ function buildVertexKey() {
 
 if (canvas) {
     buildVertexKey();
-    for (const [id, key] of [["df-pentagons", "pentagons"], ["df-arrows", "arrows"],
+    for (const [id, key] of [["df-arrows", "arrows"],
                              ["df-seam", "seam"], ["df-labels", "labels"]] as const) {
         bind(id, key);
     }
+    bindFigure("df-figure", () => show.figure, (f) => { show.figure = f; }, draw);
     bindPalette("df-palette");
     bindDecor("df-decor");
     if (legend) {
@@ -490,7 +587,7 @@ void PHI;
 // Each entry draws one hexagon just before the flip, at it, and just after.
 
 /** What each panel shows, which the catalog's own switches drive. */
-const catShow = { penta: true, arrows: true, seam: true, rhomb: true,
+const catShow = { figure: "pentaplex" as Figure, arrows: true, seam: true, rhomb: true,
                   indexes: true, ves: true, changed: true };
 
 const TILE_FILL: Record<string, string> = {
@@ -546,7 +643,9 @@ function drawPanel(
         // top of the page, where everything no pentagon covers is P1_STAR's
         // blue. With the dressing off the tint is still what tells a KP rhomb
         // from a Penrose tile at a glance.
-        tc.fillStyle = catShow.penta && !bare() ? pal(P1_STAR) : TILE_FILL[name];
+        tc.fillStyle = catShow.figure === "pentaplex" && !bare() ? pal(P1_STAR)
+            : catShow.figure === "curve" && !bare() ? pal(CURVE_FACE)
+            : TILE_FILL[name];
         tc.fill();
         // THE PENTAPLEX, PAINTED IN — PLAN §30.6d. Jake, 2026-12-19: *"Show a
         // correctly oriented pentaplex T,t and defective tile T′, t′ painted
@@ -555,19 +654,20 @@ function drawPanel(
         // tiles at the top of this page are drawn — so a tile in a panel and
         // the same tile in the figure are one picture, and a reader can match
         // them by eye.
-        if (catShow.penta && decor.which === "arrow") {
+        if (catShow.figure === "pentaplex" && decor.which === "arrow") {
             tc.save();
             trace(r.vertices);
             tc.clip();
             paintPentagons(tc, arrowPentagons(r, o.arrows), trace, dpr);
             tc.restore();
-        } else if (catShow.penta) {
+        } else if (catShow.figure !== "none") {
             for (let q = 0; q < 4; q++) {
-                const p = rhombPentagons(r, st.lo, st.levels, o.exts[q]);
                 tc.save();
                 trace(quadrant(r, q));
                 tc.clip();
-                paintPentagons(tc, p, trace, dpr);
+                if (catShow.figure === "curve") paintCurve(tc, r, o.exts[q], trace, dpr);
+                else paintPentagons(tc, rhombPentagons(r, st.lo, st.levels, o.exts[q]),
+                                    trace, dpr);
                 tc.restore();
             }
         }
@@ -605,7 +705,7 @@ function drawPanel(
             tc.stroke();
         }
         // Over a dressing the letter needs its own ground to be read on.
-        if (catShow.penta) {
+        if (catShow.figure !== "none") {
             tc.beginPath();
             tc.arc(X(mid), Y(mid), 8.5 * dpr, 0, 2 * Math.PI);
             tc.fillStyle = "rgba(255,255,255,0.82)";
@@ -938,7 +1038,9 @@ function buildCatalog() {
 }
 
 if (document.getElementById("df-catalog")) {
-    for (const [id, key] of [["df-cat-penta", "penta"], ["df-cat-arrows", "arrows"],
+    bindFigure("df-cat-figure", () => catShow.figure, (f) => { catShow.figure = f; },
+               drawCatalog);
+    for (const [id, key] of [["df-cat-arrows", "arrows"],
                              ["df-cat-seam", "seam"], ["df-cat-rhomb", "rhomb"],
                              ["df-cat-changed", "changed"],
                              ["df-cat-indexes", "indexes"],

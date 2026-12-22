@@ -468,6 +468,9 @@ The hand-written one listed eight of nineteen sections for months.
 - [30.11 Goodbye defect.html, hello KP (Jake, 2026-12-21) — BUILT](#3011-goodbye-defecthtml-hello-kp-jake-2026-12-21--built)
 - [30.12 r IS the switch: float or fixed (Jake, 2026-12-21) — BUILT](#3012-r-is-the-switch-float-or-fixed-jake-2026-12-21--built)
 - [30.13 Which way the KP doubles point (Jake, 2026-12-21) — BUILT](#3013-which-way-the-kp-doubles-point-jake-2026-12-21--built)
+- [30.14 The curve marking, cut the same way (Jake, 2026-12-21) — BUILT](#3014-the-curve-marking-cut-the-same-way-jake-2026-12-21--built)
+- [30.15 KP VEs, and a dot that says which level (Jake, 2026-12-21) — BUILT](#3015-kp-ves-and-a-dot-that-says-which-level-jake-2026-12-21--built)
+- [30.16 The busy chip, twice (Jake, 2026-12-21) — BUILT](#3016-the-busy-chip-twice-jake-2026-12-21--built)
 <!-- plantoc:end -->
 
 ---
@@ -17804,6 +17807,100 @@ photograph.
 `tools/kp.test.mjs` pins all of it: Penrose doubles in, KP doubles out, the
 shared corner, the two heads (top and bottom), the singles' corner and sense,
 and that the page's four cells use `none, 13, none, 13`.
+
+<!-- plantoc:back -->
+<sub>[&uarr; contents](#contents)</sub>
+
+## 30.14 The curve marking, cut the same way (Jake, 2026-12-21) — BUILT
+
+> Add penrose decoration: curve. make where pentaplex is a dropdown with none,
+> pentaplex, curve. You only have to implement "quadrant cut". You know how to
+> create curve from the penrose control. […] display the two penrose tiles too.
+
+**`figure: none | pentaplex | curve`**, a dropdown in both switch rows where
+the pentaplex checkbox was — one for the four rhombs at the top, one for the
+catalog, each with its own state as the checkboxes had.
+
+The curve marking is the tiling page's own `drawCurves`, which read it off
+Wikipedia's "Rhombus Penrose tiling with arcs" and tested it on 781 shared
+edges: a dark sector of radius 1/4 at the corner the DOUBLES meet, and at the
+opposite corner a blue band of radii 3/4..1 on a thick or a blue sector of 1/4
+on a thin. The ground is its own near-white rather than the pentaplex's blue.
+
+What makes it drop straight into this page: **the curve marking takes the same
+two readings the pentaplex does** — it is placed by the extreme corner, so
+reading 2 is reading 0 turned through 180°. The cut construction therefore
+carries over unchanged, and one loop over the four quadrants draws either
+figure. Only the cut is implemented for it, as asked; `arrow-built` stays a
+pentaplex-only option.
+
+All four rhombs wear it — T and t beside T′ and t′ — which is the comparison
+the page is for.
+
+Measured on the four-rhomb figure: pentaplex fills 32 orange, 8 yellow, 4 blue
+grounds; curve fills 16 dark, 16 blue, 4 near-white grounds (one dark and one
+blue sector per quadrant, clipped); none fills 4 paper grounds and nothing
+else.
+
+<!-- plantoc:back -->
+<sub>[&uarr; contents](#contents)</sub>
+
+## 30.15 KP VEs, and a dot that says which level (Jake, 2026-12-21) — BUILT
+
+> In general control under vertex, the VE balls checkbox: change name/naming to
+> KP VEs. Under vertex, extra dot. Change what dot does, set dot to the
+> poolball color (based on index of course) instead of just the red dot.
+
+**`VE balls` → `KP VEs`** in the tiling view's vertex fold, in the fold's own
+summary chip, and in the hover, which now says whose letters they are: L, M, R,
+U, W, X, Y, Z and `*`, Kléman and Pavlovitch's, with their ST written `*`
+(§30.11). The switch and its state are untouched; only the name was wrong.
+
+**The dot takes the index's color.** `vertexMark: "dot"` painted `#c0392b` on
+every vertex, which said nothing the vertex did not already say by being there.
+It is now the pool ball's body color for that vertex's level — 1 yellow, 2
+blue, 3 red, 4 purple, 5 orange, 0 the cue ball — with the ball's own rim
+stroked round it, because index 1's yellow is invisible on paper without one.
+So `dot` is `pool ball` with the ball too small to letter, and the two marks
+agree.
+
+Measured on the sun: 4 distinct fills across the patch, every one of them a
+`POOL[i].body`, where the test used to assert a single red.
+
+<!-- plantoc:back -->
+<sub>[&uarr; contents](#contents)</sub>
+
+## 30.16 The busy chip, twice (Jake, 2026-12-21) — BUILT
+
+> During long animations, on Reticulum: Hit flipping once, set animation to 0
+> (instant). Hit twice: skip to end.
+
+Two presses because they are two different wants:
+
+1. **once — instant.** Not a cancel: the transition still happens, it just
+   stops costing a second of the reader's time, and the speed STAYS at instant,
+   because somebody who says that once means it for the next move too. The chip
+   changes its word to `instant` and its dot stops pulsing.
+2. **twice — skip to the end**, which is the old ✕: drop the walk where it
+   stands, draw γ as it already is, let the dials go.
+
+Anywhere on the chip, not only the ✕ — the word is what you aim at when
+something is taking too long. The count resets when the animation ends.
+
+**`0` is a speed now.** The ladder reads `instant, 10ms, 30ms, 100ms, 300ms,
+1s, 3s, 10s`, with 0 labeled *instant*, since that is where the first press
+puts you and a setting you can be put in has to be a setting you can scroll to.
+The gate `flipOn && flipMs > 0` already treated 0 as "do not animate", so
+nothing downstream changed.
+
+The plumbing mirrors the cancel's: `requestInstant` / `onInstantRequest` on the
+γ set, with the view answering by writing `tileStyle.flipMs = 0`. It works
+mid-flight because `flipTick` reads the speed fresh on every frame.
+
+Measured, with a 3 s flip playing: one press drops the speed to 0 and the walk
+lands **3 frames** later (~48 ms); the next move does not animate at all; and
+`tools/ui.test.mjs` counts the two asks — first press `requestInstant` once and
+`stopAnimating` never, second press `stopAnimating` once and no second instant.
 
 <!-- plantoc:back -->
 <sub>[&uarr; contents](#contents)</sub>

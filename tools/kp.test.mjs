@@ -120,10 +120,10 @@ test("the decoration really differs between the two readings, so a swap shows", 
 
 test("the page is wired: canvas, switches, and the nav", () => {
     const html = readFileSync("kp-rhombs.html", "utf8");
-    for (const id of ["df-view", "df-legend", "df-pentagons", "df-arrows",
+    for (const id of ["df-view", "df-legend", "df-figure", "df-arrows",
                       "df-seam", "df-labels", "df-vertices",
                       // The catalog's own row — §30.6d added the dressing to it.
-                      "df-cat-penta", "df-cat-arrows", "df-cat-seam",
+                      "df-cat-figure", "df-cat-arrows", "df-cat-seam",
                       "df-cat-rhomb", "df-cat-indexes", "df-cat-ves",
                       // The palette dropdown is in BOTH rows, on one state.
                       "df-palette", "df-cat-palette"]) {
@@ -239,7 +239,7 @@ test("the catalog paints each tile's pentaplex, from the reading it chose", () =
     const src = readFileSync("src/app/kp-rhombs.ts", "utf8");
     assert.match(src, /rhombPentagons\(r, st\.lo, st\.levels, o\.exts\[q\]\)/,
                  "the panel does not paint from the option's own reading");
-    assert.match(src, /penta: true/, "the switch does not default on");
+    assert.match(src, /figure: "pentaplex" as Figure/, "the figure does not default to pentaplex");
 });
 
 test("the page's two figures paint the same pentaplex, in either palette", () => {
@@ -255,11 +255,18 @@ test("the page's two figures paint the same pentaplex, in either palette", () =>
     // figures now, so they cannot drift apart again.
     const src = readFileSync("src/app/kp-rhombs.ts", "utf8");
     // The ground, in the panel, is the dressing's while the dressing is on.
-    assert.match(src, /catShow\.penta && !bare\(\) \? pal\(P1_STAR\) : TILE_FILL\[name\]/,
+    assert.match(src, /catShow\.figure === "pentaplex" && !bare\(\) \? pal\(P1_STAR\)/,
                  "the panel does not put the dressing's own ground under it");
-    // Both figures go through the shared painter, which strokes as well as fills.
-    assert.equal((src.match(/paintPentagons\(tc, p, trace, dpr\)/g) ?? []).length, 2,
-                 "the two figures do not share one painter");
+    // And the curve marking brings its own, which is near-white, not blue.
+    assert.match(src, /catShow\.figure === "curve" && !bare\(\) \? pal\(CURVE_FACE\)/,
+                 "the curve figure has no ground of its own");
+    // Both figures go through the shared painters -- `paintPentagons` for the
+    // pentaplex, `paintCurve` for the curve marking -- which stroke as well as
+    // fill. Two call sites each: the four rhombs at the top, and the panels.
+    for (const fn of ["paintPentagons", "paintCurve"]) {
+        const n = (src.match(new RegExp(`${fn}\\(tc, `, "g")) ?? []).length;
+        assert.ok(n >= 2, `${fn} is called ${n} times; both figures should use it`);
+    }
     assert.match(src, /function paintPentagons[\s\S]*?tc\.stroke\(\)/,
                  "the inner boundaries are not outlined");
     // The palette is the VIEW's formula, not a second table.

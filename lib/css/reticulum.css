@@ -190,6 +190,10 @@
     line-height: 1.3;
 }
 .ret-hop:hover { background: var(--hover, #edf2f7); }
+/* Hurried: the first press said "instant", so the chip stops pulsing. */
+.float-extras .ret-busy.hurried { cursor: pointer; }
+.float-extras .ret-busy.hurried .ret-busy-dot { animation: none; opacity: 0.5; }
+.float-extras .ret-busy { cursor: pointer; }
 .float-extras .ret-busy-stop {
     background: transparent;
     border: none;

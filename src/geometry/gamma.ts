@@ -282,6 +282,18 @@ export interface GammaSet {
      * same lock.
      */
     onStopRequest: (cb: () => void) => void;
+    /**
+     * Asked to drop the animation to INSTANT — PLAN §30.16. Jake, 2026-12-21:
+     * *"During long animations, on Reticulum: Hit flipping once, set animation
+     * to 0 (instant). Hit twice: skip to end."*
+     *
+     * The first press is not a cancel: the transition still happens, it just
+     * stops taking a second of the reader's time, and it stays instant for the
+     * moves after this one. The second press is `stopAnimating`.
+     */
+    onInstantRequest: (cb: () => void) => void;
+    /** Ask whatever is animating to finish at once, and to stay that way. */
+    requestInstant: () => void;
     /** Ask whatever is animating to stop, and settle on the real γ. */
     stopAnimating: () => void;
     concurrencies: () => number;
@@ -420,6 +432,7 @@ export function createGammaSet(options: GammaSetOptions = {}): GammaSet {
     const animWatchers = new Set<() => void>();
     /** Views that can stop a walk on request. */
     const stoppers = new Set<() => void>();
+    const hurriers = new Set<() => void>();
     /** Hills for dales: the lift read as 5 − s. A convention, carried. §17.9. */
     let heightFlip = false;
     // Whether the offsets are all equal — Lutfalla's Gn(r). Tracked rather than
@@ -638,6 +651,8 @@ export function createGammaSet(options: GammaSetOptions = {}): GammaSet {
         onAnimating: (cb) => { animWatchers.add(cb); },
         onStopRequest: (cb) => { stoppers.add(cb); },
         stopAnimating: () => { for (const cb of [...stoppers]) cb(); },
+        onInstantRequest: (cb) => { hurriers.add(cb); },
+        requestInstant: () => { for (const cb of [...hurriers]) cb(); },
         concurrencies: () => concurrent,
         setHeightFlip: (on) => {
             if (on === heightFlip) return;

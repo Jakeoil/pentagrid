@@ -1402,7 +1402,9 @@ export function mountFloatingReticulum(
     busy.className = "ret-busy";
     busy.hidden = true;
     busy.title = "A phase flip is playing: the picture is behind γ, and the dials "
-        + "are refused until it catches up. The ✕ skips to the end.";
+        + "are refused until it catches up. Press once to drop the animation to "
+        + "INSTANT — the transition still happens, it just stops costing you a "
+        + "second — and again to skip to the end of this one.";
     const dot = document.createElement("span");
     dot.className = "ret-busy-dot";
     const word = document.createElement("span");
@@ -1416,13 +1418,39 @@ export function mountFloatingReticulum(
         + "already is, and let the dials go. The animation stays on for next time — "
         + "this cancels the one that is playing, not the setting. (To turn it off "
         + "for good, the switch is in singularities > animation.)";
-    stopBtn.addEventListener("click", () => set.stopAnimating());
+    /**
+     * TWO PRESSES, TWO ANSWERS — PLAN §30.16. Jake, 2026-12-21: *"During long
+     * animations, on Reticulum: Hit flipping once, set animation to 0
+     * (instant). Hit twice: skip to end."*
+     *
+     * They are different wants. The first is "this is too slow", and the right
+     * answer is to finish it at once AND to leave the speed at instant, since
+     * a reader who says that once means it for the next one too. The second is
+     * "never mind this move at all", which is the old skip. Anywhere on the
+     * chip, not only the ✕: the word is what you aim at when something is
+     * taking too long.
+     */
+    let asked = false;
+    const paintBusy = () => {
+        word.textContent = asked ? "instant" : "flipping";
+        busy.classList.toggle("hurried", asked);
+    };
+    const press = () => {
+        if (!set.animating()) return;
+        if (!asked) { asked = true; paintBusy(); set.requestInstant(); return; }
+        set.stopAnimating();
+    };
+    stopBtn.addEventListener("click", (e) => { e.stopPropagation(); press(); });
+    busy.addEventListener("click", press);
     busy.appendChild(dot);
     busy.appendChild(word);
     busy.appendChild(stopBtn);
     panel.barExtras.appendChild(busy);
     // Its own channel, so showing the chip cannot wake the draw that set it.
-    set.onAnimating(() => { busy.hidden = !set.animating(); });
+    set.onAnimating(() => {
+        busy.hidden = !set.animating();
+        if (!set.animating()) { asked = false; paintBusy(); }
+    });
 
     /**
      * r — THE PATCH, in the bar — PLAN §30.6a, and §30.12 for its shape. Jake,

@@ -1023,16 +1023,31 @@ test("the header says when a flip is playing, and its cancel ends the wait", () 
     set.reportAnimating(false);
     assert.equal(chip.hidden, true, "the chip stayed up after the flip finished");
 
-    // THE CANCEL. The button asks the set; a view answers by dropping its
-    // walk. With no view registered the ask is simply a no-op, so the test
-    // registers one of its own and counts it.
-    let asked = 0;
+    // TWO PRESSES, TWO ANSWERS — §30.16. The first says "instant": finish at
+    // once and stay that way. The second is the old skip. Both ask the set; a
+    // view answers, so the test registers one of its own and counts.
+    let hurried = 0, asked = 0;
+    set.onInstantRequest(() => { hurried++; });
     set.onStopRequest(() => { asked++; });
     const stop = chip.children.find((e) => e.className === "ret-busy-stop");
     assert.ok(stop, "the chip has no cancel button");
+    const word = chip.children.find((e) => e.className === "ret-busy-word");
+    const press = () => stop.on.click.forEach((fn) => fn({ stopPropagation() {} }));
     set.reportAnimating(true);
-    stop.on.click.forEach((fn) => fn({}));
-    assert.equal(asked, 1, "the cancel button asked nobody to stop");
+    press();
+    assert.equal(hurried, 1, "the first press did not ask for instant");
+    assert.equal(asked, 0, "the first press skipped to the end");
+    assert.equal(word.textContent, "instant", "the chip still reads flipping");
+    press();
+    assert.equal(asked, 1, "the second press did not skip to the end");
+    assert.equal(hurried, 1, "the second press asked for instant again");
+    // The chip anywhere, not only the ✕.
+    set.reportAnimating(false);
+    assert.equal(word.textContent, "flipping", "the chip stayed on instant");
+    set.reportAnimating(true);
+    chip.on.click.forEach((fn) => fn({ stopPropagation() {} }));
+    assert.equal(hurried, 2, "pressing the chip itself did nothing");
+    set.reportAnimating(false);
 
     // And `onAnimating` is NOT the γ listener list: waking the draw from a
     // flag the draw sets is the loop `reportAnimating` exists to avoid.

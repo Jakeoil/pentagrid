@@ -38,7 +38,7 @@ import { NO_FEATURES, TILE_DEFAULTS, GRID_DEFAULTS, PATCH_MIN } from "../state/d
 export { NO_FEATURES, TILE_DEFAULTS, GRID_DEFAULTS } from "../state/defaults.js";
 import type { GammaSnapshot } from "../state/baseline.js";
 import { extremeCorner, rhombArcs, rhombArrows, rhombPentagons, rhombDeflation, rhombKitesDarts, dressingReadings, PHI, PENTA_R } from "../geometry/decor.js";
-import { drawIndexMark } from "./pool.js";
+import { drawIndexMark, POOL } from "./pool.js";
 // The 2k-gon inks live in a module of their own, shared with the roof —
 // PLAN §20.16. They were three literals here and growth.ts had its own
 // coarser split, so the two pages disagreed about the two hexagons.
@@ -549,7 +549,8 @@ export interface TileStyle {
     /**
      * What marks a Penrose vertex, once per vertex: `none`, nothing at all —
      * the layer may still be on for the hover, which wants the pick list and
-     * not a mark; `dot`, the red dot; `numbers`, the de Bruijn index in a
+     * not a mark; `dot`, a small ball in the index's own color; `numbers`,
+     * the de Bruijn index in a
      * white disc; or
      * `pool`, the same number on a ball whose COLOR is that index — 1 yellow,
      * 2 blue, 3 red, 4 purple, with the cue ball and the orange showing up
@@ -3654,10 +3655,26 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                 dualVertices.push({ sx, sy, mx: vx, my: vy, K: rhomb.kTuples[vi] });
                 if (!paint) continue;
                 if (mark === "dot") {
-                    tc.fillStyle = "#c0392b";
+                    // THE DOT IS THE INDEX'S OWN COLOR — PLAN §30.15. Jake,
+                    // 2026-12-21: *"Change what dot does, set dot to the
+                    // poolball color (based on index of course) instead of
+                    // just the red dot."* One red on every vertex said nothing
+                    // the vertex did not already say by being there; the ball
+                    // colors say which level it stands on, so `dot` is now
+                    // `pool ball` with the ball too small to letter.
+                    const d = vertexIndex(rhomb.kTuples[vi]) - lo + 1;
+                    const hue = POOL[d] ?? POOL[0];
+                    tc.fillStyle = hue.body;
                     tc.beginPath();
                     tc.arc(sx, sy, 3, 0, 2 * Math.PI);
                     tc.fill();
+                    // A rim, because index 1's yellow is invisible on paper
+                    // without one.
+                    tc.save();
+                    tc.strokeStyle = hue.rim;
+                    tc.lineWidth = 0.8;
+                    tc.stroke();
+                    tc.restore();
                     continue;
                 }
                 // The index once, on the vertex, in place of the dot —
@@ -9330,9 +9347,12 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
             // about three times the last, which is how a duration reads: the
             // difference between 300 ms and 1 s is a difference, where the
             // difference between 300 and 350 is nothing.
-            const MS_STEPS = [10, 30, 100, 300, 1000, 3000, 10000] as const;
+            // 0 is a speed: "instant" — the transition happens and the
+            // picture never lags γ. It is where the busy chip's first press
+            // puts you (§30.16), so it has to be a place the ladder can be.
+            const MS_STEPS = [0, 10, 30, 100, 300, 1000, 3000, 10000] as const;
             const msLabel = (v: number) =>
-                (v >= 1000 ? `${v / 1000}s` : `${v}ms`);
+                (v === 0 ? "instant" : v >= 1000 ? `${v / 1000}s` : `${v}ms`);
             const msBox = document.createElement("input");
             // TEXT, not a number box: the ladder's top three read in seconds
             // and `1s` is not a number. Read-only, so the only ways to change
@@ -9423,7 +9443,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                 // does show.
                 const on = vFold.open ? [] : [
                     ...(tileStyle.vertexMark !== "dot" ? [tileStyle.vertexMark] : []),
-                    ...(tileStyle.veBalls ? ["VE balls"] : []),
+                    ...(tileStyle.veBalls ? ["KP VEs"] : []),
                 ];
                 vHead.textContent = on.length ? `vertex · ${on.join(" ")}` : "vertex";
             };
@@ -9473,14 +9493,15 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
             // marks EVERY vertex one way, and this marks only the ones a
             // Penrose patch cannot produce. Both at once is legible — the
             // balls are larger and sit over the marks.
-            const veb = checkbox(vRow, "VE balls", tileStyle.veBalls, (v) => {
+            const veb = checkbox(vRow, "KP VEs", tileStyle.veBalls, (v) => {
                 tileStyle.veBalls = v;
                 syncPanel();
                 draw();
             });
             veb.title = "A pool ball on every vertex whose environment is NOT one of "
-                + "Penrose's seven — L, M, R, U, W, X, Y, Z and *, lettered and colored "
-                + "1 to 9. On a class-0 patch it draws nothing, which is the point: "
+                + "Penrose's seven — the KP VEs: L, M, R, U, W, X, Y, Z and *, lettered "
+                + "and colored 1 to 9. The letters are Kléman and Pavlovitch's, whose "
+                + "ST is written * here. On a class-0 patch it draws nothing, which is the point: "
                 + "anything that appears is off the class. * is the ten-fold vertex, "
                 + "the singularity's own environment, and wears the stripe. Rim and "
                 + "superposed stars are left bare — a vertex missing arms is evidence "
@@ -9490,7 +9511,8 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
             panelSyncs.push(() => { veb.checked = tileStyle.veBalls; });
             idx.title = "What marks each dual vertex. none: nothing — the layer can "
                 + "still be on for the hover, which wants the pick list and not a mark. "
-                + "dot: the red dot. numbers: its "
+                + "dot: a small ball in the index's own color — the pool ball with "
+                + "no room for its number. numbers: its "
                 + "de Bruijn index in a white circle. pool ball: the same number on a "
                 + "ball colored by that index — 1 yellow, 2 blue, 3 red, 4 purple, the "
                 + "cue ball and the orange only off Penrose. VE: the same ball, with "
@@ -10614,6 +10636,16 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
     // PLAN §31.10. A walk that is not wanted is dropped where it stands and
     // the true γ drawn, which is what `flipSettle` already means.
     gammaSet.onStopRequest(() => { if (flipBusy()) flipSettle(); });
+
+    // AND THE FIRST PRESS, which is not a cancel — PLAN §30.16. The speed is
+    // read fresh on every frame below, so dropping it to 0 lands the walk on
+    // its next frame and leaves it there for the moves after this one: the
+    // reader has said the animation is costing more than it is worth.
+    gammaSet.onInstantRequest(() => {
+        if (tileStyle.flipMs === 0) return;
+        tileStyle.flipMs = 0;
+        syncPanel();
+    });
 
     function flipTick(now: number) {
         flipRaf = 0;
