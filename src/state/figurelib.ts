@@ -112,6 +112,14 @@ export function validFigure(v: unknown): v is Figure {
         if (!Array.isArray(half) || half.length > MAX_SHAPES) return false;
         if (!half.every(validShape)) return false;
     }
+    // The authored KP halves — PLAN §32 phase 5. Optional, and absent on
+    // nearly every figure: absent means a KP rhomb wears the cross-cut of the
+    // two halves above, which is what "derived first" means.
+    for (const half of [f.thickKp, f.thinKp]) {
+        if (half === undefined) continue;
+        if (!Array.isArray(half) || half.length > MAX_SHAPES) return false;
+        if (!half.every(validShape)) return false;
+    }
     // A figure that draws nothing on either shape is not a figure.
     return (f.thick as unknown[]).length + (f.thin as unknown[]).length > 0;
 }

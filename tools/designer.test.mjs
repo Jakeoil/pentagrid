@@ -279,3 +279,95 @@ test("every dressing's roles have a color, and only the pentaplex has a palette"
     assert.equal(dressGround("curves", "classic", true), null);
     assert.ok(dressGround("curves", "classic", false));
 });
+
+test("authoring T′ starts as the cross-cut, and the check says so", () => {
+    // PLAN §32 phase 5. "Derived first" means a figure has no KP geometry until
+    // somebody asks for it; asking seeds it with the cross-cut FLATTENED, which
+    // draws what was being drawn and — measured — assembles, where the obvious
+    // seed (the Penrose half in the KP frame) does not.
+    const d = createDesigner();
+    const body = d.panel.body;
+    const tile = pickBy(body, "T2");
+
+    // Before: nothing authored, so only `author` is on offer and T′ has no
+    // handles — the thing to drag is the half it is derived from.
+    assert.equal(button(body, "author T′").hidden, false);
+    assert.equal(button(body, "derive").hidden, true);
+    assert.equal(button(body, "check T′").hidden, true);
+    choose(tile, "T2");
+    assert.equal(d.handles().length, 4, "a derived T′ edits the thick half");
+    assert.equal(d.current().thickKp, undefined);
+
+    choose(tile, "T");
+    press(button(body, "author T′"));
+    assert.match(d.said(), /flattened/, `authoring said "${d.said()}"`);
+    assert.ok((d.current().thickKp ?? []).length >= 2, "nothing was authored");
+    assert.equal(tile.value, "T2", "the canvas did not go to the tile just made");
+    // Now the buttons swap over, and the handles are the authored pieces'.
+    assert.equal(button(body, "author T′").hidden, true);
+    assert.equal(button(body, "derive").hidden, false);
+    assert.equal(button(body, "check T′").hidden, false);
+    assert.ok(d.handles().length > 10, "the flattened cross-cut has few handles");
+    assert.ok(d.handles().every((h) => h.what === "point"),
+              "a flattened quarter is a polygon, so every handle is a point");
+
+    // THE CHECK: off the class, where KP rhombs exist at all. It starts
+    // assembling, which is the whole reason for seeding it this way.
+    press(button(body, "check T′"));
+    assert.match(d.said(), /^assembles/, `the seeded figure said "${d.said()}"`);
+    assert.match(d.said(), /t′ still derived/, "the half that is NOT authored went unsaid");
+
+    // Author the other shape too and the whole patch is measured.
+    choose(tile, "t");
+    press(button(body, "author t′"));
+    assert.ok((d.current().thinKp ?? []).length >= 2);
+    press(button(body, "check T′"));
+    assert.equal(d.said(), "assembles — 621 shared edges off the class",
+                 `with both halves it said "${d.said()}"`);
+
+    // And `derive` takes it back off.
+    choose(tile, "T2");
+    press(button(body, "derive"));
+    assert.match(d.said(), /cross-cut/);
+    assert.equal(d.current().thickKp, undefined, "the authored half is still there");
+    assert.equal(button(body, "author T′").hidden, false);
+    d.destroy();
+});
+
+test("moving an authored node off an edge breaks the off-class agreement", () => {
+    // The same bargain as the Penrose halves, measured on the other patch: what
+    // crosses an edge is what two tiles have to agree about, and an interior
+    // node is free. Both halves of that are checked here.
+    const d = createDesigner();
+    const body = d.panel.body;
+    const tile = pickBy(body, "T2");
+    press(button(body, "author T′"));
+    choose(tile, "t");
+    press(button(body, "author t′"));
+    choose(tile, "T2");
+    press(button(body, "check T′"));
+    assert.match(d.said(), /^assembles/, "the seed does not assemble");
+
+    // An INTERIOR node moves freely: no edge crossing changes.
+    const hs = d.handles();
+    const inside = hs.findIndex(({ at }) =>
+        at[0] > 0.1 && at[0] < 0.9 && at[1] > 0.1 && at[1] < 0.9);
+    assert.ok(inside >= 0, "no interior node to move");
+    d.moveHandle(inside, [0.5, 0.5]);
+    press(button(body, "check T′"));
+    assert.match(d.said(), /^assembles/,
+                 `moving an interior node broke it: "${d.said()}"`);
+
+    // A node ON an edge does not.
+    const onEdge = d.handles().findIndex(({ at }) =>
+        Math.abs(at[1]) < 1e-9 || Math.abs(at[0] - 1) < 1e-9
+        || Math.abs(at[0]) < 1e-9 || Math.abs(at[1] - 1) < 1e-9);
+    assert.ok(onEdge >= 0, "no node on an edge to move");
+    const was = d.handles()[onEdge].at;
+    d.moveHandle(onEdge, [was[0] === 1 ? 1 : was[0] + 0.07,
+                          was[1] === 0 ? 0 : was[1] + 0.07]);
+    press(button(body, "check T′"));
+    assert.match(d.said(), /disagree off the class/,
+                 `sliding a crossing along its edge said "${d.said()}"`);
+    d.destroy();
+});

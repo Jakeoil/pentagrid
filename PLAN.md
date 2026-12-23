@@ -530,7 +530,7 @@ The hand-written one listed eight of nineteen sections for months.
 
 </details>
 
-<details><summary><a href="#32-the-tile-designer-jake-2026-12-23--planned">32. The tile designer (Jake, 2026-12-23) — PLANNED</a> &mdash; 14 sections</summary>
+<details><summary><a href="#32-the-tile-designer-jake-2026-12-23--planned">32. The tile designer (Jake, 2026-12-23) — PLANNED</a> &mdash; 15 sections</summary>
 
 - [32.1 What is being designed](#321-what-is-being-designed)
 - [32.2 The authoring frame is a HALF-TILE](#322-the-authoring-frame-is-a-half-tile)
@@ -546,6 +546,7 @@ The hand-written one listed eight of nineteen sections for months.
 - [32.12 Phase 4, built — the window](#3212-phase-4-built--the-window)
 - [32.13 The editor draws in the page's own scheme](#3213-the-editor-draws-in-the-pages-own-scheme)
 - [32.14 Parked: innie, outie, and the boundary family](#3214-parked-innie-outie-and-the-boundary-family)
+- [32.15 Phase 5, built — T′ and t′ with geometry of their own](#3215-phase-5-built--t-and-t-with-geometry-of-their-own)
 
 </details>
 <!-- plantoc:end -->
@@ -18995,7 +18996,7 @@ tenant, so "similar in style to reticulum" is `createFloatingPanel({ id:
 | 2 — **BUILT**, §32.10 | the registry: built-ins by name, customs from `localStorage`; a `figure` entry in each dressing's dropdown | selecting a custom figure changes what is drawn, and a missing one falls back with a notice |
 | 3 — **BUILT**, §32.11 | export / import / promote | a figure survives a round trip through JSON and through a repo file |
 | 4 — **BUILT**, §32.12 | the window: nodes, ruler snapping, the mirror, the agreement line | dragging a node off the ruler reports the edge that stops agreeing |
-| 5 | authored T′ and t′ (§32.4) | — |
+| 5 — **BUILT**, §32.15 | authored T′ and t′ (§32.4) | the seed assembles off the class, and moving a crossing breaks it |
 
 Phase 1 is the only one with a hard question in it, and it is the shape of a
 node: a point is a fraction along a named edge, a fraction along the axis, or a
@@ -19282,6 +19283,64 @@ The reorganization Jake suspects is real: `pentaShape` and `pentaBoundary` are
 figure questions sitting in the dressing, and the figure picker is a figure
 question sitting beside them. What the three have to become is one question with
 one answer, and that is a §33.
+
+### 32.15 Phase 5, built — T′ and t′ with geometry of their own
+
+§32.4 left one question open and Jake answered it — *"Yes, derived first"* —
+so a figure has no KP geometry until somebody asks for it, and asking is now
+possible.
+
+**A KP figure is a half-tile too, about the OTHER diagonal.** §32.4 guessed that
+the half-tile frame does not apply to an authored T′. It does; it is the other
+axis. Measured, on both shipped figures and both shapes:
+
+| | |
+|---|---|
+| `Mx(F0) = F0` | each reading is symmetric about the axis through the extreme corner — §32.2, again |
+| **`My(F0) = F2`** | the other diagonal carries one reading ONTO the other |
+
+The second is the finding. The cross-cut takes quarter *q* from reading 0 or 2
+alternately, and `My` maps quarter *q* to quarter *q*^1 — so `My(cross-cut) =
+cross-cut`, exactly. A KP rhomb's figure has a mirror, through the corner where
+its doubles meet, and in edge coordinates it is **`(a,b) → (1−b, 1−a)`**: it
+fixes (1,0) and (0,1) and swaps the other two corners. An n-gon's angle follows
+as `180 − angle`, the axis turning over where the perpendicular does not.
+
+**The format**: `thickKp` and `thinKp`, optional, absent on nearly every figure.
+Present, they outrank the KP subtype picker — they answer the question it was
+asking — and `renderFigure(…, kp)` places them in the KP frame. The view asks
+`hasKp` per tile, so one authored shape and one derived shape is a legal state
+and draws correctly either way.
+
+**Authoring starts AS the cross-cut, flattened**, and that mattered: the obvious
+seed, the Penrose half placed in the KP frame, disagrees with its neighbors on
+**334 of 621** shared edges off the class — a trap, not a starting point. The
+cross-cut is a clip rather than a figure, but *what a clip leaves is a polygon*,
+so `crossCutHalf` cuts each quarter's pieces to their quarter with
+`region.ts`'s own `clipToConvex` and hands back ordinary pieces: the same
+picture, now draggable.
+
+| the KP half is… | disagreeing, of 621 |
+|---|---|
+| one Penrose reading everywhere (no KP figure at all) | 230 |
+| the Penrose half, in the KP frame | 334 |
+| **the cross-cut, flattened** | **0** |
+
+Which is also the first independent check that the cross-cut assembles off the
+class, and the calibration that says the harness can report zero.
+
+**`check T′`** runs the same measurement where KP rhombs exist: a class-½ patch,
+solved once by the arrow CSP, which says which tiles are KP *and what reading
+each tile was given* — without the second, the five-level middle tiles have no
+extreme corner and drop out of the measurement. 31 ms after the solve. It names
+the half that is still derived, since "0 bad" over half the tiles is not the
+same claim as over all of them.
+
+Measured, on the seeded figure: both halves authored → **0 of 621**; an interior
+node moved → still 0, the thing being free; a node that sat ON an edge slid
+along it → **73 of 621**, named on near 1, far 1 and near 2.
+
+`tools/designer.test.mjs` 11 tests, `tools/figures.test.mjs` 12.
 
 <!-- plantoc:back -->
 <sub>[&uarr; contents](#contents)</sub>

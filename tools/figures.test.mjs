@@ -7,7 +7,8 @@
 // readings, and on every tile of a real patch rather than on one tile in a jig.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { renderFigure, RULER, onRuler, PHI } from "../dist/geometry/figures.js";
+import { renderFigure, crossCutHalf, hasKp, RULER, onRuler, PHI }
+    from "../dist/geometry/figures.js";
 // The figures that ship are DATA now — `figures/*.json`, compiled by
 // tools/figgen.mjs (PLAN §32 phase 3). Named here by the same lookup the
 // page uses, so a test cannot be checking a literal the page does not draw.
@@ -302,4 +303,78 @@ test("off the class, a figure draws nothing — the same as the code does", () =
     }
     // With a reading named, both of them place it again.
     assert.ok(renderFigure(PENTAPLEX, r, 1, 5, 0), "a named reading still draws nothing");
+});
+
+test("a KP half is a half-tile too — about the OTHER diagonal", () => {
+    // PLAN §32 phase 5, and the measurement that settled the frame. Each
+    // reading is symmetric about the axis through the extreme corner (§32.2);
+    // the OTHER diagonal carries one reading onto the other. So the cross-cut —
+    // quarter q from reading 0 or 2 alternately — comes back to itself under
+    // that second mirror, which maps quarter q to quarter q^1. A KP figure
+    // therefore has a mirror as well, and it is `(a,b) → (1−b, 1−a)`.
+    for (const fig of BUILT_IN) {
+        for (const thick of [true, false]) {
+            const r = upright(thick);
+            const F0 = (renderFigure(fig, r, 1, 4, 0) ?? []).flatMap((s) => s.points);
+            const F2 = (renderFigure(fig, r, 1, 4, 2) ?? []).flatMap((s) => s.points);
+            // An upright rhomb puts the extreme-corner axis on x = 0 and the
+            // other diagonal on y = 0, so the two mirrors are the two negations.
+            const has = (pts, q) => pts.every(([x, y]) =>
+                q.some(([u, v]) => Math.abs(u - x) < 1e-9 && Math.abs(v - y) < 1e-9));
+            assert.ok(has(F0.map(([x, y]) => [-x, y]), F0),
+                      `${fig.name}/${thick ? "T" : "t"}: Mx(F0) is not F0`);
+            assert.ok(has(F0.map(([x, y]) => [x, -y]), F2),
+                      `${fig.name}/${thick ? "T" : "t"}: My(F0) is not F2`);
+        }
+    }
+});
+
+test("an authored KP half draws in its own frame, and only when it exists", () => {
+    const fig = BUILT_IN.find((f) => f.name === "penta");
+    const r = upright(true);
+    // Absent by default — "derived first" (§32.4).
+    assert.equal(hasKp(fig, true), false);
+    assert.equal(renderFigure(fig, r, 1, 4, 0, true), null,
+                 "a KP request on a figure with no KP half drew something");
+
+    const authored = {
+        ...JSON.parse(JSON.stringify(fig)), name: "authored",
+        thickKp: [{ kind: "ngon", at: [0.3, 0.1], r: 0.2, angle: 0, role: "Pe1" }],
+    };
+    assert.equal(hasKp(authored, true), true);
+    assert.equal(hasKp(authored, false), false, "the thin half was authored by accident");
+    const shapes = renderFigure(authored, r, 1, 4, 0, true);
+    assert.equal(shapes.length, 2, "the authored piece has no twin");
+    // The twin is the OTHER diagonal's mirror — y -> -y on an upright rhomb.
+    const [a, b] = shapes.map((s) => s.points);
+    for (const [x, y] of a) {
+        assert.ok(b.some(([u, v]) => Math.abs(u - x) < 1e-12 && Math.abs(v + y) < 1e-12),
+                  `(${x}, ${y}) has no mirror about the other diagonal`);
+    }
+    // And the Penrose halves are untouched by any of it.
+    assert.equal(renderFigure(authored, r, 1, 4, 0).length, 3);
+});
+
+test("the cross-cut flattens into pieces that draw the same thing", () => {
+    // The seed for an authored half: what a clip leaves is a polygon, so the
+    // cross-cut can be written as pieces — and must draw what the clip drew.
+    for (const fig of BUILT_IN) {
+        for (const thick of [true, false]) {
+            const pieces = crossCutHalf(fig, thick);
+            assert.ok(pieces.length >= 2, `${fig.name}/${thick}: ${pieces.length} pieces`);
+            for (const p of pieces) {
+                assert.ok(p.kind === "poly" || p.kind === "path");
+                assert.equal(p.mirror, false,
+                             "a flattened quarter must not be mirrored again — it IS "
+                             + "the whole figure, quarter by quarter");
+                assert.ok(p.points.length >= 2);
+                for (const [a, b] of p.points) {
+                    assert.ok(Number.isFinite(a) && Number.isFinite(b));
+                    // Inside the tile, which is what a clip to a quarter gives.
+                    assert.ok(a > -1e-6 && a < 1 + 1e-6 && b > -1e-6 && b < 1 + 1e-6,
+                              `(${a}, ${b}) is outside the tile`);
+                }
+            }
+        }
+    }
 });

@@ -33,7 +33,8 @@
 //     every drag.
 import { createFloatingPanel } from "./floating.js";
 import type { FloatingPanel } from "./floating.js";
-import { renderFigure, figureAgreement, RULER, onRuler, PHI } from "../geometry/figures.js";
+import { renderFigure, figureAgreement, crossCutHalf, hasKp, RULER, onRuler, PHI }
+    from "../geometry/figures.js";
 import type { Figure, Shape, Pt, RenderedShape } from "../geometry/figures.js";
 import {
     DRESSINGS, listFigures, getFigure, saveFigure, deleteFigure, isBuiltIn,
@@ -41,6 +42,7 @@ import {
 } from "../state/figurelib.js";
 import type { Dressing } from "../state/figurelib.js";
 import { makeDirections, collectRhombs } from "../geometry/pentagrid.js";
+import { solvePatch, crossingOf } from "../geometry/kp.js";
 import type { Rhomb, Vec2 } from "../geometry/types.js";
 import { downloadText } from "../svg/download.js";
 import { dressInk, dressGround } from "../view/dressink.js";
@@ -125,6 +127,44 @@ function agreementPatch() {
     return patch;
 }
 
+/**
+ * The OFF-CLASS patch, for checking an authored KP half — §32 phase 5.
+ *
+ * The Penrose patch has no KP rhombs in it, so it cannot say whether an
+ * authored T′ assembles. This is class ½, where half the tiles are KP (§30.27),
+ * solved once by the same CSP the KP rhombs page uses: the solve says which
+ * tiles are KP and which reading each tile was given, and without the second of
+ * those the five-level middle tiles have no extreme corner and would be left out
+ * of the measurement altogether.
+ *
+ * Built on demand and kept, because a solve is not free and the answer does not
+ * depend on the figure.
+ */
+let kpPatch: { rhombs: Rhomb[]; lo: number; levels: number;
+               kp: Set<string>; ext: Map<string, 0 | 2> } | null = null;
+function offClassPatch() {
+    if (!kpPatch) {
+        const gamma = [0.2, 0.2, 0.2, 0.2, 0.2].map((v) => v + 0.5 / 5);
+        const pg = { n: 5, directions: makeDirections(true), gamma };
+        const rhombs = collectRhombs(pg, { xMin: -6, xMax: 6, yMin: -6, yMax: 6 });
+        const sum = gamma.reduce((a, b) => a + b, 0);
+        const lo = Math.floor(sum) + 1;
+        const levels = 5;
+        const solved = solvePatch(pg, rhombs, undefined, { lo, levels });
+        const kp = new Set<string>();
+        const ext = new Map<string, 0 | 2>();
+        if (solved) {
+            solved.rhombs.forEach((r, i) => {
+                const key = crossingOf(r);
+                if (solved.opt[i].kind === "KP") kp.add(key);
+                ext.set(key, solved.opt[i].exts[0]);
+            });
+        }
+        kpPatch = { rhombs, lo, levels, kp, ext };
+    }
+    return kpPatch;
+}
+
 /** A deep copy, since the editor mutates and the library must not see it. */
 const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 
@@ -189,7 +229,20 @@ export function createDesigner(opts: DesignerOptions = {}): DesignerHandle {
     let tile: "T" | "t" | "T2" | "t2" = "T";
     const thickNow = () => tile === "T" || tile === "T2";
     const crosscut = () => tile === "T2" || tile === "t2";
-    const half = () => (thickNow() ? "thick" : "thin") as "thick" | "thin";
+    /** Does this figure AUTHOR what a KP rhomb of the shape on screen wears? */
+    const authored = () => hasKp(work, thickNow());
+    /**
+     * Which half the handles are editing — §32 phase 5.
+     *
+     * T and t edit the Penrose halves. T′ and t′ edit the AUTHORED half when
+     * there is one, and otherwise edit nothing: the cross-cut is derived from
+     * the Penrose half and the way to change it is to change that.
+     */
+    const half = () => (crosscut() && authored()
+        ? (thickNow() ? "thickKp" : "thinKp")
+        : (thickNow() ? "thick" : "thin")) as "thick" | "thin" | "thickKp" | "thinKp";
+    /** Whether the frame is the KP one — the mirror about the other diagonal. */
+    const kpFrame = () => half() === "thickKp" || half() === "thinKp";
     let snap = true;
     let said = "";
 
@@ -275,6 +328,18 @@ export function createDesigner(opts: DesignerOptions = {}): DesignerHandle {
         + "existing figure makes with an edge is on that ladder, which is why they "
         + "assemble. Off, a node goes where it is put.";
     row2.appendChild(snapBox);
+    const authorBtn = button(row2, "author T′",
+        "Give the KP rhombs geometry of their own instead of the cross-cut — PLAN "
+        + "§32 phase 5. It starts AS the cross-cut, flattened: what a clip leaves is a "
+        + "polygon, so each quarter's pieces come across cut to their quarter, drawing "
+        + "exactly what was drawn before and editable where the clip was not. Measured: "
+        + "it starts at 0 of 621 shared edges disagreeing. The mirror here is the other "
+        + "diagonal, through the corner where the doubles meet. `derive` puts it back.",
+        () => authorKp());
+    const deriveBtn = button(row2, "derive",
+        "Throw away the authored KP geometry and go back to the cross-cut of the "
+        + "Penrose half — which is what every figure wears until somebody says "
+        + "otherwise.", () => deriveKp());
     button(row2, "save", "Write it to the library under its own name, replacing what "
         + "was there.", () => save());
     button(row2, "delete", "Remove this figure from the library. The figures that ship "
@@ -283,6 +348,12 @@ export function createDesigner(opts: DesignerOptions = {}): DesignerHandle {
     const row3 = line();
     button(row3, "copy JSON", "The figure as text, for the clipboard — paste it into "
         + "figures/<name>.json to have it ship with the page.", () => copyJson());
+    const checkBtn = button(row3, "check T′",
+        "Does the authored KP geometry assemble? The agreement line above runs on a "
+        + "PENROSE patch, which has no KP rhombs in it, so this runs the same "
+        + "measurement off the class — at Σγ = ½, where half the tiles are KP — with "
+        + "the arrow solver saying which tiles those are. One solve, then it is quick.",
+        () => checkKp());
     button(row3, "export", "Save every designed figure as a file.", () => {
         const n = customFigures().length;
         if (!n) { say("nothing to export"); return; }
@@ -341,7 +412,7 @@ export function createDesigner(opts: DesignerOptions = {}): DesignerHandle {
     // so what moves is its two radii, shown as handles out along the axis.
     function handlesOf(): Handle[] {
         const out: Handle[] = [];
-        const shapes = work[half()];
+        const shapes = work[half()] ?? [];
         shapes.forEach((shape, i) => {
             if (shape.kind === "poly" || shape.kind === "path") {
                 shape.points.forEach((p, k) => out.push(
@@ -363,7 +434,8 @@ export function createDesigner(opts: DesignerOptions = {}): DesignerHandle {
     /** Where an n-gon's corner 0 lands, in edge coordinates. */
     function rimOf(shape: Extract<Shape, { kind: "ngon" }>): Pt {
         const r = reference(thickNow());
-        const placed = renderFigure({ ...work, [half()]: [shape] } as Figure, r, 1, 4, 0);
+        const solo = { ...work, [half()]: [shape] } as Figure;
+        const placed = renderFigure(solo, r, 1, 4, 0, kpFrame());
         const p = placed?.[0]?.points?.[0];
         return p ? toEdge(p, r) : shape.at;
     }
@@ -396,6 +468,7 @@ export function createDesigner(opts: DesignerOptions = {}): DesignerHandle {
         const h = hs[i];
         if (!h) return;
         const shapes = work[half()] as Shape[];
+        if (!shapes) return;
         const shape = shapes[h.shape];
         const at = snap ? snapped(to) : [to[0], to[1]] as Pt;
         if (shape.kind === "poly" || shape.kind === "path") {
@@ -602,17 +675,33 @@ export function createDesigner(opts: DesignerOptions = {}): DesignerHandle {
         // which is the symmetry shown rather than described. On T′ and t′: the
         // cross-cut, each quarter from its own reading, with the seam drawn.
         const one = (extAt: 0 | 2) => renderFigure(work, r, 1, 4, extAt) ?? [];
-        if (!crosscut()) {
+        if (crosscut() && authored()) {
+            // AUTHORED — the KP half in its own frame, with its own mirror
+            // (§32 phase 5): one piece set, no quarters, nothing derived.
+            (work[half()] ?? []).forEach((shape) => {
+                const solo = { ...work, thickKp: [], thinKp: [], [half()]: [shape] } as Figure;
+                const placed = renderFigure(solo, r, 1, 4, 0, true) ?? [];
+                placed.forEach((sh, i) => paintShapes(tc, [sh], i === 0 ? 1 : 0.32));
+            });
+            // The mirror here is the OTHER diagonal, so that is the one drawn.
+            tc.save();
+            tc.setLineDash([3 * dpr, 3 * dpr]);
+            tc.strokeStyle = INK.axis;
+            tc.beginPath();
+            tc.moveTo(...at(r.vertices[1]));
+            tc.lineTo(...at(r.vertices[3]));
+            tc.stroke();
+            tc.restore();
+        } else if (!crosscut()) {
             // A piece at a time, so the AUTHORED one can be told from its
             // mirror: `renderFigure` of a one-piece figure gives the piece and
             // then its twin, if it has one. The twin is drawn faint, which is
             // the symmetry shown rather than described — and a piece that is
             // its own mirror simply arrives alone and is solid.
-            work[half()].forEach((shape, k) => {
+            (work[half()] ?? []).forEach((shape) => {
                 const solo = { ...work, thick: [], thin: [], [half()]: [shape] } as Figure;
                 const placed = renderFigure(solo, r, 1, 4, 0) ?? [];
-                placed.forEach((s, i) => paintShapes(tc, [s], i === 0 ? 1 : 0.32));
-                void k;
+                placed.forEach((sh, i) => paintShapes(tc, [sh], i === 0 ? 1 : 0.32));
             });
         } else {
             const exts: (0 | 2)[] = [0, 2, 0, 2];
@@ -632,8 +721,9 @@ export function createDesigner(opts: DesignerOptions = {}): DesignerHandle {
             tc.restore();
         }
 
-        // The handles, last, so nothing is drawn over them.
-        if (!crosscut()) {
+        // The handles, last, so nothing is drawn over them. On a derived T′
+        // there are none: the thing to drag is the half it is derived from.
+        if (!crosscut() || authored()) {
             tc.fillStyle = INK.handle;
             for (const h of handlesOf()) {
                 const [x, y] = atEdge(h.at);
@@ -650,8 +740,11 @@ export function createDesigner(opts: DesignerOptions = {}): DesignerHandle {
         const bits = a.edges.map((e) => (e.ok
             ? `${e.name} ✓`
             : `${e.name} ✗${e.at === null ? "" : ` at ${onRuler(e.at) ?? e.at.toFixed(3)}`}`));
+        // Said plainly: this patch is Penrose, so an authored KP half is not in
+        // it. `check T′` is the off-class measurement (§32 phase 5).
+        const note = authored() ? " · T′ authored, press check T′" : "";
         agreeLine.textContent = a.bad === 0
-            ? `assembles — ${a.shared} shared edges, all agreeing`
+            ? `assembles — ${a.shared} shared edges, all agreeing${note}`
             : `${a.bad} of ${a.shared} shared edges disagree · ${bits.join(" · ")}`;
         agreeLine.style.color = a.bad === 0 ? "#1b7f3b" : "#b00";
         return a;
@@ -681,6 +774,12 @@ export function createDesigner(opts: DesignerOptions = {}): DesignerHandle {
         nameBox.value = work.name;
         snapIn.checked = snap;
         tilePick.value = tile;
+        // `author` where there is nothing authored yet, `derive` where there
+        // is: the two are one state, so only one of them is ever a choice.
+        authorBtn.hidden = authored();
+        deriveBtn.hidden = !authored();
+        checkBtn.hidden = !authored();
+        authorBtn.textContent = thickNow() ? "author T′" : "author t′";
         draw();
         showAgreement();
     }
@@ -717,6 +816,65 @@ export function createDesigner(opts: DesignerOptions = {}): DesignerHandle {
         else { console.log(text); say("in the console"); }
     }
 
+    /**
+     * AUTHOR THE KP HALF — §32 phase 5.
+     *
+     * It starts as the CROSS-CUT, flattened. The obvious seed — the Penrose
+     * half placed in the KP frame — does not assemble: measured, 334 of 621
+     * shared edges off the class, which is a trap and not a starting point. The
+     * cross-cut does assemble, and though it is a clip rather than a figure,
+     * what a clip leaves is a polygon: `crossCutHalf` cuts each quarter's
+     * pieces to their quarter and hands back ordinary pieces, which draw what
+     * was being drawn and can be dragged, which the clip could not.
+     *
+     * Measured: 0 of 621 the moment it is authored, on both shipped figures.
+     * The canvas switches to T′ so the next drag is the thing just made.
+     */
+    function authorKp() {
+        const key = thickNow() ? "thickKp" : "thinKp";
+        if (work[key]?.length) { say("already authored"); return; }
+        work[key] = crossCutHalf(work, thickNow());
+        tile = thickNow() ? "T2" : "t2";
+        say(`authored — ${work[key]?.length ?? 0} pieces, the cross-cut flattened`);
+        changed();
+        refresh();
+    }
+    function deriveKp() {
+        const key = thickNow() ? "thickKp" : "thinKp";
+        if (!work[key]?.length) { say("already derived"); return; }
+        delete work[key];
+        say("back to the cross-cut");
+        changed();
+        refresh();
+    }
+
+    /**
+     * The same measurement, off the class — §32 phase 5.
+     *
+     * The agreement line runs on Penrose, where an authored KP half is never
+     * worn and so never checked. This lays the figure over a solved class-½
+     * patch, where the solver says which tiles are KP and what reading each was
+     * given, and reports the same way.
+     */
+    function checkKp() {
+        if (!authored()) { say("nothing authored to check"); return; }
+        const { rhombs, lo, levels, kp, ext } = offClassPatch();
+        if (!kp.size) { say("the patch would not solve"); return; }
+        const a = figureAgreement(work, rhombs, lo, levels, {
+            kpOf: (r) => kp.has(crossingOf(r)),
+            readingOf: (r) => ext.get(crossingOf(r)),
+        });
+        // A tile whose shape is not authored renders nothing for a KP request
+        // and drops out of the count, so say which halves were in it: "0 bad"
+        // over half the tiles is not the same claim as over all of them.
+        const both = hasKp(work, true) && hasKp(work, false);
+        const only = both ? "" : hasKp(work, true) ? " (t′ still derived)" : " (T′ still derived)";
+        say(a.bad === 0
+            ? `assembles — ${a.shared} shared edges off the class${only}`
+            : `${a.bad} of ${a.shared} disagree off the class · `
+              + a.edges.filter((e) => !e.ok).map((e) => e.name).join(", "));
+    }
+
     function load(fig: Figure) {
         work = clone(fig);
         dressing = fig.dressing;
@@ -741,7 +899,9 @@ export function createDesigner(opts: DesignerOptions = {}): DesignerHandle {
     });
     tilePick.addEventListener("change", () => {
         tile = (["T", "t", "T2", "t2"].find((t) => t === tilePick.value) ?? "T") as typeof tile;
-        draw();
+        // `refresh`, not just `draw`: which half is live decides whether
+        // `author` or `derive` is the button on offer and which shape it names.
+        refresh();
     });
     snapIn.addEventListener("change", () => { snap = snapIn.checked; });
     nameBox.addEventListener("input", () => { /* read on create/save */ });

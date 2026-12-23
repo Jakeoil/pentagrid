@@ -24,7 +24,7 @@ import { sessionKey, saveSession, loadSession, debounce, SAVE_AFTER_MS }
     from "../state/session.js";
 import { pageQuery, hasQuerySetup, readQuery, queryFor } from "../state/query.js";
 import { exportSvg } from "../svg/export.js";
-import { renderFigure } from "../geometry/figures.js";
+import { renderFigure, hasKp } from "../geometry/figures.js";
 import type { Figure, RenderedShape } from "../geometry/figures.js";
 import { getFigure, listFigures, onFiguresChanged, customFigures, exportFigures,
          importFigures } from "../state/figurelib.js";
@@ -1770,11 +1770,11 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
     function drawFigureFor(
         dressing: Dressing, tc: CanvasRenderingContext2D, rhomb: Rhomb,
         sv: [number, number][], cx: number, cy: number, lo: number, levels: number,
-        extAt: 0 | 2, inkOf: (role: string) => string, width = 1,
+        extAt: 0 | 2, inkOf: (role: string) => string, width = 1, kp = false,
     ): boolean {
         const fig = figureFor(dressing);
         if (!fig) return false;
-        const shapes = renderFigure(fig, rhomb, lo, levels, extAt);
+        const shapes = renderFigure(fig, rhomb, lo, levels, extAt, kp);
         if (shapes) paintFigure(tc, shapes, rhomb, sv, cx, cy, inkOf, width);
         return true;
     }
@@ -1802,11 +1802,16 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
      */
     type KpSub = TileStyle["pentaKp"];
     const dressings = (
-        r: Rhomb, lo: number, levels: number, sub: KpSub,
-    ): { extAt: 0 | 2; alpha: number; quad?: number }[] => {
+        r: Rhomb, lo: number, levels: number, sub: KpSub, authoredKp = false,
+    ): { extAt: 0 | 2; alpha: number; quad?: number; kp?: true }[] => {
         const chosen = kpOpt(r);
         if (!chosen) return dressingReadings(r, lo, levels);
         if (chosen.kind === "Penrose") return [{ extAt: chosen.exts[0], alpha: 1 }];
+        // AUTHORED — PLAN §32 phase 5. The figure says outright what a KP
+        // rhomb of this shape wears, so there is nothing to derive and nothing
+        // to cut: one piece set, solid, in its own half-tile frame. It answers
+        // the question the subtype picker was asking, so it outranks it.
+        if (authoredKp) return [{ extAt: chosen.exts[0], alpha: 1, kp: true }];
         // A KP rhomb, in whichever figure this dressing's picker asks for
         // (§30.29).
         if (sub === "crosscut") {
@@ -1829,12 +1834,19 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
      */
     function eachReading(
         tc: CanvasRenderingContext2D, rhomb: Rhomb, sv: [number, number][],
-        lo: number, levels: number, sub: KpSub, fn: (extAt: 0 | 2) => void,
+        lo: number, levels: number, sub: KpSub,
+        fn: (extAt: 0 | 2, kp: boolean) => void, dressing?: Dressing,
     ) {
-        for (const { extAt, alpha, quad } of dressings(rhomb, lo, levels, sub)) {
+        // Whether this dressing's figure AUTHORS what a KP rhomb wears
+        // (§32 phase 5). Only a data figure can; without one there is nothing
+        // to author with, and the cross-cut stands.
+        const fig = dressing ? figureFor(dressing) : null;
+        const authored = !!fig && hasKp(fig, rhomb.thick);
+        for (const { extAt, alpha, quad, kp } of
+             dressings(rhomb, lo, levels, sub, authored)) {
             tc.globalAlpha = tileStyle.opacity * alpha;
-            if (quad === undefined) fn(extAt);
-            else inQuadrant(tc, sv, quad, () => fn(extAt));
+            if (quad === undefined) fn(extAt, !!kp);
+            else inQuadrant(tc, sv, quad, () => fn(extAt, !!kp));
         }
         tc.globalAlpha = tileStyle.opacity;
     }
@@ -5275,11 +5287,11 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         // One reading, or two at half strength, or four quarters — whichever
         // the tile and the KP subtype come to (§30.28). The marking itself is
         // `drawCurveReading`, which neither path duplicates.
-        eachReading(tc, rhomb, sv, lo, levels, tileStyle.curveKp, (extAt) => {
+        eachReading(tc, rhomb, sv, lo, levels, tileStyle.curveKp, (extAt, kp) => {
             if (drawFigureFor("curves", tc, rhomb, sv, cx, cy, lo, levels, extAt,
-                              (role) => dressInk("curves", role))) return;
+                              (role) => dressInk("curves", role), 1, kp)) return;
             drawCurveReading(tc, rhomb, sv, extAt, cx, cy);
-        });
+        }, "curves");
     }
 
     /**
@@ -5588,8 +5600,11 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
             // is only where the pentagons come from, and a piece's ROLE is the
             // kind it is painted as.
             const figure = figureFor("pentaplex");
-            for (const { extAt, alpha, quad } of
-                 dressings(rhomb, lo, levels, tileStyle.pentaKp)) {
+            // And whether that figure AUTHORS what a KP rhomb wears (§32 phase
+            // 5), in which case there is one piece set and no quarters.
+            const authored = !!figure && hasKp(figure, rhomb.thick);
+            for (const { extAt, alpha, quad, kp } of
+                 dressings(rhomb, lo, levels, tileStyle.pentaKp, authored)) {
                 const parts = figure ? { yellow: null, orange: [] }
                     : build ? arrowPentagons(rhomb, kpArrows(rhomb, lo, levels, extAt))
                     : rhombPentagons(rhomb, lo, levels, extAt);
@@ -5620,7 +5635,8 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                         pieces.set(key, { pts, kind, alpha, rhomb, sv, clip });
                 };
                 if (figure) {
-                    for (const shape of renderFigure(figure, rhomb, lo, levels, extAt) ?? []) {
+                    for (const shape of
+                         renderFigure(figure, rhomb, lo, levels, extAt, !!kp) ?? []) {
                         if (shape.closed) keep(shape.points, shape.role === "Pe3" ? "Pe3" : "Pe1");
                     }
                 } else {
@@ -5961,9 +5977,9 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         const { lo } = indexRange();
         const levels = dressingLevels();
         if (levels === null) return;                     // no indices to place it by
-        eachReading(tc, rhomb, sv, lo, levels, tileStyle.nextgenKp, (extAt) => {
+        eachReading(tc, rhomb, sv, lo, levels, tileStyle.nextgenKp, (extAt, kp) => {
             if (drawFigureFor("nextgen", tc, rhomb, sv, cx, cy, lo, levels, extAt,
-                              (role) => dressInk("nextgen", role))) return;
+                              (role) => dressInk("nextgen", role), 1, kp)) return;
             for (const poly of rhombDeflation(rhomb, lo, levels, extAt).gray) {
                 tc.beginPath();
                 poly.forEach(([x, y], i) => {
@@ -5974,7 +5990,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                 tc.fillStyle = ramped(tc, rhomb, sv, NEXTGEN_THIN);
                 tc.fill();
             }
-        });
+        }, "nextgen");
         tc.globalAlpha = tileStyle.opacity;
     }
 
@@ -5996,9 +6012,9 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         // The tile in screen coordinates, for the crosscut's clip (§30.28).
         const sv = rhomb.vertices.map(([vx, vy]) =>
             mathToScreen(vx, vy, cx, cy)) as [number, number][];
-        eachReading(tc, rhomb, sv, lo, levels, tileStyle.nextgenKp, (extAt) => {
+        eachReading(tc, rhomb, sv, lo, levels, tileStyle.nextgenKp, (extAt, kp) => {
             if (drawFigureFor("nextgen", tc, rhomb, sv, cx, cy, lo, levels, extAt,
-                              () => "#777")) return;          // an edge set, not a face
+                              () => "#777", 1, kp)) return;    // an edge set, not a face
             tc.strokeStyle = ink("#777");
             tc.lineWidth = tileStyle.boldEdges ? 2 : 1;
             tc.beginPath();
@@ -6009,7 +6025,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                 tc.lineTo(bx, by);
             }
             tc.stroke();
-        });
+        }, "nextgen");
         tc.globalAlpha = tileStyle.opacity;
     }
 
@@ -6026,9 +6042,9 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         const { lo } = indexRange();
         const levels = dressingLevels();
         if (levels === null) return;                     // no indices to place it by
-        eachReading(tc, rhomb, sv, lo, levels, tileStyle.kitesKp, (extAt) => {
+        eachReading(tc, rhomb, sv, lo, levels, tileStyle.kitesKp, (extAt, kp) => {
             if (drawFigureFor("kites", tc, rhomb, sv, cx, cy, lo, levels, extAt,
-                              (role) => dressInk("kites", role))) return;
+                              (role) => dressInk("kites", role), 1, kp)) return;
             for (const poly of rhombKitesDarts(rhomb, lo, levels, extAt).darts) {
                 tc.beginPath();
                 poly.forEach(([x, y], i) => {
@@ -6039,7 +6055,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                 tc.fillStyle = ramped(tc, rhomb, sv, DART);
                 tc.fill();
             }
-        });
+        }, "kites");
         tc.globalAlpha = tileStyle.opacity;
     }
 
@@ -6060,9 +6076,9 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         // The tile in screen coordinates, for the crosscut's clip (§30.28).
         const sv = rhomb.vertices.map(([vx, vy]) =>
             mathToScreen(vx, vy, cx, cy)) as [number, number][];
-        eachReading(tc, rhomb, sv, lo, levels, "crosscut", (extAt) => {
+        eachReading(tc, rhomb, sv, lo, levels, "crosscut", (extAt, kp) => {
             if (drawFigureFor("ammann", tc, rhomb, sv, cx, cy, lo, levels, extAt,
-                              (role) => dressInk("ammann", role), 1.2)) return;
+                              (role) => dressInk("ammann", role), 1.2, kp)) return;
             tc.strokeStyle = AMMANN_RED;
             tc.lineWidth = tileStyle.boldEdges ? 2 : 1.2;
             tc.beginPath();
@@ -6073,7 +6089,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                 tc.lineTo(bx, by);
             }
             tc.stroke();
-        });
+        }, "ammann");
         tc.globalAlpha = tileStyle.opacity;
     }
 
@@ -6087,9 +6103,9 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         // The tile in screen coordinates, for the crosscut's clip (§30.28).
         const sv = rhomb.vertices.map(([vx, vy]) =>
             mathToScreen(vx, vy, cx, cy)) as [number, number][];
-        eachReading(tc, rhomb, sv, lo, levels, tileStyle.kitesKp, (extAt) => {
+        eachReading(tc, rhomb, sv, lo, levels, tileStyle.kitesKp, (extAt, kp) => {
             if (drawFigureFor("kites", tc, rhomb, sv, cx, cy, lo, levels, extAt,
-                              () => "#556")) return;
+                              () => "#556", 1, kp)) return;
             tc.strokeStyle = "#556";
             tc.lineWidth = tileStyle.boldEdges ? 2 : 1;
             tc.beginPath();
@@ -6100,7 +6116,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                 tc.lineTo(bx, by);
             }
             tc.stroke();
-        });
+        }, "kites");
         tc.globalAlpha = tileStyle.opacity;
     }
 
