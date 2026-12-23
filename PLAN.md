@@ -530,7 +530,7 @@ The hand-written one listed eight of nineteen sections for months.
 
 </details>
 
-<details><summary><a href="#32-the-tile-designer-jake-2026-12-23--planned">32. The tile designer (Jake, 2026-12-23) — PLANNED</a> &mdash; 9 sections</summary>
+<details><summary><a href="#32-the-tile-designer-jake-2026-12-23--planned">32. The tile designer (Jake, 2026-12-23) — PLANNED</a> &mdash; 10 sections</summary>
 
 - [32.1 What is being designed](#321-what-is-being-designed)
 - [32.2 The authoring frame is a HALF-TILE](#322-the-authoring-frame-is-a-half-tile)
@@ -541,6 +541,7 @@ The hand-written one listed eight of nineteen sections for months.
 - [32.7 Build order, and the test that closes each phase](#327-build-order-and-the-test-that-closes-each-phase)
 - [32.8 What exists today, for the base dropdown](#328-what-exists-today-for-the-base-dropdown)
 - [32.9 Phase 1, built — the format and its interpreter](#329-phase-1-built--the-format-and-its-interpreter)
+- [32.10 Phase 2, built — the registry](#3210-phase-2-built--the-registry)
 
 </details>
 <!-- plantoc:end -->
@@ -18987,7 +18988,7 @@ tenant, so "similar in style to reticulum" is `createFloatingPanel({ id:
 | phase | what lands | its test |
 |---|---|---|
 | 1 — **BUILT**, §32.9 | the figure format and its interpreter in `geometry/figures.ts`; the pentaplex re-expressed as data | the data figure and `rhombPentagons` agree point for point, both shapes, both readings |
-| 2 | the registry: built-ins by name, customs from `localStorage`; a `figure` entry in each dressing's dropdown | selecting a custom figure changes what is drawn, and a missing one falls back with a notice |
+| 2 — **BUILT**, §32.10 | the registry: built-ins by name, customs from `localStorage`; a `figure` entry in each dressing's dropdown | selecting a custom figure changes what is drawn, and a missing one falls back with a notice |
 | 3 | export / import / promote | a figure survives a round trip through JSON and through a repo file |
 | 4 | the window: nodes, ruler snapping, the mirror, the agreement line | dragging a node off the ruler reports the edge that stops agreeing |
 | 5 | authored T′ and t′ (§32.4) | — |
@@ -19068,6 +19069,57 @@ corner, and the sweep is the corner's own interior angle, 72° into a thick and
 `tools/figures.test.mjs`, nine tests. The deflation, P2 and the ammann bars
 follow with phase 2's registry; what phase 1 had to settle was the format, and
 the two figures here exercise every primitive it has.
+
+### 32.10 Phase 2, built — the registry
+
+`src/state/figurelib.ts`, and one seam in each of the five dressings.
+
+**Two sources, one list.** `listFigures(dressing)` is the built-ins that ship
+followed by the customs in `localStorage`, under one versioned key
+(`pentagrid.figures.v1`), and `getFigure(dressing, name)` is the lookup. A
+built-in's name cannot be written over or deleted: "penta" has to mean one thing
+in every browser. Everything read back is validated piece by piece — version,
+name, dressing, and every shape — and **one bad figure beside a good one costs
+the reader only the bad one**, which is the behavior a hand-edited export wants.
+The caps (200 figures, 64 shapes, 256 points, a 32-character name) are so a bad
+import cannot fill the quota or hang a draw.
+
+**The name is a state field.** It has to be: a link names the figure (§32.5) and
+`data-penta-figure` is how a page asks for one. It cannot be an enum, since the
+values are whatever has been designed — so the inventory gained a fourth kind,
+**`text`**, declared the way the enums are (a max length and a regular
+expression) so a string field that declares neither is still a build-time error.
+Five of them, one per dressing, defaulting to `""` — the dressing's own coded
+figure, which is what every one of them has always drawn.
+
+**One seam per dressing**, and it is one line inside each: with no figure named,
+nothing about what the view draws changes at all. Closed pieces are filled and
+open ones are stroked — the whole painting rule — and the color comes from the
+dressing's palette by the piece's ROLE, so a figure carries no colors and a new
+figure never means a new palette. The pentaplex is the exception worth naming:
+its pieces go through the existing piece map, so the dedup, the overlay/inlay
+clip and the KP quarters are untouched and a data figure gets all three for free.
+
+**The pickers** sit beside each dressing's KP picker, rebuilt on every panel sync
+so a figure saved in the designer is in the list on the next redraw. They are
+**hidden while the only thing on offer is the built-in**, so the three dressings
+with no figures yet cost the panel nothing. A name the library does not have is
+kept as an option of its own, marked `(missing)`: a link may name a figure this
+browser has not imported, and forgetting what was asked for is worse than saying
+it is missing.
+
+Measured, at the sun with `pentaFace` on, counting fills over the patch:
+
+| `pentaFigure` | fills | |
+|---|---|---|
+| `""` | 2695 | the coded figure |
+| `penta` | 2695 | the data twin — **identical**, phase 1's claim arriving through the registry |
+| a square test figure | 1922 | different, which is the point of a designer |
+| `nope` | 2695 | the coded figure again, and the picker says `nope (missing)` |
+
+`tools/figurelib.test.mjs`, eight tests. What is NOT here: export and import
+exist in the library and are tested, but nothing in the UI calls them yet —
+that is phase 3, with promotion.
 
 <!-- plantoc:back -->
 <sub>[&uarr; contents](#contents)</sub>

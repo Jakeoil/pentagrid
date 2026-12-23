@@ -26,11 +26,14 @@ test("the state is the size PLAN 9.2 says it is", () => {
     // has 8. The inventory derives from the live objects and cannot miscount.
     const by = {};
     for (const f of FIELDS) {
-        by[f.owner] = by[f.owner] ?? { bool: 0, enum: 0, number: 0 };
+        by[f.owner] = by[f.owner] ?? { bool: 0, enum: 0, number: 0, text: 0 };
         by[f.owner][f.kind]++;
     }
-    const say = (c) => `${c.bool} bool, ${c.enum} enum, ${c.number} number`;
-    assert.equal(say(by.features), "19 bool, 0 enum, 0 number");
+    // `text` is the fourth kind, from PLAN §32 phase 2: a figure's NAME, which
+    // cannot be an enum because the set of them is whatever has been designed.
+    const say = (c) =>
+        `${c.bool} bool, ${c.enum} enum, ${c.number} number, ${c.text} text`;
+    assert.equal(say(by.features), "19 bool, 0 enum, 0 number, 0 text");
     // 44 bool: `necker` joined 2026-12-14 — a singularity drawn as its own
     // transition, stopped at the midpoint (PLAN §30.6).
     // 10 numbers: `flipMs` joined 2026-12-14, the one control §30.3 allows
@@ -61,12 +64,14 @@ test("the state is the size PLAN 9.2 says it is", () => {
     // through a zoom so a close-up is of the same tiling (PLAN §30.6a).
     // 48 bool: `kp` joined 2026-12-22 — resolve the patch with the KP rhombs
     // instead of drawing the amalgam over it (PLAN §30.24).
-    assert.equal(say(by.tileStyle), "49 bool, 13 enum, 14 number");
-    assert.equal(say(by.grid), "0 bool, 0 enum, 2 number");
+    // 5 text: which figure each of the five dressings wears, by name — empty
+    // being the coded figure, which is what they have always drawn (§32).
+    assert.equal(say(by.tileStyle), "49 bool, 13 enum, 14 number, 5 text");
+    assert.equal(say(by.grid), "0 bool, 0 enum, 2 number, 0 text");
     // 10 numbers: `patchRadius` joined 2026-12-12, how much plane to build
     // tiles on (§20.16d), and `slide` 2026-12-13, how far the chosen pair has
     // slid through its phase flip (§29).
-    assert.equal(say(by.growth), "13 bool, 3 enum, 10 number");
+    assert.equal(say(by.growth), "13 bool, 3 enum, 10 number, 0 text");
 
     // 71 booleans, twelve base64url characters, and 100 fields in all.
     // `coloredArrows` became the `arrowStyle` enum when the edge style turned
@@ -131,7 +136,10 @@ test("the state is the size PLAN 9.2 says it is", () => {
     assert.equal(FIELDS.filter((f) => f.kind === "enum").length, 16, "sixteen enums");
     // Twenty-one: `patchRadius` (§20.16d) and `slide` (§29).
     assert.equal(FIELDS.filter((f) => f.kind === "number").length, 26, "twenty-six numbers");
-    assert.equal(FIELDS.length, 123, `${FIELDS.length} fields, not 123`);
+    // Five text fields joined on 2026-12-23 — one figure name per dressing
+    // (PLAN §32 phase 2).
+    assert.equal(FIELDS.filter((f) => f.kind === "text").length, 5, "five text fields");
+    assert.equal(FIELDS.length, 128, `${FIELDS.length} fields, not 128`);
 });
 
 test("the read side PLAN 9.1 asks for is on the handle, paired with every setter", () => {

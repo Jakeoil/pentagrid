@@ -115,6 +115,11 @@ export const TILE_DEFAULTS: TileStyle = {
     // And the curves' near-white ground, off — the figure is the two sectors,
     // and the ground only ever hid what was under them (§30.29).
     curveClear: true,
+    // Which figure each dressing wears — PLAN §32 phase 2. Empty is the coded
+    // figure, which is what every dressing has always drawn; a name is looked
+    // up in the figure library.
+    pentaFigure: "", curveFigure: "", nextgenFigure: "",
+    kitesFigure: "", ammannFigure: "",
     // The 2k-gon's own background, 0 to 1. Off by default — §31.3.
     bgTint: 0,
     // How long one phase-flip transition takes, in milliseconds — §30.17.

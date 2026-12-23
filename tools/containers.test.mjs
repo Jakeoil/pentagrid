@@ -4917,15 +4917,17 @@ test("the pentaplex is a collapsible section, in Jake's order", () => {
                      `the first line reads ${read(rows[0]).join(", ")}`);
     // A THIRD control on the second line since PLAN §30.29: the KP picker,
     // which says which figure this dressing gives a KP rhomb — cross-cut,
-    // amalgam, or the one built off the arrow word.
-    assert.deepEqual(read(rows[1]), ["deflation", "pick3", "pick3"],
+    // amalgam, or the one built off the arrow word. And a FOURTH since §32
+    // phase 2: which figure the dressing draws at all, built-in or one from
+    // the library. Two options today, so `pick2`.
+    assert.deepEqual(read(rows[1]), ["deflation", "pick3", "pick3", "pick2"],
                      `the second line reads ${read(rows[1]).join(", ")}`);
     assert.deepEqual(read(rows[2]), ["claim ground"],
                      `the phase-flip fold reads ${read(rows[2]).join(", ")}`);
     // And in order over the whole fold, which is the spec as Jake wrote it.
     assert.deepEqual(read(lines),
                      ["edge", "face", "pick3", "pick4", "overlay", "deflation", "pick3",
-                      "pick3", "claim ground"],
+                      "pick3", "pick2", "claim ground"],
                      `the pentaplex controls read ${read(lines).join(", ")}`);
 });
 

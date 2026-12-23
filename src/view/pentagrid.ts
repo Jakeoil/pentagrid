@@ -24,6 +24,10 @@ import { sessionKey, saveSession, loadSession, debounce, SAVE_AFTER_MS }
     from "../state/session.js";
 import { pageQuery, hasQuerySetup, readQuery, queryFor } from "../state/query.js";
 import { exportSvg } from "../svg/export.js";
+import { renderFigure } from "../geometry/figures.js";
+import type { Figure, RenderedShape } from "../geometry/figures.js";
+import { getFigure, listFigures, onFiguresChanged } from "../state/figurelib.js";
+import type { Dressing } from "../state/figurelib.js";
 import type { SvgExportOptions, SvgFile } from "../svg/export.js";
 import { addSetupButtons } from "./controls.js";
 import type { SetupButton } from "./controls.js";
@@ -112,6 +116,32 @@ const P1_EDGE = "rgba(18, 22, 52, 0.85)";
 // Ammann's own red, the one the literature and penrose-mosaic both use. The one
 // decoration whose color is named rather than derived.
 const AMMANN_RED = "#d40000";
+
+/**
+ * WHICH FIGURE A DRESSING WEARS — PLAN §32 phase 2.
+ *
+ * `tileStyle.<dressing>Figure` holds a NAME; the library turns it into a
+ * figure. The lookup reads storage and parses JSON, and a drawer asks per tile
+ * per reading, so it is memoized — and the memo is keyed by an epoch the
+ * library bumps whenever it changes, so saving a figure in the designer shows
+ * up on the next draw with nothing to invalidate by hand.
+ *
+ * Module scope, not per view: one watcher serves every canvas on the page, and
+ * two canvases looking at the same figure look it up once.
+ */
+let figureEpoch = 0;
+onFiguresChanged(() => { figureEpoch++; figureMemo.clear(); });
+const figureMemo = new Map<string, Figure | null>();
+function figureByName(dressing: Dressing, name: string): Figure | null {
+    if (!name) return null;
+    const key = `${figureEpoch}|${dressing}|${name}`;
+    let hit = figureMemo.get(key);
+    if (hit === undefined) {
+        hit = getFigure(dressing, name);
+        figureMemo.set(key, hit);
+    }
+    return hit;
+}
 const PENTA_EDGE_W = 2.2;
 const PENTA_EDGE_BOLD = 3.6;
 
@@ -630,6 +660,27 @@ export interface TileStyle {
      * paper they were printed on.
      */
     curveClear: boolean;
+    /**
+     * WHICH FIGURE a dressing wears, by name — PLAN §32 phase 2. Jake,
+     * 2026-12-23: *"The user will select the target dressing, and optionally a
+     * figure to use as a base. […] the user will have the option of selecting
+     * it immediately through the dressing's dropdown and seeing the edited
+     * changes in real time."*
+     *
+     * The empty string is the dressing's own CODED figure — `rhombPentagons`
+     * and the rest — which is the default and is what was there before a figure
+     * could be named at all. Any other value is looked up in the figure library
+     * (`state/figurelib.ts`): the built-ins that ship, then whatever the reader
+     * has designed into this browser's storage. A name the library does not
+     * know is still legal — it travels in a link and the figure may be about to
+     * be imported — and the dressing falls back to its coded figure and says
+     * which name it could not find (§32.5).
+     */
+    pentaFigure: string;
+    curveFigure: string;
+    nextgenFigure: string;
+    kitesFigure: string;
+    ammannFigure: string;
     /**
      * THE OUTLINES: one switch per de Bruijn index, and an edge is drawn only
      * when BOTH its endpoints are switched on.
@@ -1646,6 +1697,81 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         if (levels === 4) return 4;
         if (levels === 5 && tileStyle.offPenrose) return 5;
         return null;
+    }
+
+    /** The style key that holds each dressing's chosen figure — §32 phase 2. */
+    const FIGURE_KEYS = {
+        pentaplex: "pentaFigure", curves: "curveFigure", nextgen: "nextgenFigure",
+        kites: "kitesFigure", ammann: "ammannFigure",
+    } as const satisfies Record<Dressing, keyof TileStyle>;
+
+    /** The figure this dressing is set to, or null for its coded one. */
+    function figureFor(dressing: Dressing): Figure | null {
+        return figureByName(dressing, String(tileStyle[FIGURE_KEYS[dressing]] ?? ""));
+    }
+
+    /**
+     * The name a dressing is asking for and the library does not have.
+     *
+     * A link can name a figure this browser has never seen (§32.5), so the
+     * dressing draws its coded figure and the panel says which name went
+     * missing — in the picker itself, and in the fold's summary when it is shut.
+     */
+    function missingFigure(dressing: Dressing): string | null {
+        const name = String(tileStyle[FIGURE_KEYS[dressing]] ?? "");
+        return name && !figureByName(dressing, name) ? name : null;
+    }
+
+    /**
+     * Paint a data figure's pieces — PLAN §32 phase 2.
+     *
+     * Closed pieces are FILLED and open ones are STROKED, which is the whole
+     * rule: a dressing's faces are polygons and its edge sets are chains, and
+     * every one of the five is one or the other. The color comes from the
+     * dressing's own palette by the piece's role, so a figure never carries a
+     * color and a new figure never means a new one.
+     */
+    function paintFigure(
+        tc: CanvasRenderingContext2D, shapes: RenderedShape[], rhomb: Rhomb,
+        sv: [number, number][], cx: number, cy: number,
+        inkOf: (role: string) => string, width = 1,
+    ) {
+        for (const shape of shapes) {
+            tc.beginPath();
+            shape.points.forEach(([x, y], i) => {
+                const [px, py] = mathToScreen(x, y, cx, cy);
+                if (i === 0) tc.moveTo(px, py); else tc.lineTo(px, py);
+            });
+            if (shape.closed) {
+                tc.closePath();
+                tc.fillStyle = ramped(tc, rhomb, sv, inkOf(shape.role));
+                tc.fill();
+            } else {
+                tc.strokeStyle = ink(inkOf(shape.role));
+                tc.lineWidth = tileStyle.boldEdges ? width * 2 : width;
+                tc.stroke();
+            }
+        }
+    }
+
+    /**
+     * Draw this dressing's chosen figure on one tile, or answer false and let
+     * the coded one draw.
+     *
+     * The one seam between the data figures and the five hand-written
+     * dressings, and it is deliberately one line inside each of them: with no
+     * figure named, nothing about what the view draws changes at all.
+     */
+    function drawFigureFor(
+        dressing: Dressing, tc: CanvasRenderingContext2D, rhomb: Rhomb,
+        sv: [number, number][], cx: number, cy: number, lo: number, levels: number,
+        extAt: 0 | 2, inkOf: (role: string) => string, width = 1,
+    ): boolean {
+        const fig = figureFor(dressing);
+        if (!fig) return false;
+        const shapes = renderFigure(fig, rhomb, lo, levels, extAt);
+        if (shapes) paintFigure(tc, shapes, rhomb, sv, cx, cy, inkOf, width);
+        return true;
     }
 
     /**
@@ -5145,8 +5271,11 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         // One reading, or two at half strength, or four quarters — whichever
         // the tile and the KP subtype come to (§30.28). The marking itself is
         // `drawCurveReading`, which neither path duplicates.
-        eachReading(tc, rhomb, sv, lo, levels, tileStyle.curveKp,
-                    (extAt) => drawCurveReading(tc, rhomb, sv, extAt, cx, cy));
+        eachReading(tc, rhomb, sv, lo, levels, tileStyle.curveKp, (extAt) => {
+            if (drawFigureFor("curves", tc, rhomb, sv, cx, cy, lo, levels, extAt,
+                              (role) => (role === "blue" ? CURVE_BLUE : CURVE_DARK))) return;
+            drawCurveReading(tc, rhomb, sv, extAt, cx, cy);
+        });
     }
 
     /**
@@ -5449,10 +5578,16 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
             // figure off the arrow word instead of off a reading — a union on
             // t′, a sliver on T′ (§30.8) — which is one whole figure again.
             const build = tileStyle.pentaKp === "arrowbuild";
+            // A DATA FIGURE, when one is named — §32 phase 2. Its pieces go
+            // through the same map as the coded ones, so the dedup, the
+            // overlay/inlay clip and the quarters are untouched: what changes
+            // is only where the pentagons come from, and a piece's ROLE is the
+            // kind it is painted as.
+            const figure = figureFor("pentaplex");
             for (const { extAt, alpha, quad } of
                  dressings(rhomb, lo, levels, tileStyle.pentaKp)) {
-                const parts = build
-                    ? arrowPentagons(rhomb, kpArrows(rhomb, lo, levels, extAt))
+                const parts = figure ? { yellow: null, orange: [] }
+                    : build ? arrowPentagons(rhomb, kpArrows(rhomb, lo, levels, extAt))
                     : rhombPentagons(rhomb, lo, levels, extAt);
                 const clip = quad === undefined ? undefined : quadrantPath(sv, quad);
                 const keep = (pts: [number, number][], kind: "Pe3" | "Pe1") => {
@@ -5480,8 +5615,14 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                     if (!had || had.alpha < alpha)
                         pieces.set(key, { pts, kind, alpha, rhomb, sv, clip });
                 };
-                for (const o of parts.orange) keep(o, "Pe1");
-                if (parts.yellow) keep(parts.yellow, "Pe3");
+                if (figure) {
+                    for (const shape of renderFigure(figure, rhomb, lo, levels, extAt) ?? []) {
+                        if (shape.closed) keep(shape.points, shape.role === "Pe3" ? "Pe3" : "Pe1");
+                    }
+                } else {
+                    for (const o of parts.orange) keep(o, "Pe1");
+                    if (parts.yellow) keep(parts.yellow, "Pe3");
+                }
             }
         }
         return pieces;
@@ -5818,6 +5959,8 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         const levels = dressingLevels();
         if (levels === null) return;                     // no indices to place it by
         eachReading(tc, rhomb, sv, lo, levels, tileStyle.nextgenKp, (extAt) => {
+            if (drawFigureFor("nextgen", tc, rhomb, sv, cx, cy, lo, levels, extAt,
+                              () => NEXTGEN_THIN)) return;
             for (const poly of rhombDeflation(rhomb, lo, levels, extAt).gray) {
                 tc.beginPath();
                 poly.forEach(([x, y], i) => {
@@ -5851,6 +5994,8 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         const sv = rhomb.vertices.map(([vx, vy]) =>
             mathToScreen(vx, vy, cx, cy)) as [number, number][];
         eachReading(tc, rhomb, sv, lo, levels, tileStyle.nextgenKp, (extAt) => {
+            if (drawFigureFor("nextgen", tc, rhomb, sv, cx, cy, lo, levels, extAt,
+                              () => "#777")) return;
             tc.strokeStyle = ink("#777");
             tc.lineWidth = tileStyle.boldEdges ? 2 : 1;
             tc.beginPath();
@@ -5880,6 +6025,8 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         const levels = dressingLevels();
         if (levels === null) return;                     // no indices to place it by
         eachReading(tc, rhomb, sv, lo, levels, tileStyle.kitesKp, (extAt) => {
+            if (drawFigureFor("kites", tc, rhomb, sv, cx, cy, lo, levels, extAt,
+                              (role) => (role === "kite" ? KITE : DART))) return;
             for (const poly of rhombKitesDarts(rhomb, lo, levels, extAt).darts) {
                 tc.beginPath();
                 poly.forEach(([x, y], i) => {
@@ -5912,6 +6059,8 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         const sv = rhomb.vertices.map(([vx, vy]) =>
             mathToScreen(vx, vy, cx, cy)) as [number, number][];
         eachReading(tc, rhomb, sv, lo, levels, "crosscut", (extAt) => {
+            if (drawFigureFor("ammann", tc, rhomb, sv, cx, cy, lo, levels, extAt,
+                              () => AMMANN_RED, 1.2)) return;
             tc.strokeStyle = AMMANN_RED;
             tc.lineWidth = tileStyle.boldEdges ? 2 : 1.2;
             tc.beginPath();
@@ -5937,6 +6086,8 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         const sv = rhomb.vertices.map(([vx, vy]) =>
             mathToScreen(vx, vy, cx, cy)) as [number, number][];
         eachReading(tc, rhomb, sv, lo, levels, tileStyle.kitesKp, (extAt) => {
+            if (drawFigureFor("kites", tc, rhomb, sv, cx, cy, lo, levels, extAt,
+                              () => "#556")) return;
             tc.strokeStyle = "#556";
             tc.lineWidth = tileStyle.boldEdges ? 2 : 1;
             tc.beginPath();
@@ -8519,6 +8670,78 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
              * row a column, and a fold holding three other dropdowns still
              * reads. Only KP-read tiles answer to it.
              */
+            /**
+             * WHICH FIGURE a dressing wears — PLAN §32 phase 2. Jake,
+             * 2026-12-23: *"the user will have the option of selecting it
+             * immediately through the dressing's dropdown and seeing the
+             * edited changes in real time."*
+             *
+             * The options are rebuilt on every panel sync, since the library
+             * changes while the page is open: the designer saves a figure and
+             * it is in this list on the next redraw, with nothing to refresh by
+             * hand. HIDDEN while the only thing on offer is the coded figure,
+             * so a dressing with no figures yet costs the panel nothing — it
+             * appears when there is a choice to make.
+             *
+             * A name the library does not have is kept as an option of its own,
+             * marked, rather than quietly reset: a link may name a figure this
+             * browser has not imported (§32.5), and silently forgetting what was
+             * asked for is worse than saying it is missing.
+             */
+            const figurePick = (into: HTMLElement, dressing: Dressing) => {
+                const key = FIGURE_KEYS[dressing];
+                const pick = document.createElement("select");
+                pick.className = "line-pick";
+                pick.style.width = "96px";
+                pick.title = "Which FIGURE this dressing draws. built-in is the one in the "
+                    + "code, and the default; the others come from the figure library — the "
+                    + "ones that ship, then whatever has been designed into this browser's "
+                    + "storage. A figure is geometry only: the colors stay this dressing's "
+                    + "own. A name this browser does not have is shown as missing and the "
+                    + "dressing draws its built-in until the figure is imported.";
+                const sync = () => {
+                    const want = String(tileStyle[key] ?? "");
+                    const names = ["", ...listFigures(dressing).map((f) => f.name)];
+                    if (want && !names.includes(want)) names.push(want);
+                    const missing = missingFigure(dressing);
+                    const text = (n: string) => (n === ""
+                        ? "built-in" : n === missing ? `${n} (missing)` : n);
+                    // Rebuilt only when it would differ, so the open dropdown
+                    // is not yanked out from under a pointer on every redraw.
+                    // Cleared through `children` rather than `firstChild`: the
+                    // list is what both a real DOM and the test stub agree
+                    // about, and `while (firstChild)` against the stub is a
+                    // loop that never ends.
+                    const was = Array.from(pick.children) as HTMLOptionElement[];
+                    const had = was.length === names.length
+                        && names.every((n, i) =>
+                            was[i].value === n && was[i].textContent === text(n));
+                    if (!had) {
+                        for (const o of was) pick.removeChild(o);
+                        for (const n of names) {
+                            const o = document.createElement("option");
+                            o.value = n;
+                            o.textContent = text(n);
+                            pick.appendChild(o);
+                        }
+                    }
+                    pick.value = want;
+                    // Hidden, not absent: the state is still there and still
+                    // travels, and the control comes back the moment the
+                    // dressing has a figure to offer.
+                    pick.hidden = names.length < 2;
+                };
+                pick.addEventListener("change", () => {
+                    (tileStyle as unknown as Record<string, string>)[key] = pick.value;
+                    syncPanel();
+                    draw();
+                });
+                into.appendChild(pick);
+                panelSyncs.push(sync);
+                sync();
+                return pick;
+            };
+
             const kpPick = (
                 into: HTMLElement, read: () => string, write: (v: string) => void,
                 build = false,
@@ -8914,6 +9137,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                 // can be laid in faintly over a patch that is itself solid.
                 kpPick(pLine2, () => tileStyle.pentaKp,
                        (v) => { tileStyle.pentaKp = v as TileStyle["pentaKp"]; }, true);
+                figurePick(pLine2, "pentaplex");
                 percentBox(pLine2, () => tileStyle.pentaOpacity,
                     "How strongly the pentaplex figure is painted, 0 to 100 — its "
                     + "ground, its pentagons and its outlines together, over whatever "
@@ -8935,6 +9159,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                     + "IS the next generation.");
                 kpPick(nRow, () => tileStyle.nextgenKp,
                        (v) => { tileStyle.nextgenKp = v as TileStyle["nextgenKp"]; });
+                figurePick(nRow, "nextgen");
 
                 const kRow = dressFold("kites",
                     () => onOf(["kitesEdge", "edge"], ["kitesFace", "face"]));
@@ -8944,6 +9169,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                     + "dart in every thick.");
                 kpPick(kRow, () => tileStyle.kitesKp,
                        (v) => { tileStyle.kitesKp = v as TileStyle["kitesKp"]; });
+                figurePick(kRow, "kites");
 
                 // THE AMMANN BARS, out of GENERAL's `misc` — §30.29. One
                 // switch, so the fold is shut and says "ammann" either way;
@@ -8957,6 +9183,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                     + "class carries them; a superposed 2k-gon tile carries none. On a KP "
                     + "rhomb the chords are drawn to the cross-cut, with no picker of their "
                     + "own.");
+                figurePick(aRow, "ammann");
 
                 // ── The index filter, into GENERAL's `edges` ───────
                 //
@@ -9612,6 +9839,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                     + "dark at the arrow corner.");
                 kpPick(cRow, () => tileStyle.curveKp,
                        (v) => { tileStyle.curveKp = v as TileStyle["curveKp"]; });
+                figurePick(cRow, "curves");
                 const whiteBox = checkbox(cRow, "clear white",
                     () => tileStyle.curveClear, (v) => {
                         tileStyle.curveClear = v;

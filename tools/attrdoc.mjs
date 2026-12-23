@@ -29,6 +29,9 @@ const END = "<!-- attrdoc:end -->";
 function accepts(f) {
     if (f.kind === "bool") return "present / `false`";
     if (f.kind === "enum") return f.values.map((v) => `\`${v}\``).join(" · ");
+    // Text — a figure's name (PLAN §32). The set is whatever the reader has
+    // designed, so the cell says the RULE rather than listing values.
+    if (f.kind === "text") return `a name, up to ${f.text.max} chars, or \`""\``;
     return "a number";
 }
 const show = (v) => (v === "" ? "`\"\"`" : `\`${v}\``);
@@ -81,7 +84,8 @@ export function doc() {
         `**${FIELDS.length} fields** in all: ` +
         `${FIELDS.filter((f) => f.kind === "bool").length} booleans, ` +
         `${FIELDS.filter((f) => f.kind === "enum").length} enums, ` +
-        `${FIELDS.filter((f) => f.kind === "number").length} numbers.`,
+        `${FIELDS.filter((f) => f.kind === "number").length} numbers and ` +
+        `${FIELDS.filter((f) => f.kind === "text").length} names.`,
         "",
         table("features", "Features — which layers exist",
               "What the page draws at all. Each one switches a layer or a hover."),

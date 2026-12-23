@@ -28,8 +28,16 @@ import { DEFAULTS as GROWTH_DEFAULTS } from "./defaults.js";
 
 /** Which object a field lives on. */
 export type Owner = "features" | "tileStyle" | "grid" | "growth";
-/** What a field holds, which is what a reader has to parse it into. */
-export type Kind = "bool" | "enum" | "number";
+/**
+ * What a field holds, which is what a reader has to parse it into.
+ *
+ * `text` arrived with PLAN §32 phase 2: a figure's NAME, which cannot be an
+ * enum because the set of them is whatever the reader has designed. It is still
+ * declared rather than inferred — `TEXTS` says which string fields are free
+ * text and what counts as legal in them — so a string field that declares
+ * neither values nor a text rule is still a build-time error.
+ */
+export type Kind = "bool" | "enum" | "number" | "text";
 /** How far a field travels — §9.3. */
 export type Scope = "page" | "shared";
 
@@ -44,6 +52,8 @@ export interface Field {
     fallback: boolean | number | string;
     /** For an enum, every value it admits. Absent otherwise. */
     values?: readonly string[];
+    /** For text, what a legal value looks like. Absent otherwise. */
+    text?: { readonly max: number; readonly re: RegExp };
 }
 
 /**
@@ -52,6 +62,27 @@ export interface Field {
  * Keyed `owner.key`. Checked against the interfaces in the source by
  * `tools/inventory.test.mjs`, which is what keeps them honest.
  */
+const TEXT_FIELDS: Record<string, { max: number; re: RegExp }> = {};
+/**
+ * The string fields that are NOT enums — PLAN §32.5.
+ *
+ * One per dressing: which figure it wears, by name. The empty string means the
+ * dressing's own coded figure, which is the default and the behavior that was
+ * there before a figure could be named at all. A name the library does not know
+ * is still a legal value — it travels in links and the reader may be about to
+ * import it — and the view falls back to the coded figure and says which name
+ * it could not find.
+ *
+ * The rule is `figurelib.figureName`'s, restated as a regular expression
+ * because the inventory parses attributes before anything is loaded and must
+ * not depend on the library to do it.
+ */
+const FIGURE_TEXT = { max: 32, re: /^(|[A-Za-z0-9][A-Za-z0-9 ._-]*)$/ };
+for (const key of ["pentaFigure", "curveFigure", "nextgenFigure",
+                   "kitesFigure", "ammannFigure"]) {
+    TEXT_FIELDS[`tileStyle.${key}`] = FIGURE_TEXT;
+}
+
 const ENUMS: Record<string, readonly string[]> = {
     "tileStyle.pentaShape": ["penta", "innie", "outie"],
     "tileStyle.pentaBoundary": ["circle", "bisector", "bend18", "bend36"],
@@ -119,12 +150,14 @@ function fieldsOf(owner: Owner, defaults: Record<string, unknown>): Field[] {
     const out: Field[] = [];
     for (const [key, fallback] of Object.entries(defaults)) {
         const values = ENUMS[`${owner}.${key}`];
+        const text = TEXT_FIELDS[`${owner}.${key}`];
         const kind: Kind = typeof fallback === "boolean" ? "bool"
-            : typeof fallback === "number" ? "number" : "enum";
+            : typeof fallback === "number" ? "number"
+            : text ? "text" : "enum";
         if (kind === "enum" && !values) {
-            // A string field with no declared value set: the inventory cannot
-            // parse or perturb it, so say so loudly rather than ship a field
-            // that silently never round-trips.
+            // A string field with no declared value set and no text rule: the
+            // inventory cannot parse or perturb it, so say so loudly rather
+            // than ship a field that silently never round-trips.
             throw new Error(`inventory: no values declared for ${owner}.${key}`);
         }
         out.push({
@@ -133,6 +166,7 @@ function fieldsOf(owner: Owner, defaults: Record<string, unknown>): Field[] {
             scope: "page",
             fallback: fallback as boolean | number | string,
             ...(values ? { values } : {}),
+            ...(text ? { text } : {}),
         });
     }
     return out;
@@ -195,6 +229,10 @@ export function parse(f: Field, raw: string | null): boolean | number | string |
         const n = Number(raw);
         return Number.isFinite(n) ? n : null;
     }
+    if (f.kind === "text") {
+        const v = raw.trim();
+        return v.length <= f.text!.max && f.text!.re.test(v) ? v : null;
+    }
     return f.values!.includes(raw) ? raw : null;
 }
 
@@ -212,6 +250,10 @@ export function alternative(f: Field, from: unknown): boolean | number | string 
         const vs = f.values!;
         return vs.find((v) => v !== from) ?? vs[0];
     }
+    // Text: any other legal value. A figure name nobody has designed is a
+    // legal value — the view falls back and says so — which is exactly what
+    // the round-trip walk needs and nothing a reader would type.
+    if (f.kind === "text") return from === "alt" ? "other" : "alt";
     // A number: something inside the ranges the controls use, and never the
     // value given. The fields are all 0..1 fractions or small counts, so a
     // half step off and clamped is safe for every one of them.
