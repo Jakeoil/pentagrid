@@ -273,75 +273,151 @@ function same(a: readonly Vec2[], b: readonly Vec2[], tol = 1e-9): boolean {
     return true;
 }
 
-const R = 1 / (PHI * PHI);          // a P1 pentagon's circumradius: PENTA_R
+/**
+ * THE FIGURES THEMSELVES live in `figures/*.json` and are compiled into
+ * `geometry/builtins.ts` by `tools/figgen.mjs` — PLAN §32 phase 3.
+ *
+ * They were literals here while phase 1 settled the format. They are data now
+ * for the reason the format exists: a figure in the repo and the same figure in
+ * a reader's browser have to be one thing, so promotion from the designer is a
+ * file copy and not a translation into code (§32.5).
+ *
+ * This module is the FORMAT and the interpreter. It knows no figures.
+ */
+
+// ── Does it assemble? — PLAN §32.3, built in phase 4 ─────────────────
+//
+// A figure is legal only if two tiles sharing an edge put the same marks on it.
+// That is the whole of what "edge aware" means (Jake: *"It will be very edge
+// aware (or should I say arrow aware). common points like dressing edge
+// crossing and fill crossings"*), and it is why every crossing the existing
+// figures make sits at a φ-ladder fraction from the tail of that edge's single
+// arrow: both tiles read the same arrow, so both place the same point.
+//
+// Rather than restate that rule and check a figure against it, this MEASURES —
+// lay the figure over a real patch and compare what the two tiles on each shared
+// edge actually drew. The same thing `tools/kp.test.mjs` does for the coded
+// figures, turned into something the designer can run on every drag.
+
+/** Where a figure's pieces cross one edge of a tile, as fractions along it. */
+export function edgeCrossings(
+    shapes: readonly RenderedShape[], a: Vec2, b: Vec2, tol = 1e-9,
+): number[] {
+    const ex = b[0] - a[0], ey = b[1] - a[1];
+    const len2 = ex * ex + ey * ey;
+    if (len2 < tol) return [];
+    const out: number[] = [];
+    const add = (t: number) => {
+        if (t < -tol || t > 1 + tol) return;
+        const v = Math.min(1, Math.max(0, t));
+        if (!out.some((u) => Math.abs(u - v) <= 1e-7)) out.push(v);
+    };
+    for (const shape of shapes) {
+        const pts = shape.points;
+        const n = pts.length;
+        const last = shape.closed ? n : n - 1;
+        for (let i = 0; i < last; i++) {
+            const p = pts[i], q = pts[(i + 1) % n];
+            // Where this segment meets the edge's line, and the edge the
+            // segment's — both parameters, so a touch at an endpoint counts
+            // and a parallel miss does not.
+            const dx = q[0] - p[0], dy = q[1] - p[1];
+            const den = ex * dy - ey * dx;
+            const px = p[0] - a[0], py = p[1] - a[1];
+            if (Math.abs(den) < 1e-12) {
+                // Parallel. It still crosses if it LIES on the edge, which is
+                // what a piece drawn along an edge does.
+                if (Math.abs(px * ey - py * ex) > 1e-9) continue;
+                add((px * ex + py * ey) / len2);
+                add(((q[0] - a[0]) * ex + (q[1] - a[1]) * ey) / len2);
+                continue;
+            }
+            const s = (px * dy - py * dx) / den;        // along the edge
+            const u = (px * ey - py * ex) / den;        // along the segment
+            if (u < -1e-9 || u > 1 + 1e-9) continue;
+            add(s);
+        }
+    }
+    return out.sort((x, y) => x - y);
+}
+
+/** One tile-local edge, named by where it sits relative to the extreme corner. */
+export const EDGE_NAMES = ["near 1", "far 1", "far 2", "near 2"] as const;
+
+export interface Agreement {
+    /** Shared edges examined, and how many of them disagreed. */
+    shared: number;
+    bad: number;
+    /** Per tile-local edge: did every instance of it agree, and an example. */
+    edges: {
+        name: string;
+        ok: boolean;
+        /** A fraction one tile drew and its neighbor did not. */
+        at: number | null;
+    }[];
+}
 
 /**
- * THE PENTAPLEX, AS DATA — the proof that the format is the right one.
+ * Lay a figure over a patch and ask whether it assembles.
  *
- * `rhombPentagons` is forty lines of vectors and bisectors; in edge
- * coordinates it is four numbers, because every center lands on the ruler:
- *
- *   thick  a Pe3 on the axis at (1/φ², 1/φ²) — its rear corners falling on the
- *          two near edges at 1/φ² exactly, which is the rule the figure obeys —
- *          and a Pe1 pair whose centers sit ON the far edges at (1, 1/φ²) and
- *          its mirror, one corner pointing back down the axis
- *   thin   a Pe1 pair centered on the far edges at (1, 1/φ) and its mirror,
- *          which is 1/φ² from the far corner: the same rule, read from the
- *          144° corner the thin places its figure from
- *
- * The Pe3 is its own mirror and is drawn once; each Pe1 is authored once and
- * the swap gives its twin. `tools/figures.test.mjs` measures this against
- * `rhombPentagons` point for point, on both shapes, both readings, and over
- * every tile of a real patch.
+ * Every shared edge is looked at from both sides, with the crossings measured
+ * from the SAME end of it, so what is compared is points in the plane and not
+ * two tiles' bookkeeping. A disagreement is attributed to the tile-local edge
+ * it was found on — near or far of the extreme corner — because that is what
+ * the designer can do something about: the ruler mark a node is sitting on.
  */
-export const PENTAPLEX: Figure = {
-    version: 1,
-    name: "penta",
-    dressing: "pentaplex",
-    thick: [
-        { kind: "ngon", at: [R, R], r: R, angle: 0, role: "Pe3" },
-        { kind: "ngon", at: [1, R], r: R, angle: 180, role: "Pe1" },
-    ],
-    thin: [
-        { kind: "ngon", at: [1, 1 / PHI], r: R, angle: 180, role: "Pe1" },
-    ],
-};
-
-/**
- * THE CURVE MARKING, AS DATA — the second figure, and the one that says why
- * `sector` is a primitive rather than a polygon with ten points in it.
- *
- * `drawCurveReading` fills two wedges: the dark one at the extreme corner out
- * to 1/4 of an edge, and the blue one at the corner opposite — a BAND from 3/4
- * to 1 on a thick, a solid wedge to 1/4 on a thin. Both are centered on the
- * tile's axis and both are therefore their own mirror, so each is authored once
- * and the interpreter draws it once.
- *
- * The radii are quarters rather than ruler marks: the curves are the one
- * dressing whose geometry is a RADIUS and not a crossing, and 1/4 and 3/4 are
- * what the view has drawn since §17. The arcs still meet across a shared edge
- * because the radii of the two corners sum to 1 — `decor.ts`'s ARC_T argument,
- * one ladder up.
- */
-export const CURVES: Figure = {
-    version: 1,
-    name: "curve",
-    dressing: "curves",
-    thick: [
-        { kind: "sector", at: [0, 0], r0: 0, r1: 0.25, role: "dark" },
-        { kind: "sector", at: [1, 1], r0: 0.75, r1: 1, role: "blue" },
-    ],
-    thin: [
-        { kind: "sector", at: [0, 0], r0: 0, r1: 0.25, role: "dark" },
-        { kind: "sector", at: [1, 1], r0: 0, r1: 0.25, role: "blue" },
-    ],
-};
-
-/**
- * The figures that ship with the page — PLAN §32.7 phase 2 reads them by name.
- *
- * Two so far. The deflation, P2 and the ammann bars follow with the registry;
- * what phase 1 had to settle was the FORMAT, and the two here between them
- * exercise every primitive it has.
- */
-export const BUILT_IN: readonly Figure[] = [PENTAPLEX, CURVES];
+export function figureAgreement(
+    fig: Figure, rhombs: readonly Rhomb[], lo: number, levels = 4, tol = 1e-6,
+): Agreement {
+    const key = (p: Vec2) => `${Math.round(p[0] * 1e6)},${Math.round(p[1] * 1e6)}`;
+    /** Every tile's crossings, by shared-edge key, measured from the LOW key. */
+    const seen = new Map<string, { at: number[]; local: number }[]>();
+    for (const r of rhombs) {
+        const shapes = renderFigure(fig, r, lo, levels);
+        if (!shapes) continue;
+        const ext = extremeCorner(r, lo, levels);
+        if (ext === null) continue;
+        for (let k = 0; k < 4; k++) {
+            const p = r.vertices[(ext + k) % 4], q = r.vertices[(ext + k + 1) % 4];
+            const kp = key(p), kq = key(q);
+            const flip = kp > kq;
+            const id = flip ? `${kq}|${kp}` : `${kp}|${kq}`;
+            // The INTERIOR of the edge only. A piece that passes exactly
+            // through a corner — the curve marking's outer arc does, its
+            // radius being 1 from the corner opposite — is not an edge
+            // crossing two tiles have to agree about: that point belongs to
+            // the three to five tiles around the vertex, and a pairwise edge
+            // test is the wrong instrument for it. Measured: without this the
+            // shipped curve figure "disagrees" on 148 of 623 shared edges, all
+            // of them at a fraction of 0 or 1, and nothing is wrong with it.
+            const at = edgeCrossings(shapes, p, q)
+                .filter((t) => t > 1e-6 && t < 1 - 1e-6)
+                .map((t) => (flip ? 1 - t : t));
+            const list = seen.get(id) ?? [];
+            list.push({ at: at.sort((x, y) => x - y), local: k });
+            seen.set(id, list);
+        }
+    }
+    const edges = EDGE_NAMES.map((name) => ({ name, ok: true, at: null as number | null }));
+    let shared = 0, bad = 0;
+    for (const list of seen.values()) {
+        if (list.length !== 2) continue;              // the patch's own rim
+        shared++;
+        const [x, y] = list;
+        const same = x.at.length === y.at.length
+            && x.at.every((t, i) => Math.abs(t - y.at[i]) <= tol);
+        if (same) continue;
+        bad++;
+        // Name the fraction one side drew that the other did not, which is the
+        // thing a reader has just dragged.
+        const odd = x.at.find((t) => !y.at.some((u) => Math.abs(t - u) <= tol))
+            ?? y.at.find((t) => !x.at.some((u) => Math.abs(t - u) <= tol))
+            ?? null;
+        for (const side of list) {
+            const e = edges[side.local];
+            e.ok = false;
+            if (e.at === null && odd !== null) e.at = odd;
+        }
+    }
+    return { shared, bad, edges };
+}

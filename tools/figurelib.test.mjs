@@ -9,13 +9,13 @@
 // have falls back to the coded one and says so.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { makeStub } from "./domstub.mjs";
+import { makeStub, inputs } from "./domstub.mjs";
 import {
     listFigures, getFigure, saveFigure, deleteFigure, isBuiltIn, customFigures,
     validFigure, figureName, exportFigures, importFigures, onFiguresChanged,
     FIGURE_KEY, DRESSINGS,
 } from "../dist/state/figurelib.js";
-import { BUILT_IN } from "../dist/geometry/figures.js";
+import { BUILT_IN } from "../dist/geometry/builtins.js";
 import { FIELDS } from "../dist/state/inventory.js";
 import { createPentagrid } from "../dist/view/pentagrid.js";
 
@@ -266,4 +266,93 @@ test("naming a figure changes what is drawn; a missing one falls back and says s
     assert.equal(fills(), custom, "the picker's figure is not what gets drawn");
 
     clean("test-reg");
+});
+
+test("export and import have buttons, and they report what happened", async () => {
+    // PLAN §32.5's escape hatch, with a hand on it. The library lives in
+    // browser storage; a file is how it survives cleared site data, moves to
+    // another browser, or reaches the repo to be promoted. In `settings`,
+    // beside `copy setup` and `export svg`, which are the same kind of act.
+    clean("io-test");
+    const panel = sizedHost(800, 300);
+    const h = createPentagrid({
+        container: sizedHost(600, 600), panel, features: { penroseTiles: true },
+    });
+    const found = { buttons: [], said: [] };
+    (function walk(el) {
+        for (const c of el.children ?? []) {
+            if (c.tagName === "button" && /figures/.test(String(c.textContent))) {
+                found.buttons.push(c);
+            }
+            if (c.className === "copy-said") found.said.push(c);
+            walk(c);
+        }
+    })(panel);
+    assert.deepEqual(found.buttons.map((b) => b.textContent),
+                     ["export figures", "import figures"],
+                     "the figure library has no buttons in settings");
+    const press = (name) => {
+        const b = found.buttons.find((x) => x.textContent === name);
+        (b.on?.click ?? []).forEach((fn) => fn());
+    };
+    const says = () => found.said.map((x) => x.textContent).filter(Boolean).join(" / ");
+
+    // Nothing designed yet: it says so rather than handing over an empty file.
+    press("export figures");
+    assert.match(says(), /no figures/, `export said "${says()}"`);
+    for (const x of found.said) x.textContent = "";
+
+    const fig = { ...square("io-test", "kites"), note: "a dart of my own" };
+    assert.deepEqual(saveFigure(fig), { ok: true });
+    press("export figures");
+    assert.match(says(), /1 figure saved/, `export said "${says()}"`);
+    for (const x of found.said) x.textContent = "";
+
+    // IMPORT: the button opens a file input; driving its change handler with a
+    // file is the reader's path, short of the picker itself.
+    const text = exportFigures();
+    deleteFigure("kites", "io-test");
+    assert.equal(getFigure("kites", "io-test"), null);
+    const before = inputs.length;
+    press("import figures");
+    const input = inputs[inputs.length - 1];
+    assert.ok(inputs.length > before && input.type === "file",
+              "the import button opened no file picker");
+    assert.match(String(input.accept), /json/, "the picker takes anything");
+    input.files = [{ text: async () => text }];
+    (input.on?.change ?? []).forEach((fn) => fn());
+    await new Promise((r) => setTimeout(r, 0));
+    assert.ok(getFigure("kites", "io-test"), "the figure did not come back from the file");
+    assert.equal(getFigure("kites", "io-test").note, "a dart of my own");
+    assert.match(says(), /1 in/, `import said "${says()}"`);
+    for (const x of found.said) x.textContent = "";
+
+    // And the picker that had nothing to offer now does: the panel is synced by
+    // the import itself, so a figure arrives without a reload.
+    const picks = [];
+    (function walk(el) {
+        for (const c of el.children ?? []) {
+            if (c.tagName === "select"
+                && (c.children ?? []).some((o) => o.value === ""
+                                                  && String(o.textContent) === "built-in")) {
+                picks.push(c);
+            }
+            walk(c);
+        }
+    })(panel);
+    const kites = picks.find((p) => (p.children ?? []).some((o) => o.value === "io-test"));
+    assert.ok(kites, "the kites picker did not pick up the imported figure");
+    assert.equal(kites.hidden, false, "a picker with a figure in it is still hidden");
+
+    // A file with nothing usable in it says so and changes nothing.
+    press("import figures");
+    const junk = inputs[inputs.length - 1];
+    junk.files = [{ text: async () => "{not json" }];
+    (junk.on?.change ?? []).forEach((fn) => fn());
+    await new Promise((r) => setTimeout(r, 0));
+    assert.match(says(), /nothing in that file/, `a junk import said "${says()}"`);
+    assert.ok(getFigure("kites", "io-test"), "a junk import took the library with it");
+
+    h.destroy?.();
+    clean("io-test");
 });

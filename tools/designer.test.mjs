@@ -1,0 +1,216 @@
+// ui/designer.ts — the tile designer, PLAN §32 phase 4.
+//
+// The phase's own test is the agreement line: *dragging a node off the ruler
+// reports the edge that stops agreeing*. Everything else here is the path a
+// reader takes to get to that drag — pick a dressing, start from a base, name
+// it, and have the page draw it.
+import test from "node:test";
+import assert from "node:assert/strict";
+import "./domstub.mjs";
+import { createDesigner } from "../dist/ui/designer.js";
+import { getFigure, deleteFigure, listFigures } from "../dist/state/figurelib.js";
+import { onRuler, PHI } from "../dist/geometry/figures.js";
+
+/** Walk a subtree for the one element a test wants to press or type into. */
+const find = (el, ok) => {
+    for (const c of el.children ?? []) {
+        if (ok(c)) return c;
+        const hit = find(c, ok);
+        if (hit) return hit;
+    }
+    return null;
+};
+const button = (el, text) => find(el, (c) => c.tagName === "button" && c.textContent === text);
+const press = (b) => (b.on?.click ?? []).forEach((fn) => fn());
+const pickBy = (el, value) =>
+    find(el, (c) => c.tagName === "select"
+                    && (c.children ?? []).some((o) => o.value === value));
+const choose = (sel, value) => {
+    sel.value = value;
+    (sel.on?.change ?? []).forEach((fn) => fn());
+};
+
+test("the designer opens on a figure that assembles, with handles to drag", () => {
+    const d = createDesigner();
+    // It starts on the pentaplex's own figure — something real to push around
+    // rather than an empty canvas — and it comes up assembling.
+    assert.equal(d.current().dressing, "pentaplex");
+    assert.equal(d.current().name, "", "the base's name was inherited");
+    const a = d.agreement();
+    assert.equal(a.bad, 0, `the figure it opens on does not assemble: ${a.bad} bad`);
+    assert.equal(a.shared, 623, `the patch has ${a.shared} shared edges`);
+    assert.ok(a.edges.every((e) => e.ok));
+
+    // Two pentagons on the thick half, each with a center and a rim handle:
+    // "where it is" and "how big and which way round".
+    const hs = d.handles();
+    assert.deepEqual(hs.map((h) => h.what), ["center", "rim", "center", "rim"]);
+    assert.deepEqual(hs[0].at.map((v) => onRuler(v)), ["1/φ²", "1/φ²"],
+                     "the Pe3 is not on the ruler where §32.9 puts it");
+    assert.deepEqual(hs[2].at.map((v) => onRuler(v)), ["1", "1/φ²"],
+                     "the Pe1 is not on the far edge");
+    d.destroy();
+});
+
+test("dragging a node off the ruler reports the edge that stops agreeing", () => {
+    // PLAN §32.7, phase 4's own line. The Pe1 sits ON the far edge at 1/φ²,
+    // and that fraction is what the neighbor across that edge places too —
+    // move it and the far edges stop matching, which is the thing a designer
+    // has to be able to see.
+    const d = createDesigner();
+    const i = d.handles().findIndex(
+        (h) => h.what === "center" && Math.abs(h.at[0] - 1) < 1e-9);
+    assert.ok(i >= 0, "no Pe1 center to drag");
+
+    d.moveHandle(i, [1, 0.52]);
+    assert.equal(d.said(), "(1, 1/2)", `the readout said "${d.said()}"`);
+    const bad = d.agreement();
+    assert.ok(bad.bad > 0, "moving a crossing off the ruler still assembles");
+    assert.equal(bad.bad, 244, `${bad.bad} of ${bad.shared} shared edges disagree`);
+    // And it is the FAR edges — the ones that pentagon crosses — not all four.
+    assert.deepEqual(bad.edges.map((e) => e.ok), [true, false, false, true],
+                     `the blame landed on ${bad.edges.filter((e) => !e.ok)
+                         .map((e) => e.name).join(", ")}`);
+    for (const e of bad.edges.filter((x) => !x.ok)) {
+        assert.ok(typeof e.at === "number", `${e.name} says it disagrees but not where`);
+    }
+
+    // Back onto the mark and it assembles again — the snap is what puts it
+    // there, and the readout names the mark rather than a decimal.
+    d.moveHandle(i, [1, 0.39]);
+    assert.equal(d.said(), "(1, 1/φ²)", `the readout said "${d.said()}"`);
+    assert.equal(d.agreement().bad, 0, "back on the ruler and it still disagrees");
+    d.destroy();
+});
+
+test("the ruler snap takes the nearest mark, and the axis exactly", () => {
+    const d = createDesigner();
+    const i = d.handles().findIndex((h) => h.what === "center");
+    // Near a mark: taken. The Pe3 is a center, free in the interior.
+    d.moveHandle(i, [0.63, 0.22]);
+    assert.deepEqual(d.current().thick[0].at, [1 / PHI, 1 / (PHI * PHI * PHI)],
+                     "a node near two marks did not take them");
+    // Near the axis: both coordinates become one, so the piece is its own
+    // mirror and is drawn once — which is §32.2's whole point.
+    d.moveHandle(i, [0.5, 0.52]);
+    const [a, b] = d.current().thick[0].at;
+    assert.equal(a, b, "a node near the axis did not land on it");
+    d.destroy();
+});
+
+test("a figure is named, saved, and selected on the page in one press", () => {
+    // Jake: "After new figure is initialized with a name, the user will have
+    // the option of selecting it immediately through the dressing's dropdown
+    // and seeing the edited changes in real time."
+    deleteFigure("pentaplex", "test-des");
+    const picked = [];
+    let drew = 0;
+    const d = createDesigner({
+        onSelect: (dressing, name) => picked.push(`${dressing}/${name}`),
+        onChange: () => { drew++; },
+    });
+    const body = d.panel.body;
+    const name = find(body, (c) => c.type === "text");
+    assert.ok(name, "nowhere to type a name");
+
+    // A name the library would refuse is refused here, and says so.
+    name.value = "no/slashes";
+    press(button(body, "new"));
+    assert.match(d.said(), /name/, `a bad name said "${d.said()}"`);
+    assert.equal(getFigure("pentaplex", "no/slashes"), null);
+
+    // A built-in's name is refused too: "penta" means one thing everywhere.
+    name.value = "penta";
+    press(button(body, "new"));
+    assert.match(d.said(), /built-in/, `a built-in name said "${d.said()}"`);
+
+    name.value = "test-des";
+    press(button(body, "new"));
+    assert.match(d.said(), /saved/);
+    assert.ok(getFigure("pentaplex", "test-des"), "the figure is not in the library");
+    assert.deepEqual(picked, ["pentaplex/test-des"], "the page was not told to draw it");
+
+    // And from here every drag is live: the view reads the library, so an edit
+    // is written under the name it now has.
+    const i = d.handles().findIndex((h) => h.what === "center");
+    const before = drew;
+    d.moveHandle(i, [0.5, 0.5]);
+    assert.ok(drew > before, "a drag did not ask the page to redraw");
+    assert.deepEqual(getFigure("pentaplex", "test-des").thick[0].at, [0.5, 0.5],
+                     "the drag did not reach the library");
+
+    // Delete takes it out again.
+    press(button(body, "delete"));
+    assert.match(d.said(), /deleted/);
+    assert.equal(getFigure("pentaplex", "test-des"), null);
+    d.destroy();
+});
+
+test("the base dropdown starts a copy, and never touches what it copied", () => {
+    const d = createDesigner();
+    const body = d.panel.body;
+    const base = pickBy(body, "penta");
+    assert.ok(base, "no base dropdown");
+    assert.ok((base.children ?? []).some((o) => o.value === ""
+                                                && o.textContent === "blank"),
+              "there is no way to start from nothing");
+
+    choose(base, "penta");
+    assert.equal(d.current().name, "", "a copy kept the original's name");
+    assert.equal(d.current().thick.length, 2);
+    const i = d.handles().findIndex((h) => h.what === "center");
+    d.moveHandle(i, [0.5, 0.5]);
+    assert.deepEqual(getFigure("pentaplex", "penta").thick[0].at,
+                     [1 / (PHI * PHI), 1 / (PHI * PHI)],
+                     "editing a copy changed the figure it was copied from");
+
+    choose(base, "");
+    assert.equal(d.current().thick.length, 1, "blank is not one piece to push around");
+    assert.equal(d.current().thick[0].kind, "poly");
+    d.destroy();
+});
+
+test("the dressing dropdown changes what is being designed, and for what", () => {
+    const d = createDesigner();
+    const body = d.panel.body;
+    const dress = pickBy(body, "ammann");
+    assert.ok(dress, "no dressing dropdown");
+    assert.deepEqual((dress.children ?? []).map((o) => o.value),
+                     ["pentaplex", "curves", "nextgen", "kites", "ammann"]);
+
+    choose(dress, "curves");
+    assert.equal(d.current().dressing, "curves");
+    // The curves ship a figure, so that is what it opens on — two wedges, each
+    // its own mirror, with a radius handle apiece.
+    assert.deepEqual(d.current().thick.map((s) => s.kind), ["sector", "sector"]);
+    assert.deepEqual(d.handles().map((h) => h.what), ["r1", "r0", "r1"],
+                     "a sector's radii are not where the handles are");
+    assert.equal(d.agreement().bad, 0, "the shipped curve figure does not assemble");
+
+    // A dressing with nothing of its own opens blank, for that dressing.
+    choose(dress, "ammann");
+    assert.equal(d.current().dressing, "ammann");
+    assert.equal(d.current().thick[0].role, "bar", "a new ammann piece is not a bar");
+    d.destroy();
+});
+
+test("T′ is derived: the canvas shows the cross-cut, and says so", () => {
+    // §32.4, as Jake settled it — "Yes, derived first." The four tiles are four
+    // views of two half-tiles, so picking T′ draws the cross-cut and the
+    // handles stay on the thick half it is made of.
+    const d = createDesigner();
+    const body = d.panel.body;
+    const tile = pickBy(body, "T2");
+    assert.ok(tile, "no tile selector");
+    assert.deepEqual((tile.children ?? []).map((o) => o.textContent),
+                     ["T", "t", "T′", "t′"]);
+
+    choose(tile, "t");
+    assert.deepEqual(d.handles().map((h) => h.what), ["center", "rim"],
+                     "the thin half is not one pentagon");
+
+    choose(tile, "T2");
+    // Still the thick half's handles — editing T′ IS editing T.
+    assert.equal(d.handles().length, 4, "T′ lost the thick half's handles");
+    d.destroy();
+});

@@ -1,0 +1,768 @@
+// The tile designer — PLAN §32, phase 4.
+//
+// Jake, 2026-12-23: *"I want to make a tile designer. I want it to be able to
+// create or alter tiles for a given dressing. […] The user will select the
+// target dressing, and optionally a figure to use as a base. After new figure
+// is initialized with a name, the user will have the option of selecting it
+// immediately through the dressing's dropdown and seeing the edited changes in
+// real time. […] The tile designer will float in a window in moire, similar in
+// style to reticulum. It will have the option to edit T, t, T′, t′, either all,
+// on-screen, or only T′ and t′. It will be very edge aware (or should I say
+// arrow aware). common points like dressing edge crossing and fill crossings.
+// The center of the tile will be more fluid, but the axial symmetry inherent in
+// these tile types will be enforced."*
+//
+// Four things make this a small window rather than a vector editor:
+//
+//  1. THE FRAME DOES THE SYMMETRY. A figure is authored as a half-tile in edge
+//     coordinates and the mirror is the swap (a,b) → (b,a) — §32.2 measured
+//     that every figure the view draws is mirror-symmetric about the axis
+//     through the extreme corner, to machine epsilon. So "enforced" is not a
+//     constraint this code polices: an asymmetric figure is something the
+//     format cannot express. The mirror is drawn faint, as what it is.
+//  2. T′ AND t′ ARE DERIVED. Jake, 2026-12-23: *"Yes, derived first."* So the
+//     four tiles are four VIEWS of two half-tiles: pick T′ and the canvas draws
+//     the cross-cut — quarters from both readings — while the handles go on
+//     editing the thick half it is made of.
+//  3. THE RULER IS THE SNAP. The φ ladder (§32.3) is where every crossing of
+//     every existing figure sits, so a node near a mark takes it and the
+//     readout names what it took.
+//  4. AGREEMENT IS MEASURED, not asserted. `figureAgreement` lays the figure
+//     over a real patch and compares what the two tiles on each shared edge
+//     drew. That is the one question a figure can fail, and it is answered on
+//     every drag.
+import { createFloatingPanel } from "./floating.js";
+import type { FloatingPanel } from "./floating.js";
+import { renderFigure, figureAgreement, RULER, onRuler, PHI } from "../geometry/figures.js";
+import type { Figure, Shape, Pt, RenderedShape } from "../geometry/figures.js";
+import {
+    DRESSINGS, listFigures, getFigure, saveFigure, deleteFigure, isBuiltIn,
+    figureName, customFigures, exportFigures, importFigures, onFiguresChanged,
+} from "../state/figurelib.js";
+import type { Dressing } from "../state/figurelib.js";
+import { makeDirections, collectRhombs } from "../geometry/pentagrid.js";
+import type { Rhomb, Vec2 } from "../geometry/types.js";
+import { downloadText } from "../svg/download.js";
+
+export interface DesignerOptions {
+    id?: string;
+    title?: string;
+    x?: number | (() => number);
+    y?: number | (() => number);
+    /** Where the "show designer" button goes. Defaults to the body. */
+    buttons?: HTMLElement;
+    reopenLabel?: string;
+    /** Draw this figure on the page: the dressing and the name to select. */
+    onSelect?: (dressing: Dressing, name: string) => void;
+    /** Called after any change that the page should redraw for. */
+    onChange?: () => void;
+}
+
+export interface DesignerHandle {
+    panel: FloatingPanel;
+    /** The button that brings it back after a close. */
+    reopen: HTMLElement;
+    /** The working figure — the thing being edited, not what is saved. */
+    current: () => Figure;
+    /** Load a figure into the editor. */
+    load: (fig: Figure) => void;
+    /** Rebuild the lists and redraw. */
+    refresh: () => void;
+    /** What the agreement line is saying. */
+    agreement: () => ReturnType<typeof figureAgreement>;
+    /** For a test, and for a keyboard that has no pointer: move one handle. */
+    handles: () => { what: string; at: Pt }[];
+    moveHandle: (i: number, to: Pt) => void;
+    /** What the readout last said. */
+    said: () => string;
+    destroy: () => void;
+}
+
+/** A unit rhomb standing on its extreme corner, which is the editing frame. */
+function reference(thick: boolean): Rhomb {
+    const h = thick ? Math.PI / 5 : 2 * Math.PI / 5;
+    const dx = Math.sin(h), dy = Math.cos(h);
+    return {
+        vertices: [[0, -dy], [dx, 0], [0, dy], [-dx, 0]],
+        kTuples: [[0, 0, 0, 0, 0], [0, 0, 0, 0, 0], [0, 0, 0, 0, 0], [0, 0, 0, 0, 0]],
+        cls: thick ? 2 : 1, thick, j: 0, k: thick ? 2 : 1, nj: 0, nk: 0, x0: 0, y0: 0,
+    } as Rhomb;
+}
+
+/**
+ * The patch the agreement line measures against: the sun, radius 6.
+ *
+ * A fixed Penrose patch rather than the page's own, because assembling is a
+ * property of the FIGURE and not of a γ — the matching rule lives on the
+ * Penrose class, every tile there has an extreme corner, and 623 shared edges
+ * is enough to catch a node off the ruler. Built once; the answer for one figure
+ * is the answer.
+ */
+let patch: { rhombs: Rhomb[]; lo: number } | null = null;
+function agreementPatch() {
+    if (!patch) {
+        const gamma = [0.2, 0.2, 0.2, 0.2, 0.2];
+        const pg = { n: 5, directions: makeDirections(true), gamma };
+        patch = {
+            rhombs: collectRhombs(pg, { xMin: -6, xMax: 6, yMin: -6, yMax: 6 }),
+            lo: Math.floor(gamma.reduce((a, b) => a + b, 0)) + 1,
+        };
+    }
+    return patch;
+}
+
+/** A deep copy, since the editor mutates and the library must not see it. */
+const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
+
+/** An empty figure for a dressing, which is where "blank" starts. */
+function blank(dressing: Dressing, name: string): Figure {
+    return {
+        version: 1, name, dressing,
+        // One piece on each shape, so there is something to drag from the
+        // first moment: the triangle a reader will push into shape.
+        thick: [{ kind: "poly", role: defaultRole(dressing),
+                  points: [[0, 0], [1 / PHI, 0], [0.5, 0.5]] }],
+        thin: [{ kind: "poly", role: defaultRole(dressing),
+                 points: [[0, 0], [1 / PHI, 0], [0.5, 0.5]] }],
+    };
+}
+
+/** The role a new piece takes, which is the one its dressing fills with. */
+function defaultRole(dressing: Dressing): string {
+    return dressing === "pentaplex" ? "Pe1"
+        : dressing === "curves" ? "dark"
+        : dressing === "kites" ? "dart"
+        : dressing === "ammann" ? "bar" : "thin";
+}
+
+type HandleKind = "point" | "center" | "rim" | "r0" | "r1";
+interface Handle {
+    shape: number;
+    kind: HandleKind;
+    /** Which point, for a poly or a path. */
+    index: number;
+    at: Pt;
+}
+
+export function createDesigner(opts: DesignerOptions = {}): DesignerHandle {
+    const reopen = document.createElement("button");
+    reopen.type = "button";
+    reopen.className = "ret-bump";
+    reopen.textContent = opts.reopenLabel ?? "tile designer";
+    reopen.title = "Design a figure for a dressing: edit the half-tile, snap to the "
+        + "φ ruler, and watch whether it still assembles.";
+
+    const panel = createFloatingPanel({
+        id: opts.id ?? "tile-designer",
+        title: opts.title ?? "Tile designer",
+        x: opts.x, y: opts.y,
+        onClose: () => { reopen.hidden = false; },
+    });
+    document.body.appendChild(panel.element);
+    reopen.hidden = false;
+    reopen.addEventListener("click", () => {
+        panel.show();
+        panel.raise();
+        reopen.hidden = true;
+    });
+    (opts.buttons ?? document.body).appendChild(reopen);
+
+    // ── the working state ────────────────────────────────────────────
+    let dressing: Dressing = "pentaplex";
+    let work: Figure = clone(getFigure("pentaplex", "penta") ?? blank("pentaplex", "new"));
+    work.name = "";                       // named on create, not inherited
+    /** Which of the four tiles is on the canvas. T′ and t′ are derived views. */
+    let tile: "T" | "t" | "T2" | "t2" = "T";
+    const thickNow = () => tile === "T" || tile === "T2";
+    const crosscut = () => tile === "T2" || tile === "t2";
+    const half = () => (thickNow() ? "thick" : "thin") as "thick" | "thin";
+    let snap = true;
+    let said = "";
+
+    // ── the controls ─────────────────────────────────────────────────
+    const line = (): HTMLElement => {
+        const el = document.createElement("div");
+        el.className = "dress-line";
+        el.style.display = "flex";
+        el.style.flexWrap = "wrap";
+        el.style.gap = "4px";
+        el.style.alignItems = "center";
+        el.style.margin = "3px 0";
+        panel.body.appendChild(el);
+        return el;
+    };
+    const button = (into: HTMLElement, text: string, title: string, fn: () => void) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "ret-bump";
+        b.textContent = text;
+        b.title = title;
+        b.addEventListener("click", fn);
+        into.appendChild(b);
+        return b;
+    };
+    const select = (into: HTMLElement, title: string, width: string) => {
+        const s = document.createElement("select");
+        s.className = "line-pick";
+        s.style.width = width;
+        s.title = title;
+        into.appendChild(s);
+        return s;
+    };
+    const fill = (s: HTMLSelectElement, items: [string, string][], value: string) => {
+        const was = Array.from(s.children) as HTMLOptionElement[];
+        const same = was.length === items.length
+            && items.every(([v, t], i) => was[i].value === v && was[i].textContent === t);
+        if (!same) {
+            for (const o of was) s.removeChild(o);
+            for (const [v, t] of items) {
+                const o = document.createElement("option");
+                o.value = v;
+                o.textContent = t;
+                s.appendChild(o);
+            }
+        }
+        s.value = value;
+    };
+
+    const row1 = line();
+    const dressPick = select(row1, "Which dressing this figure is for. A figure is "
+        + "geometry; the colors are the dressing's own.", "88px");
+    const basePick = select(row1, "What to start from: a figure that already exists, "
+        + "or blank. Loading a base does not touch it — the editor works on a copy, "
+        + "and `new` saves it under the name beside this.", "96px");
+    const nameBox = document.createElement("input");
+    nameBox.type = "text";
+    nameBox.className = "fig-name";
+    nameBox.placeholder = "name";
+    nameBox.style.width = "84px";
+    nameBox.title = "What to call it. Letters, digits, spaces, dot, dash, underscore, "
+        + "up to 32 — it travels in a link and in a data- attribute.";
+    row1.appendChild(nameBox);
+    button(row1, "new", "Save the edited figure under that name and select it on the "
+        + "page, so the next drag is visible in the tiling.", () => create());
+
+    const row2 = line();
+    const tilePick = select(row2, "Which tile the canvas shows. T and t are the two "
+        + "halves a figure HAS — the handles edit those. T′ and t′ are derived: the "
+        + "cross-cut of the same half-tile, quarters taken from both readings, which "
+        + "is what a KP rhomb wears. Dragging while T′ is shown edits the thick half "
+        + "and the cross-cut follows.", "56px");
+    fill(tilePick, [["T", "T"], ["t", "t"], ["T2", "T′"], ["t2", "t′"]], "T");
+    const snapBox = document.createElement("label");
+    snapBox.className = "ret-check";
+    const snapIn = document.createElement("input");
+    snapIn.type = "checkbox";
+    snapIn.checked = true;
+    snapBox.appendChild(snapIn);
+    snapBox.appendChild(document.createTextNode("ruler"));
+    snapBox.title = "Snap a dragged node to the φ ladder — 0, 1/(4φ), 1/φ³, 1/φ², 1/2, "
+        + "1/φ, φ/2, 1−1/(4φ), 1 — and to the tile's axis. Every crossing every "
+        + "existing figure makes with an edge is on that ladder, which is why they "
+        + "assemble. Off, a node goes where it is put.";
+    row2.appendChild(snapBox);
+    button(row2, "save", "Write it to the library under its own name, replacing what "
+        + "was there.", () => save());
+    button(row2, "delete", "Remove this figure from the library. The figures that ship "
+        + "cannot be deleted.", () => remove());
+
+    const row3 = line();
+    button(row3, "copy JSON", "The figure as text, for the clipboard — paste it into "
+        + "figures/<name>.json to have it ship with the page.", () => copyJson());
+    button(row3, "export", "Save every designed figure as a file.", () => {
+        const n = customFigures().length;
+        if (!n) { say("nothing to export"); return; }
+        const how = downloadText("pentagrid-figures.json", exportFigures(),
+                                 "application/json");
+        say(how === "unavailable" ? "download refused"
+            : `${n} figure${n === 1 ? "" : "s"} saved`);
+    });
+    button(row3, "import", "Read figures from a file.", () => {
+        const input = document.createElement("input");
+        input.type = "file";
+        input.accept = "application/json,.json";
+        input.addEventListener("change", () => {
+            const file = (input as HTMLInputElement).files?.[0];
+            if (!file || typeof file.text !== "function") { say("no file"); return; }
+            file.text().then((text: string) => {
+                const got = importFigures(text);
+                say(got.added ? `${got.added} in` : "nothing in that file");
+                refresh();
+            }, () => say("could not read it"));
+        });
+        input.click();
+    });
+
+    const canvas = document.createElement("canvas");
+    canvas.style.width = "100%";
+    canvas.style.display = "block";
+    canvas.style.cursor = "crosshair";
+    canvas.style.touchAction = "none";
+    panel.body.appendChild(canvas);
+
+    const readout = document.createElement("div");
+    readout.className = "copy-said";
+    readout.style.minHeight = "1.2em";
+    panel.body.appendChild(readout);
+
+    const agreeLine = document.createElement("div");
+    agreeLine.className = "fig-agree";
+    agreeLine.style.fontSize = "11px";
+    agreeLine.style.lineHeight = "1.5";
+    panel.body.appendChild(agreeLine);
+
+    const say = (what: string) => {
+        said = what;
+        readout.textContent = what;
+    };
+    /** What the readout last said. On the handle, for a test and for a host. */
+    const lastSaid = () => said;
+
+    // ── the handles ──────────────────────────────────────────────────
+    //
+    // A poly or a path is its points. An n-gon is its center and a rim handle
+    // at corner 0, which carries both the radius and the angle — one grab for
+    // "how big and which way round", which is how the figure is actually
+    // thought about. A sector's corner is fixed (a wedge belongs to a corner),
+    // so what moves is its two radii, shown as handles out along the axis.
+    function handlesOf(): Handle[] {
+        const out: Handle[] = [];
+        const shapes = work[half()];
+        shapes.forEach((shape, i) => {
+            if (shape.kind === "poly" || shape.kind === "path") {
+                shape.points.forEach((p, k) => out.push(
+                    { shape: i, kind: "point", index: k, at: p }));
+            } else if (shape.kind === "ngon") {
+                out.push({ shape: i, kind: "center", index: 0, at: shape.at });
+                out.push({ shape: i, kind: "rim", index: 0, at: rimOf(shape) });
+            } else {
+                for (const which of ["r0", "r1"] as const) {
+                    const r = shape[which];
+                    if (which === "r0" && r <= 0) continue;
+                    out.push({ shape: i, kind: which, index: 0, at: radiusAt(shape, r) });
+                }
+            }
+        });
+        return out;
+    }
+
+    /** Where an n-gon's corner 0 lands, in edge coordinates. */
+    function rimOf(shape: Extract<Shape, { kind: "ngon" }>): Pt {
+        const r = reference(thickNow());
+        const placed = renderFigure({ ...work, [half()]: [shape] } as Figure, r, 1, 4, 0);
+        const p = placed?.[0]?.points?.[0];
+        return p ? toEdge(p, r) : shape.at;
+    }
+
+    /** A point `d` out along the axis from a sector's corner. */
+    function radiusAt(shape: Extract<Shape, { kind: "sector" }>, d: number): Pt {
+        const [a, b] = shape.at;
+        // The axis from that corner runs toward the opposite one, so the two
+        // coordinates move together, each by d/|e1+e2| of the way across.
+        const r = reference(thickNow());
+        const V = r.vertices;
+        const diag = Math.hypot(V[2][0] - V[0][0], V[2][1] - V[0][1]);
+        const f = d / diag;
+        return [a + (a === 0 ? f : -f), b + (b === 0 ? f : -f)];
+    }
+
+    /** Edge coordinates from a point in the reference tile's plane. */
+    function toEdge(p: Vec2, r: Rhomb): Pt {
+        const V = r.vertices;
+        const e1 = [V[1][0] - V[0][0], V[1][1] - V[0][1]];
+        const e2 = [V[3][0] - V[0][0], V[3][1] - V[0][1]];
+        const px = p[0] - V[0][0], py = p[1] - V[0][1];
+        const det = e1[0] * e2[1] - e1[1] * e2[0];
+        return [(px * e2[1] - py * e2[0]) / det, (e1[0] * py - e1[1] * px) / det];
+    }
+
+    /** Move one handle, which is the only way the figure changes. */
+    function moveHandle(i: number, to: Pt) {
+        const hs = handlesOf();
+        const h = hs[i];
+        if (!h) return;
+        const shapes = work[half()] as Shape[];
+        const shape = shapes[h.shape];
+        const at = snap ? snapped(to) : [to[0], to[1]] as Pt;
+        if (shape.kind === "poly" || shape.kind === "path") {
+            (shape.points as Pt[])[h.index] = at;
+        } else if (shape.kind === "ngon") {
+            if (h.kind === "center") {
+                shape.at = at;
+            } else {
+                // The rim: the distance and direction from the center, in the
+                // plane, become the radius and the angle off the axis.
+                const r = reference(thickNow());
+                const c = fromEdge(shape.at, r), p = fromEdge(at, r);
+                const dx = p[0] - c[0], dy = p[1] - c[1];
+                const d = Math.hypot(dx, dy);
+                if (d > 1e-4) {
+                    shape.r = d;
+                    const V = r.vertices;
+                    const ax = (V[1][0] + V[3][0]) / 2 - V[0][0];
+                    const ay = (V[1][1] + V[3][1]) / 2 - V[0][1];
+                    const al = Math.hypot(ax, ay) || 1;
+                    const ux = ax / al, uy = ay / al;
+                    // Positive toward e2, which is how the format reads an
+                    // angle — and the sign of the cross product says which
+                    // side of the axis the rim handle is on.
+                    const cos = (dx * ux + dy * uy) / d;
+                    const sin = (dx * -uy + dy * ux) / d;
+                    const e2x = V[3][0] - V[0][0], e2y = V[3][1] - V[0][1];
+                    const toward = Math.sign(e2x * -uy + e2y * ux) || 1;
+                    shape.angle = Math.atan2(sin * toward, cos) * 180 / Math.PI;
+                }
+            }
+        } else {
+            const r = reference(thickNow());
+            const c = fromEdge(shape.at, r), p = fromEdge(at, r);
+            const d = Math.min(1.2, Math.max(0, Math.hypot(p[0] - c[0], p[1] - c[1])));
+            if (h.kind === "r0") shape.r0 = Math.min(d, shape.r1 - 1e-3);
+            else shape.r1 = Math.max(d, shape.r0 + 1e-3);
+        }
+        changed();
+    }
+
+    /** The plane point an edge coordinate names. */
+    function fromEdge(p: Pt, r: Rhomb): Vec2 {
+        const V = r.vertices;
+        return [V[0][0] + p[0] * (V[1][0] - V[0][0]) + p[1] * (V[3][0] - V[0][0]),
+                V[0][1] + p[0] * (V[1][1] - V[0][1]) + p[1] * (V[3][1] - V[0][1])];
+    }
+
+    /**
+     * The ruler, and the axis.
+     *
+     * Each coordinate takes the nearest mark within a twentieth of an edge, and
+     * a point close to the axis takes the axis exactly — those being the two
+     * things §32.2 and §32.3 say a figure is made of. The readout names what was
+     * taken, so a reader can see the ladder rather than learn it.
+     */
+    function snapped(p: Pt): Pt {
+        const NEAR = 0.05;
+        const pull = (v: number) => {
+            let best = v, d = NEAR;
+            for (const mark of RULER) {
+                const gap = Math.abs(mark.at - v);
+                if (gap < d) { d = gap; best = mark.at; }
+            }
+            return best;
+        };
+        let [a, b] = [pull(p[0]), pull(p[1])];
+        if (Math.abs(p[0] - p[1]) < NEAR / 2) {
+            const m = (a + b) / 2;
+            a = m; b = m;                    // on the axis, where a = b
+        }
+        const names = [onRuler(a), onRuler(b)];
+        say(names[0] || names[1]
+            ? `(${names[0] ?? a.toFixed(3)}, ${names[1] ?? b.toFixed(3)})`
+            : `(${a.toFixed(3)}, ${b.toFixed(3)})`);
+        return [a, b];
+    }
+
+    // ── drawing ──────────────────────────────────────────────────────
+    const INK = {
+        tile: "#888", axis: "#bbb", tick: "#999", mine: "#1a53a8",
+        twin: "rgba(26,83,168,0.28)", handle: "#c8102e", seam: "#c8102e",
+    };
+    let dpr = 1, side = 240, cx = 0, cy = 0, scale = 1;
+
+    function layout() {
+        dpr = globalThis.devicePixelRatio || 1;
+        const w = canvas.clientWidth || 280;
+        side = Math.round(w * dpr);
+        canvas.width = side;
+        canvas.height = side;
+        canvas.style.height = `${Math.round(side / dpr)}px`;
+        // The tile, with room for the handles at the corners.
+        const r = reference(thickNow());
+        const xs = r.vertices.map((v) => v[0]), ys = r.vertices.map((v) => v[1]);
+        const w2 = Math.max(...xs) - Math.min(...xs), h2 = Math.max(...ys) - Math.min(...ys);
+        scale = (side * 0.82) / Math.max(w2, h2);
+        cx = side / 2 - ((Math.max(...xs) + Math.min(...xs)) / 2) * scale;
+        cy = side / 2 + ((Math.max(...ys) + Math.min(...ys)) / 2) * scale;
+    }
+    const at = (p: Vec2): [number, number] => [cx + p[0] * scale, cy - p[1] * scale];
+    const atEdge = (p: Pt): [number, number] => at(fromEdge(p, reference(thickNow())));
+
+    function trace(tc: CanvasRenderingContext2D, pts: readonly Vec2[], close: boolean) {
+        tc.beginPath();
+        pts.forEach((p, i) => {
+            const [x, y] = at(p);
+            if (i === 0) tc.moveTo(x, y); else tc.lineTo(x, y);
+        });
+        if (close) tc.closePath();
+    }
+
+    function paintShapes(
+        tc: CanvasRenderingContext2D, shapes: RenderedShape[], color: string,
+    ) {
+        for (const s of shapes) {
+            trace(tc, s.points, s.closed);
+            if (s.closed) {
+                tc.fillStyle = color;
+                tc.fill();
+                tc.strokeStyle = "rgba(0,0,0,0.45)";
+                tc.lineWidth = dpr;
+                tc.stroke();
+            } else {
+                tc.strokeStyle = color;
+                tc.lineWidth = 1.4 * dpr;
+                tc.stroke();
+            }
+        }
+    }
+
+    /** One quarter of the reference tile, for the cross-cut's clip. */
+    function quadrant(tc: CanvasRenderingContext2D, q: number, fn: () => void) {
+        const r = reference(thickNow());
+        const V = r.vertices;
+        const mid: Vec2 = [(V[0][0] + V[2][0]) / 2, (V[0][1] + V[2][1]) / 2];
+        tc.save();
+        trace(tc, [mid, V[q], V[(q + 1) % 4]], true);
+        tc.clip();
+        fn();
+        tc.restore();
+    }
+
+    function draw() {
+        const tc = canvas.getContext("2d");
+        if (!tc) return;
+        layout();
+        tc.clearRect(0, 0, side, side);
+        const r = reference(thickNow());
+
+        // The tile, its axis, and the ruler on all four edges.
+        trace(tc, r.vertices, true);
+        tc.strokeStyle = INK.tile;
+        tc.lineWidth = 1.4 * dpr;
+        tc.stroke();
+        tc.save();
+        tc.setLineDash([3 * dpr, 3 * dpr]);
+        tc.strokeStyle = INK.axis;
+        tc.beginPath();
+        tc.moveTo(...at(r.vertices[0]));
+        tc.lineTo(...at(r.vertices[2]));
+        tc.stroke();
+        tc.restore();
+        tc.strokeStyle = INK.tick;
+        tc.lineWidth = dpr;
+        for (let k = 0; k < 4; k++) {
+            const p = r.vertices[k], q = r.vertices[(k + 1) % 4];
+            const nx = -(q[1] - p[1]), ny = q[0] - p[0];
+            const nl = Math.hypot(nx, ny) || 1;
+            for (const mark of RULER) {
+                if (mark.at === 0 || mark.at === 1) continue;
+                const mx = p[0] + (q[0] - p[0]) * mark.at;
+                const my = p[1] + (q[1] - p[1]) * mark.at;
+                const [sx, sy] = at([mx, my]);
+                const d = 3.5 * dpr;
+                tc.beginPath();
+                tc.moveTo(sx - (nx / nl) * d, sy + (ny / nl) * d);
+                tc.lineTo(sx + (nx / nl) * d, sy - (ny / nl) * d);
+                tc.stroke();
+            }
+        }
+
+        // The figure. On T and t: the authored half solid and its mirror faint,
+        // which is the symmetry shown rather than described. On T′ and t′: the
+        // cross-cut, each quarter from its own reading, with the seam drawn.
+        const one = (extAt: 0 | 2) => renderFigure(work, r, 1, 4, extAt) ?? [];
+        if (!crosscut()) {
+            // A piece at a time, so the AUTHORED one can be told from its
+            // mirror: `renderFigure` of a one-piece figure gives the piece and
+            // then its twin, if it has one. The twin is drawn faint, which is
+            // the symmetry shown rather than described — and a piece that is
+            // its own mirror simply arrives alone and is solid.
+            work[half()].forEach((shape, k) => {
+                const solo = { ...work, thick: [], thin: [], [half()]: [shape] } as Figure;
+                const placed = renderFigure(solo, r, 1, 4, 0) ?? [];
+                placed.forEach((s, i) =>
+                    paintShapes(tc, [s], i === 0 ? INK.mine : INK.twin));
+                void k;
+            });
+        } else {
+            const exts: (0 | 2)[] = [0, 2, 0, 2];
+            for (let q = 0; q < 4; q++) {
+                quadrant(tc, q, () => paintShapes(tc, one(exts[q]), INK.mine));
+            }
+            tc.save();
+            tc.setLineDash([3 * dpr, 3 * dpr]);
+            tc.strokeStyle = INK.seam;
+            tc.lineWidth = dpr;
+            for (const [a, b] of [[0, 2], [1, 3]] as const) {
+                tc.beginPath();
+                tc.moveTo(...at(r.vertices[a]));
+                tc.lineTo(...at(r.vertices[b]));
+                tc.stroke();
+            }
+            tc.restore();
+        }
+
+        // The handles, last, so nothing is drawn over them.
+        if (!crosscut()) {
+            tc.fillStyle = INK.handle;
+            for (const h of handlesOf()) {
+                const [x, y] = atEdge(h.at);
+                const d = 3.2 * dpr;
+                tc.fillRect(x - d, y - d, 2 * d, 2 * d);
+            }
+        }
+    }
+
+    // ── the agreement line ───────────────────────────────────────────
+    function showAgreement() {
+        const { rhombs, lo } = agreementPatch();
+        const a = figureAgreement(work, rhombs, lo, 4);
+        const bits = a.edges.map((e) => (e.ok
+            ? `${e.name} ✓`
+            : `${e.name} ✗${e.at === null ? "" : ` at ${onRuler(e.at) ?? e.at.toFixed(3)}`}`));
+        agreeLine.textContent = a.bad === 0
+            ? `assembles — ${a.shared} shared edges, all agreeing`
+            : `${a.bad} of ${a.shared} shared edges disagree · ${bits.join(" · ")}`;
+        agreeLine.style.color = a.bad === 0 ? "#1b7f3b" : "#b00";
+        return a;
+    }
+
+    // ── wiring ───────────────────────────────────────────────────────
+    function changed() {
+        draw();
+        showAgreement();
+        // Live, if the page is already drawing this figure: the library is
+        // where the view reads from, so an edit is only visible once it is
+        // written. Saved under its own name while it HAS one.
+        if (work.name && !isBuiltIn(dressing, work.name)) {
+            saveFigure(clone(work));
+        }
+        opts.onChange?.();
+    }
+
+    function refresh() {
+        fill(dressPick, DRESSINGS.map((d) => [d, d] as [string, string]), dressing);
+        const bases: [string, string][] = [
+            ["", "blank"],
+            ...listFigures(dressing).map((f) => [f.name, f.name] as [string, string]),
+        ];
+        fill(basePick, bases, work.name && bases.some(([v]) => v === work.name)
+            ? work.name : "");
+        nameBox.value = work.name;
+        snapIn.checked = snap;
+        tilePick.value = tile;
+        draw();
+        showAgreement();
+    }
+
+    function create() {
+        const name = figureName(nameBox.value);
+        if (!name) { say("that name will not do"); return; }
+        if (isBuiltIn(dressing, name)) { say(`"${name}" is a built-in`); return; }
+        work.name = name;
+        work.dressing = dressing;
+        const got = saveFigure(clone(work));
+        if (!got.ok) { say(got.why); return; }
+        say(`"${name}" saved`);
+        opts.onSelect?.(dressing, name);
+        refresh();
+    }
+    function save() {
+        if (!work.name) { say("name it first"); return; }
+        const got = saveFigure(clone(work));
+        say(got.ok ? "saved" : got.why);
+        refresh();
+    }
+    function remove() {
+        if (!work.name) { say("nothing to delete"); return; }
+        if (isBuiltIn(dressing, work.name)) { say("that one ships"); return; }
+        say(deleteFigure(dressing, work.name) ? "deleted" : "it was not in the library");
+        work.name = "";
+        refresh();
+    }
+    function copyJson() {
+        const text = JSON.stringify(clone(work), null, 2);
+        const clip = (globalThis.navigator as Navigator | undefined)?.clipboard;
+        if (clip?.writeText) clip.writeText(text).then(() => say("copied"), () => say("blocked"));
+        else { console.log(text); say("in the console"); }
+    }
+
+    function load(fig: Figure) {
+        work = clone(fig);
+        dressing = fig.dressing;
+        refresh();
+    }
+
+    dressPick.addEventListener("change", () => {
+        dressing = (DRESSINGS.find((d) => d === dressPick.value) ?? "pentaplex") as Dressing;
+        const first = listFigures(dressing)[0];
+        work = clone(first ?? blank(dressing, ""));
+        work.name = "";
+        work.dressing = dressing;
+        refresh();
+    });
+    basePick.addEventListener("change", () => {
+        const base = basePick.value ? getFigure(dressing, basePick.value) : null;
+        work = clone(base ?? blank(dressing, ""));
+        work.name = "";
+        work.dressing = dressing;
+        say(base ? `from "${base.name}"` : "blank");
+        refresh();
+    });
+    tilePick.addEventListener("change", () => {
+        tile = (["T", "t", "T2", "t2"].find((t) => t === tilePick.value) ?? "T") as typeof tile;
+        draw();
+    });
+    snapIn.addEventListener("change", () => { snap = snapIn.checked; });
+    nameBox.addEventListener("input", () => { /* read on create/save */ });
+
+    // ── the drag ─────────────────────────────────────────────────────
+    let dragging = -1;
+    const pointAt = (ev: PointerEvent): Pt => {
+        const box = canvas.getBoundingClientRect?.() ?? { left: 0, top: 0, width: 1, height: 1 };
+        const px = ((ev.clientX ?? 0) - box.left) * (side / (box.width || 1));
+        const py = ((ev.clientY ?? 0) - box.top) * (side / (box.height || 1));
+        return toEdge([(px - cx) / scale, (cy - py) / scale], reference(thickNow()));
+    };
+    canvas.addEventListener("pointerdown", (ev) => {
+        if (crosscut()) { say("T′ is derived — edit T"); return; }
+        const p = pointAt(ev as PointerEvent);
+        const hs = handlesOf();
+        let best = -1, bestD = Infinity;
+        hs.forEach((h, i) => {
+            const d = Math.hypot(h.at[0] - p[0], h.at[1] - p[1]);
+            if (d < bestD) { bestD = d; best = i; }
+        });
+        // Within a tenth of an edge of a handle, which is about ten pixels at
+        // the size this canvas draws.
+        if (best >= 0 && bestD < 0.1) {
+            dragging = best;
+            canvas.setPointerCapture?.((ev as PointerEvent).pointerId);
+            (ev as PointerEvent).preventDefault?.();
+        }
+    });
+    canvas.addEventListener("pointermove", (ev) => {
+        if (dragging < 0) return;
+        moveHandle(dragging, pointAt(ev as PointerEvent));
+        (ev as PointerEvent).preventDefault?.();
+    });
+    const release = () => { dragging = -1; };
+    canvas.addEventListener("pointerup", release);
+    canvas.addEventListener("pointercancel", release);
+
+    const off = onFiguresChanged(() => { /* the lists, on the next refresh */ });
+    refresh();
+
+    return {
+        panel, reopen,
+        current: () => work,
+        load, refresh,
+        agreement: () => figureAgreement(work, agreementPatch().rhombs,
+                                         agreementPatch().lo, 4),
+        handles: () => handlesOf().map((h) => ({ what: h.kind, at: h.at })),
+        moveHandle,
+        said: lastSaid,
+        destroy: () => {
+            off();
+            panel.hide();
+            reopen.remove?.();
+        },
+    };
+}

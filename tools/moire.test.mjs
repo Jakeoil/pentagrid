@@ -414,11 +414,31 @@ test("the patch control and the two hops are on the reticulum", () => {
     };
     // One per reticulum, and this page mounts two.
     assert.equal(found("ret-patch").length, 2, "no patch control on either reticulum");
-    // IN THE BAR, one item of it, beside restore and sync.
-    for (const bar of found("float-extras")) {
-        assert.ok((bar.children ?? []).some((c) =>
-            String(c.className ?? "").split(/\s+/).includes("ret-patch")),
-            "the patch control is not in the title bar");
+    // IN THE BAR, one item of it, beside restore and sync. The RETICULUMS'
+    // bars: since PLAN §32 phase 4 the page floats a third panel, the tile
+    // designer, whose bar has no business carrying a patch control — so the
+    // walk is scoped by the panel's own id rather than taking every
+    // `float-extras` on the page.
+    const rets = found("float-panel").filter((p) => String(p.id ?? "").endsWith("-ret"));
+    assert.equal(rets.length, 2, `${rets.length} reticulum panels`);
+    for (const ret of rets) {
+        const bars = [];
+        const walk = (el, d) => {
+            if (d > 6) return;
+            for (const c of el.children ?? []) {
+                if (String(c.className ?? "").split(/\s+/).includes("float-extras")) {
+                    bars.push(c);
+                }
+                walk(c, d + 1);
+            }
+        };
+        walk(ret, 0);
+        assert.ok(bars.length > 0, "a reticulum panel has no title-bar extras");
+        for (const bar of bars) {
+            assert.ok((bar.children ?? []).some((c) =>
+                String(c.className ?? "").split(/\s+/).includes("ret-patch")),
+                "the patch control is not in the title bar");
+        }
     }
     assert.equal(found("ret-patch-box").length, 2, "no radius box");
     assert.equal(found("ret-patch-name").length, 2, "no r");

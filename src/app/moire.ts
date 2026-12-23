@@ -18,6 +18,7 @@ import { pageQuery, queryFor } from "../state/query.js";
 import { SHOW_PARAM } from "../view/present.js";
 import { BUILD_ID } from "../build-id.js";
 import { captureGamma, restoreGamma } from "../state/baseline.js";
+import { createDesigner } from "../ui/designer.js";
 
 const byId = (id: string) => document.getElementById(id) ?? undefined;
 
@@ -817,6 +818,36 @@ if (aHost && bHost && bar && grid) {
         buttons: B.panelRow("View") ?? document.body,
         patch: patchOf(() => b),
     });
+
+    /**
+     * THE TILE DESIGNER — PLAN §32 phase 4. Jake, 2026-12-23: *"The tile
+     * designer will float in a window in moire, similar in style to
+     * reticulum."*
+     *
+     * One window for the page, not one per side: the figure library is the
+     * page's, and both canvases read it. What it selects goes on **A only** —
+     * B keeps whatever it had, so the two canvases are the comparison, which
+     * is what this page is for. Set B's picker to the new figure as well and
+     * both show it.
+     *
+     * Closed on arrival. The panel is wide and the designer is a thing you go
+     * to, not a thing you work beside; `show designer` in A's View row brings
+     * it up, the way `show A's γ` brings the reticulum back.
+     */
+    const designer = createDesigner({
+        id: "moire-designer", title: "Tile designer",
+        x: () => Math.max(12, rightEdge() - CASCADE_X * 2), y: TOP + BAR_H * 2,
+        buttons: A.panelRow("View") ?? document.body,
+        reopenLabel: "designer",
+        onSelect: (dressing, name) => {
+            const key = { pentaplex: "pentaFigure", curves: "curveFigure",
+                          nextgen: "nextgenFigure", kites: "kitesFigure",
+                          ammann: "ammannFigure" }[dressing];
+            A.setTileStyle({ [key]: name });
+        },
+        onChange: () => { a.redraw(); b.redraw(); },
+    });
+    designer.panel.hide();
 
     // A IN FRONT ON ARRIVAL TOO, not only after a reset — Jake, 2026-12-14:
     // *"I put the A reticulum in front of B and run my test. When I reload

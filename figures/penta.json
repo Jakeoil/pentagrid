@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "name": "penta",
+  "dressing": "pentaplex",
+  "note": "The P1 pentaplex, in edge coordinates (PLAN §32.9). A Pe3 on the axis at (1/φ², 1/φ²) with a corner along it, its rear corners falling on the two near edges at 1/φ² exactly; a Pe1 pair centered ON the far edges at (1, 1/φ²) and its mirror, pointing back down the axis. A thin places the same figure from its 144° corner, so its Pe1 pair sits at (1, 1/φ). All at radius 1/φ², a P1 pentagon's circumradius against a unit rhomb edge. Measured equal to rhombPentagons point for point.",
+  "thick": [
+    {
+      "kind": "ngon",
+      "at": [
+        0.38196601125010515,
+        0.38196601125010515
+      ],
+      "r": 0.38196601125010515,
+      "angle": 0,
+      "role": "Pe3"
+    },
+    {
+      "kind": "ngon",
+      "at": [
+        1,
+        0.38196601125010515
+      ],
+      "r": 0.38196601125010515,
+      "angle": 180,
+      "role": "Pe1"
+    }
+  ],
+  "thin": [
+    {
+      "kind": "ngon",
+      "at": [
+        1,
+        0.6180339887498948
+      ],
+      "r": 0.38196601125010515,
+      "angle": 180,
+      "role": "Pe1"
+    }
+  ]
+}

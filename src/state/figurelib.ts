@@ -20,7 +20,7 @@
  * falls back to the dressing's coded figure and says so (§32.5's missing-figure
  * notice).
  */
-import { BUILT_IN } from "../geometry/figures.js";
+import { BUILT_IN } from "../geometry/builtins.js";
 import type { Figure, Shape } from "../geometry/figures.js";
 import { storeGet, storeSet } from "./store.js";
 

@@ -7,8 +7,14 @@
 // readings, and on every tile of a real patch rather than on one tile in a jig.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { renderFigure, PENTAPLEX, CURVES, BUILT_IN, RULER, onRuler, PHI }
-    from "../dist/geometry/figures.js";
+import { renderFigure, RULER, onRuler, PHI } from "../dist/geometry/figures.js";
+// The figures that ship are DATA now — `figures/*.json`, compiled by
+// tools/figgen.mjs (PLAN §32 phase 3). Named here by the same lookup the
+// page uses, so a test cannot be checking a literal the page does not draw.
+import { BUILT_IN } from "../dist/geometry/builtins.js";
+const byName = (name) => BUILT_IN.find((f) => f.name === name);
+const PENTAPLEX = byName("penta");
+const CURVES = byName("curve");
 import { rhombPentagons, PENTA_R } from "../dist/geometry/decor.js";
 import { makeDirections, collectRhombs } from "../dist/geometry/pentagrid.js";
 

@@ -530,7 +530,7 @@ The hand-written one listed eight of nineteen sections for months.
 
 </details>
 
-<details><summary><a href="#32-the-tile-designer-jake-2026-12-23--planned">32. The tile designer (Jake, 2026-12-23) — PLANNED</a> &mdash; 10 sections</summary>
+<details><summary><a href="#32-the-tile-designer-jake-2026-12-23--planned">32. The tile designer (Jake, 2026-12-23) — PLANNED</a> &mdash; 12 sections</summary>
 
 - [32.1 What is being designed](#321-what-is-being-designed)
 - [32.2 The authoring frame is a HALF-TILE](#322-the-authoring-frame-is-a-half-tile)
@@ -542,6 +542,8 @@ The hand-written one listed eight of nineteen sections for months.
 - [32.8 What exists today, for the base dropdown](#328-what-exists-today-for-the-base-dropdown)
 - [32.9 Phase 1, built — the format and its interpreter](#329-phase-1-built--the-format-and-its-interpreter)
 - [32.10 Phase 2, built — the registry](#3210-phase-2-built--the-registry)
+- [32.11 Phase 3, built — promotion, and the file in and out](#3211-phase-3-built--promotion-and-the-file-in-and-out)
+- [32.12 Phase 4, built — the window](#3212-phase-4-built--the-window)
 
 </details>
 <!-- plantoc:end -->
@@ -18989,8 +18991,8 @@ tenant, so "similar in style to reticulum" is `createFloatingPanel({ id:
 |---|---|---|
 | 1 — **BUILT**, §32.9 | the figure format and its interpreter in `geometry/figures.ts`; the pentaplex re-expressed as data | the data figure and `rhombPentagons` agree point for point, both shapes, both readings |
 | 2 — **BUILT**, §32.10 | the registry: built-ins by name, customs from `localStorage`; a `figure` entry in each dressing's dropdown | selecting a custom figure changes what is drawn, and a missing one falls back with a notice |
-| 3 | export / import / promote | a figure survives a round trip through JSON and through a repo file |
-| 4 | the window: nodes, ruler snapping, the mirror, the agreement line | dragging a node off the ruler reports the edge that stops agreeing |
+| 3 — **BUILT**, §32.11 | export / import / promote | a figure survives a round trip through JSON and through a repo file |
+| 4 — **BUILT**, §32.12 | the window: nodes, ruler snapping, the mirror, the agreement line | dragging a node off the ruler reports the edge that stops agreeing |
 | 5 | authored T′ and t′ (§32.4) | — |
 
 Phase 1 is the only one with a hard question in it, and it is the shape of a
@@ -19120,6 +19122,105 @@ Measured, at the sun with `pentaFace` on, counting fills over the patch:
 `tools/figurelib.test.mjs`, eight tests. What is NOT here: export and import
 exist in the library and are tested, but nothing in the UI calls them yet —
 that is phase 3, with promotion.
+
+### 32.11 Phase 3, built — promotion, and the file in and out
+
+**Promotion is a file copy, and now it literally is.** The figures that ship
+live in `figures/*.json` — the same JSON the designer exports — and
+`tools/figgen.mjs --write` compiles them into `src/geometry/builtins.ts`, with
+each figure's `note` as the comment above its literal. `geometry/figures.ts` is
+the format and the interpreter and knows no figures at all now.
+
+Generated rather than fetched, because the page must draw its built-ins on the
+first frame with no await, and a JSON import in a browser needs an import
+attribute that not every browser this site supports has. Generated rather than
+hand-written, because a figure in the repo and the same figure in a reader's
+browser have to be one thing. It is this repo's own pattern — `plantoc`,
+`libdoc`, `attrdoc`, `layerchart`: a `--write` generator, the output committed,
+and `tools/figgen.test.mjs` failing when the two drift.
+
+**To the last bit.** `JSON.stringify` prints a double with every digit it needs
+and no more, so the file, the literal and the figure in the view are the same
+number: `figures/penta.json` carries `0.38196601125010515`, which IS `1/φ²`, and
+the test asserts equality rather than closeness. The pentaplex drawn from the
+FILE is `rhombPentagons` exactly — the first version of the file was typed by
+hand at sixteen digits and was a different double, which is why the files are
+generated from the measured values and not from a keyboard.
+
+**In and out, in `settings`** — beside `copy setup` and `export svg`, which are
+the same kind of act:
+
+- `export figures` saves the browser's designed figures as JSON. The built-ins
+  are not in it: they are already in the repo. With none designed it says so
+  rather than handing over an empty file.
+- `import figures` reads a file exported here or anywhere, replaces figures of
+  the same name, refuses the names that ship, skips what is not a figure, and
+  reports `N in, M skipped`. It syncs the panel afterwards, so an imported
+  figure is in its dressing's picker without a reload — including a figure the
+  page was already asking for by name.
+
+Both report in place, because a download that silently does not happen and an
+import that silently skips everything are the two worst outcomes.
+
+`tools/figgen.test.mjs` (3) and a ninth test in `tools/figurelib.test.mjs` that
+drives both buttons, including the file input.
+
+### 32.12 Phase 4, built — the window
+
+`src/ui/designer.ts`, floating in moiré on `ui/floating.ts` — the reticulum's
+own panel, so "similar in style to reticulum" is literally the same furniture.
+Closed on arrival, with `designer` in A's View row to bring it up.
+
+**Does it assemble?** This is the question a figure can fail, and it is now
+answered on every drag. `figureAgreement` lays the figure over a fixed Penrose
+patch — the sun at radius 6, **623 shared edges** — and compares what the two
+tiles on each edge actually drew, measured from the same end so what is compared
+is points in the plane and not two tiles' bookkeeping. A disagreement is
+attributed to the tile-local edge it was found on (near or far of the extreme
+corner), because that is what a reader can do something about. 3–14 ms, which is
+drag speed.
+
+Measured, and it is the phase's own test:
+
+| figure | shared | disagreeing | where |
+|---|---|---|---|
+| `penta`, as it ships | 623 | **0** | — |
+| `curve`, as it ships | 623 | **0** | — |
+| the Pe1 center nudged to 1/2 on the far edge | 623 | 244 | **far 1, far 2** |
+| the Pe3 moved to (0.45, 0.45) | 623 | 148 | **near 1, near 2** |
+
+One correction the measurement forced: the first version called `curve` broken
+on 148 of 623 edges, every one of them at a fraction of 0 or 1. Those are the
+curve's outer arc passing exactly through the corners — its radius is 1 from the
+corner opposite — and a point at a VERTEX belongs to the three to five tiles
+around it, not to the two sharing an edge. A pairwise edge test is the wrong
+instrument for it, so the interior of the edge is what is compared.
+
+**What the window holds**, in reading order: the dressing; a base to copy (or
+blank, which starts one triangle to push around); a name and `new`, which saves
+it and selects it on A so the next drag is visible in the tiling; the tile
+selector **T / t / T′ / t′**; the ruler snap; `save`, `delete`, `copy JSON`,
+`export`, `import`; the canvas; the readout; the agreement line.
+
+**The handles follow what a piece IS.** A poly or a path is its points. An
+n-gon is a center and a RIM handle at corner 0, which carries the radius and the
+angle together — one grab for "how big and which way round". A sector's corner
+is fixed, so what moves is its radii, shown out along the axis. The snap takes
+the nearest φ-ladder mark within a twentieth of an edge, and a node near the
+axis lands ON it, where `a = b` and the piece becomes its own mirror; the
+readout names the mark — `(1, 1/φ²)` — rather than printing a decimal.
+
+**T′ and t′ are views, not data** (§32.4). Picking T′ draws the cross-cut —
+each quarter from its own reading, the seam dashed — while the handles stay on
+the thick half it is made of. Dragging while T′ is shown says so and asks for T.
+
+**Live means saved.** The view reads figures from the library, so once the
+working figure has a name every drag writes it: *"seeing the edited changes in
+real time"* is exactly that, and it is why `new` comes before the interesting
+part rather than after it. A figure loaded as a BASE is a copy and carries no
+name, so editing it cannot touch what it was copied from — measured.
+
+`tools/designer.test.mjs`, seven tests.
 
 <!-- plantoc:back -->
 <sub>[&uarr; contents](#contents)</sub>

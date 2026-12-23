@@ -26,7 +26,9 @@ import { pageQuery, hasQuerySetup, readQuery, queryFor } from "../state/query.js
 import { exportSvg } from "../svg/export.js";
 import { renderFigure } from "../geometry/figures.js";
 import type { Figure, RenderedShape } from "../geometry/figures.js";
-import { getFigure, listFigures, onFiguresChanged } from "../state/figurelib.js";
+import { getFigure, listFigures, onFiguresChanged, customFigures, exportFigures,
+         importFigures } from "../state/figurelib.js";
+import { downloadText } from "../svg/download.js";
 import type { Dressing } from "../state/figurelib.js";
 import type { SvgExportOptions, SvgFile } from "../svg/export.js";
 import { addSetupButtons } from "./controls.js";
@@ -10208,6 +10210,84 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
             det.appendChild(el);
             rowParent.set(label, det);
         }
+
+        /**
+         * THE FIGURE LIBRARY, IN AND OUT — PLAN §32 phase 3. Jake, 2026-12-23:
+         * *"There are other options such as storing on the file system in case
+         * browser memory has to be cleared."*
+         *
+         * This is that escape hatch, and it is the conventional one (§32.5): the
+         * working library lives in `localStorage`, and a file the reader owns is
+         * how it survives cleared site data, moves to another browser, or
+         * reaches me to be promoted into `figures/`. In `settings` because that
+         * is where the page's own machinery lives — beside `copy setup` and
+         * `export svg`, which are the same kind of act.
+         *
+         * Both report in place: a download that silently does not happen is the
+         * worst outcome, and so is an import that silently skips everything.
+         */
+        const figRow = row(det, "");
+        const figSaid = document.createElement("span");
+        figSaid.className = "copy-said";
+        const figSay = (what: string) => {
+            figSaid.textContent = what;
+            setTimeout(() => { figSaid.textContent = ""; }, 3200);
+        };
+        const figButton = (text: string, title: string, onClick: () => void) => {
+            const b = document.createElement("button");
+            b.type = "button";
+            b.className = "ret-bump";
+            b.textContent = text;
+            b.title = title;
+            b.addEventListener("click", onClick);
+            figRow.appendChild(b);
+            return b;
+        };
+        figButton("export figures",
+            "Save this browser's designed figures as a JSON file. The figures "
+            + "that ship are not in it — they are already in the repo; this is "
+            + "what you have made here, which lives in browser storage and would "
+            + "go with it if site data were cleared.",
+            () => {
+                const n = customFigures().length;
+                if (!n) { figSay("no figures to export"); return; }
+                const how = downloadText("pentagrid-figures.json", exportFigures(),
+                                         "application/json");
+                figSay(how === "unavailable"
+                    ? "the browser refused the download"
+                    : `${n} figure${n === 1 ? "" : "s"} saved`);
+            });
+        figButton("import figures",
+            "Read figures from a JSON file exported here or elsewhere. A figure "
+            + "of the same name is replaced; the names that ship are refused, and "
+            + "anything that is not a figure is skipped rather than failing the "
+            + "import.",
+            () => {
+                const input = document.createElement("input");
+                input.type = "file";
+                input.accept = "application/json,.json";
+                input.addEventListener("change", () => {
+                    const file = (input as HTMLInputElement).files?.[0];
+                    if (!file || typeof file.text !== "function") {
+                        figSay("no file");
+                        return;
+                    }
+                    file.text().then((text: string) => {
+                        const got = importFigures(text);
+                        figSay(got.added
+                            ? `${got.added} in`
+                              + (got.skipped ? `, ${got.skipped} skipped` : "")
+                            : "nothing in that file");
+                        // The pickers list what the library holds, so they are
+                        // rebuilt — and a figure the page was already asking
+                        // for by name may have just arrived.
+                        syncPanel();
+                        draw();
+                    }, () => figSay("could not read it"));
+                });
+                input.click();
+            });
+        figRow.appendChild(figSaid);
 
         const sRow = row(det, "");
         // "force regular" used to be here. Off on every page since the presets
