@@ -594,6 +594,22 @@ export interface TileStyle {
      */
     kp: boolean;
     /**
+     * WHICH KP FIGURE a resolved KP rhomb wears — PLAN §30.28. Jake,
+     * 2026-12-23: *"KP tiles are a WIP and may have several candidates. Leave
+     * the amalgam as a candidate, a subtype. call it prototype sub-type. The
+     * quadrant cut (aka crosscut) is another subtype."*
+     *
+     * - **crosscut** — the rhomb cut on both diagonals, each swapped quarter
+     *   from the other reading. The construction itself (§30.13).
+     * - **prototype** — the amalgam: both readings at half strength, which is
+     *   what the page drew before there was a decision to draw, kept as the
+     *   candidate it is.
+     *
+     * Only KP-read tiles are affected. A tile the solver reads as Penrose has
+     * one reading and wears it whatever this says.
+     */
+    kpSubtype: "crosscut" | "prototype";
+    /**
      * THE OUTLINES: one switch per de Bruijn index, and an edge is drawn only
      * when BOTH its endpoints are switched on.
      *
@@ -1626,17 +1642,42 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
      * the arrow rule decides, both at half where it does not. With `kp` on
      * the solver has decided, so a tile it read as PENROSE gets that one
      * reading solid — half the blur goes at a stroke. A tile it read as KP
-     * keeps the amalgam until the KP variants of the face dressings land
-     * (§30.24); drawing one of its two readings solid would be a lie, and
-     * drawing neither would be a hole.
+     * gets whichever figure `kpSubtype` names (§30.28): the CROSSCUT, four
+     * quarters each from its own reading, or the PROTOTYPE, which is the
+     * amalgam kept as a candidate — the KP rhombs are a work in progress and
+     * may yet have other dressings.
      */
-    const dressings = (r: Rhomb, lo: number, levels: number) => {
+    const dressings = (
+        r: Rhomb, lo: number, levels: number,
+    ): { extAt: 0 | 2; alpha: number; quad?: number }[] => {
         const chosen = kpOpt(r);
-        if (chosen && chosen.kind === "Penrose") {
-            return [{ extAt: chosen.exts[0], alpha: 1 }];
+        if (!chosen) return dressingReadings(r, lo, levels);
+        if (chosen.kind === "Penrose") return [{ extAt: chosen.exts[0], alpha: 1 }];
+        // A KP rhomb, in whichever figure the subtype asks for (§30.28).
+        if (tileStyle.kpSubtype === "crosscut") {
+            return [0, 1, 2, 3].map((q) => ({ extAt: chosen.exts[q], alpha: 1, quad: q }));
         }
         return dressingReadings(r, lo, levels);
     };
+
+    /**
+     * One dressing over one tile, for every reading it wears — §30.28.
+     *
+     * The five index-placed figures all had the same loop in them, and the
+     * crosscut adds a clip to it: a quarter's figure belongs to its quarter.
+     * One helper, so a sixth dressing gets the subtype for free.
+     */
+    function eachReading(
+        tc: CanvasRenderingContext2D, rhomb: Rhomb, sv: [number, number][],
+        lo: number, levels: number, fn: (extAt: 0 | 2) => void,
+    ) {
+        for (const { extAt, alpha, quad } of dressings(rhomb, lo, levels)) {
+            tc.globalAlpha = tileStyle.opacity * alpha;
+            if (quad === undefined) fn(extAt);
+            else inQuadrant(tc, sv, quad, () => fn(extAt));
+        }
+        tc.globalAlpha = tileStyle.opacity;
+    }
 
     /**
      * The P1 palette, or its afterimage.
@@ -3987,22 +4028,6 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         return rhombArrows(model, r, lo, levels, extAt);
     }
 
-    /**
-     * The four quadrant readings when the solver read this tile as a KP
-     * rhomb, else null — PLAN §30.25. Jake, 2026-12-23: *"The control page
-     * Penrose faces need to define their kp faces."*
-     *
-     * A KP rhomb's figure is the quadrant cut: the rhomb cut on both
-     * diagonals with two opposite quarters taken from the other reading,
-     * which is the construction itself (§30.13). Every face dressing that is
-     * placed by an extreme corner can wear it — draw the quarter's own
-     * reading, clipped to the quarter.
-     */
-    function kpExts(r: Rhomb): readonly (0 | 2)[] | null {
-        const chosen = kpOpt(r);
-        return chosen && chosen.kind === "KP" ? chosen.exts : null;
-    }
-
     /** One quarter of a tile, in screen coordinates: its center and two corners. */
     function quadrantPath(sv: [number, number][], q: number): [number, number][] {
         return [[(sv[0][0] + sv[2][0]) / 2, (sv[0][1] + sv[2][1]) / 2],
@@ -5074,57 +5099,11 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         const { lo } = indexRange();
         const levels = dressingLevels();
         if (levels === null) return;                     // no indices to place it by
-        const V = rhomb.vertices;
-        // THE KP VARIANT — §30.25: a quarter at a time, each from its own
-        // reading, which is the cut construction and nothing more.
-        const cut = kpExts(rhomb);
-        if (cut) {
-            tc.globalAlpha = tileStyle.opacity;
-            for (let q = 0; q < 4; q++) {
-                inQuadrant(tc, sv, q, () => drawCurveReading(tc, rhomb, sv, cut[q], cx, cy));
-            }
-            tc.globalAlpha = tileStyle.opacity;
-            return;
-        }
-        for (const { extAt, alpha } of dressings(rhomb, lo, levels)) {
-        const X = extAt, Y = X === 0 ? 2 : 0;           // the extreme, and the red corner
-        tc.globalAlpha = tileStyle.opacity * alpha;
-        const sector = (c: number, rIn: number, rOut: number, style: string) => {
-            const C = V[c], A = V[(c + 1) % 4], B = V[(c + 3) % 4];
-            let a0 = Math.atan2(A[1] - C[1], A[0] - C[0]);
-            let a1 = Math.atan2(B[1] - C[1], B[0] - C[0]);
-            // sweep the short way round, which is the corner's own angle
-            let d = a1 - a0;
-            while (d > Math.PI) d -= 2 * Math.PI;
-            while (d < -Math.PI) d += 2 * Math.PI;
-            const N = 10;
-            const pts: [number, number][] = [];
-            for (let i = 0; i <= N; i++) {
-                const t = a0 + d * i / N;
-                pts.push([C[0] + rOut * Math.cos(t), C[1] + rOut * Math.sin(t)]);
-            }
-            if (rIn > 0) {
-                for (let i = N; i >= 0; i--) {
-                    const t = a0 + d * i / N;
-                    pts.push([C[0] + rIn * Math.cos(t), C[1] + rIn * Math.sin(t)]);
-                }
-            } else {
-                pts.push([C[0], C[1]]);
-            }
-            tc.beginPath();
-            pts.forEach(([x, y], i) => {
-                const [px, py] = mathToScreen(x, y, cx, cy);
-                if (i === 0) tc.moveTo(px, py); else tc.lineTo(px, py);
-            });
-            tc.closePath();
-            tc.fillStyle = ramped(tc, rhomb, sv, style);
-            tc.fill();
-        };
-        sector(X, 0, 0.25, CURVE_DARK);
-        if (rhomb.thick) sector(Y, 0.75, 1, CURVE_BLUE);
-        else sector(Y, 0, 0.25, CURVE_BLUE);
-        }
-        tc.globalAlpha = tileStyle.opacity;
+        // One reading, or two at half strength, or four quarters — whichever
+        // the tile and the KP subtype come to (§30.28). The marking itself is
+        // `drawCurveReading`, which neither path duplicates.
+        eachReading(tc, rhomb, sv, lo, levels,
+                    (extAt) => drawCurveReading(tc, rhomb, sv, extAt, cx, cy));
     }
 
     /**
@@ -5416,15 +5395,12 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         for (const rhomb of rhombs) {
             const sv = rhomb.vertices.map(([vx, vy]) =>
                 mathToScreen(vx, vy, cx, cy)) as [number, number][];
-            const cut = kpExts(rhomb);
-            // THE KP VARIANT — §30.25. A quarter at a time, each from its own
-            // reading and clipped to itself: the pieces are no longer whole
-            // pentagons, so they are keyed by the tile AND the quarter and
-            // nothing deduplicates them against a neighbor's.
-            const readings: { extAt: 0 | 2; alpha: number; quad?: number }[] = cut
-                ? [0, 1, 2, 3].map((q) => ({ extAt: cut[q], alpha: 1, quad: q }))
-                : dressings(rhomb, lo, levels);
-            for (const { extAt, alpha, quad } of readings) {
+            // THE KP VARIANT — §30.25, now by the subtype (§30.28). A quarter
+            // at a time, each from its own reading and clipped to itself: the
+            // pieces are no longer whole pentagons, so they are keyed by the
+            // tile AND the quarter and nothing deduplicates them against a
+            // neighbor's.
+            for (const { extAt, alpha, quad } of dressings(rhomb, lo, levels)) {
                 const parts = rhombPentagons(rhomb, lo, levels, extAt);
                 const clip = quad === undefined ? undefined : quadrantPath(sv, quad);
                 const keep = (pts: [number, number][], kind: "Pe3" | "Pe1") => {
@@ -5789,8 +5765,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         const { lo } = indexRange();
         const levels = dressingLevels();
         if (levels === null) return;                     // no indices to place it by
-        for (const { extAt, alpha } of dressings(rhomb, lo, levels)) {
-            tc.globalAlpha = tileStyle.opacity * alpha;
+        eachReading(tc, rhomb, sv, lo, levels, (extAt) => {
             for (const poly of rhombDeflation(rhomb, lo, levels, extAt).gray) {
                 tc.beginPath();
                 poly.forEach(([x, y], i) => {
@@ -5801,7 +5776,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                 tc.fillStyle = ramped(tc, rhomb, sv, NEXTGEN_THIN);
                 tc.fill();
             }
-        }
+        });
         tc.globalAlpha = tileStyle.opacity;
     }
 
@@ -5820,8 +5795,10 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         const { lo } = indexRange();
         const levels = dressingLevels();
         if (levels === null) return;
-        for (const { extAt, alpha } of dressings(rhomb, lo, levels)) {
-            tc.globalAlpha = tileStyle.opacity * alpha;
+        // The tile in screen coordinates, for the crosscut's clip (§30.28).
+        const sv = rhomb.vertices.map(([vx, vy]) =>
+            mathToScreen(vx, vy, cx, cy)) as [number, number][];
+        eachReading(tc, rhomb, sv, lo, levels, (extAt) => {
             tc.strokeStyle = ink("#777");
             tc.lineWidth = tileStyle.boldEdges ? 2 : 1;
             tc.beginPath();
@@ -5832,7 +5809,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                 tc.lineTo(bx, by);
             }
             tc.stroke();
-        }
+        });
         tc.globalAlpha = tileStyle.opacity;
     }
 
@@ -5850,8 +5827,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         const { lo } = indexRange();
         const levels = dressingLevels();
         if (levels === null) return;                     // no indices to place it by
-        for (const { extAt, alpha } of dressings(rhomb, lo, levels)) {
-            tc.globalAlpha = tileStyle.opacity * alpha;
+        eachReading(tc, rhomb, sv, lo, levels, (extAt) => {
             for (const poly of rhombKitesDarts(rhomb, lo, levels, extAt).darts) {
                 tc.beginPath();
                 poly.forEach(([x, y], i) => {
@@ -5862,7 +5838,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                 tc.fillStyle = ramped(tc, rhomb, sv, DART);
                 tc.fill();
             }
-        }
+        });
         tc.globalAlpha = tileStyle.opacity;
     }
 
@@ -5880,8 +5856,10 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         const { lo } = indexRange();
         const levels = dressingLevels();
         if (levels === null) return;
-        for (const { extAt, alpha } of dressings(rhomb, lo, levels)) {
-            tc.globalAlpha = tileStyle.opacity * alpha;
+        // The tile in screen coordinates, for the crosscut's clip (§30.28).
+        const sv = rhomb.vertices.map(([vx, vy]) =>
+            mathToScreen(vx, vy, cx, cy)) as [number, number][];
+        eachReading(tc, rhomb, sv, lo, levels, (extAt) => {
             tc.strokeStyle = AMMANN_RED;
             tc.lineWidth = tileStyle.boldEdges ? 2 : 1.2;
             tc.beginPath();
@@ -5892,7 +5870,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                 tc.lineTo(bx, by);
             }
             tc.stroke();
-        }
+        });
         tc.globalAlpha = tileStyle.opacity;
     }
 
@@ -5903,8 +5881,10 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         const { lo } = indexRange();
         const levels = dressingLevels();
         if (levels === null) return;
-        for (const { extAt, alpha } of dressings(rhomb, lo, levels)) {
-            tc.globalAlpha = tileStyle.opacity * alpha;
+        // The tile in screen coordinates, for the crosscut's clip (§30.28).
+        const sv = rhomb.vertices.map(([vx, vy]) =>
+            mathToScreen(vx, vy, cx, cy)) as [number, number][];
+        eachReading(tc, rhomb, sv, lo, levels, (extAt) => {
             tc.strokeStyle = "#556";
             tc.lineWidth = tileStyle.boldEdges ? 2 : 1;
             tc.beginPath();
@@ -5915,7 +5895,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                 tc.lineTo(bx, by);
             }
             tc.stroke();
-        }
+        });
         tc.globalAlpha = tileStyle.opacity;
     }
 
@@ -9200,12 +9180,42 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                     syncPanel();
                     draw();
                 });
+                // THE SUBTYPE — §30.28. Jake, 2026-12-23: *"KP tiles are a
+                // WIP and may have several candidates. […] these subtype can
+                // be put in a dropdown in the dressings fold under KP
+                // subtype."*
+                const kpSub = document.createElement("select");
+                kpSub.className = "line-pick";
+                kpSub.style.width = "80px";
+                kpSub.title = "KP subtype: which figure a KP rhomb wears, since there may "
+                    + "yet be others. crosscut: the rhomb cut on both diagonals with two "
+                    + "opposite quarters taken from the other reading — the construction "
+                    + "itself, and what every face dressing draws today. prototype: the "
+                    + "amalgam, both readings at half strength, which is what there was "
+                    + "before there was a decision to draw. Only KP rhombs are affected: a "
+                    + "tile the solver reads as Penrose has one reading and wears it either "
+                    + "way.";
+                for (const [value, text] of [["crosscut", "crosscut"],
+                                             ["prototype", "prototype"]] as const) {
+                    const o = document.createElement("option");
+                    o.value = value;
+                    o.textContent = text;
+                    kpSub.appendChild(o);
+                }
+                kpSub.value = tileStyle.kpSubtype;
+                kpSub.addEventListener("change", () => {
+                    tileStyle.kpSubtype = kpSub.value as TileStyle["kpSubtype"];
+                    draw();
+                });
+                offRow.appendChild(kpSub);
+                panelSyncs.push(() => { kpSub.value = tileStyle.kpSubtype; });
+
                 kpBox.title = "Resolve the patch with the KP rhombs: run the arrow rule as a "
                     + "constraint problem over every tile in view — the same solver the KP "
                     + "rhombs page uses — and draw what it decides instead of the amalgam. "
                     + "The tiles it reads as Penrose go solid; the ones it reads as T′ or t′ "
-                    + "get their own arrow word, which no single reading can express. Their "
-                    + "FACE dressings keep the amalgam until the KP variants land. It needs "
+                    + "get their own arrow word, which no single reading can express, and their faces "
+                    + "the figure the subtype beside this asks for. It needs "
                     + "five index levels to have anything to decide, and off the class a patch "
                     + "too small to show the fifth level cannot be arrowed at all (PLAN "
                     + "§30.23) — there it leaves the amalgam alone.";

@@ -58,6 +58,10 @@ const ENUMS: Record<string, readonly string[]> = {
     "tileStyle.p1Palette": ["classic", "afterimage", "patriotic"],
     // The group pentaplex's own — PLAN §31.23.
     "tileStyle.groupPalette": ["classic", "afterimage", "patriotic"],
+    // Which figure a KP rhomb wears — PLAN §30.28. More candidates are
+    // expected: the crosscut is the construction, the prototype is the
+    // amalgam it replaced.
+    "tileStyle.kpSubtype": ["crosscut", "prototype"],
     "tileStyle.friendPalette": ["reitebuch", "christmas", "patriotic"],
     "tileStyle.cutColor": ["green", "indigo", "blue", "mint", "yellow"],
     "tileStyle.arrowStyle": ["plain", "colored", "dots"],

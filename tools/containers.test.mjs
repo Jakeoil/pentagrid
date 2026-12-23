@@ -1649,6 +1649,94 @@ test("the face dressings wear the KP cut: pentaplex, curves, arrow dots", () => 
               "no hollow dots were drawn for the KP rhombs");
 });
 
+test("the KP subtype governs every index-placed dressing, all five of them", () => {
+    // PLAN §30.28. Jake, 2026-12-23: *"KP tiles are a WIP and may have several
+    // candidates. Leave the amalgam as a candidate, a subtype. call it
+    // prototype sub-type. The quadrant cut (aka crosscut) is another subtype.
+    // […] these subtype can be put in a dropdown in the dressings fold under
+    // KP subtype."*
+    //
+    // CROSSCUT is the construction: four quarters, each from its own reading,
+    // each clipped to itself. PROTOTYPE is the amalgam the switch replaced —
+    // both readings at half strength, which is what there was before there was
+    // a decision to draw. Two signatures tell them apart with no picture:
+    // crosscut CLIPS (a quarter belongs to its quarter) and never draws at
+    // half strength; prototype does the opposite. The point of the test is
+    // that all five figures answer to the dropdown — none is hand-wired past
+    // it, as pentaplex and curves were when §30.25 first cut them.
+    const panel = sizedHost(800, 300);
+    const h = createPentagrid({
+        container: sizedHost(600, 600), panel,
+        features: { penroseTiles: true },
+        tileStyle: { offPenrose: true, kp: true },
+    });
+    h.gamma.setLocked(-1);
+    h.gamma.setValues([0.2, 0.2, 0.2, 0.2, 0.2].map((v) => v + 0.5 / 5));   // class ½
+    const layer = h.stack.get("penrose-tiles");
+    const look = () => {
+        let clips = 0;
+        const alphas = new Set();
+        const real = { fill: layer.ctx.fill, stroke: layer.ctx.stroke, clip: layer.ctx.clip };
+        const note = function () { alphas.add(+(this.globalAlpha ?? 1).toFixed(2)); };
+        layer.ctx.fill = note;
+        layer.ctx.stroke = note;
+        layer.ctx.clip = () => { clips++; };
+        h.redraw();
+        Object.assign(layer.ctx, real);
+        return { clips, alphas: [...alphas].sort() };
+    };
+    const off = { pentaFace: false, pentaEdge: false, curves: false, nextgenFace: false,
+                  nextgenEdge: false, kitesFace: false, kitesEdge: false, ammann: false };
+    const DRESSINGS = [["pentaplex", { pentaFace: true }], ["curves", { curves: true }],
+                       ["next-gen", { nextgenFace: true }], ["kites", { kitesFace: true }],
+                       ["ammann", { ammann: true }]];
+    // The dropdown itself, in the `off Penrose` row beside the KP switch, and
+    // it writes the style it names.
+    const offRow = (function find(el) {
+        for (const c of el.children ?? []) {
+            if (c.dataset?.row === "off Penrose") return c;
+            const hit = find(c);
+            if (hit) return hit;
+        }
+        return null;
+    })(panel);
+    assert.ok(offRow, "no `off Penrose` row to hang the subtype on");
+    const pick = (function find(el) {
+        for (const c of el.children ?? []) {
+            if (c.tagName === "select"
+                && (c.children ?? []).some((o) => o.value === "crosscut")) return c;
+            const hit = find(c);
+            if (hit) return hit;
+        }
+        return null;
+    })(offRow);
+    assert.ok(pick, "the KP subtype dropdown is not in the off Penrose row");
+    assert.deepEqual((pick.children ?? []).map((o) => o.value), ["crosscut", "prototype"]);
+    assert.equal(pick.value, "crosscut", "the shipped subtype is not the crosscut");
+    pick.value = "prototype";
+    (pick.on?.change ?? []).forEach((fn) => fn());
+    assert.equal(h.getTileStyle().kpSubtype, "prototype", "the dropdown wrote nothing");
+    pick.value = "crosscut";
+    (pick.on?.change ?? []).forEach((fn) => fn());
+
+    for (const [name, on] of DRESSINGS) {
+        h.setTileStyle({ ...off, ...on });
+        h.setTileStyle({ kpSubtype: "crosscut" });
+        const cut = look();
+        h.setTileStyle({ kpSubtype: "prototype" });
+        const proto = look();
+        assert.deepEqual(cut.alphas, [1],
+                         `${name} crosscut draws at ${cut.alphas.join(",")} — there is `
+                         + "amalgam left in it");
+        assert.deepEqual(proto.alphas, [0.5, 1],
+                         `${name} prototype draws at ${proto.alphas.join(",")} — the `
+                         + "dropdown is not reaching it");
+        assert.ok(cut.clips > proto.clips * 2,
+                  `${name}: ${cut.clips} clips crosscut against ${proto.clips} prototype — `
+                  + "the quarters are not being cut");
+    }
+});
+
 test("KP resolves the patch where off-Penrose only blurs it", () => {
     // PLAN §30.24. Jake, 2026-12-22: *"Off penrose. Put a switch in next to it
     // for KP."*

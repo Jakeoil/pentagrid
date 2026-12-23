@@ -519,6 +519,7 @@ The hand-written one listed eight of nineteen sections for months.
 </details>
 
 - [30.27 There is one correct answer (Jake, 2026-12-23) — MEASURED](#3027-there-is-one-correct-answer-jake-2026-12-23--measured)
+- [30.28 KP subtype (Jake, 2026-12-23) — BUILT](#3028-kp-subtype-jake-2026-12-23--built)
 <!-- plantoc:end -->
 
 ---
@@ -18603,6 +18604,75 @@ Two things worth keeping in view:
 - The KP share climbs with the class and in steps: 0 of 333 at 0.0557, 82 at
   0.08–0.18, 124 at 0.25–0.30, 162 at 0.45–0.50 — 0%, 25%, 37%, 49%. Half the
   plane at class ½, and the risers look like §30.23a's staircase again.
+
+<!-- plantoc:back -->
+<sub>[&uarr; contents](#contents)</sub>
+
+## 30.28 KP subtype (Jake, 2026-12-23) — BUILT
+
+> Good riddance, but KP tiles are a WIP and may have several candidates. Leave
+> the amalgam as a candidate, a subtype. call it prototype sub-type. The
+> quadrant cut (aka crosscut) is another subtype. I would like to see crosscut
+> sub-types for each of these. In general, these subtype can be put in a
+> dropdown in the dressings fold under KP subtype. You mentioned next-gen,
+> kites, ammann and stars. rendering of line and face colors will follow the
+> dressing they are in.
+
+Three things, and the third is the one that mattered.
+
+**The name.** The quadrant cut is the **crosscut** from here on — §30.25's
+"quadrant cut" survives in the prose as a gloss, nothing more.
+
+**The dropdown.** `tileStyle.kpSubtype`, beside the `KP` switch in the
+`off Penrose` row, `crosscut` by default:
+
+- **crosscut** — the construction (§30.13): the rhomb cut on both diagonals,
+  two opposite quarters taken from the other reading, each quarter's figure
+  clipped to its quarter.
+- **prototype** — the amalgam, both readings at half strength, which is what
+  there was before there was a decision to draw. Kept as a *candidate*, not as
+  a fallback: the KP rhombs are a work in progress and the crosscut is one
+  guess at their figure, not the last one.
+
+Only KP rhombs are affected. A tile the solver reads as Penrose has one
+reading and wears it either way, so the dropdown never touches the 51% of the
+patch that is ordinary Penrose at class ½.
+
+**Every index-placed dressing, not just three.** §30.25 cut pentaplex, curves
+and the arrow dots by hand, each reaching into `kpExts()` on its own. That left
+next-gen, kites and ammann on the amalgam, and — worse — meant a sixth dressing
+would need a seventh hand-wiring. The five figures placed by an extreme corner
+now go through one helper:
+
+```ts
+eachReading(tc, rhomb, sv, lo, levels, (extAt) => /* the figure, one reading */);
+```
+
+`dressings()` answers with one reading, or two at half strength, or four
+quarters, and `eachReading` applies the alpha and the quadrant clip. `kpExts()`
+is gone; nothing reaches past the subtype any more. Measured at class ½ over a
+600px canvas, watching the alpha (only the amalgam draws at half strength) and
+the clips (only the crosscut cuts quarters):
+
+| dressing | crosscut | prototype |
+|---|---|---|
+| pentaplex | alphas {1}, 4493 clips | alphas {0.5, 1}, 741 clips |
+| curves | alphas {1}, 2165 clips | alphas {0.5, 1}, 741 clips |
+| next-gen | alphas {1}, 2165 clips | alphas {0.5, 1}, 741 clips |
+| kites | alphas {1}, 2165 clips | alphas {0.5, 1}, 741 clips |
+| ammann | alphas {1}, 2165 clips | alphas {0.5, 1}, 741 clips |
+
+741 clips is one per tile — the tile's own clip, with no quarters in it.
+
+Two things the subtype does **not** govern, and should not:
+
+- **the arrows** and the **AR dots**. Those are the decision itself, not a
+  figure for it: a KP rhomb's word is its doubles pointing out of the shared
+  corner (§30.13), and the dot is filled where they converge and hollow where
+  they diverge (§30.20). There is no second candidate to offer.
+- **stars** (`drawGroupStars`) returns early unless the class is Penrose, so
+  it never sees a KP rhomb and has no variant to define. It is on the list
+  Jake named; this is why it is not in the table.
 
 <!-- plantoc:back -->
 <sub>[&uarr; contents](#contents)</sub>

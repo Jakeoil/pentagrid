@@ -61,7 +61,7 @@ test("the state is the size PLAN 9.2 says it is", () => {
     // through a zoom so a close-up is of the same tiling (PLAN §30.6a).
     // 48 bool: `kp` joined 2026-12-22 — resolve the patch with the KP rhombs
     // instead of drawing the amalgam over it (PLAN §30.24).
-    assert.equal(say(by.tileStyle), "48 bool, 9 enum, 14 number");
+    assert.equal(say(by.tileStyle), "48 bool, 10 enum, 14 number");
     assert.equal(say(by.grid), "0 bool, 0 enum, 2 number");
     // 10 numbers: `patchRadius` joined 2026-12-12, how much plane to build
     // tiles on (§20.16d), and `slide` 2026-12-13, how far the chosen pair has
@@ -122,10 +122,13 @@ test("the state is the size PLAN 9.2 says it is", () => {
     // 2026-12-18 and the string a link carries grew by one, and 80 fits in
     // the same fourteen.
     assert.equal(Math.ceil(bits / 6), 14);
-    assert.equal(FIELDS.filter((f) => f.kind === "enum").length, 12, "twelve enums");
+    // Thirteen since 2026-12-23: `kpSubtype` says which figure a KP rhomb
+    // wears, the crosscut or the prototype, since the rhombs are a work in
+    // progress and may yet have others (PLAN §30.28).
+    assert.equal(FIELDS.filter((f) => f.kind === "enum").length, 13, "thirteen enums");
     // Twenty-one: `patchRadius` (§20.16d) and `slide` (§29).
     assert.equal(FIELDS.filter((f) => f.kind === "number").length, 26, "twenty-six numbers");
-    assert.equal(FIELDS.length, 118, `${FIELDS.length} fields, not 118`);
+    assert.equal(FIELDS.length, 119, `${FIELDS.length} fields, not 119`);
 });
 
 test("the read side PLAN 9.1 asks for is on the handle, paired with every setter", () => {
