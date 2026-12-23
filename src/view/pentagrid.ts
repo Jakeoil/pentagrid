@@ -38,6 +38,8 @@ import { NO_FEATURES, TILE_DEFAULTS, GRID_DEFAULTS, PATCH_MIN } from "../state/d
 export { NO_FEATURES, TILE_DEFAULTS, GRID_DEFAULTS } from "../state/defaults.js";
 import type { GammaSnapshot } from "../state/baseline.js";
 import { extremeCorner, rhombArcs, rhombArrows, rhombPentagons, rhombDeflation, rhombKitesDarts, dressingReadings, PHI, PENTA_R } from "../geometry/decor.js";
+import { solvePatch, crossingOf } from "../geometry/kp.js";
+import type { Solved, Opt } from "../geometry/kp.js";
 import { drawIndexMark, POOL } from "./pool.js";
 import { drawArrow } from "./arrows.js";
 // The 2k-gon inks live in a module of their own, shared with the roof —
@@ -578,6 +580,19 @@ export interface TileStyle {
      * holds everywhere — which is the picture. Off by default. Jake's idea.
      */
     offPenrose: boolean;
+    /**
+     * RESOLVE THE PATCH WITH THE KP RHOMBS — PLAN §30.24. Jake, 2026-12-22:
+     * *"Off penrose. Put a switch in next to it for KP."*
+     *
+     * `offPenrose` draws the AMALGAM: a tile with no extreme corner gets both
+     * readings at half strength, which is honest and is a blur. This runs the
+     * arrow CSP over the patch instead — the same solver the KP rhombs page
+     * uses — and gives every tile it can decide a definite reading. The KP
+     * variants of the FACE dressings follow later; what this switch settles
+     * today is the arrows, and the amalgam stays under the tiles the solver
+     * reads as KP.
+     */
+    kp: boolean;
     /**
      * THE OUTLINES: one switch per de Bruijn index, and an edge is drawn only
      * when BOTH its endpoints are switched on.
@@ -1604,7 +1619,24 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
      * the union of the two alternatives and the overlap reads as the blend.
      * Jake: "in those spots draw both".
      */
-    const dressings = dressingReadings;
+    /**
+     * Which reading (or readings) a tile's dressings are drawn from.
+     *
+     * `dressingReadings` is the amalgam: one reading at full strength where
+     * the arrow rule decides, both at half where it does not. With `kp` on
+     * the solver has decided, so a tile it read as PENROSE gets that one
+     * reading solid — half the blur goes at a stroke. A tile it read as KP
+     * keeps the amalgam until the KP variants of the face dressings land
+     * (§30.24); drawing one of its two readings solid would be a lie, and
+     * drawing neither would be a hole.
+     */
+    const dressings = (r: Rhomb, lo: number, levels: number) => {
+        const chosen = kpOpt(r);
+        if (chosen && chosen.kind === "Penrose") {
+            return [{ extAt: chosen.exts[0], alpha: 1 }];
+        }
+        return dressingReadings(r, lo, levels);
+    };
 
     /**
      * The P1 palette, or its afterimage.
@@ -2296,6 +2328,41 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
             return inPatch(x / 4, y / 4, r, cx, cy);
         });
     }
+
+    /**
+     * THE PATCH, ARROWED — PLAN §30.24. One solve per γ and patch, cached the
+     * way the rhombs are: it is 32 ms over 740 tiles, which is nothing once a
+     * frame and far too much every frame.
+     *
+     * Null when the switch is off, when the window is four levels (there is
+     * nothing to decide — every tile is forced, §30.22a) or when the four
+     * tiles cannot arrow the patch at all, which is the four-level trap and
+     * the one case where the amalgam is the honest picture.
+     */
+    let kpCache: Solved | null = null;
+    let kpKey = "";
+    function kpSolved(): Solved | null {
+        if (!tileStyle.kp) return null;
+        const rhombs = currentRhombs();
+        const key = `${rhombCacheKey}|${gammaSet.exact().join(",")}`;
+        if (key === kpKey) return kpCache;
+        kpKey = key;
+        kpCache = solvePatch(model, rhombs);
+        return kpCache;
+    }
+    /** What the solve chose for one tile, by its crossing. */
+    function kpOpt(r: Rhomb): Opt | null {
+        const st = kpSolved();
+        if (!st) return null;
+        if (!kpByCrossing || kpByCrossingFor !== st) {
+            kpByCrossing = new Map();
+            st.rhombs.forEach((q, i) => kpByCrossing!.set(crossingOf(q), st.opt[i]));
+            kpByCrossingFor = st;
+        }
+        return kpByCrossing.get(crossingOf(r)) ?? null;
+    }
+    let kpByCrossing: Map<string, Opt> | null = null;
+    let kpByCrossingFor: Solved | null = null;
 
     function currentRhombs(): Rhomb[] {
         const vis = collectRect();
@@ -3780,9 +3847,9 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         tc.lineCap = "round";
         tc.lineJoin = "round";
         for (const r of rhombs) {
-            for (const { extAt, alpha } of dressings(r, lo, levels)) {
+            for (const { extAt, alpha } of arrowPasses(r, lo, levels)) {
             tc.globalAlpha = alpha;
-            for (const a of rhombArrows(model, r, lo, levels, extAt)) {
+            for (const a of kpArrows(r, lo, levels, extAt)) {
                 const nx = -a.dy, ny = a.dx;
                 const chevron = (ox: number, oy: number) => {
                     // tip at (ox,oy), arms trailing back at 45 degrees
@@ -3873,6 +3940,33 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
      * edge is drawn once per tile, identically, since the rule agrees across
      * it. The shape came off the bench in ui-test/arrows.html.
      */
+    /**
+     * A tile's arrows: the SOLVER's word when it has one, the reading's own
+     * otherwise — §30.24. A KP rhomb's word mixes two readings edge by edge
+     * and cannot be asked for as a single `extAt`, so this is the only way
+     * its arrows can be drawn at all.
+     */
+    function kpArrows(r: Rhomb, lo: number, levels: number, extAt: 0 | 2) {
+        const chosen = kpOpt(r);
+        if (chosen) return chosen.arrows;
+        return rhombArrows(model, r, lo, levels, extAt);
+    }
+
+    /**
+     * The readings an ARROW pass should make over one tile — §30.24.
+     *
+     * A solved tile has ONE word, whichever kind it is, so it is drawn once
+     * at full strength. Without the solver it is the amalgam's list, and the
+     * doubled half-strength arrows are the point of that picture. (The FACE
+     * dressings keep the amalgam for a KP tile either way: its figure takes
+     * two readings quadrant by quadrant, which is still to come.)
+     */
+    function arrowPasses(r: Rhomb, lo: number, levels: number) {
+        const chosen = kpOpt(r);
+        if (chosen) return [{ extAt: chosen.exts[0], alpha: 1 }];
+        return dressingReadings(r, lo, levels);
+    }
+
     function drawColoredArrows(
         tc: CanvasRenderingContext2D, rhombs: Rhomb[], cx: number, cy: number, lo: number, levels: number,
     ) {
@@ -3887,9 +3981,9 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         const margin = (inner + ARROW_GAP) / scale;
         if (1 - 2 * margin <= 0.2) return;
         for (const r of rhombs) {
-            for (const { extAt, alpha } of dressings(r, lo, levels)) {
+            for (const { extAt, alpha } of arrowPasses(r, lo, levels)) {
             tc.globalAlpha = alpha;
-            for (const a of rhombArrows(model, r, lo, levels, extAt)) {
+            for (const a of kpArrows(r, lo, levels, extAt)) {
                 // Tail and tip in tiling units; the rest is `drawArrow`'s, in
                 // screen units — the map is a similarity, so a length scales
                 // by `scale` and the round cap stays a circle.
@@ -8953,7 +9047,28 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                 offP.title = "Draw the index-placed dressings — arrows, curves, penta, next-gen, "
                     + "kites — off a Penrose patch too: the tiles touching the top or bottom index "
                     + "level get theirs, and the middle ones, which could go either way, get both "
-                    + "readings at half strength.";
+                    + "readings at half strength. That doubled reading is the AMALGAM; `KP` beside "
+                    + "this decides it instead.";
+
+                // KP, beside it — PLAN §30.24. Jake, 2026-12-22: *"Off
+                // penrose. Put a switch in next to it for KP."* The amalgam
+                // is a confession, not a picture; this runs the arrow CSP
+                // over the patch and draws what it decides.
+                const kpBox = checkbox(offRow, "KP", () => tileStyle.kp, (v) => {
+                    tileStyle.kp = v;
+                    if (v) setFeatures({ penroseTiles: true }, { merge: true });
+                    syncPanel();
+                    draw();
+                });
+                kpBox.title = "Resolve the patch with the KP rhombs: run the arrow rule as a "
+                    + "constraint problem over every tile in view — the same solver the KP "
+                    + "rhombs page uses — and draw what it decides instead of the amalgam. "
+                    + "The tiles it reads as Penrose go solid; the ones it reads as T′ or t′ "
+                    + "get their own arrow word, which no single reading can express. Their "
+                    + "FACE dressings keep the amalgam until the KP variants land. It needs "
+                    + "five index levels to have anything to decide, and off the class a patch "
+                    + "too small to show the fifth level cannot be arrowed at all (PLAN "
+                    + "§30.23) — there it leaves the amalgam alone.";
 
                 // The two that are placed by the GROUPS rather than by one tile.
                 // Only when the system IS rhomb groups: every control in it

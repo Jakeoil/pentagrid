@@ -1584,6 +1584,65 @@ test("split: the Penrose group draws in the second container, the axes in both, 
     assert.ok(painted.right > 0, "the Penrose half of the hover was never painted on the right");
 });
 
+test("KP resolves the patch where off-Penrose only blurs it", () => {
+    // PLAN §30.24. Jake, 2026-12-22: *"Off penrose. Put a switch in next to it
+    // for KP."*
+    //
+    // `offPenrose` draws the AMALGAM: a tile with no extreme corner gets both
+    // readings at half strength. `kp` runs the arrow CSP over the patch —
+    // the KP rhombs page's own solver — and draws what it decides, so every
+    // arrow is solid and the KP words, which no single reading can express,
+    // are drawn at all.
+    const h = createPentagrid({
+        container: sizedHost(600, 600), panel: sizedHost(800, 300),
+        features: { penroseTiles: true, penroseDecor: true, arrows: true },
+        tileStyle: { offPenrose: true, arrowStyle: "colored" },
+    });
+    h.gamma.setLocked(-1);
+    const layer = h.stack.get("penrose-decor");
+    const pass = () => {
+        let n = 0;
+        const alphas = new Set();
+        const real = layer.ctx.fill;
+        layer.ctx.fill = function () { n++; alphas.add(+(this.globalAlpha ?? 1).toFixed(2)); };
+        h.redraw();
+        layer.ctx.fill = real;
+        return { n, alphas: [...alphas].sort() };
+    };
+    const sun = [0.2, 0.2, 0.2, 0.2, 0.2];
+
+    // ON THE CLASS there is nothing to decide, and the switch changes nothing.
+    h.gamma.setValues(sun);
+    h.setTileStyle({ kp: false });
+    const plainPenrose = pass();
+    h.setTileStyle({ kp: true });
+    assert.deepEqual(pass(), plainPenrose, "KP moved a Penrose patch");
+    assert.deepEqual(plainPenrose.alphas, [1], "a Penrose patch is drawing blurs");
+
+    // OFF IT, at class 1/2, the amalgam draws half-strength doubles.
+    h.gamma.setValues(sun.map((v) => v + 0.5 / 5));
+    h.setTileStyle({ kp: false });
+    const blurred = pass();
+    assert.deepEqual(blurred.alphas, [0.5, 1],
+                     "off the class with KP off, nothing is being drawn at half strength");
+
+    // With KP on, every arrow is solid and there are fewer of them: the
+    // doubled readings collapsed into the one the solver chose.
+    h.setTileStyle({ kp: true });
+    const solved = pass();
+    assert.deepEqual(solved.alphas, [1],
+                     `KP left ${solved.alphas.join(",")} alphas — the blur is still there`);
+    assert.ok(solved.n < blurred.n * 0.75,
+              `${solved.n} arrow fills against the amalgam's ${blurred.n}`);
+    assert.ok(solved.n > 1000, `only ${solved.n} arrows drawn`);
+
+    // And the solve is CACHED: a redraw that changes no γ pays nothing for it.
+    const t0 = Date.now();
+    for (let i = 0; i < 5; i++) h.redraw();
+    const each = (Date.now() - t0) / 5;
+    assert.ok(each < 25, `a cached redraw took ${each.toFixed(1)} ms`);
+});
+
 test("the index switch marks every dual vertex with a white circle", () => {
     const h = createPentagrid({
         container: sizedHost(800, 800), panel: sizedHost(800, 100),
@@ -3726,7 +3785,9 @@ test("the ammann switch draws red bars over the faces, and misc keeps what is ag
     // license for everything under it rather than one more dressing.
     const misc = rowOf("misc");
     assert.deepEqual(misc, ["ammann", "face edges"], `misc reads ${misc.join(" ")}`);
-    assert.deepEqual(rowOf("off Penrose"), ["off Penrose"]);
+    // `KP` joined it on 2026-12-22 — the switch that decides the amalgam
+    // instead of drawing it (§30.24).
+    assert.deepEqual(rowOf("off Penrose"), ["off Penrose", "KP"]);
     // What the label COLUMN of a row reads, which is not its key.
     const labelOf = (name) => {
         let text = null;

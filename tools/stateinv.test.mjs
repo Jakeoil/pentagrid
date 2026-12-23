@@ -59,7 +59,9 @@ test("the state is the size PLAN 9.2 says it is", () => {
     // 47 bool and 14 numbers: `collectFreeze` and `collectRadius` joined
     // 2026-12-18 — how much plane the patch covers, and holding it still
     // through a zoom so a close-up is of the same tiling (PLAN §30.6a).
-    assert.equal(say(by.tileStyle), "47 bool, 9 enum, 14 number");
+    // 48 bool: `kp` joined 2026-12-22 — resolve the patch with the KP rhombs
+    // instead of drawing the amalgam over it (PLAN §30.24).
+    assert.equal(say(by.tileStyle), "48 bool, 9 enum, 14 number");
     assert.equal(say(by.grid), "0 bool, 0 enum, 2 number");
     // 10 numbers: `patchRadius` joined 2026-12-12, how much plane to build
     // tiles on (§20.16d), and `slide` 2026-12-13, how far the chosen pair has
@@ -112,15 +114,18 @@ test("the state is the size PLAN 9.2 says it is", () => {
     // class: the outlines colored by the index PAIR their edge joins, four
     // pool balls for 12/23/34/45, and a pool ball on every vertex whose
     // environment is not one of Penrose's seven (section 22).
+    // `kp` followed on 2026-12-22: resolve the patch with the KP rhombs
+    // rather than draw the amalgam over it (PLAN §30.24).
     const bits = FIELDS.filter((f) => f.kind === "bool").length;
-    assert.equal(bits, 79, `${bits} booleans, not 79`);
-    // Fourteen base64url characters at 79 bits: the switches crossed 78 on
-    // 2026-12-18 and the string a link carries grew by one.
+    assert.equal(bits, 80, `${bits} booleans, not 80`);
+    // Fourteen base64url characters still: the switches crossed 78 on
+    // 2026-12-18 and the string a link carries grew by one, and 80 fits in
+    // the same fourteen.
     assert.equal(Math.ceil(bits / 6), 14);
     assert.equal(FIELDS.filter((f) => f.kind === "enum").length, 12, "twelve enums");
     // Twenty-one: `patchRadius` (§20.16d) and `slide` (§29).
     assert.equal(FIELDS.filter((f) => f.kind === "number").length, 26, "twenty-six numbers");
-    assert.equal(FIELDS.length, 117, `${FIELDS.length} fields, not 117`);
+    assert.equal(FIELDS.length, 118, `${FIELDS.length} fields, not 118`);
 });
 
 test("the read side PLAN 9.1 asks for is on the handle, paired with every setter", () => {

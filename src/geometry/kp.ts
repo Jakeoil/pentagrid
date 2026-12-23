@@ -295,6 +295,20 @@ export function solveArrows(
         yMin: about[1] - R, yMax: about[1] + R,
     });
     if (drop) rhombs = rhombs.filter((r) => !drop(r));
+    return solvePatch(pg, rhombs, prefer);
+}
+
+/**
+ * The same solve over a patch somebody else collected — PLAN §30.24.
+ *
+ * The tiling view has its own rhombs, its own rect and its own cache, and
+ * collecting them twice to arrow them would be both slower and a second
+ * answer to "which tiles are in the patch". So the collecting half is
+ * `solveArrows` above and the deciding half is here.
+ */
+export function solvePatch(
+    pg: Pentagrid, rhombs: Rhomb[], prefer?: Map<string, string>,
+): Solved | null {
     let lo = Infinity, hi = -Infinity;
     for (const r of rhombs) for (const t of r.kTuples) {
         const m = vertexIndex(t);

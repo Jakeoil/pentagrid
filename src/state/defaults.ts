@@ -106,7 +106,7 @@ export const TILE_DEFAULTS: TileStyle = {
     // How those edges are drawn: a heavy line, or §11.16's circular cut lines.
     // The width is SIGNED and in tiling units — negative is the concave band,
     // 0 is the pinch at the inscribed circle, positive is the convex lens.
-    outlinePairs: false, veBalls: false,
+    outlinePairs: false, veBalls: false, kp: false,
     // The 2k-gon's own background, 0 to 1. Off by default — §31.3.
     bgTint: 0,
     // How long one phase-flip transition takes, in milliseconds — §30.17.

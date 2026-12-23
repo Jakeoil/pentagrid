@@ -507,6 +507,8 @@ The hand-written one listed eight of nineteen sections for months.
 - [30.23c Class ½ is full of them, and it tiles](#3023c-class-½-is-full-of-them-and-it-tiles)
 
 </details>
+
+- [30.24 KP, beside off Penrose (Jake, 2026-12-22) — BUILT](#3024-kp-beside-off-penrose-jake-2026-12-22--built)
 <!-- plantoc:end -->
 
 ---
@@ -18385,6 +18387,46 @@ A radius-20 patch at the origin, swept up the ray:
 Every one SAT. At class ½ **half the patch is KP rhombs** — 1216 of 2411 —
 and the solve still comes back in 176 ms with sixteen tiles left free. The
 worry was the right one to have; the answer is that the four tiles hold.
+
+<!-- plantoc:back -->
+<sub>[&uarr; contents](#contents)</sub>
+
+## 30.24 KP, beside off Penrose (Jake, 2026-12-22) — BUILT
+
+> Oh yes. Off penrose. Put a switch in next to it for KP. (We will move in the
+> KP varients of the dressings later)
+
+`offPenrose` draws the **amalgam** — a tile with no extreme corner gets both
+readings at half strength, which is honest and is a blur. Measured over a
+radius-10 patch at the origin: at class ¼, 506 of 739 tiles are drawn twice;
+at class ½, 540 of 741. Jake's own word for it, from 2026-12-17: *"Off penrose
+constructs the missing tile by creating an amalgam of the tile and it's
+reflection. Here is a better solution."*
+
+`kp`, beside it, is the better solution wired in. It runs the arrow CSP over
+the patch in view — `solvePatch`, the KP page's own solver, now split out of
+`solveArrows` so the view can hand it the rhombs it already has — and draws
+what it decides.
+
+**What it settles today**: the arrows. A solved tile is drawn once at full
+strength, whichever kind it is, and a KP rhomb's word — which mixes two
+readings edge by edge and cannot be asked for as a single `extAt` — can be
+drawn at all for the first time outside the catalog. Measured at class ½ on a
+600px canvas: the amalgam fills 5124 arrows at alphas {0.5, 1}; KP fills
+**2964, all at alpha 1**. On the class, nothing changes: 2940 either way.
+
+**What it leaves**: a KP-read tile's FACE dressings keep the amalgam until the
+KP variants land, as asked. Drawing one of its two readings solid would be a
+lie and drawing neither would be a hole.
+
+**The cost**: one solve per γ and patch, cached beside the rhombs — 32 ms over
+740 tiles. A cached redraw is 5.4 ms, the same as without it; a γ move with
+KP on is 34 ms against 10 off, which is a dial drag at about 29 fps. Worth
+watching if the patch grows: at radius 20 the solve is 176 ms.
+
+**And it knows when it cannot help**: four levels means every tile is forced
+and there is nothing to decide; an unsatisfiable patch is the four-level trap
+of §30.23. In both cases the solve returns nothing and the amalgam stands.
 
 <!-- plantoc:back -->
 <sub>[&uarr; contents](#contents)</sub>
