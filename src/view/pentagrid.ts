@@ -2347,7 +2347,16 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         const key = `${rhombCacheKey}|${gammaSet.exact().join(",")}`;
         if (key === kpKey) return kpCache;
         kpKey = key;
-        kpCache = solvePatch(model, rhombs);
+        // THE WINDOW IS THE CLASS'S, NOT THE PATCH'S — PLAN §30.26. The view
+        // has always taken it from the class for n = 5: off the class the
+        // index takes five values somewhere, whether or not this patch is big
+        // enough to show the fifth. The solver used to measure instead, and a
+        // patch that measured four forced every tile as though the class were
+        // 0 and then contradicted itself — which is why the amalgam survived
+        // between classes 0.08 and 0.18, where the fifth level is 17.9 out
+        // and the patch reaches 15.
+        const { lo, hi } = indexRange();
+        kpCache = solvePatch(model, rhombs, undefined, { lo, levels: hi - lo + 1 });
         return kpCache;
     }
     /** What the solve chose for one tile, by its crossing. */
@@ -3905,6 +3914,32 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         const rad = Math.max(1.6, Math.min(3.2, scale * 0.045));
         tc.fillStyle = ink("#222");
         for (const rh of rhombs) {
+            // THE KP VARIANT — §30.25, and it is §30.20's own rule: the two
+            // doubles always share a corner, and a KP rhomb's point OUT of it
+            // where a Penrose rhomb's point in. Filled where they converge,
+            // HOLLOW where they diverge.
+            const chosen = kpOpt(rh);
+            if (chosen && chosen.kind === "KP") {
+                const dbl = [0, 1, 2, 3].filter((i) => chosen.arrows[i]?.double);
+                const share = [0, 1, 2, 3].find((v) =>
+                    dbl.every((i) => i === v || (i + 1) % 4 === v));
+                if (share === undefined) continue;
+                const c = rh.vertices[share];
+                const p = rh.vertices[(share + 1) % 4], q = rh.vertices[(share + 3) % 4];
+                const u = unit(p[0] - c[0], p[1] - c[1]);
+                const v = unit(q[0] - c[0], q[1] - c[1]);
+                const b = unit(u[0] + v[0], u[1] + v[1]);
+                const sinHalf = Math.abs(u[0] * b[1] - u[1] * b[0]);
+                if (sinHalf < 1e-6) continue;
+                const d = INSET / sinHalf;
+                const [sx, sy] = mathToScreen(c[0] + b[0] * d, c[1] + b[1] * d, cx, cy);
+                tc.beginPath();
+                tc.arc(sx, sy, rad, 0, 2 * Math.PI);
+                tc.strokeStyle = ink("#222");
+                tc.lineWidth = Math.max(1, rad * 0.5);
+                tc.stroke();
+                continue;
+            }
             for (const { extAt, alpha } of dressings(rh, lo, levels)) {
                 const E = extremeCorner(rh, lo, levels, extAt);
                 if (E === null) continue;
@@ -3950,6 +3985,42 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         const chosen = kpOpt(r);
         if (chosen) return chosen.arrows;
         return rhombArrows(model, r, lo, levels, extAt);
+    }
+
+    /**
+     * The four quadrant readings when the solver read this tile as a KP
+     * rhomb, else null — PLAN §30.25. Jake, 2026-12-23: *"The control page
+     * Penrose faces need to define their kp faces."*
+     *
+     * A KP rhomb's figure is the quadrant cut: the rhomb cut on both
+     * diagonals with two opposite quarters taken from the other reading,
+     * which is the construction itself (§30.13). Every face dressing that is
+     * placed by an extreme corner can wear it — draw the quarter's own
+     * reading, clipped to the quarter.
+     */
+    function kpExts(r: Rhomb): readonly (0 | 2)[] | null {
+        const chosen = kpOpt(r);
+        return chosen && chosen.kind === "KP" ? chosen.exts : null;
+    }
+
+    /** One quarter of a tile, in screen coordinates: its center and two corners. */
+    function quadrantPath(sv: [number, number][], q: number): [number, number][] {
+        return [[(sv[0][0] + sv[2][0]) / 2, (sv[0][1] + sv[2][1]) / 2],
+                sv[q], sv[(q + 1) % 4]];
+    }
+
+    /** Run `fn` clipped to that quarter. */
+    function inQuadrant(
+        tc: CanvasRenderingContext2D, sv: [number, number][], q: number, fn: () => void,
+    ) {
+        tc.save();
+        const path = quadrantPath(sv, q);
+        tc.beginPath();
+        path.forEach(([x, y], i) => (i === 0 ? tc.moveTo(x, y) : tc.lineTo(x, y)));
+        tc.closePath();
+        tc.clip();
+        fn();
+        tc.restore();
     }
 
     /**
@@ -4952,6 +5023,49 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
      * assignment fails on 482 of them.
      */
     const CURVE_FACE = "#f2f2f2", CURVE_DARK = "#1a203b", CURVE_BLUE = "#47589c";
+
+    /** The marking of ONE reading: the dark sector at `ext`, the blue opposite. */
+    function drawCurveReading(
+        tc: CanvasRenderingContext2D, rhomb: Rhomb, sv: [number, number][],
+        ext: 0 | 2, cx: number, cy: number,
+    ) {
+        const V = rhomb.vertices;
+        const Y = ext === 0 ? 2 : 0;
+        const sector = (c: number, rIn: number, rOut: number, style: string) => {
+            const C = V[c], A = V[(c + 1) % 4], B = V[(c + 3) % 4];
+            const a0 = Math.atan2(A[1] - C[1], A[0] - C[0]);
+            const a1 = Math.atan2(B[1] - C[1], B[0] - C[0]);
+            let d = a1 - a0;
+            while (d > Math.PI) d -= 2 * Math.PI;
+            while (d < -Math.PI) d += 2 * Math.PI;
+            const N = 10;
+            const pts: [number, number][] = [];
+            for (let i = 0; i <= N; i++) {
+                const t = a0 + d * i / N;
+                pts.push([C[0] + rOut * Math.cos(t), C[1] + rOut * Math.sin(t)]);
+            }
+            if (rIn > 0) {
+                for (let i = N; i >= 0; i--) {
+                    const t = a0 + d * i / N;
+                    pts.push([C[0] + rIn * Math.cos(t), C[1] + rIn * Math.sin(t)]);
+                }
+            } else {
+                pts.push([C[0], C[1]]);
+            }
+            tc.beginPath();
+            pts.forEach(([x, y], i) => {
+                const [px, py] = mathToScreen(x, y, cx, cy);
+                if (i === 0) tc.moveTo(px, py); else tc.lineTo(px, py);
+            });
+            tc.closePath();
+            tc.fillStyle = ramped(tc, rhomb, sv, style);
+            tc.fill();
+        };
+        sector(ext, 0, 0.25, CURVE_DARK);
+        if (rhomb.thick) sector(Y, 0.75, 1, CURVE_BLUE);
+        else sector(Y, 0, 0.25, CURVE_BLUE);
+    }
+
     function drawCurves(
         tc: CanvasRenderingContext2D, rhomb: Rhomb, sv: [number, number][], cx: number, cy: number,
     ) {
@@ -4961,6 +5075,17 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         const levels = dressingLevels();
         if (levels === null) return;                     // no indices to place it by
         const V = rhomb.vertices;
+        // THE KP VARIANT — §30.25: a quarter at a time, each from its own
+        // reading, which is the cut construction and nothing more.
+        const cut = kpExts(rhomb);
+        if (cut) {
+            tc.globalAlpha = tileStyle.opacity;
+            for (let q = 0; q < 4; q++) {
+                inQuadrant(tc, sv, q, () => drawCurveReading(tc, rhomb, sv, cut[q], cx, cy));
+            }
+            tc.globalAlpha = tileStyle.opacity;
+            return;
+        }
         for (const { extAt, alpha } of dressings(rhomb, lo, levels)) {
         const X = extAt, Y = X === 0 ? 2 : 0;           // the extreme, and the red corner
         tc.globalAlpha = tileStyle.opacity * alpha;
@@ -5277,6 +5402,8 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
     interface Piece {
         pts: [number, number][]; kind: "Pe3" | "Pe1"; alpha: number;
         rhomb: Rhomb; sv: [number, number][];
+        /** The quarter this piece belongs to, when it came from a KP cut (§30.25). */
+        clip?: [number, number][];
     }
     /** Every penta pentagon of the patch, once, by its center. */
     function pentaPieces(
@@ -5289,8 +5416,17 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         for (const rhomb of rhombs) {
             const sv = rhomb.vertices.map(([vx, vy]) =>
                 mathToScreen(vx, vy, cx, cy)) as [number, number][];
-            for (const { extAt, alpha } of dressings(rhomb, lo, levels)) {
+            const cut = kpExts(rhomb);
+            // THE KP VARIANT — §30.25. A quarter at a time, each from its own
+            // reading and clipped to itself: the pieces are no longer whole
+            // pentagons, so they are keyed by the tile AND the quarter and
+            // nothing deduplicates them against a neighbor's.
+            const readings: { extAt: 0 | 2; alpha: number; quad?: number }[] = cut
+                ? [0, 1, 2, 3].map((q) => ({ extAt: cut[q], alpha: 1, quad: q }))
+                : dressings(rhomb, lo, levels);
+            for (const { extAt, alpha, quad } of readings) {
                 const parts = rhombPentagons(rhomb, lo, levels, extAt);
+                const clip = quad === undefined ? undefined : quadrantPath(sv, quad);
                 const keep = (pts: [number, number][], kind: "Pe3" | "Pe1") => {
                     let x = 0, y = 0;
                     for (const [px, py] of pts) { x += px; y += py; }
@@ -5308,13 +5444,13 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                     // shares of a shared pentagon are different pictures. So
                     // the tile goes in the key and both survive.
                     const at = centerKey(x / pts.length, y / pts.length);
-                    const key = tileStyle.pentaOverlay
+                    const key = (tileStyle.pentaOverlay && quad === undefined)
                         ? at
                         : `${at}|${rhomb.x0.toFixed(6)},${rhomb.y0.toFixed(6)}`
-                            + `,${rhomb.j}${rhomb.k}`;
+                            + `,${rhomb.j}${rhomb.k}${quad ?? ""}`;
                     const had = pieces.get(key);
                     if (!had || had.alpha < alpha)
-                        pieces.set(key, { pts, kind, alpha, rhomb, sv });
+                        pieces.set(key, { pts, kind, alpha, rhomb, sv, clip });
                 };
                 for (const o of parts.orange) keep(o, "Pe1");
                 if (parts.yellow) keep(parts.yellow, "Pe3");
@@ -5340,10 +5476,14 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
             // put an edge where the knife went; `view/growth.ts` does it that
             // way because a folded tile has no shared screen space to clip in,
             // and pays for it with `strokeOwnEdges`.)
-            if (inlay) {
+            // A KP piece is clipped to its QUARTER whether the figure is an
+            // inlay or an overlay — the quarter is what it is a piece of
+            // (§30.25). Otherwise the inlay clips to the tile, as before.
+            const bound = piece.clip ?? (inlay ? piece.sv : null);
+            if (bound) {
                 tc.save();
                 tc.beginPath();
-                piece.sv.forEach(([x, y], i) => {
+                bound.forEach(([x, y], i) => {
                     if (i === 0) tc.moveTo(x, y); else tc.lineTo(x, y);
                 });
                 tc.closePath();
@@ -5359,7 +5499,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                 tc.lineWidth = tileStyle.boldEdges ? PENTA_EDGE_BOLD : PENTA_EDGE_W;
                 tc.stroke();
             }
-            if (inlay) tc.restore();
+            if (bound) tc.restore();
         }
         tc.restore();
     }

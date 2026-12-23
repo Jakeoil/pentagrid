@@ -285,6 +285,18 @@ export function solveArrows(
          * two panels is what HAD to differ.
          */
         prefer?: Map<string, string>;
+        /**
+         * The index window to read the tiles against, when the caller knows
+         * it from the CLASS rather than from the patch (§30.26).
+         */
+        window?: { lo: number; levels: number };
+        /**
+         * Tiles held to one reading, by crossing — PLAN §30.27. Asking
+         * whether the OTHER choice also works is how uniqueness is tested,
+         * and uniqueness is what "every tile is a Penrose rhomb or a KP
+         * rhomb" means.
+         */
+        pin?: Map<string, string>;
     } = {},
 ): Solved | null {
     const { drop, prefer } = opts;
@@ -295,7 +307,7 @@ export function solveArrows(
         yMin: about[1] - R, yMax: about[1] + R,
     });
     if (drop) rhombs = rhombs.filter((r) => !drop(r));
-    return solvePatch(pg, rhombs, prefer);
+    return solvePatch(pg, rhombs, prefer, opts.window, opts.pin);
 }
 
 /**
@@ -308,13 +320,22 @@ export function solveArrows(
  */
 export function solvePatch(
     pg: Pentagrid, rhombs: Rhomb[], prefer?: Map<string, string>,
+    window?: { lo: number; levels: number },
+    pin?: Map<string, string>,
 ): Solved | null {
+    // THE WINDOW IS THE PLANE'S, WHEN THE CALLER KNOWS IT — PLAN §30.26.
+    // Measuring it from the patch is what made small patches unsolvable: off
+    // the class the index takes five values SOMEWHERE, and a patch too small
+    // to contain the fifth one measures four, forces every tile as though the
+    // class were 0, and contradicts itself. The class says how many levels
+    // there are; only the caller knows the class.
     let lo = Infinity, hi = -Infinity;
     for (const r of rhombs) for (const t of r.kTuples) {
         const m = vertexIndex(t);
         if (m < lo) lo = m;
         if (m > hi) hi = m;
     }
+    if (window) { lo = window.lo; hi = window.lo + window.levels - 1; }
     const levels = hi - lo + 1;
     const word = (r: Rhomb, pick: (i: number) => 0 | 2) =>
         [0, 1, 2, 3].map((i) => rhombArrows(pg, r, lo, levels, pick(i))[i]);
@@ -330,7 +351,10 @@ export function solvePatch(
             opt("KP", (i) => (i === 0 || i === 2 ? 0 : 2)),
             opt("KP", (i) => (i === 0 || i === 2 ? 2 : 0)),
         ];
-        const dom = e === null ? all : [all[e === 0 ? 0 : 1]];
+        let dom = e === null ? all : [all[e === 0 ? 0 : 1]];
+        // HELD, when the caller is testing whether the other choice works.
+        const held = pin?.get(crossingOf(r));
+        if (held !== undefined) dom = dom.filter((o) => o.sig === held);
         // The old reading first, so the search keeps it where it can.
         const want = prefer?.get(crossingOf(r));
         if (want !== undefined && dom.length > 1) {

@@ -1584,6 +1584,71 @@ test("split: the Penrose group draws in the second container, the axes in both, 
     assert.ok(painted.right > 0, "the Penrose half of the hover was never painted on the right");
 });
 
+test("the face dressings wear the KP cut: pentaplex, curves, arrow dots", () => {
+    // PLAN §30.25. Jake, 2026-12-23: *"The control page Penrose faces need to
+    // define their kp faces. We have one for pentaplex and arc as well as
+    // arrow dots on rhomb faces."*
+    //
+    // A KP rhomb's figure is the quadrant cut — the rhomb cut on both
+    // diagonals with two opposite quarters taken from the other reading. Every
+    // dressing placed by an extreme corner can wear it, and the three the
+    // panel offers do: the quarter's own reading, clipped to the quarter. The
+    // test of it is the ALPHA: the amalgam is the only thing that draws at
+    // half strength, so if none survives, nothing is being guessed at.
+    const h = createPentagrid({
+        container: sizedHost(600, 600), panel: sizedHost(800, 300),
+        features: { penroseTiles: true, penroseDecor: true, arrows: true },
+        tileStyle: { offPenrose: true },
+    });
+    h.gamma.setLocked(-1);
+    h.gamma.setValues([0.2, 0.2, 0.2, 0.2, 0.2].map((v) => v + 0.5 / 5));   // class ½
+    const watch = (id) => {
+        const layer = h.stack.get(id);
+        let fills = 0, strokes = 0, clips = 0;
+        const alphas = new Set();
+        const real = { fill: layer.ctx.fill, stroke: layer.ctx.stroke, clip: layer.ctx.clip };
+        layer.ctx.fill = function () { fills++; alphas.add(+(this.globalAlpha ?? 1).toFixed(2)); };
+        layer.ctx.stroke = function () { strokes++; alphas.add(+(this.globalAlpha ?? 1).toFixed(2)); };
+        layer.ctx.clip = () => { clips++; };
+        h.redraw();
+        Object.assign(layer.ctx, real);
+        return { fills, strokes, clips, alphas: [...alphas].sort() };
+    };
+
+    // CURVES: the marking is drawn a quarter at a time, so the clips go up and
+    // the half-strength readings go away.
+    h.setTileStyle({ curves: true, pentaFace: false, arrows: false, kp: false });
+    const curveBlur = watch("penrose-tiles");
+    assert.deepEqual(curveBlur.alphas, [0.5, 1], "the amalgam is not drawing blurs");
+    h.setTileStyle({ kp: true });
+    const curveCut = watch("penrose-tiles");
+    assert.deepEqual(curveCut.alphas, [1], "the curves still have the amalgam in them");
+    assert.ok(curveCut.clips > curveBlur.clips * 2,
+              `${curveCut.clips} clips against ${curveBlur.clips}: the quarters are not being cut`);
+
+    // PENTAPLEX: the same, and the pieces are no longer whole pentagons.
+    h.setTileStyle({ curves: false, pentaFace: true, pentaEdge: true, kp: false });
+    const pentaBlur = watch("penrose-tiles");
+    assert.deepEqual(pentaBlur.alphas, [0.5, 1]);
+    h.setTileStyle({ kp: true });
+    const pentaCut = watch("penrose-tiles");
+    assert.deepEqual(pentaCut.alphas, [1], "the pentaplex still has the amalgam in it");
+    assert.ok(pentaCut.clips > pentaBlur.clips * 2, "the pentaplex quarters are not being cut");
+
+    // ARROW DOTS: §30.20's own rule — filled where the doubles converge,
+    // HOLLOW where they diverge, which is what a KP rhomb does.
+    h.setTileStyle({ curves: false, pentaFace: false, pentaEdge: false,
+                     arrows: true, arrowStyle: "dots", kp: false });
+    const dotBlur = watch("penrose-decor");
+    h.setTileStyle({ kp: true });
+    const dotCut = watch("penrose-decor");
+    assert.deepEqual(dotCut.alphas, [1], "the dots still have the amalgam in them");
+    assert.ok(dotCut.fills < dotBlur.fills,
+              `${dotCut.fills} filled dots against ${dotBlur.fills}: none went hollow`);
+    assert.ok(dotCut.strokes > dotBlur.strokes,
+              "no hollow dots were drawn for the KP rhombs");
+});
+
 test("KP resolves the patch where off-Penrose only blurs it", () => {
     // PLAN §30.24. Jake, 2026-12-22: *"Off penrose. Put a switch in next to it
     // for KP."*

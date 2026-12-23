@@ -1085,3 +1085,84 @@ test("four levels is the whole of the trouble, at any center", () => {
     assert.ok(wider.opt.some((o) => o.kind === "KP"),
               "a five-level patch off the class with no KP rhomb in it");
 });
+
+test("the window comes from the CLASS, and then nothing is unsolvable", async () => {
+    // PLAN §30.26. Jake, 2026-12-23: *"In other cases (nearer to 0) I am
+    // seeing a lot of off-penrose amalgam. I am thinking that those should be
+    // classified as penrose, since they are no KP. […] should the
+    // 'off-penrose' distinction be refined."*
+    //
+    // The refinement turned out to be in the SOLVER, not the classification.
+    // It measured the index window from the patch; the view takes it from the
+    // class, as de Bruijn's rule does — off the class the index takes five
+    // values SOMEWHERE, whether or not this patch is wide enough to show the
+    // fifth. A patch that measures four forces every tile as though the class
+    // were 0 and then contradicts itself, which is every UNSAT recorded in
+    // §30.22a and §30.23b.
+    const { makeDirections, collectRhombs } = await import("../dist/geometry/pentagrid.js");
+    const { solvePatch } = await import("../dist/geometry/kp.js");
+    const dirs = makeDirections(true);
+    const sun = [0.2, 0.2, 0.2, 0.2, 0.2];
+    const classWindow = (g) => {
+        const sum = g.reduce((a, b) => a + b, 0);
+        const frac = ((sum % 1) + 1) % 1;
+        const penrose = frac < 1e-9 || frac > 1 - 1e-9;
+        return { lo: (penrose ? Math.round(sum) : Math.floor(sum)) + 1,
+                 levels: penrose ? 4 : 5 };
+    };
+    // The three that could not be arrowed: a middling class on a patch too
+    // small to reach its fifth level, and §30.23b's patch 47 units out.
+    for (const [cls, R, about] of [[0.1, 10, [0, 0]], [0.15, 10, [0, 0]],
+                                   [0.0557, 10, [47, 0]]]) {
+        const g = sun.map((v) => v + cls / 5);
+        const pg = { n: 5, directions: dirs, gamma: g };
+        const rh = collectRhombs(pg, { xMin: about[0] - R, xMax: about[0] + R,
+                                       yMin: about[1] - R, yMax: about[1] + R });
+        assert.equal(solvePatch(pg, rh), null,
+                     `class ${cls} at ${R} measures its way to an answer now — `
+                     + "if the patch window stopped failing, §30.26 wants re-measuring");
+        const withClass = solvePatch(pg, rh, undefined, classWindow(g));
+        assert.ok(withClass, `class ${cls} at ${R} is unsolvable even with the class window`);
+        assert.equal(withClass.levels, 5, "the class window should be five levels");
+        assert.ok(withClass.opt.some((o) => o.kind === "KP"),
+                  `class ${cls}: five levels and not one KP rhomb`);
+    }
+});
+
+test("the classification is UNIQUE: no tile could have been the other thing", async () => {
+    // PLAN §30.27. Jake, 2026-12-23: *"Our goal is to classify every tile in
+    // every class within reason as a KP tile or a Penrose. There is only one
+    // correct answer, or our hypothesis is wrong."*
+    //
+    // Measured the only way that settles it: take the solved patch, and for
+    // every tile pin each OTHER reading in turn and re-solve the whole thing.
+    // If the patch still arrows, that tile's classification was never
+    // determined. It is determined — at radius 6 the only tiles that can be
+    // anything else are two in the corners of the square, 7.76 out with their
+    // neighbors missing, and at radius 8 and 10 there are none at all.
+    const { makeDirections, collectRhombs } = await import("../dist/geometry/pentagrid.js");
+    const { solvePatch, crossingOf } = await import("../dist/geometry/kp.js");
+    const dirs = makeDirections(true);
+    const g = [0.2, 0.2, 0.2, 0.2, 0.2].map((v) => v + 0.1 / 5);     // class 0.1
+    const pg = { n: 5, directions: dirs, gamma: g };
+    const R = 6;
+    const rh = collectRhombs(pg, { xMin: -R, xMax: R, yMin: -R, yMax: R });
+    const sum = g.reduce((a, b) => a + b, 0);
+    const w = { lo: Math.floor(sum) + 1, levels: 5 };
+    const base = solvePatch(pg, rh, undefined, w);
+    assert.ok(base, "class 0.1 at radius 6 has no arrowing");
+    assert.ok(base.opt.some((o) => o.kind === "KP"), "no KP rhombs to be unique about");
+
+    let loose = 0;
+    for (let i = 0; i < base.rhombs.length; i++) {
+        const key = crossingOf(base.rhombs[i]);
+        const chose = base.opt[i].sig;
+        for (const sig of ["P0", "P2", "k0", "k2"]) {
+            if (sig === chose) continue;
+            if (solvePatch(pg, rh, undefined, w, new Map([[key, sig]]))) { loose++; break; }
+        }
+    }
+    assert.equal(loose, 0,
+                 `${loose} of ${base.rhombs.length} tiles could have been something else — `
+                 + "the classification is not unique, and §30.27's hypothesis wants revisiting");
+});

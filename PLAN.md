@@ -509,6 +509,16 @@ The hand-written one listed eight of nineteen sections for months.
 </details>
 
 - [30.24 KP, beside off Penrose (Jake, 2026-12-22) — BUILT](#3024-kp-beside-off-penrose-jake-2026-12-22--built)
+- [30.25 The faces wear the KP cut (Jake, 2026-12-23) — BUILT](#3025-the-faces-wear-the-kp-cut-jake-2026-12-23--built)
+<details><summary><a href="#3026-the-window-belongs-to-the-class-not-the-patch-jake-2026-12-23--built-and-it-corrects-3022a">30.26 The window belongs to the class, not the patch (Jake, 2026-12-23) — BUILT, and it corrects §30.22a</a> &mdash; 3 sections</summary>
+
+- [30.26a Two definitions of "how many levels"](#3026a-two-definitions-of-how-many-levels)
+- [30.26b What this corrects](#3026b-what-this-corrects)
+- [30.26c Does the distinction want refining?](#3026c-does-the-distinction-want-refining)
+
+</details>
+
+- [30.27 There is one correct answer (Jake, 2026-12-23) — MEASURED](#3027-there-is-one-correct-answer-jake-2026-12-23--measured)
 <!-- plantoc:end -->
 
 ---
@@ -18427,6 +18437,172 @@ watching if the patch grows: at radius 20 the solve is 176 ms.
 **And it knows when it cannot help**: four levels means every tile is forced
 and there is nothing to decide; an unsatisfiable patch is the four-level trap
 of §30.23. In both cases the solve returns nothing and the amalgam stands.
+
+<!-- plantoc:back -->
+<sub>[&uarr; contents](#contents)</sub>
+
+## 30.25 The faces wear the KP cut (Jake, 2026-12-23) — BUILT
+
+> The control page Penrose faces need to define their kp faces. We have one
+> for pentaplex and arc as well as arrow dots on rhomb faces.
+
+§30.24 settled the arrows and left the faces on the amalgam. These are the
+faces. A KP rhomb's figure is the **quadrant cut** — the rhomb cut on both
+diagonals with two opposite quarters taken from the other reading, the
+construction itself (§30.13) — and every dressing placed by an extreme corner
+can wear it: draw the quarter's own reading, clipped to the quarter.
+
+- **pentaplex** — the pieces come per quarter now, each carrying its quarter
+  as a clip. They are no longer whole pentagons, so they are keyed by tile AND
+  quarter and nothing deduplicates them against a neighbor's; the overlay/inlay
+  distinction gives way to the quarter, which is what the piece is a piece of.
+- **curves** — the sectors drawn a quarter at a time. `drawCurveReading` is
+  the single-reading painter, lifted out so the amalgam path and the cut path
+  cannot drift.
+- **arrow dots** — §30.20's own rule, which was designed for exactly this: the
+  two doubles always share a corner, and a KP rhomb's point OUT of it where a
+  Penrose rhomb's point in. Filled where they converge, **hollow** where they
+  diverge.
+
+The test of all three is the ALPHA. The amalgam is the only thing in the view
+that draws at half strength, so measured at class ½ over a 600px canvas:
+
+| dressing | KP off | KP on |
+|---|---|---|
+| curves | alphas {0.5, 1}, 741 clips | alphas **{1}**, 2165 clips |
+| pentaplex | alphas {0.5, 1}, 741 clips | alphas **{1}**, 8245 clips |
+| arrow dots | alphas {0.5, 1}, 1281 filled | alphas **{1}**, 385 filled, 356 hollow |
+
+356 hollow dots is 356 KP rhombs, which is what the solver reads in that
+patch. Nothing in the picture is guessed at any more.
+
+<!-- plantoc:back -->
+<sub>[&uarr; contents](#contents)</sub>
+
+## 30.26 The window belongs to the class, not the patch (Jake, 2026-12-23) — BUILT, and it corrects §30.22a
+
+> It is interesting the relationship between KP and Off-penrose amalgam. I
+> have them both set. I am seeing the amalgam replaced by the KP. In other
+> cases (nearer to 0) I am seeing a lot of off-penrose amalgam. I am thinking
+> that those should be classified as penrose, since they are no KP. Does that
+> make sense. should the 'off-penrose' distinction be refined. Do we have a
+> better way now?
+
+Measured first, and what Jake saw is real: with both switches on, the amalgam
+cleared at classes 0.01–0.0557 and 0.25–0.5 and **did not clear at all**
+between 0.08 and 0.18 — 1804 half-strength fills, the same with `kp` on as
+off.
+
+### 30.26a Two definitions of "how many levels"
+
+The VIEW takes the index window from the CLASS. `indexRange()` for n = 5 does
+not measure anything: Σγ an integer means four levels, otherwise **five**,
+because off the class the index takes five values *somewhere in the plane*.
+
+The SOLVER measured it from the patch. Between classes 0.08 and 0.18 the
+fifth level is 17.9 units out (§30.23a) and a radius-10 patch reaches about
+15, so the solver saw four levels, forced every tile as though the class were
+0, found two forced neighbors disagreeing, and gave up — returning nothing,
+so the amalgam stood.
+
+De Bruijn's rule is about the plane: a tile's extreme corner is where the
+index is extreme *in the tiling*, not in the window you happen to be looking
+through. The view was right and the solver was wrong. `solvePatch` takes a
+`window` now and the view passes its own.
+
+Measured, the same three patches, before and after:
+
+| class | patch | measured window | with the class's |
+|---|---|---|---|
+| 0.100 | r 10 at the origin | **UNSAT** | SAT, 162 KP |
+| 0.150 | r 10 at the origin | **UNSAT** | SAT, 162 KP |
+| 0.0557 | r 10, 47 units out | **UNSAT** | SAT, 78 KP |
+| 0.500 | r 10 at the origin | SAT, 356 KP | SAT, 356 KP |
+
+And in the view, the amalgam is now gone at every class from 0.01 to 0.5, at
+both patch sizes — zero half-strength fills with `kp` on.
+
+### 30.26b What this corrects
+
+**§30.22a said "five levels ⇒ always satisfiable, four levels ⇒ sometimes".**
+That is still true as stated — but the four-level cases were never a fact
+about the tiles. They were a fact about *measuring the window from the patch*.
+Given the class's window, every patch that failed now solves, and I have not
+been able to produce an unsatisfiable one at all. The "four-level trap" was my
+own instrument, not the tiling's.
+
+§30.23b's table of UNSATs at centers 30 to 60 is the same artifact, and
+§30.7b's "radius 6 has no arrowing" likewise. The catalog still measures the
+patch's own window on purpose — what a patch REALIZES is a real thing to
+report, and it is what makes entry 3's before-side read as Penrose — but it
+is a measurement, not the rule.
+
+### 30.26c Does the distinction want refining?
+
+Jake's instinct — *"those should be classified as penrose, since they are no
+KP"* — is right about the tiles and understated about the cause. Those tiles
+were not Penrose and not KP: nothing had been decided about them at all,
+because the solver had abandoned the whole patch. Now that it does not, class
+0.1 over a radius-10 patch comes back with **162 KP rhombs** and the rest
+Penrose, every one of them solid.
+
+So there are three states, and only the first two have ever been seen:
+
+1. **on the class** — four levels, every tile forced, no KP rhomb possible;
+2. **off it** — five levels, the solver decides, some tiles are KP;
+3. **undecidable** — the amalgam, which is now a fallback that has not fired
+   since the window was fixed.
+
+Which means `off Penrose` and `KP` could fold into one switch, with the
+amalgam kept only as the thing that appears if state 3 ever happens. They are
+left as two for now because seeing the amalgam replaced is how a reader learns
+what the KP rhombs are doing.
+
+<!-- plantoc:back -->
+<sub>[&uarr; contents](#contents)</sub>
+
+## 30.27 There is one correct answer (Jake, 2026-12-23) — MEASURED
+
+> Confusing. Our goal is to classify every tile in every class within reason
+> as a KP tile or a Penrose. There is only one correct answer, or our
+> hypothesis is wrong.
+
+Right, and that is a testable claim, not a hope. A solver that finds *an*
+arrowing proves nothing about classification; what matters is whether any
+tile could have gone the other way. So: take the solved patch, and for every
+tile pin each of the other three readings in turn and re-solve the whole
+thing. If it still arrows, that tile was never determined.
+
+| class | r | tiles | KP | tiles that could be anything else |
+|---|---|---|---|---|
+| 0.0557 | 6 | 333 | 0 | **0** |
+| 0.08 | 6 | 333 | 82 | **0** |
+| 0.10 | 6 | 333 | 82 | **0** |
+| 0.18 | 6 | 333 | 82 | **0** |
+| 0.25 | 6 | 333 | 124 | 2 |
+| 0.30 | 6 | 333 | 124 | 2 |
+| 0.45 | 6 | 333 | 162 | 2 |
+| 0.50 | 6 | 333 | 162 | 2 |
+| 0.50 | 8 | 502 | 248 | **0** |
+| 0.50 | 10 | 741 | 356 | **0** |
+
+The only loose tiles anywhere are two at radius 6, both **7.76 units out** —
+in the corners of the square, past its nominal radius, with their neighbors
+outside the patch. They are gone at radius 8 and at radius 10. The freedom is
+the patch's edge, not the tiling's.
+
+**So the hypothesis stands: every tile is a Penrose rhomb or a KP rhomb, it
+is determined which, and the solver finds the one answer.** Not "a consistent
+assignment" — *the* assignment.
+
+Two things worth keeping in view:
+
+- The uniqueness is relative to the class's index window (§30.26). Measured
+  from the patch instead, the question does not even get asked, because small
+  patches force everything and contradict themselves.
+- The KP share climbs with the class and in steps: 0 of 333 at 0.0557, 82 at
+  0.08–0.18, 124 at 0.25–0.30, 162 at 0.45–0.50 — 0%, 25%, 37%, 49%. Half the
+  plane at class ½, and the risers look like §30.23a's staircase again.
 
 <!-- plantoc:back -->
 <sub>[&uarr; contents](#contents)</sub>
