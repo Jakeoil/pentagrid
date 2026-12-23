@@ -135,8 +135,8 @@
     </details>
 
     <div class="df-opts">
-        <label>figure <select id="df-figure"><option value="none">none</option><option value="pentaplex" selected>pentaplex</option><option value="curve">curve</option></select></label>
-        <label>T&prime; figure <select id="df-decor"><option value="cut">quadrant cut</option><option value="arrow">arrow-built</option></select></label>
+        <label>figure <select id="df-figure"><option value="none">none</option><option value="pentaplex" selected>pentaplex</option><option value="curve">curve</option><option value="nextgen">next-gen</option><option value="kites">kites</option><option value="ammann">ammann</option></select></label>
+        <label>T&prime; figure <select id="df-decor"><option value="cut">cross-cut</option><option value="arrow">arrow-built</option></select></label>
         <label>colors <select id="df-palette"><option value="classic">classic</option><option value="afterimage">afterimage</option><option value="none">none</option></select></label>
         <label><input type="checkbox" id="df-arrows"> arrows</label>
         <label><input type="checkbox" id="df-dot"> AR dot</label>
@@ -201,7 +201,7 @@
         corner of the other kind and point out of it</b> &mdash; 108&deg; on the thick where
         T has 72&deg;, 36&deg; on the thin where t has 144&deg; &mdash; and the singles
         swap sense with them, so a KP thick behaves like a Penrose thin and a KP thin like a
-        Penrose thick. The quadrant construction produces exactly that, for both shapes and
+        Penrose thick. The cross-cut construction produces exactly that, for both shapes and
         for both halves of the arrow word. Jake's cut-outs agree with the paper.</p>
 
         <p class="note">One attribution to keep straight: the four-tile result and these
@@ -226,6 +226,9 @@
     </details>
 
     <h3>Catalog: the flips, one K-gon at a time</h3>
+
+    <details class="df-fold">
+        <summary>How the entries were made, and why the patch size is part of the answer</summary>
     <p>From Jake's own scenario: start at the <b>sun</b>, move all five offsets
     together with &Sigma;&gamma; floating, and land <i>on</i> each singularity the
     symmetric ray meets &mdash; with the solver, since the roots are isolated and any
@@ -262,10 +265,11 @@
     the nearest site, radius 6 gives 329 tiles, all forced, and two forced neighbors
     that disagree: no arrowing at all. The fifth level is what buys the freedom to
     repair it (entry 3).</p>
+    </details>
 
     <div class="df-opts df-sticky">
-        <label>figure <select id="df-cat-figure"><option value="none">none</option><option value="pentaplex" selected>pentaplex</option><option value="curve">curve</option></select></label>
-        <label>T&prime; figure <select id="df-cat-decor"><option value="cut">quadrant cut</option><option value="arrow">arrow-built</option></select></label>
+        <label>figure <select id="df-cat-figure"><option value="none">none</option><option value="pentaplex" selected>pentaplex</option><option value="curve">curve</option><option value="nextgen">next-gen</option><option value="kites">kites</option><option value="ammann">ammann</option></select></label>
+        <label>T&prime; figure <select id="df-cat-decor"><option value="cut">cross-cut</option><option value="arrow">arrow-built</option></select></label>
         <label>colors <select id="df-cat-palette"><option value="classic">classic</option><option value="afterimage">afterimage</option><option value="none">none</option></select></label>
         <label><input type="checkbox" id="df-cat-arrows"> arrows</label>
         <label><input type="checkbox" id="df-cat-dot"> AR dot</label>

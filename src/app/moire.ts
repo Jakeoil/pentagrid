@@ -55,6 +55,10 @@ const ROWS = [
     // above the canvases." `for groups` still appears only when the system is
     // rhomb groups — that is its own condition, not this list.
     "pentaplex", "next-rhomb", "kites", "misc", "for groups",
+    // `curves` and `ammann` became folds of their own — PLAN §30.29. Both were
+    // controls on rows this page already carried, so leaving them off the list
+    // would have taken them off the page.
+    "curves", "ammann",
     // `friends` left `outlines` at PLAN §27.4 step 6.
     "friends",
     // `off Penrose` became a row of its own at PLAN §27.4 step 4, out of

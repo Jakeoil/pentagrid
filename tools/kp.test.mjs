@@ -237,8 +237,12 @@ test("the catalog paints each tile's pentaplex, from the reading it chose", () =
     // And the source paints from the chosen option rather than re-deriving the
     // reading, which is how the dressing and the arrows come to disagree.
     const src = readFileSync("src/app/kp-rhombs.ts", "utf8");
-    assert.match(src, /rhombPentagons\(r, st\.lo, st\.levels, o\.exts\[q\]\)/,
+    // Since §30.29 one `paintFigure` serves all five dressings, so what the
+    // panel passes it is the option's own reading for that quarter.
+    assert.match(src, /paintFigure\(tc, catShow\.figure, r, o\.exts\[q\], st\.lo, st\.levels,/,
                  "the panel does not paint from the option's own reading");
+    assert.match(src, /paintPentagons\(tc, rhombPentagons\(r, lo, levels, ext\), trace, dpr\)/,
+                 "the pentaplex is no longer placed by its reading");
     assert.match(src, /figure: "pentaplex" as Figure/, "the figure does not default to pentaplex");
 });
 
@@ -254,19 +258,28 @@ test("the page's two figures paint the same pentaplex, in either palette", () =>
     // tiles at the top put P1_STAR's blue there. One routine paints both
     // figures now, so they cannot drift apart again.
     const src = readFileSync("src/app/kp-rhombs.ts", "utf8");
-    // The ground, in the panel, is the dressing's while the dressing is on.
-    assert.match(src, /catShow\.figure === "pentaplex" && !bare\(\) \? pal\(P1_STAR\)/,
+    // The ground, in the panel, is the dressing's while the dressing is on —
+    // and since §30.29 one `figureGround` answers for both figures and for all
+    // five dressings, so the panel and the four rhombs cannot disagree.
+    assert.match(src, /tc\.fillStyle = catShow\.figure === "none" \|\| bare\(\)\s*\n?\s*\? TILE_FILL\[name\] : figureGround\(catShow\.figure\)/,
                  "the panel does not put the dressing's own ground under it");
-    // And the curve marking brings its own, which is near-white, not blue.
-    assert.match(src, /catShow\.figure === "curve" && !bare\(\) \? pal\(CURVE_FACE\)/,
-                 "the curve figure has no ground of its own");
-    // Both figures go through the shared painters -- `paintPentagons` for the
-    // pentaplex, `paintCurve` for the curve marking -- which stroke as well as
-    // fill. Two call sites each: the four rhombs at the top, and the panels.
-    for (const fn of ["paintPentagons", "paintCurve"]) {
-        const n = (src.match(new RegExp(`${fn}\\(tc, `, "g")) ?? []).length;
-        assert.ok(n >= 2, `${fn} is called ${n} times; both figures should use it`);
+    assert.match(src, /tc\.fillStyle = figureGround\(show\.figure\)/,
+                 "the four rhombs do not use the shared ground");
+    // And each dressing's ground is its own: the curves' near-white, the
+    // deflation's gold, the kites' light kite, paper under the ammann bars.
+    assert.match(src, /f === "curve" \? CURVE_FACE/, "the curve figure has no ground of its own");
+    assert.match(src, /f === "nextgen" \? NEXTGEN_THICK/, "the deflation has no ground");
+    assert.match(src, /f === "kites" \? KITE : P1_STAR/, "the kites have no ground");
+    // Both figures go through the shared painters, which stroke as well as
+    // fill. Since §30.29 that is `paintFigure` — one dispatcher over five
+    // dressings — so the four rhombs at the top and the panels below call the
+    // same thing and each painter has exactly one caller.
+    for (const fn of ["paintPentagons", "paintCurve", "paintDeflation",
+                      "paintKites", "paintAmmann"]) {
+        assert.match(src, new RegExp(`${fn}\\(tc, `), `${fn} is never called`);
     }
+    assert.equal((src.match(/paintFigure\(tc, /g) ?? []).length, 2,
+                 "the four rhombs and the panels do not share one painter");
     assert.match(src, /function paintPentagons[\s\S]*?tc\.stroke\(\)/,
                  "the inner boundaries are not outlined");
     // The palette is the VIEW's formula, not a second table.

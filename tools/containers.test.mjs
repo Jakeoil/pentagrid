@@ -1649,21 +1649,19 @@ test("the face dressings wear the KP cut: pentaplex, curves, arrow dots", () => 
               "no hollow dots were drawn for the KP rhombs");
 });
 
-test("the KP subtype governs every index-placed dressing, all five of them", () => {
-    // PLAN §30.28. Jake, 2026-12-23: *"KP tiles are a WIP and may have several
-    // candidates. Leave the amalgam as a candidate, a subtype. call it
-    // prototype sub-type. The quadrant cut (aka crosscut) is another subtype.
-    // […] these subtype can be put in a dropdown in the dressings fold under
-    // KP subtype."*
+test("each dressing's KP picker governs its own figure, and nothing else's", () => {
+    // PLAN §30.28, re-cut by §30.29. Jake, 2026-12-23: *"Add dropdown in
+    // pentaplex: kp: crosscut(default), amalgam, arrow-build. Add dropdown in
+    // next-gen: kp: crosscut(default), amalgam. Add same to kites. Add same to
+    // curve."*
     //
-    // CROSSCUT is the construction: four quarters, each from its own reading,
-    // each clipped to itself. PROTOTYPE is the amalgam the switch replaced —
-    // both readings at half strength, which is what there was before there was
-    // a decision to draw. Two signatures tell them apart with no picture:
-    // crosscut CLIPS (a quarter belongs to its quarter) and never draws at
-    // half strength; prototype does the opposite. The point of the test is
-    // that all five figures answer to the dropdown — none is hand-wired past
-    // it, as pentaplex and curves were when §30.25 first cut them.
+    // CROSS-CUT is the construction: four quarters, each from its own reading,
+    // each clipped to itself. AMALGAM is what the switch replaced — both
+    // readings at half strength, kept as a candidate. Two signatures tell them
+    // apart with no picture: the cross-cut CLIPS (a quarter belongs to its
+    // quarter) and never draws at half strength; the amalgam does the
+    // opposite. ARROW-BUILD, the pentaplex's third, is neither — one whole
+    // figure read off the arrow word (§30.8), so it is solid and uncut.
     const panel = sizedHost(800, 300);
     const h = createPentagrid({
         container: sizedHost(600, 600), panel,
@@ -1674,67 +1672,115 @@ test("the KP subtype governs every index-placed dressing, all five of them", () 
     h.gamma.setValues([0.2, 0.2, 0.2, 0.2, 0.2].map((v) => v + 0.5 / 5));   // class ½
     const layer = h.stack.get("penrose-tiles");
     const look = () => {
-        let clips = 0;
+        let clips = 0, fills = 0;
         const alphas = new Set();
         const real = { fill: layer.ctx.fill, stroke: layer.ctx.stroke, clip: layer.ctx.clip };
         const note = function () { alphas.add(+(this.globalAlpha ?? 1).toFixed(2)); };
-        layer.ctx.fill = note;
+        layer.ctx.fill = function () { fills++; note.call(this); };
         layer.ctx.stroke = note;
         layer.ctx.clip = () => { clips++; };
         h.redraw();
         Object.assign(layer.ctx, real);
-        return { clips, alphas: [...alphas].sort() };
+        return { clips, fills, alphas: [...alphas].sort() };
     };
     const off = { pentaFace: false, pentaEdge: false, curves: false, nextgenFace: false,
                   nextgenEdge: false, kitesFace: false, kitesEdge: false, ammann: false };
-    const DRESSINGS = [["pentaplex", { pentaFace: true }], ["curves", { curves: true }],
-                       ["next-gen", { nextgenFace: true }], ["kites", { kitesFace: true }],
-                       ["ammann", { ammann: true }]];
-    // The dropdown itself, in the `off Penrose` row beside the KP switch, and
-    // it writes the style it names.
-    const offRow = (function find(el) {
-        for (const c of el.children ?? []) {
-            if (c.dataset?.row === "off Penrose") return c;
-            const hit = find(c);
-            if (hit) return hit;
-        }
-        return null;
-    })(panel);
-    assert.ok(offRow, "no `off Penrose` row to hang the subtype on");
-    const pick = (function find(el) {
-        for (const c of el.children ?? []) {
-            if (c.tagName === "select"
-                && (c.children ?? []).some((o) => o.value === "crosscut")) return c;
-            const hit = find(c);
-            if (hit) return hit;
-        }
-        return null;
-    })(offRow);
-    assert.ok(pick, "the KP subtype dropdown is not in the off Penrose row");
-    assert.deepEqual((pick.children ?? []).map((o) => o.value), ["crosscut", "prototype"]);
-    assert.equal(pick.value, "crosscut", "the shipped subtype is not the crosscut");
-    pick.value = "prototype";
-    (pick.on?.change ?? []).forEach((fn) => fn());
-    assert.equal(h.getTileStyle().kpSubtype, "prototype", "the dropdown wrote nothing");
-    pick.value = "crosscut";
-    (pick.on?.change ?? []).forEach((fn) => fn());
-
-    for (const [name, on] of DRESSINGS) {
+    const DRESSINGS = [
+        ["pentaplex", { pentaFace: true }, "pentaKp"],
+        ["curves", { curves: true }, "curveKp"],
+        ["next-gen", { nextgenFace: true }, "nextgenKp"],
+        ["kites", { kitesFace: true }, "kitesKp"],
+    ];
+    for (const [name, on, key] of DRESSINGS) {
         h.setTileStyle({ ...off, ...on });
-        h.setTileStyle({ kpSubtype: "crosscut" });
+        h.setTileStyle({ [key]: "crosscut" });
         const cut = look();
-        h.setTileStyle({ kpSubtype: "prototype" });
-        const proto = look();
+        h.setTileStyle({ [key]: "amalgam" });
+        const amalgam = look();
         assert.deepEqual(cut.alphas, [1],
-                         `${name} crosscut draws at ${cut.alphas.join(",")} — there is `
+                         `${name} cross-cut draws at ${cut.alphas.join(",")} — there is `
                          + "amalgam left in it");
-        assert.deepEqual(proto.alphas, [0.5, 1],
-                         `${name} prototype draws at ${proto.alphas.join(",")} — the `
-                         + "dropdown is not reaching it");
-        assert.ok(cut.clips > proto.clips * 2,
-                  `${name}: ${cut.clips} clips crosscut against ${proto.clips} prototype — `
-                  + "the quarters are not being cut");
+        assert.deepEqual(amalgam.alphas, [0.5, 1],
+                         `${name} amalgam draws at ${amalgam.alphas.join(",")} — the `
+                         + "picker is not reaching it");
+        assert.ok(cut.clips > amalgam.clips * 2,
+                  `${name}: ${cut.clips} clips cross-cut against ${amalgam.clips} amalgam `
+                  + "— the quarters are not being cut");
+        h.setTileStyle({ [key]: "crosscut" });
     }
+
+    // ARROW-BUILD, the pentaplex only: one figure per tile, solid, and no
+    // quarter clips — 741 of them is one per tile, which is the inlay's own.
+    h.setTileStyle({ ...off, pentaFace: true, pentaKp: "crosscut" });
+    const pentaCut = look();
+    h.setTileStyle({ pentaKp: "arrowbuild" });
+    const built = look();
+    assert.deepEqual(built.alphas, [1], "arrow-build is drawing a blur");
+    assert.ok(built.clips < pentaCut.clips / 2,
+              `arrow-build cut ${built.clips} quarters — it has no quarters to cut`);
+    assert.ok(built.fills < pentaCut.fills,
+              `${built.fills} fills against the cross-cut's ${pentaCut.fills}: the union `
+              + "on t′ and the sliver on T′ are fewer pieces, not more");
+
+    // AMMANN has no picker and draws the cross-cut — the one index-placed
+    // figure Jake did not give a dropdown.
+    h.setTileStyle({ ...off, ammann: true, pentaKp: "crosscut" });
+    assert.deepEqual(look().alphas, [1], "the ammann bars are drawing the amalgam");
+
+    // THE CURVES' GROUND: clear by default, and switching it on floors every
+    // tile in near-white — one more fill per tile, 741 of them.
+    h.setTileStyle({ ...off, curves: true, curveKp: "crosscut" });
+    const clear = look();
+    h.setTileStyle({ curveClear: false });
+    const floored = look();
+    assert.equal(floored.fills - clear.fills, 741,
+                 `the ground added ${floored.fills - clear.fills} fills, not one per tile`);
+    h.setTileStyle({ curveClear: true });
+
+    // THE PICKERS THEMSELVES, each in its own fold, and each writing only its
+    // own key: one dropdown over all of them was §30.28's shape and the whole
+    // point of §30.29 is that they are separate.
+    const pickIn = (rowName) => {
+        const row = (function find(el) {
+            for (const c of el.children ?? []) {
+                if (c.dataset?.row === rowName) return c;
+                const hit = find(c);
+                if (hit) return hit;
+            }
+            return null;
+        })(panel);
+        assert.ok(row, `no ${rowName} row to hang a picker on`);
+        return (function find(el) {
+            for (const c of el.children ?? []) {
+                if (c.tagName === "select"
+                    && (c.children ?? []).some((o) => o.value === "crosscut")) return c;
+                const hit = find(c);
+                if (hit) return hit;
+            }
+            return null;
+        })(row);
+    };
+    const PICKERS = [["pentaplex", "pentaKp", 3], ["curves", "curveKp", 2],
+                     ["next-rhomb", "nextgenKp", 2], ["kites", "kitesKp", 2]];
+    for (const [rowName, key, count] of PICKERS) {
+        const pick = pickIn(rowName);
+        assert.ok(pick, `no KP picker in the ${rowName} fold`);
+        assert.equal((pick.children ?? []).length, count,
+                     `${rowName} offers ${(pick.children ?? []).length} subtypes, not ${count}`);
+        assert.equal(pick.value, "crosscut", `${rowName} does not start on the cross-cut`);
+        pick.value = "amalgam";
+        (pick.on?.change ?? []).forEach((fn) => fn());
+        const st = h.getTileStyle();
+        assert.equal(st[key], "amalgam", `the ${rowName} picker wrote nothing`);
+        for (const [, other] of PICKERS) {
+            if (other === key) continue;
+            assert.equal(st[other], "crosscut",
+                         `the ${rowName} picker also wrote ${other}`);
+        }
+        pick.value = "crosscut";
+        (pick.on?.change ?? []).forEach((fn) => fn());
+    }
+    assert.equal(pickIn("ammann"), null, "the ammann fold grew a picker");
 });
 
 test("KP resolves the patch where off-Penrose only blurs it", () => {
@@ -2343,10 +2389,15 @@ test("the panel reads in four sections, and split puts the last on the right", (
     // GENERAL holds what every LI class has, PENROSE MLD what only class 0
     // does (PLAN §27.4). Both are on the P side of a split, because the panel
     // question is which PICTURE a row changes and they all dress the dual.
+    // `curves` and `ammann` are folds of their own since 2026-12-23 (PLAN
+    // §30.29): the curves left `orientation` when they grew a KP picker and a
+    // ground switch, and ammann left GENERAL's `misc` because the dressing is
+    // placed by a reading even though the bars hold at every class.
     const PEN = ["== general", "objects", "faces", "edges",
                  "vertex", "singularities", "misc",
-                 "== Penrose MLD", "off Penrose", "orientation", "pentaplex",
-                 "next-rhomb", "kites", "for groups", "friends"];
+                 "== Penrose MLD", "off Penrose", "orientation", "curves",
+                 "pentaplex", "next-rhomb", "kites", "ammann",
+                 "for groups", "friends"];
 
     const panel = sizedHost(800, 200);
     createPentagrid({ container: sizedHost(800, 800), panel });
@@ -3631,9 +3682,13 @@ test("a shut dressing fold names what is switched on; open it is just the name",
     // controls that say what the dressing does while a pentagon crosses a
     // flip. Like `singularities` it always names something, the midpoint
     // shape being a choice with no off.
+    // `curves` and `ammann` are folds of their own since PLAN §30.29 — the
+    // curves grew a KP picker and a ground switch, and ammann moved out of
+    // `misc` to the Penrose side.
     for (const name of ["pentaplex", "next-rhomb", "kites", "misc",
                         "for groups", "edges", "vertex", "friends",
-                        "singularities", "phase flip", "animation"]) {
+                        "singularities", "phase flip", "animation",
+                        "curves", "ammann"]) {
         assert.ok(name in named, `no ${name} fold: saw ${Object.keys(named)}`);
     }
 
@@ -3646,10 +3701,12 @@ test("a shut dressing fold names what is switched on; open it is just the name",
 
     h.setTileStyle({ pentaEdge: true, kitesFace: true, ammann: true, offPenrose: true });
     // `misc` names only what it still holds: `off Penrose` became a row of
-    // its own at PLAN §27.4 step 4 and is not a fold at all.
+    // its own at PLAN §27.4 step 4 and is not a fold at all, and `ammann`
+    // became one at §30.29 — so the bars are named by their own fold now.
     assert.deepEqual(summary(),
-                     ["animation · off", "edges", "for groups", "friends",
-                      "kites · face", "misc · ammann", "next-rhomb",
+                     ["ammann · on", "animation · off", "curves", "edges",
+                      "for groups", "friends",
+                      "kites · face", "misc", "next-rhomb",
                       "pentaplex · edge", "phase flip · 18° decagon",
                       "singularities", "vertex"].sort(),
                      `shut folds read ${summary().join(" | ")}`);
@@ -3723,7 +3780,7 @@ test("a shut dressing fold names what is switched on; open it is just the name",
     assert.ok(fe, "no face edges switch in misc");
     fe.box.checked = true;
     (fe.box.on?.change ?? []).forEach((fn) => fn());
-    assert.ok(summary().includes("misc · ammann face edges"),
+    assert.ok(summary().includes("misc · face edges"),
               `after clicking face edges the folds read ${summary().join(" | ")}`);
 
     // Open, the name stands alone -- the switches themselves are showing.
@@ -3732,7 +3789,8 @@ test("a shut dressing fold names what is switched on; open it is just the name",
         (f.on?.toggle ?? []).forEach((fn) => fn());
     }
     assert.deepEqual(summary(),
-                     ["animation", "edges", "for groups", "friends", "kites",
+                     ["ammann", "animation", "curves", "edges", "for groups",
+                      "friends", "kites",
                       "misc", "next-rhomb", "pentaplex", "phase flip",
                       "singularities", "vertex"]);
     for (const f of folds) {
@@ -3931,13 +3989,18 @@ test("the ammann switch draws red bars over the faces, and misc keeps what is ag
                                                 .map((s) => s.label);
     assert.deepEqual(rowOf("next-rhomb"), ["edge", "face"]);
     assert.deepEqual(rowOf("kites"), ["edge", "face"]);
-    // What is left of `misc` after PLAN §27.4 step 4 cut it: the two
-    // switches that hold at every LI class. `curves` went to `edge style`
-    // beside the arrows -- all three are readings of one AR-pattern -- and
-    // `off Penrose` became the Penrose section's first row, since it is the
-    // license for everything under it rather than one more dressing.
+    // What is left of `misc` after PLAN §27.4 step 4 cut it, and §30.29 cut
+    // it again: ONE switch, `face edges`, which is pure geometry. `curves`
+    // went to `edge style` beside the arrows — all three are readings of one
+    // AR-pattern — and `off Penrose` became the Penrose section's first row,
+    // since it is the license for everything under it rather than one more
+    // dressing. `ammann` left for the Penrose side, the bars being placed by
+    // a tile's reading even though they exist at every LI class.
     const misc = rowOf("misc");
-    assert.deepEqual(misc, ["ammann", "face edges"], `misc reads ${misc.join(" ")}`);
+    assert.deepEqual(misc, ["face edges"], `misc reads ${misc.join(" ")}`);
+    assert.deepEqual(rowOf("ammann"), ["ammann"], "the bars have no fold of their own");
+    assert.deepEqual(rowOf("curves"), ["curves", "clear white"],
+                     `curves reads ${rowOf("curves").join(" ")}`);
     // `KP` joined it on 2026-12-22 — the switch that decides the amalgam
     // instead of drawing it (§30.24).
     assert.deepEqual(rowOf("off Penrose"), ["off Penrose", "KP"]);
@@ -3961,8 +4024,13 @@ test("the ammann switch draws red bars over the faces, and misc keeps what is ag
     // searches for, and they are not the same word.
     assert.equal(labelOf("orientation"), "AR Orientation",
                  "the arrows row does not say AR Orientation");
-    assert.ok(rowOf("orientation").includes("curves"),
-              `orientation reads ${rowOf("orientation").join(" ")}`);
+    // The curves left this row for a fold of their own at PLAN §30.29, when
+    // they grew a KP picker and a ground switch; what is left here is the
+    // arrows' own dropdown and the dots.
+    assert.ok(!rowOf("orientation").includes("curves"),
+              `orientation still holds the curves: ${rowOf("orientation").join(" ")}`);
+    assert.ok(rowOf("curves").includes("curves"),
+              `the curves fold reads ${rowOf("curves").join(" ")}`);
     // `VE balls` lived here for two days and moved to the vertex fold on
     // 2026-12-11, beside the mark it is a variant of -- PLAN §22.
     assert.ok(!misc.includes("VE balls"), "VE balls is still in misc");
@@ -4847,14 +4915,17 @@ test("the pentaplex is a collapsible section, in Jake's order", () => {
     assert.equal(rows.length, 3, `${rows.length} lines of controls, not three`);
     assert.deepEqual(read(rows[0]), ["edge", "face", "pick3", "pick4", "overlay"],
                      `the first line reads ${read(rows[0]).join(", ")}`);
-    assert.deepEqual(read(rows[1]), ["deflation", "pick3"],
+    // A THIRD control on the second line since PLAN §30.29: the KP picker,
+    // which says which figure this dressing gives a KP rhomb — cross-cut,
+    // amalgam, or the one built off the arrow word.
+    assert.deepEqual(read(rows[1]), ["deflation", "pick3", "pick3"],
                      `the second line reads ${read(rows[1]).join(", ")}`);
     assert.deepEqual(read(rows[2]), ["claim ground"],
                      `the phase-flip fold reads ${read(rows[2]).join(", ")}`);
     // And in order over the whole fold, which is the spec as Jake wrote it.
     assert.deepEqual(read(lines),
                      ["edge", "face", "pick3", "pick4", "overlay", "deflation", "pick3",
-                      "claim ground"],
+                      "pick3", "claim ground"],
                      `the pentaplex controls read ${read(lines).join(", ")}`);
 });
 

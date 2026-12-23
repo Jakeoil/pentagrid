@@ -39,7 +39,10 @@
 // Penrose readings, which is why `extremeCorner` choosing between v0 and v2
 // is a choice of PLACEMENT and not of tile. T, t, T′, t′: the paper's count.
 
-import { rhombArrows, rhombPentagons, arrowPentagons, PENTA_R } from "../geometry/decor.js";
+import { rhombArrows, rhombPentagons, arrowPentagons, rhombDeflation, rhombKitesDarts,
+         PENTA_R } from "../geometry/decor.js";
+import { rhombAmmann } from "../geometry/ammann.js";
+import { makeDirections } from "../geometry/pentagrid.js";
 import { vertexStars } from "../geometry/vertexenv.js";
 import { SOLVE_R, NUDGE, SUN, RAY, vkey, symmetricFlip, siteAt, solveArrows,
          allSites, crossingOf, qphi } from "../geometry/kp.js";
@@ -141,7 +144,18 @@ const legend = document.getElementById("df-legend");
  * sector at the opposite one — and it has the same two readings the pentaplex
  * does, so the cut construction carries straight over to it.
  */
-type Figure = "none" | "pentaplex" | "curve";
+type Figure = "none" | "pentaplex" | "curve" | "nextgen" | "kites" | "ammann";
+/**
+ * THE FIGURES THE DROPDOWN OFFERS — PLAN §30.29. Jake, 2026-12-23: *"The four
+ * figures in cp rhombs: Update with the new dressings and default (see below):
+ * next-gen, kites, ammann."*
+ *
+ * The same five the tiling view dresses a KP rhomb with, so a reader comparing
+ * this page against moiré is comparing the same figures. Every one of them is
+ * placed by an extreme corner, which is the whole reason the cut applies: the
+ * quarter takes its figure from its own reading.
+ */
+const FIGURES: readonly Figure[] = ["none", "pentaplex", "curve", "nextgen", "kites", "ammann"];
 
 const show = { figure: "pentaplex" as Figure, arrows: true, seam: true, labels: true,
                dot: true };
@@ -194,14 +208,15 @@ function bind(id: string, key: ShowFlag) {
     box.addEventListener("change", () => { show[key] = box.checked; draw(); });
 }
 
-/** The figure dropdown: none, pentaplex or curve (§30.14). */
+/** The figure dropdown: any of `FIGURES` (§30.14, §30.29). */
 function bindFigure(id: string, read: () => Figure, write: (f: Figure) => void,
                     after: () => void) {
     const box = document.getElementById(id) as HTMLSelectElement | null;
     if (!box) return;
     box.value = read();
     box.addEventListener("change", () => {
-        write(box.value === "curve" ? "curve" : box.value === "none" ? "none" : "pentaplex");
+        const v = FIGURES.find((f) => f === box.value) ?? "pentaplex";
+        write(v);
         after();
     });
 }
@@ -381,8 +396,9 @@ function drawTile(
     scale: number, dpr: number,
 ) {
     const r = upright(cell.thick);
-    const at = (p: Vec2): [number, number] => [cx + p[0] * scale, cy - p[1] * scale];
-    const trace = (pts: readonly Vec2[]) => {
+    const at = (p: readonly number[]): [number, number] =>
+        [cx + p[0] * scale, cy - p[1] * scale];
+    const trace = (pts: readonly (readonly number[])[]) => {
         tc.beginPath();
         pts.forEach((p, i) => {
             const [x, y] = at(p);
@@ -394,8 +410,7 @@ function drawTile(
     // The ground the figure sits on: the pentaplex's own blue, the curve
     // marking's near-white, or paper when nothing is painted.
     trace(r.vertices);
-    tc.fillStyle = bare() || show.figure === "none" ? PAPER
-        : show.figure === "curve" ? pal(CURVE_FACE) : pal(P1_STAR);
+    tc.fillStyle = figureGround(show.figure);
     tc.fill();
 
     // THE DECORATION, quadrant by quadrant. A quadrant takes reading 2 when
@@ -422,8 +437,7 @@ function drawTile(
             tc.save();
             trace(quadrant(r, q));
             tc.clip();
-            if (show.figure === "curve") paintCurve(tc, r, ext, trace, dpr);
-            else paintPentagons(tc, rhombPentagons(r, 1, 4, ext), trace, dpr);
+            paintFigure(tc, show.figure, r, ext, 1, 4, trace, at, dpr);
             tc.restore();
         }
     }
@@ -503,6 +517,109 @@ function paintPentagons(
     };
     for (const o of p.orange) paint(o, "Pe1");
     if (p.yellow) paint(p.yellow, "Pe3");
+}
+
+/**
+ * The three dressings §30.29 added, read off the tiling page's own drawers —
+ * `drawNextGenFace`, `drawKitesFace` and `drawAmmann`. Each is placed by the
+ * extreme corner, so each takes a reading and the cut applies to it quarter by
+ * quarter exactly as it does to the pentaplex.
+ *
+ * The page draws FACE AND EDGE together where the view keeps them on separate
+ * switches: one tile two inches across is not a place to read a face without
+ * its boundaries, and Jake asked for the inner outlines from the start.
+ */
+const NEXTGEN_THICK = "#f7d058", NEXTGEN_THIN = "#b6b6b6";
+const KITE = "#dfe9f3", DART = "#8fa8c2";
+const AMMANN_RED = "#d40000";
+/**
+ * A grid for `rhombAmmann` to name chord families against. The four-rhomb
+ * figure's tiles are abstract — an upright rhomb at the origin, no K-tuple —
+ * so there is no patch to ask; the family is not drawn on this page anyway,
+ * only the chords, so any set of five directions answers it.
+ */
+const AMMANN_PG = { n: 5, directions: makeDirections(true), gamma: [0.2, 0.2, 0.2, 0.2, 0.2] };
+
+/**
+ * The ground a figure stands on — §30.29. Each dressing lays its own: the
+ * pentaplex's P1 blue, the curves' near-white, the deflation's gold (the thick
+ * halves ARE the ground, the gray thin halves are painted over it), the kites'
+ * light kite, and paper for the ammann bars, which are lines over nothing.
+ */
+function figureGround(f: Figure): string {
+    if (bare() || f === "none" || f === "ammann") return PAPER;
+    return pal(f === "curve" ? CURVE_FACE
+        : f === "nextgen" ? NEXTGEN_THICK
+        : f === "kites" ? KITE : P1_STAR);
+}
+
+/** One reading of one figure, inside whatever path the caller has clipped. */
+function paintFigure(
+    tc: CanvasRenderingContext2D, f: Figure, r: Rhomb, ext: 0 | 2,
+    lo: number, levels: number, trace: Trace, at: At, dpr: number,
+) {
+    if (f === "curve") paintCurve(tc, r, ext, trace, dpr);
+    else if (f === "nextgen") paintDeflation(tc, r, ext, trace, at, dpr);
+    else if (f === "kites") paintKites(tc, r, ext, trace, at, dpr);
+    else if (f === "ammann") paintAmmann(tc, r, ext, trace, at, dpr);
+    else paintPentagons(tc, rhombPentagons(r, lo, levels, ext), trace, dpr);
+}
+
+/** Where a point lands on a panel, in device pixels. */
+type At = (p: readonly number[]) => [number, number];
+/** One polygon traced into the current path. */
+type Trace = (pts: readonly (readonly number[])[]) => void;
+
+function paintDeflation(
+    tc: CanvasRenderingContext2D, r: Rhomb, ext: 0 | 2, trace: Trace, at: At, dpr: number,
+) {
+    const { gray, edges } = rhombDeflation(r, 1, 4, ext);
+    for (const poly of gray) {
+        trace(poly);
+        if (!bare()) {
+            tc.fillStyle = pal(NEXTGEN_THIN);
+            tc.fill();
+        }
+    }
+    strokeSegments(tc, edges, at, innerInk(), 0.9 * dpr);
+}
+
+function paintKites(
+    tc: CanvasRenderingContext2D, r: Rhomb, ext: 0 | 2, trace: Trace, at: At, dpr: number,
+) {
+    const { darts, edges } = rhombKitesDarts(r, 1, 4, ext);
+    for (const poly of darts) {
+        trace(poly);
+        if (!bare()) {
+            tc.fillStyle = pal(DART);
+            tc.fill();
+        }
+    }
+    strokeSegments(tc, edges, at, innerInk(), 0.9 * dpr);
+}
+
+function paintAmmann(
+    tc: CanvasRenderingContext2D, r: Rhomb, ext: 0 | 2, _trace: Trace, at: At, dpr: number,
+) {
+    const bars = rhombAmmann(AMMANN_PG, r, 1, 4, ext).map((c) => [c.a, c.b] as [Vec2, Vec2]);
+    strokeSegments(tc, bars, at, bare() ? innerInk() : pal(AMMANN_RED), 1.2 * dpr);
+}
+
+/** A set of segments as one stroked path. */
+function strokeSegments(
+    tc: CanvasRenderingContext2D, segs: readonly (readonly [Vec2, Vec2])[],
+    at: At, style: string, width: number,
+) {
+    if (!segs.length) return;
+    tc.strokeStyle = style;
+    tc.lineWidth = width;
+    tc.beginPath();
+    for (const [a, b] of segs) {
+        const p = at(a), q = at(b);
+        tc.moveTo(p[0], p[1]);
+        tc.lineTo(q[0], q[1]);
+    }
+    tc.stroke();
 }
 
 /** Curve colors, read from the tiling page's own `drawCurves`. */
@@ -725,9 +842,11 @@ function drawPanel(
         // top of the page, where everything no pentagon covers is P1_STAR's
         // blue. With the dressing off the tint is still what tells a KP rhomb
         // from a Penrose tile at a glance.
-        tc.fillStyle = catShow.figure === "pentaplex" && !bare() ? pal(P1_STAR)
-            : catShow.figure === "curve" && !bare() ? pal(CURVE_FACE)
-            : TILE_FILL[name];
+        // With the dressing off — or no palette painting — the panel's own
+        // cream-and-amber tint is what tells a KP rhomb from a Penrose tile at
+        // a glance, so that is what it falls back to.
+        tc.fillStyle = catShow.figure === "none" || bare()
+            ? TILE_FILL[name] : figureGround(catShow.figure);
         tc.fill();
         // THE PENTAPLEX, PAINTED IN — PLAN §30.6d. Jake, 2026-12-19: *"Show a
         // correctly oriented pentaplex T,t and defective tile T′, t′ painted
@@ -747,9 +866,8 @@ function drawPanel(
                 tc.save();
                 trace(quadrant(r, q));
                 tc.clip();
-                if (catShow.figure === "curve") paintCurve(tc, r, o.exts[q], trace, dpr);
-                else paintPentagons(tc, rhombPentagons(r, st.lo, st.levels, o.exts[q]),
-                                    trace, dpr);
+                paintFigure(tc, catShow.figure, r, o.exts[q], st.lo, st.levels,
+                            trace, (pt) => [X(pt), Y(pt)], dpr);
                 tc.restore();
             }
         }

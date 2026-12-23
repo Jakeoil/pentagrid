@@ -61,7 +61,7 @@ test("the state is the size PLAN 9.2 says it is", () => {
     // through a zoom so a close-up is of the same tiling (PLAN §30.6a).
     // 48 bool: `kp` joined 2026-12-22 — resolve the patch with the KP rhombs
     // instead of drawing the amalgam over it (PLAN §30.24).
-    assert.equal(say(by.tileStyle), "48 bool, 10 enum, 14 number");
+    assert.equal(say(by.tileStyle), "49 bool, 13 enum, 14 number");
     assert.equal(say(by.grid), "0 bool, 0 enum, 2 number");
     // 10 numbers: `patchRadius` joined 2026-12-12, how much plane to build
     // tiles on (§20.16d), and `slide` 2026-12-13, how far the chosen pair has
@@ -115,20 +115,23 @@ test("the state is the size PLAN 9.2 says it is", () => {
     // pool balls for 12/23/34/45, and a pool ball on every vertex whose
     // environment is not one of Penrose's seven (section 22).
     // `kp` followed on 2026-12-22: resolve the patch with the KP rhombs
-    // rather than draw the amalgam over it (PLAN §30.24).
+    // rather than draw the amalgam over it (PLAN §30.24). `curveClear` on
+    // 2026-12-23 — the curves' near-white ground, left unpainted by default
+    // so what is under the figure shows through (§30.29).
     const bits = FIELDS.filter((f) => f.kind === "bool").length;
-    assert.equal(bits, 80, `${bits} booleans, not 80`);
+    assert.equal(bits, 81, `${bits} booleans, not 81`);
     // Fourteen base64url characters still: the switches crossed 78 on
-    // 2026-12-18 and the string a link carries grew by one, and 80 fits in
-    // the same fourteen.
+    // 2026-12-18 and the string a link carries grew by one, and 81 still fits
+    // in the same fourteen (84 is where it grows again).
     assert.equal(Math.ceil(bits / 6), 14);
-    // Thirteen since 2026-12-23: `kpSubtype` says which figure a KP rhomb
-    // wears, the crosscut or the prototype, since the rhombs are a work in
-    // progress and may yet have others (PLAN §30.28).
-    assert.equal(FIELDS.filter((f) => f.kind === "enum").length, 13, "thirteen enums");
+    // Sixteen since 2026-12-23: which figure a KP rhomb wears, one picker per
+    // dressing — `pentaKp`, `nextgenKp`, `kitesKp`, `curveKp`. §30.28 had one
+    // over all of them; §30.29 split it, the candidates being a research
+    // question and comparing two of them meaning setting them differently.
+    assert.equal(FIELDS.filter((f) => f.kind === "enum").length, 16, "sixteen enums");
     // Twenty-one: `patchRadius` (§20.16d) and `slide` (§29).
     assert.equal(FIELDS.filter((f) => f.kind === "number").length, 26, "twenty-six numbers");
-    assert.equal(FIELDS.length, 119, `${FIELDS.length} fields, not 119`);
+    assert.equal(FIELDS.length, 123, `${FIELDS.length} fields, not 123`);
 });
 
 test("the read side PLAN 9.1 asks for is on the handle, paired with every setter", () => {

@@ -37,7 +37,7 @@ import { NO_FEATURES, TILE_DEFAULTS, GRID_DEFAULTS, PATCH_MIN } from "../state/d
 // Re-exported where they have always been imported from.
 export { NO_FEATURES, TILE_DEFAULTS, GRID_DEFAULTS } from "../state/defaults.js";
 import type { GammaSnapshot } from "../state/baseline.js";
-import { extremeCorner, rhombArcs, rhombArrows, rhombPentagons, rhombDeflation, rhombKitesDarts, dressingReadings, PHI, PENTA_R } from "../geometry/decor.js";
+import { extremeCorner, rhombArcs, rhombArrows, rhombPentagons, arrowPentagons, rhombDeflation, rhombKitesDarts, dressingReadings, PHI, PENTA_R } from "../geometry/decor.js";
 import { solvePatch, crossingOf } from "../geometry/kp.js";
 import type { Solved, Opt } from "../geometry/kp.js";
 import { drawIndexMark, POOL } from "./pool.js";
@@ -594,21 +594,42 @@ export interface TileStyle {
      */
     kp: boolean;
     /**
-     * WHICH KP FIGURE a resolved KP rhomb wears — PLAN §30.28. Jake,
-     * 2026-12-23: *"KP tiles are a WIP and may have several candidates. Leave
-     * the amalgam as a candidate, a subtype. call it prototype sub-type. The
-     * quadrant cut (aka crosscut) is another subtype."*
+     * WHICH KP FIGURE a resolved KP rhomb wears, one answer per dressing —
+     * PLAN §30.29. Jake, 2026-12-23: *"Add dropdown in pentaplex: kp:
+     * crosscut(default), amalgam, arrow-build. Add dropdown in next-gen: kp:
+     * crosscut(default), amalgam. Add same to kites. Add same to curve."*
      *
      * - **crosscut** — the rhomb cut on both diagonals, each swapped quarter
      *   from the other reading. The construction itself (§30.13).
-     * - **prototype** — the amalgam: both readings at half strength, which is
-     *   what the page drew before there was a decision to draw, kept as the
-     *   candidate it is.
+     * - **amalgam** — both readings at half strength, which is what the page
+     *   drew before there was a decision to draw, kept as the candidate it is.
+     *   (§30.28 called this `prototype`.)
+     * - **arrow-build** — the pentaplex only: the figure built from the ARROW
+     *   WORD rather than from a reading (§30.8), which is the one construction
+     *   that needs no reading at all — a union on t′, a sliver on T′.
      *
-     * Only KP-read tiles are affected. A tile the solver reads as Penrose has
-     * one reading and wears it whatever this says.
+     * Per dressing rather than one switch over all of them, because the
+     * candidates are a research question and the way to answer it is to put
+     * two of them side by side. Only KP-read tiles are affected: a tile the
+     * solver reads as Penrose has one reading and wears it whatever these say.
+     * `ammann` has no picker and draws the crosscut.
      */
-    kpSubtype: "crosscut" | "prototype";
+    pentaKp: "crosscut" | "amalgam" | "arrowbuild";
+    nextgenKp: "crosscut" | "amalgam";
+    kitesKp: "crosscut" | "amalgam";
+    curveKp: "crosscut" | "amalgam";
+    /**
+     * THE CURVES' GROUND, TRANSPARENT — PLAN §30.29. Jake, 2026-12-23: *"add
+     * option to curve (make it a fold) to make the white transparent, and make
+     * it a default."*
+     *
+     * The matching curves are two filled sectors on a near-white ground, and
+     * the ground is the half of the figure that hides everything under it —
+     * the height ramp, the face colors, the group inks, another dressing. On
+     * by default: the curves are the sectors, and the white was only ever the
+     * paper they were printed on.
+     */
+    curveClear: boolean;
     /**
      * THE OUTLINES: one switch per de Bruijn index, and an edge is drawn only
      * when BOTH its endpoints are switched on.
@@ -1642,22 +1663,30 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
      * the arrow rule decides, both at half where it does not. With `kp` on
      * the solver has decided, so a tile it read as PENROSE gets that one
      * reading solid — half the blur goes at a stroke. A tile it read as KP
-     * gets whichever figure `kpSubtype` names (§30.28): the CROSSCUT, four
-     * quarters each from its own reading, or the PROTOTYPE, which is the
-     * amalgam kept as a candidate — the KP rhombs are a work in progress and
-     * may yet have other dressings.
+     * gets whichever figure this dressing's own picker names (§30.29): the
+     * CROSS-CUT, four quarters each from its own reading; the AMALGAM, kept as
+     * a candidate; or, for the pentaplex, the figure built from the ARROW WORD.
+     * The KP rhombs are a work in progress and the pickers are per dressing so
+     * two candidates can be put side by side.
      */
+    type KpSub = TileStyle["pentaKp"];
     const dressings = (
-        r: Rhomb, lo: number, levels: number,
+        r: Rhomb, lo: number, levels: number, sub: KpSub,
     ): { extAt: 0 | 2; alpha: number; quad?: number }[] => {
         const chosen = kpOpt(r);
         if (!chosen) return dressingReadings(r, lo, levels);
         if (chosen.kind === "Penrose") return [{ extAt: chosen.exts[0], alpha: 1 }];
-        // A KP rhomb, in whichever figure the subtype asks for (§30.28).
-        if (tileStyle.kpSubtype === "crosscut") {
+        // A KP rhomb, in whichever figure this dressing's picker asks for
+        // (§30.29).
+        if (sub === "crosscut") {
             return [0, 1, 2, 3].map((q) => ({ extAt: chosen.exts[q], alpha: 1, quad: q }));
         }
-        return dressingReadings(r, lo, levels);
+        // ARROW-BUILD: the figure comes off the arrow word, which is one word
+        // whichever reading you name it from, so there is one of it at full
+        // strength. The caller builds from `kpArrows`; `extAt` is along for
+        // the ride and the pentaplex is the only dressing that offers this.
+        if (sub === "arrowbuild") return [{ extAt: chosen.exts[0], alpha: 1 }];
+        return dressingReadings(r, lo, levels);          // the amalgam
     };
 
     /**
@@ -1669,9 +1698,9 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
      */
     function eachReading(
         tc: CanvasRenderingContext2D, rhomb: Rhomb, sv: [number, number][],
-        lo: number, levels: number, fn: (extAt: 0 | 2) => void,
+        lo: number, levels: number, sub: KpSub, fn: (extAt: 0 | 2) => void,
     ) {
-        for (const { extAt, alpha, quad } of dressings(rhomb, lo, levels)) {
+        for (const { extAt, alpha, quad } of dressings(rhomb, lo, levels, sub)) {
             tc.globalAlpha = tileStyle.opacity * alpha;
             if (quad === undefined) fn(extAt);
             else inQuadrant(tc, sv, quad, () => fn(extAt));
@@ -2098,7 +2127,12 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         if (placeable) {
             for (const r of sub) {
                 if (stacked(r)) continue;            // a superposition dresses nothing
-                for (const { extAt, alpha } of dressings(r, lo, levels)) {
+                // The AMALGAM on a KP rhomb, whatever the pentaplex's own
+                // picker says: these pieces go into a scene as geometry, with
+                // no clip to carry, so a cross-cut quarter has nowhere to be
+                // cut (§30.29). The deflation is the one figure without a KP
+                // variant for that reason.
+                for (const { extAt, alpha } of dressings(r, lo, levels, "amalgam")) {
                     const parts = rhombPentagons(r, lo, levels, extAt);
                     const add2 = (pts: Vec2[], style: string) => {
                         let cx2 = 0, cy2 = 0;
@@ -2199,7 +2233,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
             for (const r of up) {
                 if (stacked(r)) continue;
                 tiles.push(r.vertices.map(([x, y]) => [x * PHI, y * PHI] as Vec2));
-                for (const { extAt, alpha } of dressings(r, lo, levels)) {
+                for (const { extAt, alpha } of dressings(r, lo, levels, "amalgam")) {
                     const parts = rhombPentagons(r, lo, levels, extAt);
                     const add = (pts: Vec2[], style: string) => {
                         let mx = 0, my = 0;
@@ -3981,7 +4015,10 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                 tc.stroke();
                 continue;
             }
-            for (const { extAt, alpha } of dressings(rh, lo, levels)) {
+            // A KP rhomb went out above, so what is left is a tile the solver
+            // read as Penrose (one reading) or never decided (both at half):
+            // the same answer whatever subtype is named.
+            for (const { extAt, alpha } of dressings(rh, lo, levels, "amalgam")) {
                 const E = extremeCorner(rh, lo, levels, extAt);
                 if (E === null) continue;
                 const c = rh.vertices[E];
@@ -5094,15 +5131,21 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
     function drawCurves(
         tc: CanvasRenderingContext2D, rhomb: Rhomb, sv: [number, number][], cx: number, cy: number,
     ) {
-        tc.fillStyle = ramped(tc, rhomb, sv, CURVE_FACE);
-        tc.fill();
+        // The near-white ground, unless it is CLEAR — §30.29. Jake: *"add
+        // option to curve ... to make the white transparent, and make it a
+        // default."* The figure is the two sectors; the white was the paper,
+        // and it buried the ramp, the face colors and any dressing under it.
+        if (!tileStyle.curveClear) {
+            tc.fillStyle = ramped(tc, rhomb, sv, CURVE_FACE);
+            tc.fill();
+        }
         const { lo } = indexRange();
         const levels = dressingLevels();
         if (levels === null) return;                     // no indices to place it by
         // One reading, or two at half strength, or four quarters — whichever
         // the tile and the KP subtype come to (§30.28). The marking itself is
         // `drawCurveReading`, which neither path duplicates.
-        eachReading(tc, rhomb, sv, lo, levels,
+        eachReading(tc, rhomb, sv, lo, levels, tileStyle.curveKp,
                     (extAt) => drawCurveReading(tc, rhomb, sv, extAt, cx, cy));
     }
 
@@ -5150,7 +5193,10 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         if (levels !== null) {
             for (const r of currentRhombs()) {
                 if (isStacked(r)) continue;
-                for (const { extAt } of dressings(r, lo, levels)) {
+                // The amalgam, since this is a naming pass and not a drawing
+                // one: it wants every pentagon a tile COULD carry, and the
+                // cross-cut's quarters name a subset of those.
+                for (const { extAt } of dressings(r, lo, levels, "amalgam")) {
                     const parts = rhombPentagons(r, lo, levels, extAt);
                     const add = (pts: Vec2[], kind: "Pe3" | "Pe1") => {
                         let x = 0, y = 0;
@@ -5395,13 +5441,19 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         for (const rhomb of rhombs) {
             const sv = rhomb.vertices.map(([vx, vy]) =>
                 mathToScreen(vx, vy, cx, cy)) as [number, number][];
-            // THE KP VARIANT — §30.25, now by the subtype (§30.28). A quarter
-            // at a time, each from its own reading and clipped to itself: the
-            // pieces are no longer whole pentagons, so they are keyed by the
-            // tile AND the quarter and nothing deduplicates them against a
-            // neighbor's.
-            for (const { extAt, alpha, quad } of dressings(rhomb, lo, levels)) {
-                const parts = rhombPentagons(rhomb, lo, levels, extAt);
+            // THE KP VARIANT — §30.25, by this dressing's own picker (§30.29).
+            // CROSS-CUT is a quarter at a time, each from its own reading and
+            // clipped to itself: the pieces are no longer whole pentagons, so
+            // they are keyed by the tile AND the quarter and nothing
+            // deduplicates them against a neighbor's. ARROW-BUILD reads the
+            // figure off the arrow word instead of off a reading — a union on
+            // t′, a sliver on T′ (§30.8) — which is one whole figure again.
+            const build = tileStyle.pentaKp === "arrowbuild";
+            for (const { extAt, alpha, quad } of
+                 dressings(rhomb, lo, levels, tileStyle.pentaKp)) {
+                const parts = build
+                    ? arrowPentagons(rhomb, kpArrows(rhomb, lo, levels, extAt))
+                    : rhombPentagons(rhomb, lo, levels, extAt);
                 const clip = quad === undefined ? undefined : quadrantPath(sv, quad);
                 const keep = (pts: [number, number][], kind: "Pe3" | "Pe1") => {
                     let x = 0, y = 0;
@@ -5765,7 +5817,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         const { lo } = indexRange();
         const levels = dressingLevels();
         if (levels === null) return;                     // no indices to place it by
-        eachReading(tc, rhomb, sv, lo, levels, (extAt) => {
+        eachReading(tc, rhomb, sv, lo, levels, tileStyle.nextgenKp, (extAt) => {
             for (const poly of rhombDeflation(rhomb, lo, levels, extAt).gray) {
                 tc.beginPath();
                 poly.forEach(([x, y], i) => {
@@ -5798,7 +5850,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         // The tile in screen coordinates, for the crosscut's clip (§30.28).
         const sv = rhomb.vertices.map(([vx, vy]) =>
             mathToScreen(vx, vy, cx, cy)) as [number, number][];
-        eachReading(tc, rhomb, sv, lo, levels, (extAt) => {
+        eachReading(tc, rhomb, sv, lo, levels, tileStyle.nextgenKp, (extAt) => {
             tc.strokeStyle = ink("#777");
             tc.lineWidth = tileStyle.boldEdges ? 2 : 1;
             tc.beginPath();
@@ -5827,7 +5879,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         const { lo } = indexRange();
         const levels = dressingLevels();
         if (levels === null) return;                     // no indices to place it by
-        eachReading(tc, rhomb, sv, lo, levels, (extAt) => {
+        eachReading(tc, rhomb, sv, lo, levels, tileStyle.kitesKp, (extAt) => {
             for (const poly of rhombKitesDarts(rhomb, lo, levels, extAt).darts) {
                 tc.beginPath();
                 poly.forEach(([x, y], i) => {
@@ -5859,7 +5911,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         // The tile in screen coordinates, for the crosscut's clip (§30.28).
         const sv = rhomb.vertices.map(([vx, vy]) =>
             mathToScreen(vx, vy, cx, cy)) as [number, number][];
-        eachReading(tc, rhomb, sv, lo, levels, (extAt) => {
+        eachReading(tc, rhomb, sv, lo, levels, "crosscut", (extAt) => {
             tc.strokeStyle = AMMANN_RED;
             tc.lineWidth = tileStyle.boldEdges ? 2 : 1.2;
             tc.beginPath();
@@ -5884,7 +5936,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         // The tile in screen coordinates, for the crosscut's clip (§30.28).
         const sv = rhomb.vertices.map(([vx, vy]) =>
             mathToScreen(vx, vy, cx, cy)) as [number, number][];
-        eachReading(tc, rhomb, sv, lo, levels, (extAt) => {
+        eachReading(tc, rhomb, sv, lo, levels, tileStyle.kitesKp, (extAt) => {
             tc.strokeStyle = "#556";
             tc.lineWidth = tileStyle.boldEdges ? 2 : 1;
             tc.beginPath();
@@ -7491,7 +7543,8 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         //   vertex       the mark dropdown and the VE balls, which §22 built
         //                FOR the non-Penrose classes
         //   singularities the four k-gons, agnostic outright
-        //   misc         ammann and face edges, what step 4 left of the row
+        //   misc         face edges, what step 4 left of the row once §30.29
+        //                took ammann to the Penrose side
         //   edges        bold, arcs, the index-pair filter, its pool-ball
         //                coloring and the circular cut — step 6's half of
         //                §27.3's seam, plus what step 7 took from `edge
@@ -7536,8 +7589,12 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
             // to be drawn off the class — PLAN §27.2, §27.4 step 4.
             // `orientation` leads the dressings: §27.2 puts it first, being
             // the one group whose whole subject is the choosing §27.1 names.
-            rows: ["off Penrose", "orientation", "pentaplex", "next-rhomb",
-                   "kites", "for groups", "friends"],
+            // `curves` and `ammann` arrived 2026-12-23 — §30.29. The curves
+            // left `orientation` when they grew a fold; ammann left GENERAL's
+            // `misc`, the dressing being placed by a reading even though the
+            // bars themselves hold at every class.
+            rows: ["off Penrose", "orientation", "curves", "pentaplex", "next-rhomb",
+                   "kites", "ammann", "for groups", "friends"],
             side: "P",
         },
     ];
@@ -8452,6 +8509,55 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
             const onOf = (...pairs: [keyof TileStyle, string][]) =>
                 pairs.filter(([k]) => tileStyle[k]).map(([, label]) => label);
 
+            /**
+             * Which KP figure one dressing wears — PLAN §30.29. Jake,
+             * 2026-12-23: *"Add dropdown in pentaplex: kp: crosscut(default),
+             * amalgam, arrow-build."*
+             *
+             * The option text carries the `kp` itself — "kp cross-cut" — so
+             * the picker names its own subject where a label would cost the
+             * row a column, and a fold holding three other dropdowns still
+             * reads. Only KP-read tiles answer to it.
+             */
+            const kpPick = (
+                into: HTMLElement, read: () => string, write: (v: string) => void,
+                build = false,
+            ) => {
+                const pick = document.createElement("select");
+                pick.className = "line-pick";
+                pick.style.width = build ? "116px" : "104px";
+                pick.title = "Which figure this dressing gives a KP rhomb — the tiles the "
+                    + "KP switch reads as T′ or t′, and nothing else. cross-cut: the rhomb "
+                    + "cut on both diagonals with two opposite quarters taken from the "
+                    + "other reading, which is the construction itself. amalgam: both "
+                    + "readings at half strength, what the page drew before there was a "
+                    + "decision to draw, kept as a candidate."
+                    + (build
+                        ? " arrow-build: the figure read off the ARROW WORD rather than "
+                          + "off a reading — a union of two Pe1 on t′, a Pe3 cut to a "
+                          + "sliver on T′, and the only one of the three that needs no "
+                          + "reading at all."
+                        : "");
+                const opts: [string, string][] = [["crosscut", "kp cross-cut"],
+                                                  ["amalgam", "kp amalgam"]];
+                if (build) opts.push(["arrowbuild", "kp arrow-build"]);
+                for (const [value, text] of opts) {
+                    const o = document.createElement("option");
+                    o.value = value;
+                    o.textContent = text;
+                    pick.appendChild(o);
+                }
+                pick.value = read();
+                pick.addEventListener("change", () => {
+                    write(pick.value);
+                    syncPanel();
+                    draw();
+                });
+                panelSyncs.push(() => { pick.value = read(); });
+                into.appendChild(pick);
+                return pick;
+            };
+
             const dress = (
                 parent: HTMLElement,
                 key: "pentaFace" | "pentaEdge" | "nextgenFace" | "nextgenEdge"
@@ -8488,16 +8594,15 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
             // like the arrows dropdown in `edge style` — `rhombAmmann` works
             // off THICK_POINTS and a rhomb's thick/thin, which are pentagrid
             // facts. Agnostic means at any LI CLASS, not at any n.
-            const mRow = dressFold("misc", () => onOf(
-                ...(model.n === 5 ? [["ammann", "ammann"] as [keyof TileStyle, string]] : []),
-                ["faceEdges", "face edges"]));
-            if (model.n === 5) {
-                dress(mRow, "ammann", "ammann", "Ammann bars: five families of lines parallel "
-                    + "to the gridlines, spaced in Conway's musical sequence — the Fibonacci "
-                    + "word, gaps of √5/2 and φ√5/2. Five chords a tile, one per family, and "
-                    + "they come out straight exactly when the tiling is Penrose. Every LI "
-                    + "class carries them; a superposed 2k-gon tile carries none.");
-            }
+            // `ammann` LEFT THIS ROW — §30.29. Jake, 2026-12-23: *"Move ammann
+            // checkbox to penrose MLD set."* §27.4 step 4 filed it under
+            // GENERAL because the bars exist at every LI class, which is true
+            // of the bars and no longer true of the DRESSING: the chords are
+            // placed off a tile's extreme corner, so off the class the figure
+            // has to pick one of a tile's two readings — §27.1's own test for
+            // which side of the panel a control belongs on. It is a fold of
+            // its own in the Penrose section now.
+            const mRow = dressFold("misc", () => onOf(["faceEdges", "face edges"]));
             const fe = checkbox(mRow, "face edges", () => tileStyle.faceEdges, (v) => {
                 tileStyle.faceEdges = v;
                 syncPanel();
@@ -8807,6 +8912,8 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                 // ITS OWN OPACITY — Jake, 2026-12-17: *"add an opacity control
                 // on each."* Over the top of the general one, so the figure
                 // can be laid in faintly over a patch that is itself solid.
+                kpPick(pLine2, () => tileStyle.pentaKp,
+                       (v) => { tileStyle.pentaKp = v as TileStyle["pentaKp"]; }, true);
                 percentBox(pLine2, () => tileStyle.pentaOpacity,
                     "How strongly the pentaplex figure is painted, 0 to 100 — its "
                     + "ground, its pentagons and its outlines together, over whatever "
@@ -8826,6 +8933,8 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                 dress(nRow, "nextgenFace", "face", "The deflation filled: thick gold and "
                     + "thin gray at 1/φ. With edge as well and the face edges off, the tile "
                     + "IS the next generation.");
+                kpPick(nRow, () => tileStyle.nextgenKp,
+                       (v) => { tileStyle.nextgenKp = v as TileStyle["nextgenKp"]; });
 
                 const kRow = dressFold("kites",
                     () => onOf(["kitesEdge", "edge"], ["kitesFace", "face"]));
@@ -8833,6 +8942,21 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                     + "face — the kite and dart boundaries read through the coloring.");
                 dress(kRow, "kitesFace", "face", "P2 on the rhombs, filled: kites light, a "
                     + "dart in every thick.");
+                kpPick(kRow, () => tileStyle.kitesKp,
+                       (v) => { tileStyle.kitesKp = v as TileStyle["kitesKp"]; });
+
+                // THE AMMANN BARS, out of GENERAL's `misc` — §30.29. One
+                // switch, so the fold is shut and says "ammann" either way;
+                // it is here for the reason the other dressings are, which is
+                // that off the class the chords are placed by a reading.
+                const aRow = dressFold("ammann", () => onOf(["ammann", "on"]));
+                dress(aRow, "ammann", "ammann", "Ammann bars: five families of lines parallel "
+                    + "to the gridlines, spaced in Conway's musical sequence — the Fibonacci "
+                    + "word, gaps of √5/2 and φ√5/2. Five chords a tile, one per family, and "
+                    + "they come out straight exactly when the tiling is Penrose. Every LI "
+                    + "class carries them; a superposed 2k-gon tile carries none. On a KP "
+                    + "rhomb the chords are drawn to the cross-cut, with no picker of their "
+                    + "own.");
 
                 // ── The index filter, into GENERAL's `edges` ───────
                 //
@@ -9180,35 +9304,12 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                     syncPanel();
                     draw();
                 });
-                // THE SUBTYPE — §30.28. Jake, 2026-12-23: *"KP tiles are a
-                // WIP and may have several candidates. […] these subtype can
-                // be put in a dropdown in the dressings fold under KP
-                // subtype."*
-                const kpSub = document.createElement("select");
-                kpSub.className = "line-pick";
-                kpSub.style.width = "80px";
-                kpSub.title = "KP subtype: which figure a KP rhomb wears, since there may "
-                    + "yet be others. crosscut: the rhomb cut on both diagonals with two "
-                    + "opposite quarters taken from the other reading — the construction "
-                    + "itself, and what every face dressing draws today. prototype: the "
-                    + "amalgam, both readings at half strength, which is what there was "
-                    + "before there was a decision to draw. Only KP rhombs are affected: a "
-                    + "tile the solver reads as Penrose has one reading and wears it either "
-                    + "way.";
-                for (const [value, text] of [["crosscut", "crosscut"],
-                                             ["prototype", "prototype"]] as const) {
-                    const o = document.createElement("option");
-                    o.value = value;
-                    o.textContent = text;
-                    kpSub.appendChild(o);
-                }
-                kpSub.value = tileStyle.kpSubtype;
-                kpSub.addEventListener("change", () => {
-                    tileStyle.kpSubtype = kpSub.value as TileStyle["kpSubtype"];
-                    draw();
-                });
-                offRow.appendChild(kpSub);
-                panelSyncs.push(() => { kpSub.value = tileStyle.kpSubtype; });
+                // The subtype pickers are NOT here. §30.28 put one dropdown
+                // beside this switch, over every dressing at once; §30.29 gave
+                // each dressing its own, in its own fold, because the
+                // candidates are a research question and comparing two of them
+                // means setting them differently — Jake: *"Add dropdown in
+                // pentaplex ... Add same to kites. Add same to curve."*
 
                 kpBox.title = "Resolve the patch with the KP rhombs: run the arrow rule as a "
                     + "constraint problem over every tile in view — the same solver the KP "
@@ -9488,14 +9589,40 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                     + "arrows say what they chose.";
                 panelSyncs.push(() => { dotsBox.checked = tileStyle.arrowDots; });
 
-                // And the CURVES, which came from `misc` at PLAN §27.4 step
-                // 4. They belong beside the arrows rather than in with the
-                // ammann bars: all three of arrows, dots and curves are
-                // readings of the same AR-pattern, and the curves are the
-                // one that fills it in. When step 7 splits this row, the
-                // orientation half takes them along.
-                dress(edgeRow, "curves", "curves", "The matching curves as filled regions, "
+                // The CURVES used to be the fourth control on this row —
+                // they came from `misc` at PLAN §27.4 step 4, beside the
+                // arrows and the dots, all three being readings of the same
+                // AR-pattern. §30.29 gave them a fold of their own, below:
+                // they grew a KP picker and a ground switch, and three
+                // controls is a fold wherever else they appear in this panel.
+            }
+
+            // ── curves, a fold of their own — §30.29 ──────────────
+            //
+            // Jake, 2026-12-23: *"add option to curve (make it a fold) to make
+            // the white transparent, and make it a default."*
+            if (model.n === 5) {
+                const cRow = dressFold("curves", () => [
+                    ...(tileStyle.curves ? ["on"] : []),
+                    // Named only when it is NOT the default, the way the other
+                    // folds name what is switched away from quiet.
+                    ...(tileStyle.curveClear ? [] : ["white"]),
+                ]);
+                dress(cRow, "curves", "curves", "The matching curves as filled regions, "
                     + "dark at the arrow corner.");
+                kpPick(cRow, () => tileStyle.curveKp,
+                       (v) => { tileStyle.curveKp = v as TileStyle["curveKp"]; });
+                const whiteBox = checkbox(cRow, "clear white",
+                    () => tileStyle.curveClear, (v) => {
+                        tileStyle.curveClear = v;
+                        syncPanel();
+                        draw();
+                    });
+                whiteBox.title = "Leave the curves' near-white ground UNPAINTED, so what is "
+                    + "under the figure shows through — the height ramp, the face colors, "
+                    + "the group inks, another dressing. On by default: the figure is the "
+                    + "two sectors, and the white was the paper they were printed on. Off, "
+                    + "every tile is floored in #f2f2f2 first, as it was before §30.29.";
             }
 
             // The superposed tiles inside a 2k-gon: its own row, since a

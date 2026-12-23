@@ -520,6 +520,15 @@ The hand-written one listed eight of nineteen sections for months.
 
 - [30.27 There is one correct answer (Jake, 2026-12-23) — MEASURED](#3027-there-is-one-correct-answer-jake-2026-12-23--measured)
 - [30.28 KP subtype (Jake, 2026-12-23) — BUILT](#3028-kp-subtype-jake-2026-12-23--built)
+<details><summary><a href="#3029-a-picker-per-dressing-and-the-curves-get-a-fold-jake-2026-12-23--built">30.29 A picker per dressing, and the curves get a fold (Jake, 2026-12-23) — BUILT</a> &mdash; 5 sections</summary>
+
+- [30.29a The name](#3029a-the-name)
+- [30.29b One picker per dressing, not one over all of them](#3029b-one-picker-per-dressing-not-one-over-all-of-them)
+- [30.29c The curves' white](#3029c-the-curves-white)
+- [30.29d ammann, to the Penrose side](#3029d-ammann-to-the-penrose-side)
+- [30.29e The KP rhombs page](#3029e-the-kp-rhombs-page)
+
+</details>
 <!-- plantoc:end -->
 
 ---
@@ -18673,6 +18682,112 @@ Two things the subtype does **not** govern, and should not:
 - **stars** (`drawGroupStars`) returns early unless the class is Penrose, so
   it never sees a KP rhomb and has no variant to define. It is on the list
   Jake named; this is why it is not in the table.
+
+<!-- plantoc:back -->
+<sub>[&uarr; contents](#contents)</sub>
+
+## 30.29 A picker per dressing, and the curves get a fold (Jake, 2026-12-23) — BUILT
+
+> change names 'quadrant cut' becomes 'cross-cut'
+>
+> **kp rhombs page** The four figures in cp rhombs: Update with the new
+> dressings and default (see below): next-gen, kites, ammann. All text between
+> the four rhombs and the entries should be folded (by default).
+>
+> **generic controls in moire** Add dropdown in pentaplex: kp:
+> crosscut(default),amalgam,arrow-build. Add dropdown in next-gen: kp:
+> crosscut(default),amalgam. Add same to kites. Add same to curve.
+>
+> **general improvements** also unrelated, add option to curve (make it a fold)
+> to make the white transparent, and make it a default. Move ammann checkbox to
+> penrose MLD set.
+
+### 30.29a The name
+
+The quadrant cut is the **cross-cut**, hyphenated, in every label and tooltip.
+`crosscut` stays as the stored value — it is one word in a URL and a state
+field — and §30.28's "prototype" is **amalgam** now, which is what the thing has
+been called everywhere else on these pages since §30.24.
+
+### 30.29b One picker per dressing, not one over all of them
+
+§30.28 put a single `KP subtype` dropdown beside the `KP` switch. That is the
+wrong shape for a research question: the candidates exist to be compared, and
+comparing two of them means setting two dressings differently. So the state is
+four fields, each in its own fold:
+
+| fold | field | offers |
+|---|---|---|
+| pentaplex | `pentaKp` | cross-cut, amalgam, **arrow-build** |
+| curves | `curveKp` | cross-cut, amalgam |
+| next-rhomb | `nextgenKp` | cross-cut, amalgam |
+| kites | `kitesKp` | cross-cut, amalgam |
+
+**arrow-build** is the pentaplex's own third candidate and the one that needs no
+reading at all: the figure comes off the ARROW WORD by the rule the Penrose
+decoration already obeys — a Pe1 on every single edge, 1/φ² from the vertex its
+arrow points at, nothing on a double — which on a KP rhomb gives a union of two
+Pe1 on t′ and a Pe3 cut to a sliver on T′ (§30.8). It is `arrowPentagons`, the
+KP rhombs page's second figure, brought into the tiling view.
+
+The option text carries the word `kp` — "kp cross-cut" — rather than a label
+beside the select: the pentaplex fold already holds three dropdowns, and a
+fourth that said only "cross-cut" would be a riddle.
+
+Measured at class ½ over a 600px canvas (alphas: only the amalgam draws at half
+strength; clips: only the cross-cut cuts quarters, and 741 is one per tile):
+
+| dressing | cross-cut | amalgam | arrow-build |
+|---|---|---|---|
+| pentaplex | {1}, 4493 clips, 6058 fills | {0.5, 1}, 741 clips | **{1}, 741 clips, 2755 fills** |
+| curves | {1}, 2165 clips | {0.5, 1}, 741 clips | — |
+| next-gen | {1}, 2165 clips | {0.5, 1}, 741 clips | — |
+| kites | {1}, 2165 clips | {0.5, 1}, 741 clips | — |
+
+Two dressings have no picker, for reasons rather than by omission:
+
+- **ammann** draws the cross-cut. Jake named the other four; one line in
+  `drawAmmann` would give it the choice.
+- **deflation** (`nextPenta`) draws the amalgam, and cannot do otherwise today:
+  its pieces go into a scene as geometry with no clip to carry, so a cross-cut
+  quarter has nowhere to be cut. This is also a bug §30.28 shipped — the single
+  dropdown reached four callers that ignore `quad`, and the deflation, the
+  dots and `pentaKinds` were each handed four unclipped quarters. Each now asks
+  for the subtype it can actually draw.
+
+### 30.29c The curves' white
+
+The matching curves are two filled sectors on a near-white ground, and the
+ground is the half of the figure that buries everything beneath it — the height
+ramp, the face colors, the group inks, another dressing. `curveClear` leaves it
+unpainted, and is **on by default**: the figure is the sectors, and the white
+was the paper they were printed on. Off, it floors every tile in `#f2f2f2`
+again — 741 extra fills, one per tile, which is how the test tells.
+
+That gave the curves a third control, so they left the `AR Orientation` row for
+a fold of their own: `curves`, `kp …`, `clear white`.
+
+### 30.29d ammann, to the Penrose side
+
+§27.4 step 4 filed the ammann bars under GENERAL because they exist at every LI
+class. True of the BARS and no longer true of the DRESSING: the chords are
+placed off a tile's extreme corner, so off the class the figure has to pick one
+of the tile's two readings — which is §27.1's own test for which side of the
+panel a control belongs on. It is a fold of its own in `Penrose MLD`, between
+`kites` and `for groups`, and `misc` is down to `face edges`.
+
+### 30.29e The KP rhombs page
+
+The `figure` dropdown offers all five dressings the tiling view has —
+pentaplex, curve, **next-gen**, **kites**, **ammann** — in both switch rows, so
+a reader comparing this page against moiré is comparing the same figures. One
+`paintFigure` dispatches them and one `figureGround` answers for the ground, so
+the four rhombs at the top and the catalog's panels cannot drift apart; the new
+three draw face and edge together, a tile two inches across being no place to
+read a face without its boundaries.
+
+The catalog's five paragraphs of preamble are folded, shut on arrival, so
+everything between the four rhombs and the first entry is now behind a summary.
 
 <!-- plantoc:back -->
 <sub>[&uarr; contents](#contents)</sub>
