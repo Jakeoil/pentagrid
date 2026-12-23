@@ -29,6 +29,10 @@ import type { Figure, RenderedShape } from "../geometry/figures.js";
 import { getFigure, listFigures, onFiguresChanged, customFigures, exportFigures,
          importFigures } from "../state/figurelib.js";
 import { downloadText } from "../svg/download.js";
+// The dressings' palettes, by the ROLE a piece plays — one table, read here,
+// by the KP rhombs page and by the designer (PLAN §32 phase 4a).
+import { dressInk, CURVE_FACE, CURVE_DARK, CURVE_BLUE, NEXTGEN_THICK,
+         NEXTGEN_THIN, KITE, DART, AMMANN_RED } from "./dressink.js";
 import type { Dressing } from "../state/figurelib.js";
 import type { SvgExportOptions, SvgFile } from "../svg/export.js";
 import { addSetupButtons } from "./controls.js";
@@ -117,7 +121,6 @@ const PENTA_EDGE = () => ink(PENTA_EDGE_INK);
 const P1_EDGE = "rgba(18, 22, 52, 0.85)";
 // Ammann's own red, the one the literature and penrose-mosaic both use. The one
 // decoration whose color is named rather than derived.
-const AMMANN_RED = "#d40000";
 
 /**
  * WHICH FIGURE A DRESSING WEARS — PLAN §32 phase 2.
@@ -5212,7 +5215,6 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
      * its continuation at the same point in the same color; the other
      * assignment fails on 482 of them.
      */
-    const CURVE_FACE = "#f2f2f2", CURVE_DARK = "#1a203b", CURVE_BLUE = "#47589c";
 
     /** The marking of ONE reading: the dark sector at `ext`, the blue opposite. */
     function drawCurveReading(
@@ -5275,7 +5277,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         // `drawCurveReading`, which neither path duplicates.
         eachReading(tc, rhomb, sv, lo, levels, tileStyle.curveKp, (extAt) => {
             if (drawFigureFor("curves", tc, rhomb, sv, cx, cy, lo, levels, extAt,
-                              (role) => (role === "blue" ? CURVE_BLUE : CURVE_DARK))) return;
+                              (role) => dressInk("curves", role))) return;
             drawCurveReading(tc, rhomb, sv, extAt, cx, cy);
         });
     }
@@ -5951,7 +5953,6 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
      * shows is the deflated tiling — the halves on every edge meet their other
      * halves in the neighbor.
      */
-    const NEXTGEN_THICK = "#f7d058", NEXTGEN_THIN = "#b6b6b6";
     function drawNextGenFace(
         tc: CanvasRenderingContext2D, rhomb: Rhomb, sv: [number, number][], cx: number, cy: number,
     ) {
@@ -5962,7 +5963,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         if (levels === null) return;                     // no indices to place it by
         eachReading(tc, rhomb, sv, lo, levels, tileStyle.nextgenKp, (extAt) => {
             if (drawFigureFor("nextgen", tc, rhomb, sv, cx, cy, lo, levels, extAt,
-                              () => NEXTGEN_THIN)) return;
+                              (role) => dressInk("nextgen", role))) return;
             for (const poly of rhombDeflation(rhomb, lo, levels, extAt).gray) {
                 tc.beginPath();
                 poly.forEach(([x, y], i) => {
@@ -5997,7 +5998,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
             mathToScreen(vx, vy, cx, cy)) as [number, number][];
         eachReading(tc, rhomb, sv, lo, levels, tileStyle.nextgenKp, (extAt) => {
             if (drawFigureFor("nextgen", tc, rhomb, sv, cx, cy, lo, levels, extAt,
-                              () => "#777")) return;
+                              () => "#777")) return;          // an edge set, not a face
             tc.strokeStyle = ink("#777");
             tc.lineWidth = tileStyle.boldEdges ? 2 : 1;
             tc.beginPath();
@@ -6017,7 +6018,6 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
      * P2's edges as hairlines — the halves on the rhomb edges meet their other
      * halves next door, so with the edges layer off the picture is P2.
      */
-    const KITE = "#dfe9f3", DART = "#8fa8c2";
     function drawKitesFace(
         tc: CanvasRenderingContext2D, rhomb: Rhomb, sv: [number, number][], cx: number, cy: number,
     ) {
@@ -6028,7 +6028,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
         if (levels === null) return;                     // no indices to place it by
         eachReading(tc, rhomb, sv, lo, levels, tileStyle.kitesKp, (extAt) => {
             if (drawFigureFor("kites", tc, rhomb, sv, cx, cy, lo, levels, extAt,
-                              (role) => (role === "kite" ? KITE : DART))) return;
+                              (role) => dressInk("kites", role))) return;
             for (const poly of rhombKitesDarts(rhomb, lo, levels, extAt).darts) {
                 tc.beginPath();
                 poly.forEach(([x, y], i) => {
@@ -6062,7 +6062,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
             mathToScreen(vx, vy, cx, cy)) as [number, number][];
         eachReading(tc, rhomb, sv, lo, levels, "crosscut", (extAt) => {
             if (drawFigureFor("ammann", tc, rhomb, sv, cx, cy, lo, levels, extAt,
-                              () => AMMANN_RED, 1.2)) return;
+                              (role) => dressInk("ammann", role), 1.2)) return;
             tc.strokeStyle = AMMANN_RED;
             tc.lineWidth = tileStyle.boldEdges ? 2 : 1.2;
             tc.beginPath();

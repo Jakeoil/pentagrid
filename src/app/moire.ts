@@ -846,6 +846,12 @@ if (aHost && bHost && bar && grid) {
             A.setTileStyle({ [key]: name });
         },
         onChange: () => { a.redraw(); b.redraw(); },
+        // The canvas draws in the scheme A is in — Jake, 2026-12-23: *"Just
+        // remember to use the color scheme that's selected in the editing."*
+        // Read at draw time, so changing the palette on the page changes the
+        // editor with it.
+        palette: () => A.getTileStyle().p1Palette,
+        curveClear: () => A.getTileStyle().curveClear,
     });
     designer.panel.hide();
 

@@ -49,6 +49,10 @@ import { SOLVE_R, NUDGE, SUN, RAY, vkey, symmetricFlip, siteAt, solveArrows,
 import type { Opt, Solved } from "../geometry/kp.js";
 import { P1_FILL, P1_STAR } from "../geometry/clusters.js";
 import { afterimage } from "../view/afterimage.js";
+// The dressings' own colors, from the one table the tiling view reads —
+// PLAN §32 phase 4a. They were copied here twice before that.
+import { CURVE_FACE, CURVE_DARK, CURVE_BLUE, NEXTGEN_THICK, NEXTGEN_THIN,
+         KITE, DART, AMMANN_RED } from "../view/dressink.js";
 import { VE_CODE, PENROSE_CODES } from "../geometry/vertexenv.js";
 import { POOL, drawIndexMark } from "../view/pool.js";
 import { drawArrow, ARROW_SHAPE } from "../view/arrows.js";
@@ -529,9 +533,7 @@ function paintPentagons(
  * switches: one tile two inches across is not a place to read a face without
  * its boundaries, and Jake asked for the inner outlines from the start.
  */
-const NEXTGEN_THICK = "#f7d058", NEXTGEN_THIN = "#b6b6b6";
-const KITE = "#dfe9f3", DART = "#8fa8c2";
-const AMMANN_RED = "#d40000";
+
 /**
  * A grid for `rhombAmmann` to name chord families against. The four-rhomb
  * figure's tiles are abstract — an upright rhomb at the origin, no K-tuple —
@@ -622,8 +624,7 @@ function strokeSegments(
     tc.stroke();
 }
 
-/** Curve colors, read from the tiling page's own `drawCurves`. */
-const CURVE_FACE = "#f2f2f2", CURVE_DARK = "#1a203b", CURVE_BLUE = "#47589c";
+
 
 /**
  * A sector of a rhomb's corner, as a polygon — the shape `drawCurves` fills.

@@ -530,7 +530,7 @@ The hand-written one listed eight of nineteen sections for months.
 
 </details>
 
-<details><summary><a href="#32-the-tile-designer-jake-2026-12-23--planned">32. The tile designer (Jake, 2026-12-23) — PLANNED</a> &mdash; 12 sections</summary>
+<details><summary><a href="#32-the-tile-designer-jake-2026-12-23--planned">32. The tile designer (Jake, 2026-12-23) — PLANNED</a> &mdash; 14 sections</summary>
 
 - [32.1 What is being designed](#321-what-is-being-designed)
 - [32.2 The authoring frame is a HALF-TILE](#322-the-authoring-frame-is-a-half-tile)
@@ -544,6 +544,8 @@ The hand-written one listed eight of nineteen sections for months.
 - [32.10 Phase 2, built — the registry](#3210-phase-2-built--the-registry)
 - [32.11 Phase 3, built — promotion, and the file in and out](#3211-phase-3-built--promotion-and-the-file-in-and-out)
 - [32.12 Phase 4, built — the window](#3212-phase-4-built--the-window)
+- [32.13 The editor draws in the page's own scheme](#3213-the-editor-draws-in-the-pages-own-scheme)
+- [32.14 Parked: innie, outie, and the boundary family](#3214-parked-innie-outie-and-the-boundary-family)
 
 </details>
 <!-- plantoc:end -->
@@ -19220,7 +19222,66 @@ real time"* is exactly that, and it is why `new` comes before the interesting
 part rather than after it. A figure loaded as a BASE is a copy and carries no
 name, so editing it cannot touch what it was copied from — measured.
 
-`tools/designer.test.mjs`, seven tests.
+`tools/designer.test.mjs`, nine tests.
+
+### 32.13 The editor draws in the page's own scheme
+
+> Looked at penta. Just remember to use the color scheme that's selected in the
+> editing.
+
+Right, and it was drawing in a blue of its own. The role table moved to
+**`src/view/dressink.ts`** — `dressInk(dressing, role, palette)` and
+`dressGround(dressing, palette, clear)` — where three places read it: the tiling
+view, the KP rhombs page and the designer. It had been in all three already:
+`drawCurves` declared the curve colors, `kp-rhombs.ts` copied them with the
+comment *"read from the tiling page's own drawCurves"*, and §30.29 copied the
+next-gen, kites and ammann ones beside them. Three copies of a palette is how
+two pictures come to disagree about a color.
+
+The designer now lays the dressing's own GROUND under the figure (the P1 blue,
+the curves' near-white unless the page has it clear, the deflation's gold, the
+light kite, nothing under the ammann bars) and paints each piece by its role in
+the palette **A is in**, read at draw time so changing the scheme on the page
+changes the canvas with it. A mirrored piece is the same color at a third
+strength rather than a second color: faintness says *this half is the other
+half*, where a different ink would have said *this is a different thing*.
+
+Measured, the Pe1 and Pe3 and the ground across the three schemes:
+
+| | classic | afterimage | patriotic |
+|---|---|---|---|
+| ground | `#0000ff` | `#d9dbfe` | `#ffffff` |
+| Pe3 | `#ffff00` | `#f1e07b` | `#eb0100` |
+| Pe1 | `#e46c0a` | `#b6e6ff` | `#030267` |
+
+### 32.14 Parked: innie, outie, and the boundary family
+
+> I see penta has innie and outie too (along with curve variations) These can be
+> separate but only produced at will. Like only penta innie 18°. worry about it
+> later, we may have to sort it out or reorganize.
+
+Noted and parked. The pentaplex's `pentaShape` (penta / innie / outie) and
+`pentaBoundary` (circles / bisectors / bend 18 / bend 36) are twelve figures
+that the format cannot express today: a boundary bowed into an arc is not a
+polygon, an n-gon or a corner wedge, and the format has no curved EDGE
+primitive — only `sector`, which is a wedge at a corner.
+
+Three ways out, when it is time:
+
+- **a fifth primitive**, an arc-sided polygon: each edge of a piece carrying an
+  optional bulge, which is exactly what innie and outie are. The most honest,
+  and it makes the twelve one figure with parameters rather than twelve files.
+- **generated on demand**, which is what Jake's *"only produced at will"*
+  describes: `tools/figgen.mjs` emitting `penta-innie-bend18.json` for the
+  combination asked for, rather than all twelve.
+- **leave them in code**, as the dressing's own variants, with the figure picker
+  orthogonal to them: `shape: innie` and `figure: mine` both apply, the one
+  choosing the boundary and the other the pieces.
+
+The reorganization Jake suspects is real: `pentaShape` and `pentaBoundary` are
+figure questions sitting in the dressing, and the figure picker is a figure
+question sitting beside them. What the three have to become is one question with
+one answer, and that is a §33.
 
 <!-- plantoc:back -->
 <sub>[&uarr; contents](#contents)</sub>

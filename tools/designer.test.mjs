@@ -10,6 +10,7 @@ import "./domstub.mjs";
 import { createDesigner } from "../dist/ui/designer.js";
 import { getFigure, deleteFigure, listFigures } from "../dist/state/figurelib.js";
 import { onRuler, PHI } from "../dist/geometry/figures.js";
+import { dressInk, dressGround } from "../dist/view/dressink.js";
 
 /** Walk a subtree for the one element a test wants to press or type into. */
 const find = (el, ok) => {
@@ -213,4 +214,68 @@ test("T′ is derived: the canvas shows the cross-cut, and says so", () => {
     // Still the thick half's handles — editing T′ IS editing T.
     assert.equal(d.handles().length, 4, "T′ lost the thick half's handles");
     d.destroy();
+});
+
+test("the canvas draws in the scheme the page is in, not one of its own", () => {
+    // Jake, 2026-12-23, having looked at it: *"Just remember to use the color
+    // scheme that's selected in the editing."* A figure carries no colors — it
+    // names a ROLE and the dressing answers — so the editor can and must show
+    // what the tiling will show.
+    let palette = "classic";
+    const d = createDesigner({ palette: () => palette });
+    const canvas = find(d.panel.body, (c) => c.tagName === "canvas");
+    assert.ok(canvas, "no canvas");
+    const ctx = canvas.getContext("2d");
+    const fills = [];
+    Object.defineProperty(ctx, "fillStyle", {
+        configurable: true, set(v) { fills.push(String(v)); }, get() { return "#000"; },
+    });
+    canvas.getContext = () => ctx;
+
+    for (const which of ["classic", "afterimage", "patriotic"]) {
+        palette = which;
+        fills.length = 0;
+        d.refresh();
+        const used = new Set(fills);
+        // The ground the pentagons stand on, and both kinds of pentagon.
+        assert.ok(used.has(dressGround("pentaplex", which)),
+                  `${which}: the ground is not the dressing's`);
+        for (const role of ["Pe1", "Pe3"]) {
+            assert.ok(used.has(dressInk("pentaplex", role, which)),
+                      `${which}: a ${role} is not painted ${dressInk("pentaplex", role, which)}`);
+        }
+    }
+    // And the three schemes really are three: nothing is hardcoded through.
+    const inks = ["classic", "afterimage", "patriotic"].map(
+        (p) => dressInk("pentaplex", "Pe1", p));
+    assert.equal(new Set(inks).size, 3, "two palettes came out the same");
+    d.destroy();
+});
+
+test("every dressing's roles have a color, and only the pentaplex has a palette", () => {
+    // The table itself — one place, read by the view, the KP rhombs page and
+    // the designer. It was three copies before §32 phase 4a.
+    for (const [dressing, roles] of [
+        ["pentaplex", ["Pe1", "Pe3", "Pe5"]], ["curves", ["dark", "blue"]],
+        ["nextgen", ["thick", "thin"]], ["kites", ["kite", "dart"]],
+        ["ammann", ["bar"]],
+    ]) {
+        for (const role of roles) {
+            const ink = dressInk(dressing, role);
+            assert.match(ink, /^#[0-9a-f]{6}$/i, `${dressing}/${role} is "${ink}"`);
+        }
+        // An unknown role still answers — a figure designed for one dressing
+        // and moved to another must draw rather than throw.
+        assert.match(dressInk(dressing, "nonsense"), /^#[0-9a-f]{6}$/i,
+                     `${dressing} has no answer for an unknown role`);
+    }
+    // Only the pentaplex changes with the palette; the rest have one scheme.
+    for (const d of ["curves", "nextgen", "kites", "ammann"]) {
+        assert.equal(dressInk(d, "dark", "patriotic"), dressInk(d, "dark", "classic"),
+                     `${d} answered the P1 palette`);
+    }
+    // The ammann bars lay no ground, and the curves' is optional (§30.29).
+    assert.equal(dressGround("ammann"), null);
+    assert.equal(dressGround("curves", "classic", true), null);
+    assert.ok(dressGround("curves", "classic", false));
 });

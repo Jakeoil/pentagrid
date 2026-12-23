@@ -43,6 +43,8 @@ import type { Dressing } from "../state/figurelib.js";
 import { makeDirections, collectRhombs } from "../geometry/pentagrid.js";
 import type { Rhomb, Vec2 } from "../geometry/types.js";
 import { downloadText } from "../svg/download.js";
+import { dressInk, dressGround } from "../view/dressink.js";
+import type { Palette } from "../view/dressink.js";
 
 export interface DesignerOptions {
     id?: string;
@@ -56,6 +58,18 @@ export interface DesignerOptions {
     onSelect?: (dressing: Dressing, name: string) => void;
     /** Called after any change that the page should redraw for. */
     onChange?: () => void;
+    /**
+     * Which P1 palette to draw in — Jake, 2026-12-23: *"Just remember to use
+     * the color scheme that's selected in the editing."*
+     *
+     * Read at draw time rather than at mount, so changing the palette on the
+     * page changes the canvas too. A figure carries no colors; it names a role
+     * and the dressing answers (`view/dressink.ts`), which is what lets the
+     * editor show what the tiling will show.
+     */
+    palette?: () => Palette;
+    /** Whether the curves' ground is left unpainted — `tileStyle.curveClear`. */
+    curveClear?: () => boolean;
 }
 
 export interface DesignerHandle {
@@ -461,10 +475,10 @@ export function createDesigner(opts: DesignerOptions = {}): DesignerHandle {
     }
 
     // ── drawing ──────────────────────────────────────────────────────
-    const INK = {
-        tile: "#888", axis: "#bbb", tick: "#999", mine: "#1a53a8",
-        twin: "rgba(26,83,168,0.28)", handle: "#c8102e", seam: "#c8102e",
-    };
+    const INK = { tile: "#888", axis: "#bbb", tick: "#999", handle: "#c8102e",
+                  seam: "#c8102e" };
+    /** The dressing's own color for a role, in the palette the page is in. */
+    const inkOf = (role: string) => dressInk(dressing, role, opts.palette?.() ?? "classic");
     let dpr = 1, side = 240, cx = 0, cy = 0, scale = 1;
 
     function layout() {
@@ -494,22 +508,30 @@ export function createDesigner(opts: DesignerOptions = {}): DesignerHandle {
         if (close) tc.closePath();
     }
 
+    /**
+     * The pieces, in the dressing's own colors — by ROLE, which is all a figure
+     * carries. `alpha` is what makes a mirrored piece faint: the same color at
+     * a third strength says "this half is the other half", where a second color
+     * would have said "this is a different thing".
+     */
     function paintShapes(
-        tc: CanvasRenderingContext2D, shapes: RenderedShape[], color: string,
+        tc: CanvasRenderingContext2D, shapes: RenderedShape[], alpha = 1,
     ) {
         for (const s of shapes) {
+            tc.globalAlpha = alpha;
             trace(tc, s.points, s.closed);
             if (s.closed) {
-                tc.fillStyle = color;
+                tc.fillStyle = inkOf(s.role);
                 tc.fill();
                 tc.strokeStyle = "rgba(0,0,0,0.45)";
                 tc.lineWidth = dpr;
                 tc.stroke();
             } else {
-                tc.strokeStyle = color;
+                tc.strokeStyle = inkOf(s.role);
                 tc.lineWidth = 1.4 * dpr;
                 tc.stroke();
             }
+            tc.globalAlpha = 1;
         }
     }
 
@@ -531,6 +553,18 @@ export function createDesigner(opts: DesignerOptions = {}): DesignerHandle {
         layout();
         tc.clearRect(0, 0, side, side);
         const r = reference(thickNow());
+
+        // The GROUND first — the dressing's own, so the figure is read against
+        // what it will actually sit on: the pentaplex's P1 blue, the curves'
+        // near-white unless the page has it clear, the deflation's gold, the
+        // light kite, and nothing at all under the ammann bars.
+        const ground = dressGround(dressing, opts.palette?.() ?? "classic",
+                                   opts.curveClear?.() ?? true);
+        if (ground) {
+            trace(tc, r.vertices, true);
+            tc.fillStyle = ground;
+            tc.fill();
+        }
 
         // The tile, its axis, and the ruler on all four edges.
         trace(tc, r.vertices, true);
@@ -577,14 +611,13 @@ export function createDesigner(opts: DesignerOptions = {}): DesignerHandle {
             work[half()].forEach((shape, k) => {
                 const solo = { ...work, thick: [], thin: [], [half()]: [shape] } as Figure;
                 const placed = renderFigure(solo, r, 1, 4, 0) ?? [];
-                placed.forEach((s, i) =>
-                    paintShapes(tc, [s], i === 0 ? INK.mine : INK.twin));
+                placed.forEach((s, i) => paintShapes(tc, [s], i === 0 ? 1 : 0.32));
                 void k;
             });
         } else {
             const exts: (0 | 2)[] = [0, 2, 0, 2];
             for (let q = 0; q < 4; q++) {
-                quadrant(tc, q, () => paintShapes(tc, one(exts[q]), INK.mine));
+                quadrant(tc, q, () => paintShapes(tc, one(exts[q])));
             }
             tc.save();
             tc.setLineDash([3 * dpr, 3 * dpr]);
