@@ -529,6 +529,20 @@ The hand-written one listed eight of nineteen sections for months.
 - [30.29e The KP rhombs page](#3029e-the-kp-rhombs-page)
 
 </details>
+
+<details><summary><a href="#32-the-tile-designer-jake-2026-12-23--planned">32. The tile designer (Jake, 2026-12-23) — PLANNED</a> &mdash; 9 sections</summary>
+
+- [32.1 What is being designed](#321-what-is-being-designed)
+- [32.2 The authoring frame is a HALF-TILE](#322-the-authoring-frame-is-a-half-tile)
+- [32.3 The edge ruler — what "arrow aware" means](#323-the-edge-ruler--what-arrow-aware-means)
+- [32.4 The one open question: are T′ and t′ authored or derived?](#324-the-one-open-question-are-t-and-t-authored-or-derived)
+- [32.5 Where a figure lives](#325-where-a-figure-lives)
+- [32.6 The window](#326-the-window)
+- [32.7 Build order, and the test that closes each phase](#327-build-order-and-the-test-that-closes-each-phase)
+- [32.8 What exists today, for the base dropdown](#328-what-exists-today-for-the-base-dropdown)
+- [32.9 Phase 1, built — the format and its interpreter](#329-phase-1-built--the-format-and-its-interpreter)
+
+</details>
 <!-- plantoc:end -->
 
 ---
@@ -18788,6 +18802,272 @@ read a face without its boundaries.
 
 The catalog's five paragraphs of preamble are folded, shut on arrival, so
 everything between the four rhombs and the first entry is now behind a summary.
+
+<!-- plantoc:back -->
+<sub>[&uarr; contents](#contents)</sub>
+
+## 32. The tile designer (Jake, 2026-12-23) — PLANNED
+
+> I want to make a tile designer. I want it to be able to create or alter tiles
+> for a given dressing. It will create new figures and store them into brower
+> memory (a la cookies). The user will select the target dressing, and
+> optionally a figure to use as a base. After new figure is initialized with a
+> name, the user will have the option of selecting it immediately through the
+> dressing's dropdown and seeing the edited changes in real time.
+>
+> During coding time, if the user likes the dressing, claude can implemented as
+> a real system selection. There are other options such as storing on the file
+> system in case browser memory has to be cleared. I appreciate suggestion on
+> 'conventional' methods of dealing with this pattern.
+>
+> The tile designer will float in a window in moire, similar in style to
+> reticulum. It will have the option to edit T, t, T′, t′, either all,
+> on-screen, or only T′ and t′. It will be very edge aware (or should I say
+> arrow aware). common points like dressing edge crossing and fill crossings.
+> The center of the tile will be more fluid, but the axial symmetry inherent in
+> these tile types will be enforced.
+
+### 32.1 What is being designed
+
+A **figure** is what one dressing paints inside one rhomb, placed by the tile's
+extreme corner. Today every figure is code — `rhombPentagons`, `rhombDeflation`,
+`rhombKitesDarts`, `rhombAmmann`, the curve sectors — and that is why there is
+no designer: a new figure means a new function. The designer's real subject is
+therefore not a window, it is a **figure format**: the same geometry expressed
+as data, interpreted by one painter, so that a figure can come from the repo or
+from the reader's own browser and nothing downstream can tell the difference.
+
+That reframing is the whole plan. The window is the last phase, not the first.
+
+### 32.2 The authoring frame is a HALF-TILE
+
+Measured, on both shapes, for every figure the view draws — reflect each
+figure's point set across the axis through the extreme corner (v0–v2) and ask
+whether the set comes back:
+
+| figure | T | t |
+|---|---|---|
+| pentaplex | symmetric, worst 3.0e-16 | symmetric, worst 4.2e-17 |
+| curves | symmetric | symmetric |
+| next-gen | symmetric, exactly 0 | symmetric, exactly 0 |
+| kites | symmetric, exactly 0 | symmetric, exactly 0 |
+| ammann (endpoints) | symmetric, exactly 0 | symmetric, exactly 0 |
+| arrow-build | symmetric, worst 1.6e-16 | symmetric, worst 5.6e-17 |
+
+**Every one of them, to machine epsilon.** So Jake's "the axial symmetry
+inherent in these tile types will be enforced" is not a constraint to police —
+it is the coordinate system. The designer edits a HALF TILE: the triangle
+bounded by the near edge, the far edge and the axis. The mirror is applied on
+read, so an asymmetric figure is not something the editor has to reject, it is
+something it cannot express.
+
+Two consequences worth stating now:
+
+- a node ON the axis is one node, not a mirror pair, and may slide only along
+  the axis — which is exactly the Pe3's freedom in the pentaplex and the dark
+  sector's in the curves.
+- the ammann bars are the one case where the POINTS are symmetric and the
+  chaining is not: the five chords zigzag between the mirrored endpoints. So a
+  figure's data is (symmetric point set) + (a connection order that need not
+  be), and the editor's "fluid center" is the connection order plus the
+  axis-sliding nodes.
+
+### 32.3 The edge ruler — what "arrow aware" means
+
+A figure is legal only if it AGREES across every shared edge, and agreement is
+measured from the arrow: `tools/kp.test.mjs`'s "the inlay lines up across every
+shared edge" is the existing test of it, and the reason it holds is that every
+crossing is at a φ-ladder fraction from the tail of that edge's single arrow.
+Measured, as fractions along an edge (near edges from the extreme corner, far
+edges from the opposite corner):
+
+| figure | near edges | far edges |
+|---|---|---|
+| pentaplex | 1/φ² | 1/φ³ (T), 1−1/φ³ (t) |
+| arrow-build | 1/φ² | same as the pentaplex |
+| next-gen | 0, 1 | 0, 1, and **1/φ** (T) / **1/φ²** (t) |
+| kites | 0, 1 | 0, 1 |
+| ammann | φ/2 | 1/2 and 1/(4φ) (T) / 1−1/(4φ) (t) |
+
+The union is the designer's **ruler**, and it is the Fibonacci ladder:
+
+```
+0    1/(4φ)   1/φ³    1/φ²    1/2    1/φ    φ/2    1−1/(4φ)    1
+0    0.1545   0.2361  0.3820  0.5    0.6180 0.8090 0.8455      1
+```
+
+Snapping is to that ruler on the two edges, to the same ladder along the axis,
+and to the intersections a figure already has with itself (Jake's "fill
+crossings"). A node dropped off the ruler is allowed — research is the point —
+but the window carries a live **agreement line**: for each edge, whether a
+tile's crossing fractions match what the neighbor across that edge would draw,
+under the arrow gluing. Red is a figure that will show a step at a boundary.
+
+### 32.4 The one open question: are T′ and t′ authored or derived?
+
+Jake asks for "T, t, T′, t′, either all, on-screen, or only T′ and t′".
+
+A KP figure is today DERIVED: `kpSubtype`'s cross-cut takes two opposite
+quarters from the other reading, so T′ and t′ have no geometry of their own —
+change T and the KP tiles follow. And a KP figure cannot be mirror-symmetric:
+a 180° turn of the swap-{1,3} cross-cut is the swap-{0,2} one, which §30.5
+measured is the same tile laid the other way up. So the half-tile frame does
+not apply to an authored T′.
+
+**Recommendation: both, in that order.** Phase one treats T′/t′ as derived —
+"only T′ and t′" then means *show the cross-cut result live while the T/t nodes
+are dragged*, which is what a reader wants nine times in ten and costs nothing
+extra. An authored KP figure, with its own quarters and no symmetry rule but
+the swap partnership, is a later phase and its own §.
+
+### 32.5 Where a figure lives
+
+Jake: *"brower memory (a la cookies) … other options such as storing on the
+file system in case browser memory has to be cleared … suggestions on
+'conventional' methods."* The conventional answer is a THREE-TIER stack, and
+every web editor that stores documents locally (Excalidraw, tldraw, the
+Wokwi/JSFiddle family) uses some version of it:
+
+| tier | mechanism | what it is for |
+|---|---|---|
+| working library | **`localStorage`**, one versioned key | the drafts in this browser; synchronous, survives a reload, ~5 MB |
+| the escape hatch | **export / import `.json`** — a Blob download, a file input and a drop target | the answer to "browser memory has to be cleared"; a figure becomes a file the reader owns |
+| the real selection | **a `.json` file in the repo**, loaded by the same interpreter | promotion: the figure ships, is version-controlled, and appears in the dropdown for everybody |
+
+Three notes on the choices:
+
+- **Not cookies.** Cookies are sent on every request, capped near 4 KB, and
+  have no business holding geometry. `localStorage` is the modern form of what
+  Jake means, and the floating panel already uses it for its own position.
+- **`IndexedDB` is the upgrade, not the start.** It is asynchronous and
+  unbounded, which matters at megabytes; a figure is a kilobyte or two, so
+  hundreds fit in `localStorage` and the synchronous read keeps the panel's
+  first paint simple. Worth revisiting only if figures start carrying bitmaps.
+- **The File System Access API** (`showSaveFilePicker`, a retained handle in
+  IndexedDB) gives a true "save to a file and keep editing it in place". It is
+  Chromium-only — Safari has neither picker — so it belongs as a progressive
+  enhancement ON TOP of the download/upload path, never instead of it.
+
+**Promotion is a file copy, not a rewrite.** Because the built-in figures and
+the user's are the same format, "claude implements it as a real system
+selection" means: paste the exported JSON into `figures/<name>.json`, add it to
+the dressing's enum in `state/inventory.ts`, and the loader does the rest. The
+alternative — hand-translating a reader's geometry into a new TypeScript
+function — is how the two would drift, and it is the thing this format exists
+to prevent.
+
+**Share links.** The state string is a bit and enum budget (§9.2: 81 booleans
+in fourteen base64url characters) and cannot carry a figure. So a link names a
+custom figure by id; a browser that does not have it draws the dressing's
+built-in default and the status line says which figure was asked for and is
+missing, with a paste box. A one-off `#fig=<base64url>` fragment for sending a
+figure to somebody is possible and is a later convenience, not the mechanism.
+
+### 32.6 The window
+
+`ui/floating.ts` already does the hard half — drag by the bar, collapse, close,
+clamped to the viewport, position remembered — and the reticulum is its other
+tenant, so "similar in style to reticulum" is `createFloatingPanel({ id:
+"tile-designer", … })` and nothing new. Inside, in reading order:
+
+1. **dressing** — which of the five the figure is for.
+2. **base** — a built-in or a custom figure to start from, or blank.
+3. **name**, and `create`, which writes the library entry and immediately
+   selects it in that dressing's own dropdown. Live from the first node.
+4. **scope** — all tiles / on-screen / KP only, as asked.
+5. **the editing canvas** — one half-tile, large, with the mirror drawn faint,
+   the ruler as tick marks on both edges, and the neighbor across each edge
+   ghosted so agreement can be SEEN as well as reported.
+6. **the agreement line** — four edges, each ✓ or the fraction that has no
+   partner.
+7. `save`, `duplicate`, `delete`, `export`, `import`, `copy JSON`.
+
+### 32.7 Build order, and the test that closes each phase
+
+| phase | what lands | its test |
+|---|---|---|
+| 1 — **BUILT**, §32.9 | the figure format and its interpreter in `geometry/figures.ts`; the pentaplex re-expressed as data | the data figure and `rhombPentagons` agree point for point, both shapes, both readings |
+| 2 | the registry: built-ins by name, customs from `localStorage`; a `figure` entry in each dressing's dropdown | selecting a custom figure changes what is drawn, and a missing one falls back with a notice |
+| 3 | export / import / promote | a figure survives a round trip through JSON and through a repo file |
+| 4 | the window: nodes, ruler snapping, the mirror, the agreement line | dragging a node off the ruler reports the edge that stops agreeing |
+| 5 | authored T′ and t′ (§32.4) | — |
+
+Phase 1 is the only one with a hard question in it, and it is the shape of a
+node: a point is a fraction along a named edge, a fraction along the axis, or a
+free pair in the half-tile — and a figure is a list of paths over those nodes,
+each path carrying a fill role and a stroke role from the palette that the
+dressing already has. The five existing figures are the specification: a format
+that cannot express all five is the wrong format, and expressing them is the
+test.
+
+### 32.8 What exists today, for the base dropdown
+
+Five index-placed dressings, and what each already offers as a named figure:
+
+| dressing | figures today |
+|---|---|
+| pentaplex | 3 shapes (penta, innie, outie) × 4 boundaries (circles, bisectors, bend 18, bend 36), plus `deflation` in the same fold |
+| curves | one |
+| next-rhomb | one, as edge and/or face |
+| kites | one, as edge and/or face |
+| ammann | one |
+
+Each of them also answers to a KP picker — cross-cut, amalgam, and for the
+pentaplex arrow-build (§30.29) — which is a figure question too, and the reason
+the designer's first user is the KP research: a new KP candidate is a new
+figure, and today proposing one means writing a function.
+
+### 32.9 Phase 1, built — the format and its interpreter
+
+`src/geometry/figures.ts`. Jake, 2026-12-23: *"Yes, derived first. Start phase
+1."* — so T′ and t′ stay derived (§32.4) and this module knows nothing about
+them: it places a figure for ONE reading, and the view's `dressings` already
+calls a dressing once per reading or once per quarter (§30.29), which is where
+the cross-cut comes from.
+
+**The frame is edge coordinates.** A point is `(a, b)` = E + a·e1 + b·e2, where
+E is the extreme corner and e1, e2 are the two edges leaving it. So (0,0) is the
+extreme corner, (1,1) the one opposite, (a,0) is a fraction along a near edge,
+(1,b) along a far one, and (a,a) is the axis. Three things follow, and they are
+the reason for the choice:
+
+- **the mirror is a swap**, `(a,b) → (b,a)`, exact;
+- **the ruler is exact** — a fraction along an edge IS one of the coordinates;
+- **no trigonometry**, and no dependence on where the tile sits or which way
+  round its vertices were listed. Distances (a radius) are in edge units, which
+  the skew does not touch; angles are degrees from the axis, turning toward e2,
+  which negates under the mirror.
+
+**Four primitives**: `poly`, `path`, `ngon` (center, circumradius, angle), and
+`sector` (a corner's own wedge, r0 to r1). `mirror` is automatic — the
+interpreter builds the twin and drops it when it coincides, so a pentagon on the
+axis is drawn once and a pair either side of it twice, with nothing declared.
+
+**The pentaplex is four numbers.** `rhombPentagons` is forty lines of vectors
+and bisectors; in this frame every center lands on the ruler:
+
+| | pieces authored (half-tile) | drawn |
+|---|---|---|
+| thick | Pe3 `ngon at (1/φ², 1/φ²)`, Pe1 `ngon at (1, 1/φ²)` | 3 — the Pe3 is its own mirror |
+| thin | Pe1 `ngon at (1, 1/φ)` | 2 |
+
+all at radius 1/φ², the Pe3 with a corner along the axis and the Pe1 pointing
+back down it. **Measured**: the data figure and `rhombPentagons` agree point for
+point on both shapes and both readings, and over **1494 readings** of every tile
+in a radius-8 patch at the sun — not just in a jig at the origin, which is what
+would hide a frame that secretly assumed an axis-aligned tile.
+
+The curve marking went in as data too (`CURVES`), because `sector` wanted a real
+figure behind it rather than a primitive nothing uses: two wedges on the axis,
+each its own mirror, the near one out to 1/4 and the far one 3/4 to 1 on a thick
+or 0 to 1/4 on a thin. The test checks the geometry rather than the view's
+sampling — the arc ends lie ON the tile's two edges at exactly r1 from the
+corner, and the sweep is the corner's own interior angle, 72° into a thick and
+144° into a thin.
+
+`tools/figures.test.mjs`, nine tests. The deflation, P2 and the ammann bars
+follow with phase 2's registry; what phase 1 had to settle was the format, and
+the two figures here exercise every primitive it has.
 
 <!-- plantoc:back -->
 <sub>[&uarr; contents](#contents)</sub>
