@@ -27,6 +27,26 @@ export const NEXTGEN_THICK = "#f7d058", NEXTGEN_THIN = "#b6b6b6";
 export const KITE = "#dfe9f3", DART = "#8fa8c2";
 /** The Ammann bars, in Jake's classic red. */
 export const AMMANN_RED = "#d40000";
+/**
+ * The pentaplex / P1 edge, and how wide it is drawn — §19.3. A near-black with
+ * a trace of brown: these lines ARE the figure when penta-edge is the only
+ * thing on, not a hairline round a fill, so they are heavy and they reflect
+ * (`ink()` keeps the tint).
+ */
+export const PENTA_EDGE_INK = "rgba(38, 28, 18, 0.85)";
+export const PENTA_EDGE_W = 2.2;
+export const PENTA_EDGE_BOLD = 3.6;
+
+/** What a dressing outlines its pieces with — the ink, before `ink()`. */
+export function dressEdgeInk(dressing: Dressing): string {
+    switch (dressing) {
+        case "pentaplex": return PENTA_EDGE_INK;
+        case "curves": return "rgba(0,0,0,0.45)";
+        case "nextgen": return "#777";
+        case "kites": return "#556";
+        case "ammann": return AMMANN_RED;
+    }
+}
 
 /** Which palette the P1 figures are in — `tileStyle.p1Palette`. */
 export type Palette = "classic" | "afterimage" | "patriotic";

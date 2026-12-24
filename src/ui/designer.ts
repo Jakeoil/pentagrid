@@ -45,7 +45,7 @@ import { makeDirections, collectRhombs } from "../geometry/pentagrid.js";
 import { solvePatch, crossingOf } from "../geometry/kp.js";
 import type { Rhomb, Vec2 } from "../geometry/types.js";
 import { downloadText } from "../svg/download.js";
-import { dressInk, dressGround } from "../view/dressink.js";
+import { dressInk, dressGround, dressEdgeInk, PENTA_EDGE_W } from "../view/dressink.js";
 import type { Palette } from "../view/dressink.js";
 
 export interface DesignerOptions {
@@ -88,7 +88,22 @@ export interface DesignerOptions {
      * - `kpTiles` — whether the page currently has tiles the solver reads as
      *   KP: the switch on, off Penrose on, and the class not 0.
      */
-    hostInfo?: (dressing: Dressing) => { figure: string; kpTiles: boolean };
+    hostInfo?: (dressing: Dressing) => {
+        figure: string; kpTiles: boolean;
+        /**
+         * Whether the page is drawing this dressing's FACES and its EDGES —
+         * Jake, 2026-12-24: *"I would like the figure on the designer to
+         * reflect the figure on the screen. Colors, but not necessary
+         * transparency. faces and penta edges (unless only one is turned
+         * on.)"*
+         *
+         * So the editor fills and outlines as the page does: both, or the one
+         * that is on. With NEITHER on it draws both anyway — a blank editor is
+         * no use to anybody, and a dressing being designed is usually one that
+         * has not been switched on yet.
+         */
+        face?: boolean; edge?: boolean;
+    };
 }
 
 export interface DesignerHandle {
@@ -621,6 +636,18 @@ export function createDesigner(opts: DesignerOptions = {}): DesignerHandle {
     /** The dressing's own color for a role, in the palette the page is in. */
     const inkOf = (role: string) => dressInk(dressing, role, opts.palette?.() ?? "classic");
     let dpr = 1, side = 240, cx = 0, cy = 0, scale = 1;
+    /**
+     * THE BENCH'S OWN VIEW — §32.20. Jake, 2026-12-24: *"I want panning and
+     * zooming on the figure. changing window size will not change scale."*
+     *
+     * A zoom factor and a pan in CSS pixels, applied on top of the layout that
+     * fits the tile. The window's size is not in it — the canvas is a constant
+     * 320 (§32.16) — so a resize moves nothing, and the zoom is the reader's
+     * alone. `fit` is both of them back where they started.
+     */
+    let zoom = 1, panX = 0, panY = 0;
+    const ZOOM_MIN = 0.4, ZOOM_MAX = 8;
+    const fit = () => { zoom = 1; panX = 0; panY = 0; };
 
     function layout() {
         dpr = globalThis.devicePixelRatio || 1;
@@ -631,9 +658,9 @@ export function createDesigner(opts: DesignerOptions = {}): DesignerHandle {
         const r = reference(thickNow());
         const xs = r.vertices.map((v) => v[0]), ys = r.vertices.map((v) => v[1]);
         const w2 = Math.max(...xs) - Math.min(...xs), h2 = Math.max(...ys) - Math.min(...ys);
-        scale = (side * 0.82) / Math.max(w2, h2);
-        cx = side / 2 - ((Math.max(...xs) + Math.min(...xs)) / 2) * scale;
-        cy = side / 2 + ((Math.max(...ys) + Math.min(...ys)) / 2) * scale;
+        scale = (side * 0.82) / Math.max(w2, h2) * zoom;
+        cx = side / 2 - ((Math.max(...xs) + Math.min(...xs)) / 2) * scale + panX * dpr;
+        cy = side / 2 + ((Math.max(...ys) + Math.min(...ys)) / 2) * scale + panY * dpr;
     }
     const at = (p: Vec2): [number, number] => [cx + p[0] * scale, cy - p[1] * scale];
     const atEdge = (p: Pt): [number, number] => at(fromEdge(p, reference(thickNow())));
@@ -656,15 +683,26 @@ export function createDesigner(opts: DesignerOptions = {}): DesignerHandle {
     function paintShapes(
         tc: CanvasRenderingContext2D, shapes: RenderedShape[], alpha = 1,
     ) {
+        // AS THE PAGE DRAWS IT — §32.20. The two switches, the dressing's own
+        // edge ink and its own line weight. Not the opacity and not the height
+        // ramp: those are a reading of the PATCH, and a figure on a bench has
+        // no patch to be read against.
+        const info = opts.hostInfo?.(dressing);
+        const face = info?.face ?? true, edge = info?.edge ?? true;
+        const both = !face && !edge;        // neither on: draw the figure anyway
         for (const s of shapes) {
             tc.globalAlpha = alpha;
             trace(tc, s.points, s.closed);
             if (s.closed) {
-                tc.fillStyle = inkOf(s.role);
-                tc.fill();
-                tc.strokeStyle = "rgba(0,0,0,0.45)";
-                tc.lineWidth = dpr;
-                tc.stroke();
+                if (face || both) {
+                    tc.fillStyle = inkOf(s.role);
+                    tc.fill();
+                }
+                if (edge || both || !face) {
+                    tc.strokeStyle = dressEdgeInk(dressing);
+                    tc.lineWidth = (dressing === "pentaplex" ? PENTA_EDGE_W : 1) * dpr;
+                    tc.stroke();
+                }
             } else {
                 tc.strokeStyle = inkOf(s.role);
                 tc.lineWidth = 1.4 * dpr;
@@ -697,8 +735,15 @@ export function createDesigner(opts: DesignerOptions = {}): DesignerHandle {
         // what it will actually sit on: the pentaplex's P1 blue, the curves'
         // near-white unless the page has it clear, the deflation's gold, the
         // light kite, and nothing at all under the ammann bars.
-        const ground = dressGround(dressing, opts.palette?.() ?? "classic",
-                                   opts.curveClear?.() ?? true);
+        // ...and only when the page is drawing FACES, which is when the page
+        // lays it: with the edges alone the pieces are outlines on the bare
+        // tile, and the editor should say so (§32.20).
+        const lit = opts.hostInfo?.(dressing);
+        const grounded = (lit?.face ?? true) || !(lit?.edge ?? true);
+        const ground = grounded
+            ? dressGround(dressing, opts.palette?.() ?? "classic",
+                          opts.curveClear?.() ?? true)
+            : null;
         if (ground) {
             trace(tc, r.vertices, true);
             tc.fillStyle = ground;
@@ -1003,6 +1048,10 @@ export function createDesigner(opts: DesignerOptions = {}): DesignerHandle {
 
     // ── the drag ─────────────────────────────────────────────────────
     let dragging = -1;
+    /** A pan in progress: where it started, and whether it has begun to move. */
+    let panFrom: { x: number; y: number; px: number; py: number; live: boolean } | null = null;
+    /** How far a pointer must travel before a miss becomes a pan, in CSS px. */
+    const PAN_SLOP = 4;
     const pointAt = (ev: PointerEvent): Pt => {
         const box = canvas.getBoundingClientRect?.() ?? { left: 0, top: 0, width: 1, height: 1 };
         const px = ((ev.clientX ?? 0) - box.left) * (side / (box.width || 1));
@@ -1028,21 +1077,76 @@ export function createDesigner(opts: DesignerOptions = {}): DesignerHandle {
             if (d < bestD) { bestD = d; best = i; }
         });
         // Within a tenth of an edge of a handle, which is about ten pixels at
-        // the size this canvas draws.
-        if (best >= 0 && bestD < 0.1) {
+        // the size this canvas draws — and the tenth is in EDGE units, so it
+        // tightens as the figure is zoomed in, which is what a closer look is
+        // for.
+        if (best >= 0 && bestD < 0.1 / Math.max(1, zoom)) {
             dragging = best;
             canvas.setPointerCapture?.((ev as PointerEvent).pointerId);
             (ev as PointerEvent).preventDefault?.();
+            return;
         }
+        // A MISS IS A PAN, but not yet — Jake: *"Consider guarding against
+        // unintentional panning when editing."* A press that lands near
+        // nothing arms a pan and nothing moves until the pointer has traveled
+        // PAN_SLOP, so aiming at a handle and missing it by a pixel costs the
+        // view nothing.
+        const e = ev as PointerEvent;
+        panFrom = { x: e.clientX ?? 0, y: e.clientY ?? 0, px: panX, py: panY, live: false };
+        canvas.setPointerCapture?.(e.pointerId);
     });
     canvas.addEventListener("pointermove", (ev) => {
-        if (dragging < 0) return;
-        moveHandle(dragging, pointAt(ev as PointerEvent));
-        (ev as PointerEvent).preventDefault?.();
+        const e = ev as PointerEvent;
+        if (dragging >= 0) {
+            moveHandle(dragging, pointAt(e));
+            e.preventDefault?.();
+            return;
+        }
+        if (!panFrom) return;
+        const dx = (e.clientX ?? 0) - panFrom.x, dy = (e.clientY ?? 0) - panFrom.y;
+        if (!panFrom.live && Math.hypot(dx, dy) < PAN_SLOP) return;
+        panFrom.live = true;
+        panX = panFrom.px + dx;
+        panY = panFrom.py + dy;
+        say(`pan ${Math.round(panX)}, ${Math.round(panY)}`);
+        draw();
+        e.preventDefault?.();
     });
-    const release = () => { dragging = -1; };
+    const release = () => { dragging = -1; panFrom = null; };
     canvas.addEventListener("pointerup", release);
     canvas.addEventListener("pointercancel", release);
+
+    /**
+     * The wheel zooms about the pointer, so what is under it stays there.
+     *
+     * Not passive: the panel scrolls inside the page, and a zoom that also
+     * scrolled the page away would be unusable. Clamped, and a double-click is
+     * the way back to the whole tile.
+     */
+    canvas.addEventListener("wheel", (ev) => {
+        const e = ev as WheelEvent;
+        e.preventDefault?.();
+        const box = canvas.getBoundingClientRect?.()
+            ?? { left: 0, top: 0, width: CANVAS_CSS, height: CANVAS_CSS };
+        const px = (e.clientX ?? 0) - box.left, py = (e.clientY ?? 0) - box.top;
+        const was = zoom;
+        const step = (e.deltaY ?? 0) < 0 ? 1.12 : 1 / 1.12;
+        zoom = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, zoom * step));
+        if (zoom === was) return;
+        // Hold the point under the pointer: the layout scales about the canvas
+        // center, so the pan has to take up the difference.
+        const mid = CANVAS_CSS / 2;
+        const k = zoom / was;
+        panX = px - mid - (px - mid - panX) * k;
+        panY = py - mid - (py - mid - panY) * k;
+        say(`zoom ${zoom.toFixed(2)}×`);
+        draw();
+    }, { passive: false });
+    canvas.addEventListener("dblclick", () => {
+        fit();
+        say("fit");
+        draw();
+    });
 
     const off = onFiguresChanged(() => { /* the lists, on the next refresh */ });
     refresh();

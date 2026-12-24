@@ -32,7 +32,8 @@ import { downloadText } from "../svg/download.js";
 // The dressings' palettes, by the ROLE a piece plays — one table, read here,
 // by the KP rhombs page and by the designer (PLAN §32 phase 4a).
 import { dressInk, CURVE_FACE, CURVE_DARK, CURVE_BLUE, NEXTGEN_THICK,
-         NEXTGEN_THIN, KITE, DART, AMMANN_RED } from "./dressink.js";
+         NEXTGEN_THIN, KITE, DART, AMMANN_RED, PENTA_EDGE_INK, PENTA_EDGE_W,
+         PENTA_EDGE_BOLD } from "./dressink.js";
 import type { Dressing } from "../state/figurelib.js";
 import type { SvgExportOptions, SvgFile } from "../svg/export.js";
 import { addSetupButtons } from "./controls.js";
@@ -111,10 +112,9 @@ function classFill(cls: number): string {
  * penta-edge is the only thing on, not a hairline round a fill. Jake wanted
  * them thicker. `bold edges` takes them up again.
  */
-/** The pentaplex / P1 edge. A near-black with a trace of brown — §19.3's
- *  measurement puts it at contrast 16.0 on light and 1.1 on dark, so it is an
- *  ink and reflects. `ink()` keeps the tint. */
-const PENTA_EDGE_INK = "rgba(38, 28, 18, 0.85)";
+/** The pentaplex / P1 edge — the ink itself is in `view/dressink.ts` now, with
+ *  the rest of the dressings' palettes (§32 phase 4a). §19.3's measurement puts
+ *  it at contrast 16.0 on light and 1.1 on dark, so it is an ink and reflects. */
 const PENTA_EDGE = () => ink(PENTA_EDGE_INK);
 // The group P1's own outline, a scale up from penta's and darker toward its
 // blue, so the two can be read at once without being mistaken for each other.
@@ -147,8 +147,7 @@ function figureByName(dressing: Dressing, name: string): Figure | null {
     }
     return hit;
 }
-const PENTA_EDGE_W = 2.2;
-const PENTA_EDGE_BOLD = 3.6;
+
 
 const KOWALEWSKI_FILLS = ["#e4a05c", "#7fbf9b", "#8e9bd4", "#d98ba8", "#b5b35c"];
 

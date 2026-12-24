@@ -496,3 +496,106 @@ test("the editor says why an edit is not on the page", () => {
     deleteFigure("pentaplex", "host-des");
     d.destroy();
 });
+
+test("the figure is drawn as the page draws it: faces, edges, and the ground", () => {
+    // Jake, 2026-12-24: *"I would like the figure on the designer to reflect
+    // the figure on the screen. Colors, but not necessary transparency. faces
+    // and penta edges (unless only one is turned on.) Nothing variable like
+    // height."* So the two switches, the dressing's own edge ink and its own
+    // weight — and NOT the opacity or the height ramp, which are readings of a
+    // patch the bench does not have.
+    let info = { figure: "x", kpTiles: false, face: true, edge: true };
+    const d = createDesigner({ hostInfo: () => info });
+    const canvas = find(d.panel.body, (c) => c.tagName === "canvas");
+    const ctx = canvas.getContext("2d");
+    canvas.getContext = () => ctx;
+    const tally = () => {
+        let fills = 0, strokes = 0;
+        const real = { fill: ctx.fill, stroke: ctx.stroke };
+        ctx.fill = () => { fills++; };
+        ctx.stroke = () => { strokes++; };
+        d.refresh();
+        Object.assign(ctx, real);
+        return { fills, strokes };
+    };
+    const both = tally();
+    assert.ok(both.fills >= 4, `${both.fills} fills with both switches up`);
+
+    // FACES ONLY: the same fills, fewer strokes — the pieces lose their outlines
+    // and the tile, the axis and the ruler keep theirs.
+    info = { ...info, edge: false };
+    const faceOnly = tally();
+    assert.equal(faceOnly.fills, both.fills, "turning the edges off changed the fills");
+    assert.ok(faceOnly.strokes < both.strokes,
+              `${faceOnly.strokes} strokes against ${both.strokes}: the outlines stayed`);
+
+    // EDGES ONLY: no fills at all, not even the ground — which is what the page
+    // does, since it lays the P1 ground only when the faces are on.
+    info = { ...info, face: false, edge: true };
+    const edgeOnly = tally();
+    assert.equal(edgeOnly.fills, 0,
+                 `${edgeOnly.fills} fills with the faces off; the page lays none`);
+    assert.equal(edgeOnly.strokes, both.strokes);
+
+    // NEITHER: the figure is drawn anyway. A blank bench is no use, and a
+    // dressing being designed is usually one that is not switched on yet.
+    info = { ...info, face: false, edge: false };
+    const none = tally();
+    assert.deepEqual(none, both, "with both switches down the bench went blank");
+    d.destroy();
+});
+
+test("the bench pans and zooms, and a near miss does not move the view", () => {
+    // Jake, 2026-12-24: *"I want panning and zooming on the figure. changing
+    // window size will not change scale. Consider guarding against
+    // unintentional panning when editing."*
+    const d = createDesigner();
+    const canvas = find(d.panel.body, (c) => c.tagName === "canvas");
+    canvas.getBoundingClientRect = () => ({ left: 0, top: 0, width: 320, height: 320 });
+    const fire = (type, ev) => (canvas.on?.[type] ?? []).forEach((fn) => fn({
+        pointerId: 1, preventDefault() {}, ...ev,
+    }));
+    const where = () => d.handles()[0].xy.map((v) => +v.toFixed(3));
+
+    // ZOOM, about the pointer. The handle moves, because the figure did.
+    const at0 = where();
+    fire("wheel", { clientX: 160, clientY: 160, deltaY: -100 });
+    assert.match(d.said(), /zoom 1\.12/, `the wheel said "${d.said()}"`);
+    const inOnce = where();
+    assert.notDeepEqual(inOnce, at0, "the wheel changed nothing");
+
+    // ...and it is CLAMPED, so neither end runs away.
+    for (let i = 0; i < 40; i++) fire("wheel", { clientX: 160, clientY: 160, deltaY: -100 });
+    assert.match(d.said(), /zoom 8\.00/, `zoomed in to "${d.said()}"`);
+    for (let i = 0; i < 60; i++) fire("wheel", { clientX: 160, clientY: 160, deltaY: 100 });
+    assert.match(d.said(), /zoom 0\.40/, `zoomed out to "${d.said()}"`);
+
+    // FIT, which a double-click is, puts both back.
+    (canvas.on?.dblclick ?? []).forEach((fn) => fn({}));
+    assert.equal(d.said(), "fit");
+    assert.deepEqual(where(), at0, "fit did not put the figure back");
+
+    // THE GUARD: a press that lands near nothing arms a pan, and a pointer that
+    // travels a pixel or two — aiming at a handle and missing — moves nothing.
+    fire("pointerdown", { clientX: 20, clientY: 300 });
+    fire("pointermove", { clientX: 22, clientY: 301 });
+    assert.deepEqual(where(), at0, "a two-pixel miss panned the view");
+    // Past the slop it pans, by exactly what the pointer did.
+    fire("pointermove", { clientX: 60, clientY: 280 });
+    fire("pointerup", {});
+    assert.deepEqual(where(), [at0[0] + 40, at0[1] - 20],
+                     `the pan moved to ${where().join(",")}`);
+    assert.match(d.said(), /pan 40, -20/);
+
+    // AND A PRESS ON A HANDLE EDITS, it does not pan: the figure moves, the
+    // view does not.
+    (canvas.on?.dblclick ?? []).forEach((fn) => fn({}));
+    const h = d.handles()[0];
+    fire("pointerdown", { clientX: h.xy[0], clientY: h.xy[1] });
+    fire("pointermove", { clientX: h.xy[0] + 30, clientY: h.xy[1] });
+    fire("pointerup", {});
+    assert.notDeepEqual(d.handles()[0].at, h.at, "the handle did not move");
+    // And the view stayed put: the readout names a coordinate, not a pan.
+    assert.match(d.said(), /^\(/, `a drag on a handle said "${d.said()}"`);
+    d.destroy();
+});

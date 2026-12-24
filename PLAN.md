@@ -530,7 +530,7 @@ The hand-written one listed eight of nineteen sections for months.
 
 </details>
 
-<details><summary><a href="#32-the-tile-designer-jake-2026-12-23--planned">32. The tile designer (Jake, 2026-12-23) — PLANNED</a> &mdash; 19 sections</summary>
+<details><summary><a href="#32-the-tile-designer-jake-2026-12-23--planned">32. The tile designer (Jake, 2026-12-23) — PLANNED</a> &mdash; 20 sections</summary>
 
 - [32.1 What is being designed](#321-what-is-being-designed)
 - [32.2 The authoring frame is a HALF-TILE](#322-the-authoring-frame-is-a-half-tile)
@@ -551,6 +551,7 @@ The hand-written one listed eight of nineteen sections for months.
 - [32.17 Two the nits uncovered](#3217-two-the-nits-uncovered)
 - [32.18 Why an edit was not on the page](#3218-why-an-edit-was-not-on-the-page)
 - [32.19 overlap: the shared area in the ground (Jake, 2026-12-24) — BUILT](#3219-overlap-the-shared-area-in-the-ground-jake-2026-12-24--built)
+- [32.20 The bench shows what the page shows, and takes a view of its own](#3220-the-bench-shows-what-the-page-shows-and-takes-a-view-of-its-own)
 
 </details>
 
@@ -19525,6 +19526,47 @@ that rather than replacing it — exact at 100, which is where the figure is rea
 and better than doubling at any value. The overlap fill is also the FLAT ground
 rather than the ramped one, the region belonging to neither tile; visible only
 when the height ramp is up.
+
+### 32.20 The bench shows what the page shows, and takes a view of its own
+
+> 1) I would like the figure on the designer to reflect the figure on the
+> screen. Colors, but not necessary transparency. faces and penta edges (unless
+> only one is turned on.) Nothing variable like height. 2) I want panning and
+> zooming on the figure. changing window size will not change scale. Consider
+> guarding against unintentional panning when editing.
+
+**What it reflects, and what it does not.** The editor draws each piece as the
+page draws it — the dressing's own edge ink and its own line weight, under the
+page's two switches:
+
+| the page | the bench |
+|---|---|
+| face and edge | filled and outlined |
+| face only | filled, no outlines |
+| edge only | outlines on the bare tile — **and no ground**, which is what the page lays only when the faces are on |
+| neither | the figure anyway: a blank bench is no use, and a dressing being designed is usually one that is not switched on yet |
+
+Not the opacity and not the height ramp. Both are readings of the PATCH — how
+strongly the figure is laid over the tiling, and how high the tile stands — and a
+figure on a bench has no patch to be read against. Jake: *"Nothing variable like
+height."*
+
+The P1 edge ink and its two widths moved to `view/dressink.ts` with the rest of
+the palettes, so the bench and the tiling draw the same line rather than two
+lines that happen to look alike.
+
+**A view of its own.** A zoom factor and a pan, on top of the layout that fits
+the tile. The window is not in it — the canvas is a constant 320 CSS pixels
+(§32.16) — so resizing the panel moves nothing and the zoom is the reader's
+alone. The wheel zooms **about the pointer**, so what is under it stays under
+it, clamped to 0.4×–8×; a double-click is `fit`.
+
+**The guard is a slop, not a mode.** A press that lands on a handle edits; a
+press that lands near nothing ARMS a pan, and nothing moves until the pointer has
+travelled four pixels. So aiming at a handle and missing it by one costs the view
+nothing, and there is no modifier to hold or tool to switch. The grab radius is
+in EDGE units, a tenth of an edge, which tightens as the figure is zoomed in —
+which is what a closer look is for.
 
 <!-- plantoc:back -->
 <sub>[&uarr; contents](#contents)</sub>

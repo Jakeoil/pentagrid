@@ -863,8 +863,19 @@ if (aHost && bHost && bar && grid) {
                           nextgen: "nextgenFigure", kites: "kitesFigure",
                           ammann: "ammannFigure" }[dressing] as keyof typeof st;
             const cls = liClass(A);
+            const pair = {
+                pentaplex: ["pentaFace", "pentaEdge"],
+                curves: ["curves", ""], nextgen: ["nextgenFace", "nextgenEdge"],
+                kites: ["kitesFace", "kitesEdge"], ammann: ["", "ammann"],
+            }[dressing] as [string, string];
             return {
                 figure: String(st[key] ?? ""),
+                // What A is drawing of this dressing — the faces, the edges, or
+                // both — so the editor shows the same (§32.20). The curves have
+                // no edge switch of their own and the ammann bars are nothing
+                // but edges.
+                face: !pair[0] ? false : !!st[pair[0] as keyof typeof st],
+                edge: !pair[1] ? false : !!st[pair[1] as keyof typeof st],
                 // The solver only reads tiles as KP off the class, with both
                 // switches up — the same condition `kpSolved` applies.
                 kpTiles: !!st.kp && !!st.offPenrose
