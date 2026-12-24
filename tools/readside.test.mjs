@@ -33,7 +33,7 @@ test("set then get returns what was set, for the tile style", () => {
     assert.equal(got.opacity, 0.4);
     // And it MERGES, as its doc says: the fields not named are untouched.
     assert.equal(got.typeFace, true, "setTileStyle replaced instead of merging");
-    assert.equal(got.pentaOverlay, true, "the overlay default was lost");
+    assert.equal(got.pentaPlacement, "overlay", "the overlay default was lost");
 });
 
 test("set then get returns what was set, for the features", () => {

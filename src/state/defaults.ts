@@ -67,7 +67,9 @@ export const TILE_DEFAULTS: TileStyle = {
     kowalewskiFace: false, kowalewskiOpacity: 1,
     isogloss: false, ramp: 0, opacity: 1, band: 0, bandOpacity: 1,
     curves: false, pentaFace: false, pentaEdge: false, pentaShape: "penta",
-    pentaOverlay: true,
+    // Where the pentaplex lies: over the patch, over it with the overlaps
+    // shown, or set into each tile — PLAN §32.19, where the boolean was.
+    pentaPlacement: "overlay",
     claimGround: false,
     pentaBoundary: "circle",
     nextgenFace: false, nextgenEdge: false,

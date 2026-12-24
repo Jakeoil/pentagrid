@@ -72,6 +72,23 @@ export interface DesignerOptions {
     palette?: () => Palette;
     /** Whether the curves' ground is left unpainted — `tileStyle.curveClear`. */
     curveClear?: () => boolean;
+    /**
+     * What the PAGE is doing with this dressing, so the editor can say why an
+     * edit is not visible — Jake, 2026-12-23: *"I move the points on T′ and t′
+     * and I don't see the changes on the output A."*
+     *
+     * Three things can be true and the editor knew none of them: the figure has
+     * no name yet (so nothing is written to the library and nothing can read
+     * it), the page is drawing some other figure for this dressing, or there
+     * are no KP rhombs on the page at all to wear a KP half. Each is a silent
+     * no-op without this, and each has a one-line answer.
+     *
+     * - `figure` — the name the page has selected for this dressing, `""` for
+     *   its built-in.
+     * - `kpTiles` — whether the page currently has tiles the solver reads as
+     *   KP: the switch on, off Penrose on, and the class not 0.
+     */
+    hostInfo?: (dressing: Dressing) => { figure: string; kpTiles: boolean };
 }
 
 export interface DesignerHandle {
@@ -86,13 +103,25 @@ export interface DesignerHandle {
     refresh: () => void;
     /** What the agreement line is saying. */
     agreement: () => ReturnType<typeof figureAgreement>;
-    /** For a test, and for a keyboard that has no pointer: move one handle. */
-    handles: () => { what: string; at: Pt }[];
+    /**
+     * For a test, and for a keyboard that has no pointer: move one handle.
+     * `xy` is where it sits on the canvas, in CSS pixels from its top left.
+     */
+    handles: () => { what: string; at: Pt; xy: [number, number] }[];
     moveHandle: (i: number, to: Pt) => void;
     /** What the readout last said. */
     said: () => string;
     destroy: () => void;
 }
+
+/**
+ * How big the figure is drawn, in CSS pixels, and how wide the panel is to
+ * hold it — §32 phase 4, resized 2026-12-23. Constants rather than the
+ * element's measured width: the figure must not change size when the window
+ * does.
+ */
+const CANVAS_CSS = 320;
+const PANEL_CSS = 348;
 
 /** A unit rhomb standing on its extreme corner, which is the editing frame. */
 function reference(thick: boolean): Rhomb {
@@ -213,6 +242,10 @@ export function createDesigner(opts: DesignerOptions = {}): DesignerHandle {
         onClose: () => { reopen.hidden = false; },
     });
     document.body.appendChild(panel.element);
+    // Wider than a reticulum, which is what `.float-panel` sizes for: this one
+    // holds a 320px figure and four rows of controls. Inline, so the grip can
+    // still override it.
+    panel.element.style.width = `${PANEL_CSS}px`;
     reopen.hidden = false;
     reopen.addEventListener("click", () => {
         panel.show();
@@ -378,9 +411,22 @@ export function createDesigner(opts: DesignerOptions = {}): DesignerHandle {
         input.click();
     });
 
+    /**
+     * THE FIGURE IS A FIXED SIZE — Jake, 2026-12-23: *"the window can be a
+     * little larger. figure can be bigger. figure should not stretch when
+     * window size changes."*
+     *
+     * It was `width: 100%`, re-measured on every draw, so dragging the panel's
+     * grip rescaled the tile under the pointer — and a figure that changes size
+     * while being edited is a figure you cannot judge. 320 CSS pixels, the
+     * panel widened to hold it, and the layout computed from the constant
+     * rather than from `clientWidth`.
+     */
     const canvas = document.createElement("canvas");
-    canvas.style.width = "100%";
+    canvas.style.width = `${CANVAS_CSS}px`;
+    canvas.style.height = `${CANVAS_CSS}px`;
     canvas.style.display = "block";
+    canvas.style.margin = "2px auto";
     canvas.style.cursor = "crosshair";
     canvas.style.touchAction = "none";
     panel.body.appendChild(canvas);
@@ -395,6 +441,13 @@ export function createDesigner(opts: DesignerOptions = {}): DesignerHandle {
     agreeLine.style.fontSize = "11px";
     agreeLine.style.lineHeight = "1.5";
     panel.body.appendChild(agreeLine);
+
+    /** Why an edit is not on the page, when it is not — see `hostInfo`. */
+    const hostLine = document.createElement("div");
+    hostLine.className = "fig-host";
+    hostLine.style.fontSize = "11px";
+    hostLine.style.lineHeight = "1.5";
+    panel.body.appendChild(hostLine);
 
     const say = (what: string) => {
         said = what;
@@ -472,7 +525,22 @@ export function createDesigner(opts: DesignerOptions = {}): DesignerHandle {
         const shape = shapes[h.shape];
         const at = snap ? snapped(to) : [to[0], to[1]] as Pt;
         if (shape.kind === "poly" || shape.kind === "path") {
-            (shape.points as Pt[])[h.index] = at;
+            // EVERY NODE AT THAT POINT, not just the one grabbed.
+            //
+            // The flattened cross-cut is four quarters' worth of polygons and
+            // they all meet at the tile's center, so a shared corner is four
+            // nodes at one place: dragging one alone tears the figure open
+            // along a seam that was the whole point of the cut. Two pieces that
+            // meet, meet — which is what a reader means by dragging a corner.
+            const was = h.at;
+            for (const other of shapes) {
+                if (other.kind !== "poly" && other.kind !== "path") continue;
+                (other.points as Pt[]).forEach((p, k) => {
+                    if (Math.abs(p[0] - was[0]) < 1e-9 && Math.abs(p[1] - was[1]) < 1e-9) {
+                        (other.points as Pt[])[k] = at;
+                    }
+                });
+            }
         } else if (shape.kind === "ngon") {
             if (h.kind === "center") {
                 shape.at = at;
@@ -556,11 +624,9 @@ export function createDesigner(opts: DesignerOptions = {}): DesignerHandle {
 
     function layout() {
         dpr = globalThis.devicePixelRatio || 1;
-        const w = canvas.clientWidth || 280;
-        side = Math.round(w * dpr);
+        side = Math.round(CANVAS_CSS * dpr);
         canvas.width = side;
         canvas.height = side;
-        canvas.style.height = `${Math.round(side / dpr)}px`;
         // The tile, with room for the handles at the corners.
         const r = reference(thickNow());
         const xs = r.vertices.map((v) => v[0]), ys = r.vertices.map((v) => v[1]);
@@ -733,6 +799,33 @@ export function createDesigner(opts: DesignerOptions = {}): DesignerHandle {
         }
     }
 
+    /**
+     * THE PAGE'S SIDE OF IT.
+     *
+     * An edit reaches the tiling through the LIBRARY — the view reads figures
+     * from it by name — so a figure with no name is a figure nothing can read,
+     * however much it is dragged. Said here rather than left to be discovered.
+     */
+    function showHost() {
+        const info = opts.hostInfo?.(dressing);
+        const bits: string[] = [];
+        if (!work.name) {
+            bits.push("not on the page yet — name it and press new");
+        } else if (info && info.figure !== work.name) {
+            bits.push(`the page is drawing ${info.figure || "its built-in"} — `
+                      + `pick "${work.name}" in the ${dressing} fold`);
+        }
+        // And the KP halves need KP rhombs to wear them, which a Penrose patch
+        // has none of.
+        if (authored() && info && !info.kpTiles) {
+            bits.push("no KP rhombs on the page: turn on `off Penrose` and `KP`, "
+                      + "off the Penrose class");
+        }
+        hostLine.textContent = bits.join(" · ");
+        hostLine.style.color = "#b26a00";
+        hostLine.hidden = bits.length === 0;
+    }
+
     // ── the agreement line ───────────────────────────────────────────
     function showAgreement() {
         const { rhombs, lo } = agreementPatch();
@@ -754,6 +847,7 @@ export function createDesigner(opts: DesignerOptions = {}): DesignerHandle {
     function changed() {
         draw();
         showAgreement();
+        showHost();
         // Live, if the page is already drawing this figure: the library is
         // where the view reads from, so an edit is only visible once it is
         // written. Saved under its own name while it HAS one.
@@ -782,6 +876,7 @@ export function createDesigner(opts: DesignerOptions = {}): DesignerHandle {
         authorBtn.textContent = thickNow() ? "author T′" : "author t′";
         draw();
         showAgreement();
+        showHost();
     }
 
     function create() {
@@ -915,7 +1010,16 @@ export function createDesigner(opts: DesignerOptions = {}): DesignerHandle {
         return toEdge([(px - cx) / scale, (cy - py) / scale], reference(thickNow()));
     };
     canvas.addEventListener("pointerdown", (ev) => {
-        if (crosscut()) { say("T′ is derived — edit T"); return; }
+        // A DERIVED T′ has nothing to grab — the thing to drag is the half it
+        // is derived from. An AUTHORED one has its own handles, and refusing
+        // those was a bug: the squares were drawn and the pointer would not
+        // touch them. Jake, 2026-12-23: *"I hit derive and see a bunch of red
+        // squares, but I can't move them."*
+        if (crosscut() && !authored()) {
+            say(`${thickNow() ? "T′" : "t′"} is derived — edit `
+                + `${thickNow() ? "T" : "t"}, or press author`);
+            return;
+        }
         const p = pointAt(ev as PointerEvent);
         const hs = handlesOf();
         let best = -1, bestD = Infinity;
@@ -949,7 +1053,13 @@ export function createDesigner(opts: DesignerOptions = {}): DesignerHandle {
         load, refresh,
         agreement: () => figureAgreement(work, agreementPatch().rhombs,
                                          agreementPatch().lo, 4),
-        handles: () => handlesOf().map((h) => ({ what: h.kind, at: h.at })),
+        handles: () => {
+            layout();
+            return handlesOf().map((h) => {
+                const [x, y] = atEdge(h.at);
+                return { what: h.kind, at: h.at, xy: [x / dpr, y / dpr] as [number, number] };
+            });
+        },
         moveHandle,
         said: lastSaid,
         destroy: () => {

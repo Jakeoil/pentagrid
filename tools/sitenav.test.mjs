@@ -21,29 +21,46 @@ import { SITE_PAGES, navEntries, pageOf, isCurrent, renderNav, mountNav }
  * two subdirectories leave the table entirely: *"completely out of scope for
  * this because of it's declared independence. Only home points to it."*
  */
+/**
+ * KP RHOMBS JOINED THE ROW on 2026-12-23 — Jake: *"Move `KP Rhombs` link in top
+ * bar to end of breadcrumbs with the other links."* It had been a non-main page
+ * adding itself to its own bar only, and moiré kept a second link to it in its
+ * own furniture; one link in one place beats the same link twice. So the main
+ * set is NINE, and every page's row ends with it.
+ */
 const BEFORE = {
     "index.html": ["Home*", "Method", "Split", "Roof", "Moiré", "Grow",
-                   "Multigrid", "Grow 7"],
+                   "Multigrid", "Grow 7",
+                   "KP rhombs"],
     "method.html": ["Home", "Method*", "Split", "Roof", "Moiré", "Grow",
-                    "Multigrid", "Grow 7"],
+                    "Multigrid", "Grow 7",
+                   "KP rhombs"],
     "split.html": ["Home", "Method", "Split*", "Roof", "Moiré", "Grow",
-                   "Multigrid", "Grow 7"],
+                   "Multigrid", "Grow 7",
+                   "KP rhombs"],
     "roof.html": ["Home", "Method", "Split", "Roof*", "Moiré", "Grow",
-                  "Multigrid", "Grow 7"],
+                  "Multigrid", "Grow 7",
+                   "KP rhombs"],
     "moire.html": ["Home", "Method", "Split", "Roof", "Moiré*", "Grow",
-                   "Multigrid", "Grow 7"],
+                   "Multigrid", "Grow 7",
+                   "KP rhombs"],
     "grow.html": ["Home", "Method", "Split", "Roof", "Moiré", "Grow*",
-                  "Multigrid", "Grow 7"],
+                  "Multigrid", "Grow 7",
+                   "KP rhombs"],
     "multigrid.html": ["Home", "Method", "Split", "Roof", "Moiré", "Grow",
-                       "Multigrid*", "Grow 7"],
+                       "Multigrid*", "Grow 7",
+                   "KP rhombs"],
     "grow7.html": ["Home", "Method", "Split", "Roof", "Moiré", "Grow",
-                   "Multigrid", "Grow 7*"],
+                   "Multigrid", "Grow 7*",
+                   "KP rhombs"],
     "sunstar.html": ["Home", "Method", "Split", "Roof", "Moiré", "Grow",
-                     "Multigrid", "Grow 7", "Sun & Star*"],
+                     "Multigrid", "Grow 7", "Sun & Star*",
+                   "KP rhombs"],
     "wiggle.html": ["Home", "Method", "Split", "Roof", "Moiré", "Grow",
-                    "Multigrid", "Grow 7", "Wiggle*"],
-    // PLAN §30.5's workbench, added 2026-12-17. Like the other two
-    // non-main pages it adds itself to the bar and nothing else.
+                    "Multigrid", "Grow 7", "Wiggle*",
+                   "KP rhombs"],
+    // PLAN §30.5's workbench, added 2026-12-17 as a non-main page that put
+    // itself on its own bar; one of the main nine since 2026-12-23.
     "kp-rhombs.html": ["Home", "Method", "Split", "Roof", "Moiré", "Grow",
                        "Multigrid", "Grow 7", "KP rhombs*"],
 };
@@ -56,9 +73,9 @@ test("one table reproduces what the ten copies did, link for link", () => {
     }
 });
 
-test("one rule, no page special-cased: the main eight plus the current page", () => {
+test("one rule, no page special-cased: the main nine plus the current page", () => {
     const main = SITE_PAGES.filter((p) => p.main).length;
-    assert.equal(main, 8, "the main set is no longer eight");
+    assert.equal(main, 9, "the main set is no longer nine");
     assert.equal(navEntries("/pentagrid/").length, main,
                  "home is special-cased again");
     assert.equal(navEntries("/pentagrid/method.html").length, main);
@@ -131,7 +148,7 @@ test("it renders into the element, and the chrome imports nothing of ours", () =
     const last = host.children[host.children.length - 1];
     assert.equal(last.className, "theme-pick", "no theme switch on the bar");
     const links = host.children.slice(1, -1);
-    assert.equal(links.length, 8);
+    assert.equal(links.length, 9, "the main set is nine since 2026-12-23");
     assert.ok(links.every((a) => a.className !== "aside"),
               "the bar still renders asides");
     assert.equal(links[1].textContent, "Method");
@@ -139,7 +156,7 @@ test("it renders into the element, and the chrome imports nothing of ours", () =
     assert.equal(links[0].attrs["aria-current"], undefined);
     // Re-rendering replaces rather than appends — mountNav is safe to re-call.
     renderNav(host, "/pentagrid/roof.html", doc);
-    assert.equal(host.children.length, 10, "a second render stacked up");
+    assert.equal(host.children.length, 11, "a second render stacked up");
 
     // §13.5's first open item: an embedded canvas travels to someone else's
     // page and the chrome must not follow it.

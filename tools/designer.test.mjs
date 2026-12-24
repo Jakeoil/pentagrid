@@ -371,3 +371,128 @@ test("moving an authored node off an edge breaks the off-class agreement", () =>
                  `sliding a crossing along its edge said "${d.said()}"`);
     d.destroy();
 });
+
+test("the pointer itself drags a handle — on T, and on an AUTHORED T′", () => {
+    // The gap this closes: every test above moved a handle through
+    // `moveHandle`, which is the API and not the path a reader takes. The
+    // pointer path had a bug the API could not see — it refused EVERY T′,
+    // authored or not, so the handles were drawn and nothing would touch them.
+    // Jake, 2026-12-23: *"I hit derive and see a bunch of red squares, but I
+    // can't move them."*
+    const d = createDesigner();
+    const body = d.panel.body;
+    const canvas = find(body, (c) => c.tagName === "canvas");
+    // A real box, which the stub does not have: the mapping from a client
+    // point to an edge coordinate goes through it.
+    canvas.getBoundingClientRect = () => ({ left: 0, top: 0, width: 320, height: 320 });
+    const fire = (type, x, y) => (canvas.on?.[type] ?? []).forEach((fn) => fn({
+        clientX: x, clientY: y, pointerId: 1, preventDefault() {},
+    }));
+    const drag = (from, dx, dy) => {
+        fire("pointerdown", from[0], from[1]);
+        fire("pointermove", from[0] + dx, from[1] + dy);
+        fire("pointerup", 0, 0);
+    };
+
+    // ON T: grab the Pe1's center and move it. `xy` is where the handle is on
+    // the canvas, which is what a pointer needs.
+    const pe1 = d.handles().findIndex((h) => h.what === "center"
+                                             && Math.abs(h.at[0] - 1) < 1e-9);
+    const was = d.handles()[pe1];
+    drag(was.xy, -30, 0);
+    assert.notDeepEqual(d.handles()[pe1].at, was.at, "a pointer drag moved nothing");
+
+    // A DERIVED T′ refuses, and says what to do instead.
+    const tile = pickBy(body, "T2");
+    choose(tile, "T2");
+    const before = JSON.stringify(d.current());
+    fire("pointerdown", 160, 160);
+    assert.match(d.said(), /derived/, `a derived T′ said "${d.said()}"`);
+    assert.equal(JSON.stringify(d.current()), before, "a derived T′ was edited");
+
+    // AUTHORED, it drags like anything else.
+    choose(tile, "T");
+    press(button(body, "author T′"));
+    const hs = d.handles();
+    assert.ok(hs.length > 10 && hs.every((h) => h.what === "point"));
+    const at = hs[0];
+    drag(at.xy, 20, -14);
+    assert.notDeepEqual(d.handles()[0].at, at.at,
+                        "an authored T′ still will not take the pointer");
+    d.destroy();
+});
+
+test("a shared corner moves as one, so the cross-cut does not tear", () => {
+    // The flattened cross-cut is four quarters' worth of polygons and they all
+    // meet at the tile's center: a shared corner is four nodes at one place.
+    // Dragging one alone opens a seam that was the whole point of the cut.
+    const d = createDesigner();
+    const body = d.panel.body;
+    press(button(body, "author T′"));
+    const hs = d.handles();
+    const middle = hs.filter(({ at }) => Math.abs(at[0] - 0.5) < 1e-9
+                                         && Math.abs(at[1] - 0.5) < 1e-9);
+    assert.ok(middle.length >= 3,
+              `${middle.length} nodes at the center; the quarters do not meet there`);
+    const i = hs.findIndex(({ at }) => Math.abs(at[0] - 0.5) < 1e-9
+                                       && Math.abs(at[1] - 0.5) < 1e-9);
+    // Somewhere other nodes already are, since 1/φ is a ruler mark and the
+    // flattened pentagons have corners on it: the count to check is the
+    // INCREASE, not the total.
+    const atDest = (list) => list.filter(({ at }) =>
+        Math.abs(at[0] - 1 / PHI) < 1e-9 && Math.abs(at[1] - 1 / PHI) < 1e-9).length;
+    const had = atDest(hs);
+    d.moveHandle(i, [1 / PHI, 1 / PHI]);
+    assert.equal(atDest(d.handles()) - had, middle.length,
+                 `${atDest(d.handles()) - had} of ${middle.length} nodes followed the drag`);
+    assert.equal(d.handles().filter(({ at }) =>
+        Math.abs(at[0] - 0.5) < 1e-9 && Math.abs(at[1] - 0.5) < 1e-9).length, 0,
+                 "a node was left behind at the old corner");
+    d.destroy();
+});
+
+test("the editor says why an edit is not on the page", () => {
+    // Jake, 2026-12-23: *"I move the points on T′ and t′ and I don't see the
+    // changes on the output A."* The pipeline was sound — measured, both the
+    // author press and a drag reach the canvas — and three things can make it
+    // look broken, every one of them silent until now: the figure has no name,
+    // so nothing is written to the library and nothing can read it; the page is
+    // drawing some other figure; or the page has no KP rhombs at all to wear a
+    // KP half. One line each.
+    let info = { figure: "", kpTiles: false };
+    const d = createDesigner({ hostInfo: () => info });
+    const body = d.panel.body;
+    const line = find(body, (c) => String(c.className) === "fig-host");
+    assert.ok(line, "no host line");
+
+    // Unnamed: nothing can read it.
+    assert.equal(line.hidden, false);
+    assert.match(line.textContent, /name it and press new/);
+
+    // Named and drawn: quiet.
+    deleteFigure("pentaplex", "host-des");
+    find(body, (c) => c.type === "text").value = "host-des";
+    info = { figure: "host-des", kpTiles: false };
+    press(button(body, "new"));
+    assert.equal(line.hidden, true, `the line says "${line.textContent}"`);
+
+    // The page on something else.
+    info = { figure: "penta", kpTiles: false };
+    d.refresh();
+    assert.equal(line.hidden, false);
+    assert.match(line.textContent, /pick "host-des"/);
+
+    // Authored, with no KP rhombs on the page to wear it.
+    info = { figure: "host-des", kpTiles: false };
+    press(button(body, "author T′"));
+    assert.match(line.textContent, /no KP rhombs/,
+                 `an authored half with no KP tiles said "${line.textContent}"`);
+
+    // ...and with them, quiet again.
+    info = { figure: "host-des", kpTiles: true };
+    d.refresh();
+    assert.equal(line.hidden, true, `the line says "${line.textContent}"`);
+
+    deleteFigure("pentaplex", "host-des");
+    d.destroy();
+});

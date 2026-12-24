@@ -838,8 +838,29 @@ test("copy link is the page's, once, on the status line", () => {
         .filter((c) => c.tagName === "button").map((c) => c.textContent);
     // `recenter` joined on 2026-12-11 (PLAN §25): one for the PAIR, since the
     // two canvases are in register and recentring one alone is never wanted.
-    assert.deepEqual(onBar, ["reset γ panels", "reset page", "copy link", "recenter"],
+    // `designer` joined on 2026-12-23 — Jake: *"Move `designer` from view fold
+    // to top bar."* It is the page's window, not one canvas's setting, and the
+    // KP rhombs link left this bar the same day for the breadcrumbs.
+    assert.deepEqual(onBar,
+                     ["reset γ panels", "reset page", "copy link", "recenter", "designer"],
                      `the status line carries ${onBar.join(", ")}`);
+    // AND IN THE ROW, not past the note: `.moire-note` has `margin-left: auto`,
+    // so anything after it in the DOM is pushed to the far right. Jake,
+    // 2026-12-23: *"I don't see the designer button next to recenter. It's
+    // _way_ on the right."*
+    const kids = doc.getElementById("moire-bar").children ?? [];
+    const noteAt = kids.findIndex((c) => String(c.className ?? "") === "moire-note");
+    const designerAt = kids.findIndex((c) => c.textContent === "designer");
+    assert.ok(designerAt >= 0, "no designer button on the bar");
+    assert.ok(noteAt >= 0, "no readout on the bar");
+    assert.ok(designerAt < noteAt,
+              "the designer button sits past the readout, which pushes it right");
+    assert.equal(noteAt, kids.length - 1, "the readout is not last in the row");
+    // And the link to the KP rhombs page is NOT here any more: it is in the
+    // site bar with the other pages, once.
+    const links = (doc.getElementById("moire-bar").children ?? [])
+        .filter((c) => String(c.href ?? "").includes("kp-rhombs"));
+    assert.equal(links.length, 0, "the bar still carries its own KP rhombs link");
     for (const id of ["moire-a-panel", "moire-b-panel"]) {
         const labels = panelButtons(id);
         // What a side still owns: its own setup and its own way back.
@@ -1217,4 +1238,78 @@ test("moiré's panels do not carry their own recenter", () => {
     const src = readFileSync("src/view/pentagrid.ts", "utf8");
     assert.match(src, /config\.recenterButton !== false/,
                  "the View row no longer honours the flag");
+});
+
+test("the designer follows A's color scheme the moment the fold changes it", () => {
+    // Jake, 2026-12-23: *"If color in pentaplex fold changes from classic to
+    // afterimage, change should be immediate in editor."* It was not: the
+    // palette dropdown called `draw` and not `syncPanel`, so `onStyleChange`
+    // never ran and the editor kept the old scheme until something else moved.
+    //
+    // Walked from `document.body`, not by id: a floating panel sets its own id
+    // after `createElement`, so the stub's `getElementById` hands back a fresh
+    // blank stub that walks to nothing and passes whatever is true.
+    const findIn = (el, ok, depth = 0) => {
+        if (depth > 14) return null;
+        for (const c of el.children ?? []) {
+            if (ok(c)) return c;
+            const hit = findIn(c, ok, depth + 1);
+            if (hit) return hit;
+        }
+        return null;
+    };
+    const panel = findIn(doc.body, (c) => c.id === "moire-designer");
+    assert.ok(panel, "no designer panel on the page");
+    const canvas = findIn(panel, (c) => c.tagName === "canvas");
+    assert.ok(canvas, "the designer has no canvas");
+
+    // Record what it fills with, through the context it actually draws on.
+    const ctx = canvas.getContext("2d");
+    const fills = [];
+    Object.defineProperty(ctx, "fillStyle", {
+        configurable: true, set(v) { fills.push(String(v)); }, get() { return "#000"; },
+    });
+    canvas.getContext = () => ctx;
+
+    // A's own P1 palette dropdown — in the `pentaplex` row, the one offering
+    // the three schemes. (The group figure has one too, further down.)
+    const pRow = findIn(doc.getElementById("moire-a-panel"),
+                        (c) => c.dataset?.row === "pentaplex");
+    assert.ok(pRow, "no pentaplex row on A");
+    const pick = findIn(pRow, (c) => c.tagName === "select"
+        && (c.children ?? []).some((o) => o.value === "afterimage"));
+    assert.ok(pick, "no palette dropdown in A's pentaplex fold");
+
+    for (const [scheme, ink] of [["afterimage", "#b6e6ff"], ["classic", "#e46c0a"]]) {
+        fills.length = 0;
+        pick.value = scheme;
+        (pick.on?.change ?? []).forEach((fn) => fn());
+        assert.equal(page.sideA.getTileStyle().p1Palette, scheme);
+        assert.ok(fills.includes(ink),
+                  `${scheme}: the editor drew ${[...new Set(fills)].join(" ")} `
+                  + `and not the Pe1's ${ink}`);
+    }
+});
+
+test("the designer knows what A is doing with the figure it is editing", () => {
+    // The wiring behind §32's last nit: the editor can only say why a drag is
+    // invisible if the page tells it what it is drawing. Read at rest, with
+    // nothing named, which is the state a reader opens it in — and the state
+    // Jake was in when the drags did nothing visible.
+    const findIn = (el, ok, depth = 0) => {
+        if (depth > 14) return null;
+        for (const c of el.children ?? []) {
+            if (ok(c)) return c;
+            const hit = findIn(c, ok, depth + 1);
+            if (hit) return hit;
+        }
+        return null;
+    };
+    const panel = findIn(doc.body, (c) => c.id === "moire-designer");
+    assert.ok(panel, "no designer panel");
+    const line = findIn(panel, (c) => String(c.className) === "fig-host");
+    assert.ok(line, "the designer has no host line");
+    assert.equal(line.hidden, false, "a nameless figure is reported as fine");
+    assert.match(String(line.textContent), /name it and press new/,
+                 `the host line says "${line.textContent}"`);
 });

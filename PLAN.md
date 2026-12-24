@@ -530,7 +530,7 @@ The hand-written one listed eight of nineteen sections for months.
 
 </details>
 
-<details><summary><a href="#32-the-tile-designer-jake-2026-12-23--planned">32. The tile designer (Jake, 2026-12-23) — PLANNED</a> &mdash; 15 sections</summary>
+<details><summary><a href="#32-the-tile-designer-jake-2026-12-23--planned">32. The tile designer (Jake, 2026-12-23) — PLANNED</a> &mdash; 19 sections</summary>
 
 - [32.1 What is being designed](#321-what-is-being-designed)
 - [32.2 The authoring frame is a HALF-TILE](#322-the-authoring-frame-is-a-half-tile)
@@ -547,6 +547,20 @@ The hand-written one listed eight of nineteen sections for months.
 - [32.13 The editor draws in the page's own scheme](#3213-the-editor-draws-in-the-pages-own-scheme)
 - [32.14 Parked: innie, outie, and the boundary family](#3214-parked-innie-outie-and-the-boundary-family)
 - [32.15 Phase 5, built — T′ and t′ with geometry of their own](#3215-phase-5-built--t-and-t-with-geometry-of-their-own)
+- [32.16 Five nits, after looking at it](#3216-five-nits-after-looking-at-it)
+- [32.17 Two the nits uncovered](#3217-two-the-nits-uncovered)
+- [32.18 Why an edit was not on the page](#3218-why-an-edit-was-not-on-the-page)
+- [32.19 overlap: the shared area in the ground (Jake, 2026-12-24) — BUILT](#3219-overlap-the-shared-area-in-the-ground-jake-2026-12-24--built)
+
+</details>
+
+<details><summary><a href="#33-how-the-pentaplex-is-organized-jake-2026-12-24--planned">33. How the pentaplex is organized (Jake, 2026-12-24) — PLANNED</a> &mdash; 5 sections</summary>
+
+- [33.1 Four axes, and where they live now](#331-four-axes-and-where-they-live-now)
+- [33.2 Three ways to organize](#332-three-ways-to-organize)
+- [33.3 A figure is geometry; an instance is a preset](#333-a-figure-is-geometry-an-instance-is-a-preset)
+- [33.4 A nicer T′](#334-a-nicer-t)
+- [33.5 Build order](#335-build-order)
 
 </details>
 <!-- plantoc:end -->
@@ -19341,6 +19355,288 @@ node moved → still 0, the thing being free; a node that sat ON an edge slid
 along it → **73 of 621**, named on near 1, far 1 and near 2.
 
 `tools/designer.test.mjs` 11 tests, `tools/figures.test.mjs` 12.
+
+### 32.16 Five nits, after looking at it
+
+> Move `KP Rhombs` link in top bar to end of breadcrumbs with the other links.
+> Move `designer` from view fold to top bar. In designer, the window can be a
+> little larger. figure can be bigger. figure should not stretch when window
+> size changes. If color in pentaplex fold changes from classic to afterimage,
+> change should be immediate in editor.
+
+- **The KP rhombs link** is one of the main nine now, last in the row, so every
+  page's bar carries it — and moiré's own copy in its furniture is gone. It had
+  been a non-main page putting itself on its own bar only (§30.11), with moiré
+  keeping a second link because the two pages are read together. One link in one
+  place beats the same link twice.
+- **`designer` moved to moiré's bar**, beside `recenter`, where the KP link was.
+  It is the page's window, not one canvas's setting, and it had no business in
+  A's view fold.
+- **The figure is 320 CSS pixels and does not move**, in a panel widened to 348.
+  It was `width: 100%` re-measured on every draw, so dragging the panel's grip
+  rescaled the tile under the pointer — and a figure that changes size while it
+  is being edited is a figure you cannot judge. Both are constants now, and the
+  layout is computed from them rather than from `clientWidth`.
+- **The palette reaches the editor at once.** The P1 palette dropdown called
+  `draw` and not `syncPanel`, which is what runs `onStyleChange` — so every other
+  picker on that row told the host and this one did not, and the editor kept the
+  old scheme until something else moved. One line, and the honest fix: the
+  dropdown is a style write like its neighbors. Moiré then redraws the designer
+  on any style change, and the designer's own writes go through the library
+  rather than through A, so there is no loop.
+
+### 32.17 Two the nits uncovered
+
+> I don't see the designer button next to recenter. It's _way_ on the right.
+> I'm not sure How to make changes to T'. I hit derive and see a bunch of red
+> squares, but I can't move them.
+
+**The button was in the row and at the wrong end of it.** `.moire-note` carries
+`margin-left: auto`, so it takes the free space and everything after it in the
+DOM is pushed to the right margin — and the designer's button was appended after
+it, the panel being built later in the file than the note. The note is appended
+last now, which is where a readout belongs, and the row reads: the ways back,
+`recenter`, `designer`, then the readout at the right.
+
+**The pointer refused every T′, authored or not.** The draw side learned about
+authored halves and the pointer side did not: `pointerdown` returned early on
+any cross-cut tile, so the handles were drawn and nothing would touch them. One
+condition. What let it through is the shape of the tests — every one of them
+moved a handle through `moveHandle`, the API, and not one went through the
+pointer, so the whole drag path was unexposed. There is a test on it now, with
+the handles reporting where they sit on the canvas (`xy`) so a pointer, or a
+test, can reach them without re-deriving the frame.
+
+**And a third thing the drag showed**: the flattened cross-cut is four quarters'
+worth of polygons that all meet at the tile's center, so a shared corner is four
+nodes at one place and dragging one alone tore the figure open along the seam
+the cut was made on. A drag moves every node at that point — two pieces that
+meet, meet — which is also what Jake meant by *"the center of the tile will be
+more fluid"*.
+
+### 32.18 Why an edit was not on the page
+
+> I move the points on T′ and t′ and I don't see the changes on the output A
+
+**The pipeline was sound.** Measured on the real page: with the figure named and
+selected and A off the class with `KP` up, pressing `author T′` moved A from
+6058 fills to 5606, and a drag changed the geometry A draws — the edit reaches
+the tiling. (The fill COUNT does not move when a vertex does, which is its own
+small lesson: the first measurement of the drag said "unchanged" because it was
+counting the wrong thing, and a digest of the coordinates said otherwise.)
+
+**What was wrong is that three silences all look identical.** An edit reaches
+the tiling through the LIBRARY — the view reads figures from it by name — so:
+
+| | what it looks like | what it is |
+|---|---|---|
+| the figure has no name | dragging does nothing | nothing is written, so nothing can read it |
+| the page is drawing another figure | dragging does nothing | the edit is saved and not selected |
+| the page has no KP rhombs | dragging T′ does nothing | nothing on the page wears a KP half |
+
+The third is the one Jake was almost certainly in: the solver reads a tile as KP
+only off the Penrose class with both `off Penrose` and `KP` up, so on the sun
+there is nothing for an authored T′ to appear on.
+
+So the designer asks the page what it is doing — `hostInfo(dressing)` gives the
+figure A has selected and whether A currently has KP tiles — and says the answer
+in a line of its own, in amber, which is quiet when everything is right:
+
+- *"not on the page yet — name it and press new"*
+- *"the page is drawing its built-in — pick "mine" in the pentaplex fold"*
+- *"no KP rhombs on the page: turn on `off Penrose` and `KP`, off the Penrose
+  class"*
+
+### 32.19 overlap: the shared area in the ground (Jake, 2026-12-24) — BUILT
+
+> There is a subtile difference between pentaplex KP tiles in overlay mode. […]
+> the puple pentagon overlap shows sometimes as one pentagon having priority
+> (one outline covered) and another showing both oulines. What I'd most like to
+> see in overlay mode is both oulines, but the overlapping area painted in
+> background color.
+
+**What the difference was.** Two things compounding, both in `pentaPieces`:
+
+- **the dedup key is not the same on both kinds of tile.** It is the pentagon's
+  CENTER when overlay is on and the piece is not a quarter, and center + tile +
+  quarter otherwise. So two Penrose tiles' copies of a shared pentagon collapse
+  to one whole pentagon, and a KP rhomb's cross-cut quarters all survive — by
+  design, since they are different pictures. At any Penrose/KP boundary the same
+  pentagon can therefore be present *both* as one whole piece and as fragments
+  of its neighbor's quarters.
+- **a quarter's outline is trimmed by its own clip**, since a stroke inside a
+  clip is cut and never extended. So an overlap of two WHOLE pentagons shows
+  both outlines and an overlap of a whole with a FRAGMENT shows one of them
+  apparently covered. Faces and edges have been separate passes since §5.6-a, so
+  this was never a draw-order problem.
+
+And a third thing nobody asked about: with the figure's opacity below 100 an
+overlap is painted TWICE, so it comes out darker than either piece. Which is
+very likely the purple.
+
+**What it is now.** `pentaOverlay` the boolean became **`pentaPlacement`**, three
+values: `overlay` (as before), `overlap`, `inlay`. `overlap` is a treatment OF
+overlay, not an alternative to it — nothing is deduplicated differently and no
+geometry moves. What is added is a fill of the INTERSECTION of every overlapping
+pair, in the figure's ground, after the faces and before the edge pass.
+
+**The intersection is taken by CLIPPING, not by intersecting polygons.**
+`tracePentagon` lays innie and outie as real curves, so a polygon intersection
+would be an approximation of the thing being drawn; clip to the first piece's
+path and fill the second and the canvas gives the exact region, for every shape
+and every boundary family, with no new geometry.
+
+**The pruning is the whole engineering.** Every pair within reach is tens of
+thousands of clipped fills a frame. Two structural facts cut it:
+
+- a clipped piece is confined to one quarter of one tile, and quarters are
+  disjoint — on the same tile by the cut, on different tiles because tiles are.
+  So two clipped pieces can only meet inside one quarter.
+- two convex pieces with a line between them do not meet: the separating-axis
+  test on the straight polygons, exact for `penta` and safe for innie and outie
+  with a margin past the deepest a 72° arc can bow, R(1 − cos 36°) ≈ 0.19R.
+
+Measured at class ½ with the cross-cut, on a 600px canvas:
+
+| | fills | clips |
+|---|---|---|
+| overlay | 6058 | 8245 |
+| overlap, all pairs | 44595 | 114382 |
+| …minus two quarters of one tile | 32119 | 76954 |
+| …minus disjoint clips and separated pairs | **10872** | **18123** |
+
+4814 pairs actually overlap there. On the Penrose class it is 501, and those are
+the pentagons that merely TOUCH — they paint a region of no area and show
+nothing, which is why the Penrose figure is the same picture either way
+(measured: the same face counts and the same outline count).
+
+**The old attribute still reads.** §9.5's rule is that an attribute which does
+not parse is ignored and the field takes its default, *"so an older embed meets
+a newer page without rotting"* — and a field that changes KIND breaks that
+quietly: `data-penta-overlay="false"` meant the inlay and against an enum would
+have come back as the overlay, the opposite of what it said. So the inventory
+gained `LEGACY_ATTRS`: a renamed field keeps its old attribute as an alias with
+a table from the old values to the new. One entry, and the mechanism is there so
+the next rename is a line rather than a silent regression.
+
+**What is approximate.** At a figure opacity below 100 the two faces have already
+been laid where they overlap, and a ground painted at the same alpha lightens
+that rather than replacing it — exact at 100, which is where the figure is read,
+and better than doubling at any value. The overlap fill is also the FLAT ground
+rather than the ramped one, the region belonging to neither tile; visible only
+when the height ramp is up.
+
+<!-- plantoc:back -->
+<sub>[&uarr; contents](#contents)</sub>
+
+## 33. How the pentaplex is organized (Jake, 2026-12-24) — PLANNED
+
+> The pentaplex is the most complex and the most important dressing and has many
+> specific variants: innie, outie, innie/outie treatments circle, 18°, 36°. These
+> are separate base pentaplexes. Each on may have 2 (amalgam/crosscut) or more
+> (custom) treatments. How should we organize?
+>
+> Also ideas on making a nicer T′. But this is well and good unless all T′ are
+> the same. […] How to organize and save these instances is another matter.
+
+§32 built a figure format, a library, a designer and five phases of plumbing,
+and in doing so it put a THIRD figure question beside two that were already
+there. This section is the reckoning: what the questions actually are, and which
+object answers each.
+
+### 33.1 Four axes, and where they live now
+
+What the pentaplex draws is a product of four independent choices:
+
+| axis | values | where it lives today |
+|---|---|---|
+| **base figure** — which pieces, where | penta / innie / outie × circles, bisectors, bend 18, bend 36 = **12**, plus any custom | two enums (`pentaShape`, `pentaBoundary`) **and** a text field (`pentaFigure`) |
+| **KP treatment** — what a KP rhomb wears | amalgam, cross-cut, arrow-build, authored | one enum (`pentaKp`) **plus a silent override** when a figure carries KP halves |
+| **placement** — how pieces meet | overlay, overlap, inlay | one enum (`pentaPlacement`, §32.19) |
+| **ink** | classic / afterimage / patriotic, opacity | `p1Palette`, `pentaOpacity` |
+
+Two of those are wrong as they stand. The base figure is asked twice — by the
+shape/boundary pair and by the figure picker — and the two cannot compose: a
+custom figure ignores innie entirely. And the KP treatment has a value that is
+not in its own enum, since an authored half outranks the picker without saying
+so in the state.
+
+### 33.2 Three ways to organize
+
+**A — the product is the name.** Twelve files: `innie-bend18.json` and the rest,
+each optionally carrying KP halves. Simple, promotes trivially, and the designer
+edits all of it. But twelve becomes twenty-four the moment anything is added,
+and "innie plus my KP" needs a new name every time — the axes are gone.
+
+**B — keep the axes orthogonal, and make innie/outie DATA.** Add a **bowed-edge
+primitive**: every edge of a piece carries an optional signed bulge and a kind
+(arc, conic, two-leg bend). That one primitive expresses all twelve, because
+innie, outie and the four boundary families *are* edge treatments of the same
+pentagons — §17's own construction. The twelve stay two small knobs, they
+compose with any custom base, and the bulge is well defined for a polygon that
+is not a P1 pentagon, which A's twelve names are not.
+
+**C — a family file.** One `penta.json` holding a base and named variants; the
+picker reads `penta · innie · bend 18`. A with structure: fewer files, the family
+named once, the composition problem unsolved.
+
+**B, with two corrections it forces:**
+
+- the KP treatment becomes a real four-value enum — amalgam, cross-cut,
+  arrow-build, **authored** — so the state says what is drawn instead of a
+  figure quietly outranking it. A figure with no KP halves simply cannot be set
+  to `authored`.
+- `pentaShape` and `pentaBoundary` stop being dressing state and become part of
+  the FIGURE: the shipped `penta.json` gains the bulge fields, and the twelve
+  are twelve figures generated from one source by `tools/figgen.mjs`
+  (§32.14's *"only produced at will"*) or one figure read with two parameters.
+  The second is better and is what the primitive is for.
+
+### 33.3 A figure is geometry; an instance is a preset
+
+Jake's *"How to organize and save these instances is another matter"* is the
+sharpest part of the question, because it names a second object:
+
+- a **figure** is geometry — pieces in edge coordinates, with optional KP halves.
+  It lives in `figures/` or in the browser's library, and §32 built all of it.
+- an **instance** is one choice on each of the four axes — base, KP treatment,
+  placement, ink. It is not geometry and belongs in no figure file.
+
+An instance is a **preset**, and the page can already express one: it is a subset
+of the style fields, which `copy setup` emits and a share link carries. What is
+missing is only a name and a list — `presets.json` beside `figures/`, or a
+`pentagrid.presets.v1` key beside the figure library, with the same import and
+export. Trying to make one object do both is how A's twelve-file explosion
+starts, and it is the mistake to avoid.
+
+### 33.4 A nicer T′
+
+Three candidates, and phase 5 made the third one possible:
+
+- **cross-cut** — honest, and its pieces are broken pentagons; the seam shows.
+- **arrow-build** — a union on t′, a sliver on T′ (§30.8). Assembles; looks
+  asymmetric because it is placed by edges and not by the tile.
+- **axis-authored** — a figure written in the KP frame: a Pe3 ON the KP axis,
+  through the corner where the doubles meet, and a Pe1 pair symmetric about it.
+  §32.15 measured that axis; nothing has yet been drawn in it deliberately. This
+  is the first T′ whose symmetry would be intended rather than inherited, and
+  `check T′` says in 31 ms whether it tiles.
+
+**The constraint Jake names is the real one**: *"this is well and good unless all
+T′ are the same."* They are, as long as a figure is one named thing — every KP
+rhomb in the patch wears the same `thickKp`. A variant that depended on the
+neighborhood would stop being a figure and become a RULE, which is a different
+and much larger change. Worth saying out loud so nobody drifts into it.
+
+### 33.5 Build order
+
+| step | what | why first |
+|---|---|---|
+| 1 | the bowed-edge primitive, and `penta.json` expressing innie/outie/bend with it | everything else waits on the format; the test is the twelve drawing what the code draws |
+| 2 | `pentaKp` gains `authored`, the override retires | small, and it corrects a thing §32.15 left crooked |
+| 3 | `pentaShape`/`pentaBoundary` fold into the figure | the state shrinks by two enums and the pickers become one |
+| 4 | presets: name, save, list, import, export | the second object, once the first is settled |
+| 5 | the axis-authored T′, as a shipped figure | it is a research answer, not plumbing |
 
 <!-- plantoc:back -->
 <sub>[&uarr; contents](#contents)</sub>

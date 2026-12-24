@@ -4913,7 +4913,9 @@ test("the pentaplex is a collapsible section, in Jake's order", () => {
     // for inside this section — *"The pentaplex section should have a
     // phase-flip fold. checkbox: claim ground: choice decagon or degagram."*
     assert.equal(rows.length, 3, `${rows.length} lines of controls, not three`);
-    assert.deepEqual(read(rows[0]), ["edge", "face", "pick3", "pick4", "overlay"],
+    // `overlay` became a three-value picker on 2026-12-24 — overlay, overlap,
+    // inlay — so the line ends in a `pick3` where it ended in a switch.
+    assert.deepEqual(read(rows[0]), ["edge", "face", "pick3", "pick4", "pick3"],
                      `the first line reads ${read(rows[0]).join(", ")}`);
     // A THIRD control on the second line since PLAN §30.29: the KP picker,
     // which says which figure this dressing gives a KP rhomb — cross-cut,
@@ -4926,7 +4928,7 @@ test("the pentaplex is a collapsible section, in Jake's order", () => {
                      `the phase-flip fold reads ${read(rows[2]).join(", ")}`);
     // And in order over the whole fold, which is the spec as Jake wrote it.
     assert.deepEqual(read(lines),
-                     ["edge", "face", "pick3", "pick4", "overlay", "deflation", "pick3",
+                     ["edge", "face", "pick3", "pick4", "pick3", "deflation", "pick3",
                       "pick3", "pick2", "claim ground"],
                      `the pentaplex controls read ${read(lines).join(", ")}`);
 });
@@ -4972,14 +4974,14 @@ test("the pentaplex inlay clips every pentagon to its tile", () => {
     fl.ctx.fill = () => { fresh1++; };
     fresh.redraw();
     const asBuilt = fresh1;
-    fresh.setTileStyle({ pentaOverlay: false });
+    fresh.setTileStyle({ pentaPlacement: "inlay" });
     fresh1 = 0;
     fresh.redraw();
     assert.ok(fresh1 > asBuilt,
               `as built ${asBuilt} fills, as an inlay ${fresh1}: overlay is not the default`);
 
-    const over = run({ pentaOverlay: true });
-    const inl = run({ pentaOverlay: false });
+    const over = run({ pentaPlacement: "overlay" });
+    const inl = run({ pentaPlacement: "inlay" });
     assert.ok(over.fills > 100, `only ${over.fills} fills at overlay`);
     // One clip per pentagon drawn, on top of whatever the rest of the pass
     // clips — so the inlay adds clips, and adds them in quantity.
@@ -4994,11 +4996,100 @@ test("the pentaplex inlay clips every pentagon to its tile", () => {
 
     // It holds for a bowed boundary too, which is the case that wanted it:
     // an outie reaches past the tile edge and the inlay is what cuts it.
-    const oOver = run({ pentaOverlay: true, pentaShape: "outie" });
-    const oInl = run({ pentaOverlay: false, pentaShape: "outie" });
+    const oOver = run({ pentaPlacement: "overlay", pentaShape: "outie" });
+    const oInl = run({ pentaPlacement: "inlay", pentaShape: "outie" });
     assert.ok(oInl.clips > oOver.clips + 1000,
               `outie: ${oInl.clips} clips against ${oOver.clips}`);
     assert.ok(oInl.fills > oOver.fills, "outie: the inlay drew no more faces");
+});
+
+test("overlap paints the shared area in the ground, and both outlines stand", () => {
+    // PLAN §32.19. Jake, 2026-12-24, looking at the KP tiles: *"the purple
+    // pentagon overlap shows sometimes as one pentagon having priority (one
+    // outline covered) and another showing both outlines. What I'd most like
+    // to see in overlay mode is both outlines, but the overlapping area painted
+    // in background color."*
+    //
+    // `overlap` is a treatment OF overlay: nothing is deduplicated differently
+    // and no geometry moves. What is added is a fill of the INTERSECTION of
+    // every overlapping pair, in the figure's ground, after the faces and
+    // before the outlines — which the edge pass draws afterwards either way, so
+    // both of them survive it.
+    const h = createPentagrid({
+        container: sizedHost(600, 600), panel: sizedHost(800, 300),
+        features: { penroseTiles: true },
+        tileStyle: { pentaFace: true, pentaEdge: true, offPenrose: true, kp: true },
+    });
+    h.gamma.setLocked(-1);
+    h.gamma.setValues([0.2, 0.2, 0.2, 0.2, 0.2].map((v) => v + 0.5 / 5));   // class ½
+    const layer = h.stack.get("penrose-tiles");
+    const tally = () => {
+        const by = new Map();
+        let strokes = 0, clips = 0;
+        const real = { fill: layer.ctx.fill, stroke: layer.ctx.stroke, clip: layer.ctx.clip };
+        layer.ctx.fill = function () {
+            const k = String(this.fillStyle);
+            by.set(k, (by.get(k) ?? 0) + 1);
+        };
+        layer.ctx.stroke = () => { strokes++; };
+        layer.ctx.clip = () => { clips++; };
+        h.redraw();
+        Object.assign(layer.ctx, real);
+        return { by, strokes, clips, ground: by.get("#0000ff") ?? 0 };
+    };
+
+    // THE AMALGAM is the case that showed it: a KP rhomb gets both readings,
+    // unclipped, and where their pentagons cross the two faces were painted one
+    // over the other.
+    h.setTileStyle({ pentaKp: "amalgam", pentaPlacement: "overlay" });
+    const over = tally();
+    h.setTileStyle({ pentaPlacement: "overlap" });
+    const olap = tally();
+    // The ground is laid once per tile either way; overlap adds one fill per
+    // overlapping pair on top of that.
+    assert.ok(olap.ground > over.ground + 500,
+              `${olap.ground} ground fills against ${over.ground}: no overlaps painted`);
+    // Nothing else changes: the same faces, the same outlines, in the same
+    // numbers — this is a fill ON TOP, not a different figure.
+    for (const ink of ["#e46c0a", "#ffff00"]) {
+        assert.equal(olap.by.get(ink), over.by.get(ink),
+                     `${ink}: overlap drew ${olap.by.get(ink)} faces, overlay `
+                     + `${over.by.get(ink)}`);
+    }
+    assert.equal(olap.strokes, over.strokes,
+                 "overlap changed how many outlines are drawn");
+
+    // THE CROSS-CUT too, where the pieces are quarters.
+    h.setTileStyle({ pentaKp: "crosscut", pentaPlacement: "overlay" });
+    const cOver = tally();
+    h.setTileStyle({ pentaPlacement: "overlap" });
+    const cOlap = tally();
+    assert.ok(cOlap.ground > cOver.ground + 500,
+              `cross-cut: ${cOlap.ground} ground fills against ${cOver.ground}`);
+    assert.equal(cOlap.strokes, cOver.strokes);
+
+    // AND IT IS PRUNED. Every pair within reach would be tens of thousands of
+    // clipped fills a frame; two pieces clipped to different quarters cannot
+    // meet, and two with a line between them cannot either, so what is drawn is
+    // the pairs that actually overlap.
+    assert.ok(cOlap.clips < cOver.clips * 3,
+              `${cOlap.clips} clips against ${cOver.clips}: the pairs are not pruned`);
+
+    // ON THE PENROSE CLASS there is nothing to resolve but the touching pairs,
+    // so the figure is the same picture with or without it.
+    h.gamma.setValues([0.2, 0.2, 0.2, 0.2, 0.2]);
+    h.setTileStyle({ pentaPlacement: "overlay" });
+    const pOver = tally();
+    h.setTileStyle({ pentaPlacement: "overlap" });
+    const pOlap = tally();
+    assert.equal(pOlap.by.get("#e46c0a"), pOver.by.get("#e46c0a"),
+                 "the Penrose figure's faces changed");
+    assert.equal(pOlap.strokes, pOver.strokes);
+
+    // INLAY is untouched by any of it: it clips instead, and always did.
+    h.setTileStyle({ pentaPlacement: "inlay" });
+    const inl = tally();
+    assert.ok(inl.clips > pOver.clips, "the inlay stopped clipping");
 });
 
 test("for groups is shown whatever the system is", () => {
@@ -6471,7 +6562,9 @@ test("every switch and slider reads its state back, so a reset shows the truth",
 
     const KEYS = {
         "pentaplex/face": "pentaFace", "pentaplex/edge": "pentaEdge",
-        "pentaplex/overlay": "pentaOverlay", "pentaplex/deflation": "nextPenta",
+        // `overlay` was a switch here until 2026-12-24; it is a three-value
+        // picker now — overlay, overlap, inlay — so it is not a box to click.
+        "pentaplex/deflation": "nextPenta",
         "pentaplex/curves": "curves",
         "next-rhomb/face": "nextgenFace", "next-rhomb/edge": "nextgenEdge",
         "kites/face": "kitesFace", "kites/edge": "kitesEdge",

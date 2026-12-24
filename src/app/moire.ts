@@ -463,21 +463,21 @@ if (aHost && bHost && bar && grid) {
     home.addEventListener("click", () => { a?.recenter(); });
     bar.append(home);
 
-    // THE KP RHOMBS, one click away — Jake, 2026-12-21: *"Rename the page
-    // kp-rhombs.html. Change the links. Add a link on the moire page."* The
-    // prose above links it too; this is the one in the furniture, because the
-    // two pages are read together: the transitions happen here and the rhombs
-    // they are made of are cataloged there.
-    const kp = document.createElement("a");
-    kp.className = "ret-bump";
-    kp.href = "./kp-rhombs.html";
-    kp.textContent = "KP rhombs";
-    kp.title = "The four rhombs of the generalized tiling — T, t and the two KP "
-        + "rhombs T′ and t′ — the arrow rules checked against Kléman & Pavlovitch, "
-        + "and the catalog of flips: before, the singularity, after.";
-    bar.append(kp);
+    // THE KP RHOMBS LINK LEFT THIS BAR — Jake, 2026-12-23: *"Move `KP Rhombs`
+    // link in top bar to end of breadcrumbs with the other links."* It is in
+    // `SITE_PAGES` with `main: true` now, so every page carries it, last in the
+    // row — and the prose above still links it too. It was here from §30.11,
+    // when the page was renamed and asked for a link of its own.
+    //
+    // The DESIGNER's button takes its place (PLAN §32 phase 4): *"Move
+    // `designer` from view fold to top bar."* It belongs beside `recenter`
+    // rather than inside A's view fold — it is the page's window, not one
+    // canvas's setting.
 
-    bar.append(note);
+    // `note` is appended AFTER the designer's button, below: `.moire-note` has
+    // `margin-left: auto`, so it takes the free space and everything after it
+    // in the DOM is pushed to the far right. Jake, 2026-12-23: *"I don't see
+    // the designer button next to recenter. It's _way_ on the right."*
 
     /**
      * One header per canvas, carrying what acts on THAT canvas.
@@ -837,7 +837,7 @@ if (aHost && bHost && bar && grid) {
     const designer = createDesigner({
         id: "moire-designer", title: "Tile designer",
         x: () => Math.max(12, rightEdge() - CASCADE_X * 2), y: TOP + BAR_H * 2,
-        buttons: A.panelRow("View") ?? document.body,
+        buttons: bar,
         reopenLabel: "designer",
         onSelect: (dressing, name) => {
             const key = { pentaplex: "pentaFigure", curves: "curveFigure",
@@ -852,8 +852,35 @@ if (aHost && bHost && bar && grid) {
         // editor with it.
         palette: () => A.getTileStyle().p1Palette,
         curveClear: () => A.getTileStyle().curveClear,
+        // What A is doing with the dressing being edited, so the editor can say
+        // why a drag is not visible — Jake, 2026-12-23: *"I move the points on
+        // T′ and t′ and I don't see the changes on the output A."* Three
+        // silences: the figure has no name, A is drawing another one, or A has
+        // no KP rhombs to wear a KP half.
+        hostInfo: (dressing) => {
+            const st = A.getTileStyle();
+            const key = { pentaplex: "pentaFigure", curves: "curveFigure",
+                          nextgen: "nextgenFigure", kites: "kitesFigure",
+                          ammann: "ammannFigure" }[dressing] as keyof typeof st;
+            const cls = liClass(A);
+            return {
+                figure: String(st[key] ?? ""),
+                // The solver only reads tiles as KP off the class, with both
+                // switches up — the same condition `kpSolved` applies.
+                kpTiles: !!st.kp && !!st.offPenrose
+                    && cls > 5e-6 && cls < 1 - 5e-6,
+            };
+        },
     });
+    // ...and redraws when A's style changes, so switching the pentaplex fold
+    // from classic to afterimage moves the editor with it — Jake, 2026-12-23.
+    // `onStyleChange` fires on any style write, and the designer's own writes
+    // go through the library rather than through A, so there is no loop.
+    A.onStyleChange(() => designer.refresh());
     designer.panel.hide();
+    // ...and the note last, so the row reads: the ways back, recenter, the
+    // designer, then the readout pushed to the right margin.
+    bar.append(note);
 
     // A IN FRONT ON ARRIVAL TOO, not only after a reset — Jake, 2026-12-14:
     // *"I put the A reticulum in front of B and run my test. When I reload

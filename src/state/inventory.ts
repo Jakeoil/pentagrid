@@ -54,6 +54,11 @@ export interface Field {
     values?: readonly string[];
     /** For text, what a legal value looks like. Absent otherwise. */
     text?: { readonly max: number; readonly re: RegExp };
+    /**
+     * For a LEGACY alias of this field: what the old attribute's values meant.
+     * Present only on the alias entries in `BY_ATTR`, never on a field itself.
+     */
+    legacy?: Record<string, string>;
 }
 
 /**
@@ -86,6 +91,11 @@ for (const key of ["pentaFigure", "curveFigure", "nextgenFigure",
 const ENUMS: Record<string, readonly string[]> = {
     "tileStyle.pentaShape": ["penta", "innie", "outie"],
     "tileStyle.pentaBoundary": ["circle", "bisector", "bend18", "bend36"],
+    // Where the pentaplex lies — PLAN §32.19. It was the boolean
+    // `pentaOverlay` until 2026-12-24; `LEGACY_ATTRS` below keeps the old
+    // attribute readable, so an embed written before the change still says
+    // what it meant.
+    "tileStyle.pentaPlacement": ["overlay", "overlap", "inlay"],
     "tileStyle.p1Palette": ["classic", "afterimage", "patriotic"],
     // The group pentaplex's own — PLAN §31.23.
     "tileStyle.groupPalette": ["classic", "afterimage", "patriotic"],
@@ -183,9 +193,43 @@ export const FIELDS: readonly Field[] = [
     ...fieldsOf("growth", GROWTH_DEFAULTS as unknown as Record<string, unknown>),
 ];
 
+/**
+ * ATTRIBUTES THAT USED TO MEAN SOMETHING ELSE — PLAN §32.19.
+ *
+ * §9.5's rule is that an attribute which does not parse is ignored and the
+ * field takes its default, *"so an older embed meets a newer page without
+ * rotting"*. A field that changes KIND breaks that quietly: an embed saying
+ * `data-penta-overlay="false"` meant the inlay, and against an enum it parses
+ * as nothing and comes back as the overlay — the opposite of what it said.
+ *
+ * So a renamed field keeps its old attribute as an alias, with a table from
+ * the old values to the new. One entry so far, and the mechanism exists so
+ * the next rename is a line rather than a silent regression.
+ */
+const LEGACY_ATTRS: {
+    attr: string; key: string; owner: Owner; values: Record<string, string>;
+}[] = [
+    {
+        attr: "data-penta-overlay", key: "pentaPlacement", owner: "tileStyle",
+        // HTML's kind of boolean: present is true, and these are the falses
+        // `parse` has always accepted.
+        values: {
+            "": "overlay", true: "overlay", on: "overlay", yes: "overlay", 1: "overlay",
+            false: "inlay", off: "inlay", no: "inlay", 0: "inlay",
+        },
+    },
+];
+
 /** By attribute, for a reader walking a container's attributes. */
-export const BY_ATTR: ReadonlyMap<string, Field> =
-    new Map(FIELDS.map((f) => [f.attr, f]));
+export const BY_ATTR: ReadonlyMap<string, Field> = new Map([
+    ...FIELDS.map((f) => [f.attr, f] as [string, Field]),
+    // The aliases last, and only where the field they name exists.
+    ...LEGACY_ATTRS.flatMap((a) => {
+        const field = FIELDS.find((f) => f.owner === a.owner && f.key === a.key);
+        return field ? [[a.attr, { ...field, attr: a.attr, legacy: a.values }] as
+            [string, Field]] : [];
+    }),
+]);
 
 /**
  * The parts of the state that are not flat fields, named so a serializer can
@@ -221,6 +265,11 @@ export function format(f: Field, value: unknown): string {
  */
 export function parse(f: Field, raw: string | null): boolean | number | string | null {
     if (raw === null) return null;
+    // A legacy spelling first: the old attribute's values, translated.
+    if (f.legacy) {
+        const was = f.legacy[raw.trim().toLowerCase()];
+        if (was !== undefined) return was;
+    }
     if (f.kind === "bool") {
         const no = ["false", "0", "off", "no"];
         return !no.includes(raw.trim().toLowerCase());

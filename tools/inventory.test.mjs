@@ -86,8 +86,29 @@ test("the attribute name is one rule, and it round-trips", () => {
         assert.equal(keyOf(f.attr), f.key, `${f.attr} does not read back as ${f.key}`);
         assert.ok(/^data-[a-z0-9-]+$/.test(f.attr), `${f.attr} is not a clean attribute`);
     }
-    // No two fields may claim the same attribute, across owners.
-    assert.equal(BY_ATTR.size, FIELDS.length, "two fields share an attribute name");
+    // No two fields may claim the same attribute, across owners — plus the
+    // LEGACY aliases (PLAN §32.19), which are the same field under the name it
+    // used to have, so that an embed written before a rename still says what it
+    // meant. Each alias names a field that exists, and translates its values.
+    const legacy = [...BY_ATTR.entries()].filter(([attr, f]) => f.attr === attr && f.legacy);
+    assert.equal(BY_ATTR.size, FIELDS.length + legacy.length,
+                 "two fields share an attribute name");
+    for (const [attr, f] of legacy) {
+        assert.ok(FIELDS.some((x) => x.owner === f.owner && x.key === f.key),
+                  `${attr} aliases ${f.owner}.${f.key}, which is not a field`);
+        for (const [was, now] of Object.entries(f.legacy)) {
+            assert.equal(parse(f, was), now, `${attr}="${was}" should read as ${now}`);
+            assert.ok(f.values.includes(now), `${attr} translates to ${now}, not a value`);
+        }
+        // And the field's own attribute is still the canonical one.
+        const own = FIELDS.find((x) => x.owner === f.owner && x.key === f.key);
+        assert.notEqual(own.attr, attr, "the alias replaced the attribute it aliases");
+        assert.equal(own.legacy, undefined, "a field carries its own alias table");
+    }
+    // The one that exists: `data-penta-overlay` was a boolean and is now
+    // `data-penta-placement`, so `false` has to still mean the inlay.
+    assert.equal(parse(BY_ATTR.get("data-penta-overlay"), "false"), "inlay");
+    assert.equal(parse(BY_ATTR.get("data-penta-overlay"), ""), "overlay");
 });
 
 test("parse and format round-trip every kind", () => {

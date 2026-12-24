@@ -66,7 +66,7 @@ test("the state is the size PLAN 9.2 says it is", () => {
     // instead of drawing the amalgam over it (PLAN §30.24).
     // 5 text: which figure each of the five dressings wears, by name — empty
     // being the coded figure, which is what they have always drawn (§32).
-    assert.equal(say(by.tileStyle), "49 bool, 13 enum, 14 number, 5 text");
+    assert.equal(say(by.tileStyle), "48 bool, 14 enum, 14 number, 5 text");
     assert.equal(say(by.grid), "0 bool, 0 enum, 2 number, 0 text");
     // 10 numbers: `patchRadius` joined 2026-12-12, how much plane to build
     // tiles on (§20.16d), and `slide` 2026-12-13, how far the chosen pair has
@@ -124,7 +124,9 @@ test("the state is the size PLAN 9.2 says it is", () => {
     // 2026-12-23 — the curves' near-white ground, left unpainted by default
     // so what is under the figure shows through (§30.29).
     const bits = FIELDS.filter((f) => f.kind === "bool").length;
-    assert.equal(bits, 81, `${bits} booleans, not 81`);
+    // 80 again on 2026-12-24: `pentaOverlay` became the three-value
+    // `pentaPlacement` — overlay, overlap, inlay (PLAN §32.19).
+    assert.equal(bits, 80, `${bits} booleans, not 80`);
     // Fourteen base64url characters still: the switches crossed 78 on
     // 2026-12-18 and the string a link carries grew by one, and 81 still fits
     // in the same fourteen (84 is where it grows again).
@@ -133,7 +135,7 @@ test("the state is the size PLAN 9.2 says it is", () => {
     // dressing — `pentaKp`, `nextgenKp`, `kitesKp`, `curveKp`. §30.28 had one
     // over all of them; §30.29 split it, the candidates being a research
     // question and comparing two of them meaning setting them differently.
-    assert.equal(FIELDS.filter((f) => f.kind === "enum").length, 16, "sixteen enums");
+    assert.equal(FIELDS.filter((f) => f.kind === "enum").length, 17, "seventeen enums");
     // Twenty-one: `patchRadius` (§20.16d) and `slide` (§29).
     assert.equal(FIELDS.filter((f) => f.kind === "number").length, 26, "twenty-six numbers");
     // Five text fields joined on 2026-12-23 — one figure name per dressing

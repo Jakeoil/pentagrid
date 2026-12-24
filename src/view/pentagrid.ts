@@ -361,8 +361,26 @@ export interface TileStyle {
      *
      * Jake, 2026-10-23: *"Implement inlay logic for pentaplex... just forge
      * ahead with deficiencies in the inlay, we'll deal with them later."*
+     *
+     * THREE VALUES SINCE 2026-12-24 — PLAN §32.19, where the boolean was:
+     *
+     * - **overlay** — the above, and the default.
+     * - **overlap** — overlay, with every OVERLAP of two pieces painted in the
+     *   ground color after the faces and before the outlines, so both outlines
+     *   survive and the shared area reads as neither pentagon. Jake, having
+     *   looked at the KP tiles: *"the purple pentagon overlap shows sometimes
+     *   as one pentagon having priority (one outline covered) and another
+     *   showing both outlines. What I'd most like to see in overlay mode is
+     *   both outlines, but the overlapping area painted in background color."*
+     *   It also undoes the double-painting that made an overlap darker than
+     *   either piece when the figure's opacity is below 100.
+     * - **inlay** — the clip described above.
+     *
+     * `overlap` is a treatment OF overlay, not an alternative to it: nothing is
+     * deduplicated differently and no geometry changes. Two tiles' copies of
+     * one pentagon are still one pentagon — identical is not overlapping.
      */
-    pentaOverlay: boolean;
+    pentaPlacement: "overlay" | "overlap" | "inlay";
     /**
      * The deflation — thick gold and thin gray at 1/φ — in two halves, the
      * same split `penta` has.
@@ -5572,8 +5590,10 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
     interface Piece {
         pts: [number, number][]; kind: "Pe3" | "Pe1"; alpha: number;
         rhomb: Rhomb; sv: [number, number][];
-        /** The quarter this piece belongs to, when it came from a KP cut (§30.25). */
+        /** The quarter this piece is clipped to, when it came from a KP cut (§30.25). */
         clip?: [number, number][];
+        /** Which quarter that is — two of them on one tile cannot overlap (§32.19). */
+        quad?: number;
     }
     /** Every penta pentagon of the patch, once, by its center. */
     function pentaPieces(
@@ -5626,13 +5646,13 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                     // shares of a shared pentagon are different pictures. So
                     // the tile goes in the key and both survive.
                     const at = centerKey(x / pts.length, y / pts.length);
-                    const key = (tileStyle.pentaOverlay && quad === undefined)
+                    const key = (tileStyle.pentaPlacement !== "inlay" && quad === undefined)
                         ? at
                         : `${at}|${rhomb.x0.toFixed(6)},${rhomb.y0.toFixed(6)}`
                             + `,${rhomb.j}${rhomb.k}${quad ?? ""}`;
                     const had = pieces.get(key);
                     if (!had || had.alpha < alpha)
-                        pieces.set(key, { pts, kind, alpha, rhomb, sv, clip });
+                        pieces.set(key, { pts, kind, alpha, rhomb, sv, clip, quad });
                 };
                 if (figure) {
                     for (const shape of
@@ -5654,7 +5674,7 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
     ) {
         tc.save();
         tc.lineJoin = "round";
-        const inlay = !tileStyle.pentaOverlay;
+        const inlay = tileStyle.pentaPlacement === "inlay";
         for (const piece of pieces.values()) {
             tc.globalAlpha = tileStyle.opacity * tileStyle.pentaOpacity * piece.alpha;
             // As an inlay, the tile is a CLIP. The canvas's own clip, so the
@@ -5690,7 +5710,142 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
             }
             if (bound) tc.restore();
         }
+        if (part === "face" && tileStyle.pentaFace
+            && tileStyle.pentaPlacement === "overlap") {
+            paintOverlaps(tc, pieces, cx, cy);
+        }
         tc.restore();
+    }
+
+    /**
+     * WHERE TWO PIECES OVERLAP, THE GROUND — PLAN §32.19.
+     *
+     * Jake, 2026-12-24: *"the purple pentagon overlap shows sometimes as one
+     * pentagon having priority (one outline covered) and another showing both
+     * outlines. What I'd most like to see in overlay mode is both outlines, but
+     * the overlapping area painted in background color."*
+     *
+     * The intersection is taken by CLIPPING rather than by intersecting
+     * polygons: `tracePentagon` lays innie and outie as real curves, and a
+     * polygon intersection would be an approximation of them — clip to the
+     * first piece's path, fill the second, and the canvas gives the exact
+     * region for every shape and every boundary family.
+     *
+     * Run after all the faces and before the edge pass, which is a pass of its
+     * own, so both outlines are drawn over the result and neither is covered.
+     *
+     * Pairs are found by bucketing centers: two P1 pentagons can only overlap
+     * if their centers are within 2R, so a grid of that cell size answers it in
+     * one pass. Pieces that merely touch — side to side at 1/φ — are inside
+     * that radius and paint a region of no area, which costs a fill and shows
+     * nothing.
+     *
+     * At a figure opacity below 100 the result is approximate: the two faces
+     * have already been laid twice where they overlap, and a ground painted at
+     * the same alpha lightens that rather than replacing it. Exact at 100,
+     * which is where the figure is read, and better than doubling at any value.
+     */
+    function paintOverlaps(
+        tc: CanvasRenderingContext2D, pieces: Map<string, Piece>, cx: number, cy: number,
+    ) {
+        const R = PENTA_R * scale;
+        const cell = 2 * R;
+        if (!(cell > 0)) return;
+        const at: { piece: Piece; x: number; y: number }[] = [];
+        const grid = new Map<string, number[]>();
+        for (const piece of pieces.values()) {
+            const c = centroid(piece.pts);
+            const [x, y] = mathToScreen(c[0], c[1], cx, cy);
+            const i = at.length;
+            at.push({ piece, x, y });
+            const gx = Math.floor(x / cell), gy = Math.floor(y / cell);
+            const key = `${gx},${gy}`;
+            (grid.get(key) ?? grid.set(key, []).get(key)!).push(i);
+        }
+        tc.fillStyle = p1Ground();
+        for (let i = 0; i < at.length; i++) {
+            const a = at[i];
+            const gx = Math.floor(a.x / cell), gy = Math.floor(a.y / cell);
+            for (let dx = -1; dx <= 1; dx++) {
+                for (let dy = -1; dy <= 1; dy++) {
+                    for (const j of grid.get(`${gx + dx},${gy + dy}`) ?? []) {
+                        if (j <= i) continue;             // each pair once
+                        const b = at[j];
+                        if (Math.hypot(b.x - a.x, b.y - a.y) >= cell) continue;
+                        // WHAT CANNOT OVERLAP, before anything is drawn.
+                        //
+                        // A clipped piece is confined to one quarter of one
+                        // tile, and quarters are disjoint — on the same tile by
+                        // the cut, on different tiles because tiles are. So two
+                        // clipped pieces can only meet inside one quarter, and
+                        // off the class that is nearly every pair in the patch.
+                        if (a.piece.clip && b.piece.clip
+                            && (a.piece.rhomb !== b.piece.rhomb
+                                || a.piece.quad !== b.piece.quad)) continue;
+                        // And two convex pieces with a line between them do not
+                        // meet: the separating-axis test on their straight
+                        // polygons, which is exact for `penta` and, with a
+                        // margin past the deepest arc a 72° boundary can bow
+                        // (R(1 − cos 36°) ≈ 0.19R), safe for innie and outie.
+                        if (apart(a.piece.pts, b.piece.pts,
+                                  tileStyle.pentaShape === "penta" ? 0 : 0.25 * PENTA_R)) {
+                            continue;
+                        }
+                        tc.save();
+                        // Each piece's own clip as well, so a quarter of the
+                        // cross-cut overlaps only where it is actually drawn.
+                        for (const piece of [a.piece, b.piece]) {
+                            if (!piece.clip) continue;
+                            tc.beginPath();
+                            piece.clip.forEach(([px, py], k) => {
+                                if (k === 0) tc.moveTo(px, py); else tc.lineTo(px, py);
+                            });
+                            tc.closePath();
+                            tc.clip();
+                        }
+                        tracePentagon(tc, a.piece.pts, a.piece.kind, cx, cy);
+                        tc.clip();
+                        tracePentagon(tc, b.piece.pts, b.piece.kind, cx, cy);
+                        tc.globalAlpha = tileStyle.opacity * tileStyle.pentaOpacity
+                            * Math.max(a.piece.alpha, b.piece.alpha);
+                        tc.fill();
+                        tc.restore();
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * Is there a line with one convex polygon on each side? — the separating
+     * axis test, in tiling coordinates.
+     *
+     * `margin` grows both polygons, for a boundary that bows outward past the
+     * straight one. Only the two polygons' own edge normals are tried, which is
+     * the whole test for convex shapes.
+     */
+    function apart(a: readonly Vec2[], b: readonly Vec2[], margin = 0): boolean {
+        for (const poly of [a, b]) {
+            for (let i = 0; i < poly.length; i++) {
+                const p = poly[i], q = poly[(i + 1) % poly.length];
+                let nx = -(q[1] - p[1]), ny = q[0] - p[0];
+                const L = Math.hypot(nx, ny) || 1;
+                nx /= L; ny /= L;
+                let aLo = Infinity, aHi = -Infinity, bLo = Infinity, bHi = -Infinity;
+                for (const [x, y] of a) {
+                    const d = x * nx + y * ny;
+                    if (d < aLo) aLo = d;
+                    if (d > aHi) aHi = d;
+                }
+                for (const [x, y] of b) {
+                    const d = x * nx + y * ny;
+                    if (d < bLo) bLo = d;
+                    if (d > bHi) bHi = d;
+                }
+                if (aHi + margin <= bLo - margin || bHi + margin <= aLo - margin) return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -9026,20 +9181,38 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                     + "orange Pe1, yellow Pe3. With edge as well, filled and outlined.");
                 pRow.appendChild(shape);
                 pRow.appendChild(bound);
-                // Where the figure LIES: over the patch, or set into each tile.
-                // PLAN §5.6-a axis A. On by default, because overlay is what
-                // the decoration has always been.
-                const over = checkbox(pRow, "overlay", () => tileStyle.pentaOverlay, (v) => {
-                    tileStyle.pentaOverlay = v;
+                // Where the figure LIES: over the patch, or set into each tile
+                // — PLAN §5.6-a axis A, and a third value since §32.19. A
+                // dropdown where there was a checkbox, because `overlap` is a
+                // third answer to one question and not a modifier on a second.
+                const over = document.createElement("select");
+                over.className = "line-pick";
+                over.style.width = "72px";
+                over.title = "Where the figure LIES. overlay: the pentagons laid OVER the "
+                    + "patch, each drawn once and unclipped, so a pentagon straddling a tile "
+                    + "edge is one figure — what the pentaplex has always been, and what "
+                    + "innie and outie need to interlock. overlap: the same, with every "
+                    + "overlap of two pieces painted in the ground color, so BOTH outlines "
+                    + "survive and the shared area reads as neither pentagon — which is also "
+                    + "what stops an overlap coming out darker than either piece at a figure "
+                    + "opacity below 100. inlay: the same pentagons clipped to the tile that "
+                    + "proposes them, so nothing crosses an edge and every rhomb carries a "
+                    + "self-contained figure. Measured: only the thick's yellow lies inside "
+                    + "its own tile to begin with, and 61.7% of the pentagon area does.";
+                for (const v of ["overlay", "overlap", "inlay"] as const) {
+                    const o = document.createElement("option");
+                    o.value = v;
+                    o.textContent = v;
+                    over.appendChild(o);
+                }
+                over.value = tileStyle.pentaPlacement;
+                over.addEventListener("change", () => {
+                    tileStyle.pentaPlacement = over.value as TileStyle["pentaPlacement"];
+                    syncPanel();
                     draw();
                 });
-                over.title = "On: the pentagons are laid OVER the patch, each drawn once and "
-                    + "unclipped, so a pentagon straddling a tile edge is one figure — which "
-                    + "is what the pentaplex has always been, and what innie and outie need "
-                    + "to interlock. Off: an INLAY, the same pentagons clipped to the tile "
-                    + "that proposes them, so nothing crosses an edge and every rhomb carries "
-                    + "a self-contained figure. Measured: only the thick's yellow lies inside "
-                    + "its own tile to begin with, and 61.7% of the pentagon area does.";
+                pRow.appendChild(over);
+                panelSyncs.push(() => { over.value = tileStyle.pentaPlacement; });
                 // ── phase flip, a fold of its own ────────────────
                 //
                 // Jake, 2026-12-16: *"The pentaplex section should have a
@@ -9146,6 +9319,14 @@ export function createPentagrid(config: PentagridConfig): PentagridHandle {
                 after.value = tileStyle.p1Palette;
                 after.addEventListener("change", () => {
                     tileStyle.p1Palette = after.value as TileStyle["p1Palette"];
+                    // `syncPanel` as well as `draw`, which every other picker
+                    // on this row does: it is what runs `onStyleChange`, and a
+                    // host drawing the same figures — the tile designer — was
+                    // left in the old scheme until something else moved. Jake,
+                    // 2026-12-23: *"If color in pentaplex fold changes from
+                    // classic to afterimage, change should be immediate in
+                    // editor."*
+                    syncPanel();
                     draw();
                 });
                 panelSyncs.push(() => { after.value = tileStyle.p1Palette; });

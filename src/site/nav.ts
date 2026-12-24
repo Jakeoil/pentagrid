@@ -47,9 +47,12 @@ export const SITE_PAGES: readonly SitePage[] = [
     { href: "grow7.html", label: "Grow 7", main: true },
     { href: "sunstar.html", label: "Sun & Star" },
     { href: "wiggle.html", label: "Wiggle" },
-    // The research case, PLAN §30.5 — not in the main eight: it is a
-    // workbench for one question, not one of the instruments.
-    { href: "kp-rhombs.html", label: "KP rhombs" },
+    // The research case, PLAN §30.5. It was NOT in the main eight — a
+    // workbench for one question rather than one of the instruments — and it
+    // joined them on 2026-12-23, last in the row, when Jake asked for the link
+    // moiré kept in its own bar to go *"to end of breadcrumbs with the other
+    // links"*. One link in one place beats the same link twice.
+    { href: "kp-rhombs.html", label: "KP rhombs", main: true },
 ];
 
 /** The file a path is showing: "" for a directory index, else the last segment. */
